@@ -38,7 +38,7 @@ fn workbook_relationship_selection_is_bounded_and_preserves_precedence() {
 
 #[test]
 fn worksheet_part_lookup_preserves_first_match_and_slash_rules() {
-    let snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
+    let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
     let path = "///xl/worksheets/sheet1.xml";
     let mut cursor = WorksheetPartCursor::default();
     assert_eq!(cursor.advance(&snapshot, path.as_bytes(), 0), (0, false));
@@ -196,7 +196,7 @@ fn tree_traversal_is_budgeted_and_resumes_a_caller_owned_checkpoint() {
 
 #[test]
 fn owned_worksheet_address_resumes_with_small_grants() {
-    let snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }], shared_strings: vec!["Grüße".into()] });
+    let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }], shared_strings: vec!["Grüße".into()] });
     for sheet in ["Sheet1", "missing"] {
         let expected = xlsx_worksheet_address(&snapshot, sheet);
         let mut cursor = WorksheetAddressCursor::default();
@@ -222,7 +222,7 @@ fn owned_worksheet_address_resumes_with_small_grants() {
 
 #[test]
 fn owned_worksheet_storage_is_accounted_and_released_on_abort() {
-    let snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
+    let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
     let mut cursor = WorksheetAddressCursor::default();
     let mut retained = 0;
     for _ in 0..100_000 {
@@ -261,7 +261,7 @@ fn one_unit_pinned_worksheet_revision_resumes_shared_string_lookup() {
     use semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr;
     use std::{future::Future, sync::{Arc, Mutex}, task::{Context, Poll, Waker}};
 
-    let mut snapshot = build_minimal_xlsx(XlsxWorkbook {
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }],
         shared_strings: vec!["Grüße".into()],
     });
@@ -351,7 +351,7 @@ fn one_unit_pinned_worksheet_revision_resumes_shared_string_lookup() {
 #[test]
 fn worksheet_authority_requires_the_original_snapshot_and_unique_part() {
     use std::sync::Arc;
-    let snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
+    let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
     let owner = Arc::new(snapshot.clone());
     let other = Arc::new(snapshot.clone());
     let expected = xlsx_worksheet_address(&owner, "Sheet1").unwrap();
@@ -394,7 +394,7 @@ fn worksheet_authority_requires_the_original_snapshot_and_unique_part() {
 
 #[test]
 fn worksheet_revision_keeps_the_canonical_fnv_stream() {
-    let workbook = XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString("Grüße".into()) }] }], shared_strings: Vec::new() };
+    let workbook = XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString("Grüße".into()) }] }], shared_strings: Vec::new() };
     let snapshot = build_minimal_xlsx(workbook);
     let address = xlsx_worksheet_address(&snapshot, "Sheet1").unwrap();
     let root = snapshot.xml_part(&address.part_path).unwrap().document.root.as_ref().unwrap();
@@ -484,7 +484,7 @@ fn worksheet_data_cursor_uses_the_root_namespace() {
 fn worksheet_root_lookup_matches_named_cell_address() {
     use semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr;
     let sheet = XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] };
-    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![sheet], shared_strings: vec!["retained".into()] });
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![sheet], shared_strings: vec!["retained".into()] });
     let address = xlsx_cell_address(&snapshot, "Sheet1", 1, 0).unwrap();
     let root = snapshot.xml_part(&address.part_path).unwrap().document.root.as_ref().unwrap();
     assert!(std::ptr::eq(xlsx_worksheet_root_for_cell(&snapshot, "Sheet1", 1, 0).unwrap(), root));
@@ -521,7 +521,7 @@ fn worksheet_namespace_and_qualified_name_resume_with_shadowing() {
 
 #[test]
 fn worksheet_identity_resumes_across_its_storage_and_revision_frontiers() {
-    let workbook = XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString("Grüße".into()) }] }], shared_strings: Vec::new() };
+    let workbook = XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString("Grüße".into()) }] }], shared_strings: Vec::new() };
     let snapshot = build_minimal_xlsx(workbook);
     let address = xlsx_worksheet_address(&snapshot, "Sheet1").unwrap();
     use worksheet_identity::{WorksheetIdentityCursor, WorksheetIdentityPaths, WorksheetIdentityStatus};

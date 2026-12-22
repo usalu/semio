@@ -9,7 +9,7 @@ import {canonicalWorkspaceArgumentsV1} from "../../../⚡️caching/🦀️cargo
 import {pathSensitiveV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧭️remap/🔍️embedding/🟦️.ts";
 import {keyEnvironmentV1,linkedUnitV1,normalizeRustcArgumentsV1,parseRustcUnitV1,sha256V1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
 import {localKeyV1,portableRootsV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {ClosedWorkspaceRefusalV1,closedWorkspaceV1,materializeClosedWorkspaceV1,mirrorDeclarationV1,mirrorIntactV1,prunedLockV1,workspaceDirectoryV1} from "../🟦️.ts";
+import {ClosedWorkspaceRefusalV1,closedWorkspaceV1,materializeClosedWorkspaceV1,mirrorDeclarationV1,mirrorHeldV1,mirrorIntactV1,prunedLockV1,workspaceDirectoryV1} from "../🟦️.ts";
 import {closeCargoInvocationV1,packageDirectoriesV1,rebaserV1,selectionOfV1,type ClosedInvocationV1} from "../🔌️invocation/🟦️.ts";
 import lockCases from "./🧫️fixtures/🔣️lock.json" with {type:"json"};
 import selectionCases from "./🧫️fixtures/🔣️selection.json" with {type:"json"};
@@ -295,7 +295,7 @@ real("a mirror whose directory a sweep removed but whose completion marker staye
  rmSync(first.root,{recursive:true,force:true});expect(existsSync(marker)).toBe(true);expect(mirrorIntactV1(workspace,first.root,[])).toBe(false);
  const again=materializeClosedWorkspaceV1(workspace,directory);
  expect(again.manifest).toBe(first.manifest);expect(existsSync(again.manifest)).toBe(true);expect(mirrorIntactV1(workspace,again.root,[])).toBe(true);
- const old=new Date(Date.now()-7200000);utimesSync(again.root,old,old);utimesSync(marker,old,old);materializeClosedWorkspaceV1(workspace,directory);expect(Date.now()-statSync(again.root).mtimeMs).toBeLessThan(600000);expect(Date.now()-statSync(marker).mtimeMs).toBeLessThan(600000);
+ const old=new Date(Date.now()-7200000);utimesSync(again.root,old,old);utimesSync(marker,old,old);utimesSync(join(again.root,".semio-mirror.json"),old,old);mkdirSync(join(again.root,".semio-holders","2147483646.lock"));materializeClosedWorkspaceV1(workspace,directory);expect(Date.now()-statSync(join(again.root,".semio-mirror.json")).mtimeMs).toBeLessThan(600000);expect([mirrorHeldV1(again.root),readdirSync(join(again.root,".semio-holders"))]).toEqual([true,[process.pid+".lock"]]);expect(Date.now()-statSync(again.root).mtimeMs).toBeLessThan(600000);expect(Date.now()-statSync(marker).mtimeMs).toBeLessThan(600000);
  const loaded=metadata(join(again.root,"crates/app/Cargo.toml"),root);expect(loaded.status,loaded.stderr).toBe(0);
  rmSync(join(again.root,"crates"),{force:true});expect(mirrorIntactV1(workspace,again.root,[])).toBe(false);
  const healed=materializeClosedWorkspaceV1(workspace,directory),loadedAgain=metadata(join(healed.root,"crates/app/Cargo.toml"),root);expect(loadedAgain.status,loadedAgain.stderr).toBe(0);

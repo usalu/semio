@@ -4,19 +4,22 @@
       "name": "same source and toolchain",
       "first": "one",
       "next": "one",
-      "runs": 1
+      "runs": 1,
+      "scheduled": 1
     },
     {
       "name": "source changed during build",
       "first": "one",
       "next": "two",
-      "runs": 2
+      "runs": 2,
+      "scheduled": 2
     },
     {
       "name": "unknown inputs",
       "first": null,
       "next": null,
-      "runs": 1
+      "runs": 1,
+      "scheduled": 0
     }
   ],
   "clients": [

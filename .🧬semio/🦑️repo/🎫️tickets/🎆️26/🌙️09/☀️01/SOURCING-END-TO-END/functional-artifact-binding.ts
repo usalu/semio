@@ -2,8 +2,8 @@ import { strict as assert } from "node:assert";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import journeyRoster from "./journey-step-roster.json";
-import hubRoster from "./journey-hub-step-roster.json";
+import journeyRoster from "./journey-step-roster.json" with { type: "json" };
+import hubRoster from "./journey-hub-step-roster.json" with { type: "json" };
 import { sourcingAcceptanceCutV1, sourcingIngressManifestMatchesV1, withSourcingAcceptanceSourceV1 } from "./sourcing-acceptance-source.ts";
 
 const ids = ["sourcing", "sourcing-module-beams", "sourcing-module-slabs", "sourcing-module-windows"];

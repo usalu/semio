@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-describe",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261221T1200",
+ "origin": "g1-server",
+ "atMs": 1797864555190,
+ "digest": "d5421c734832f203",
+ "firstError": {
+  "code": "E0046",
+  "target": "lib:semio_plugin_describe",
+  "message": "not all trait items implemented, missing: `original_query_actor`, `post_apply_edge_context`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛂️descriptor-emission/🦀️.rs",
+  "line": 81
+ }
+}

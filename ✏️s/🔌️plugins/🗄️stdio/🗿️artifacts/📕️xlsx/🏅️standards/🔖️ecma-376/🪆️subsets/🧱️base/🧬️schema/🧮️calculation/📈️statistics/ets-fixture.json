@@ -1,0 +1,8 @@
+{
+  "description": "FORECAST.ETS.STAT type 8, nonseasonal, complete numeric timeline",
+  "oracle": "https://docs.textcontrol.com/tx-sheet-control/reference/formula-functions/forecast-ets-stat/",
+  "cases": [
+    {"values": [2, 4, 6, 8, 10], "timeline": [1, 2, 3, 4, 5], "statistic": 8, "seasonality": 0, "expected": 1},
+    {"values": [2, 4, 6, 8, 10], "timeline": [5, 1, 4, 3, 2], "statistic": 8, "seasonality": 0, "expected": 1}
+  ]
+}

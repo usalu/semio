@@ -1,0 +1,74 @@
+[
+  {
+    "name": "source first",
+    "source": "OwnershipLimit",
+    "scope": "DepthLimit",
+    "observation": null,
+    "settlement": null,
+    "expected": "OwnershipLimit",
+    "progress": 7
+  },
+  {
+    "name": "scope refusal",
+    "source": null,
+    "scope": "DepthLimit",
+    "observation": "InvalidValue",
+    "settlement": null,
+    "expected": "DepthLimit",
+    "progress": 7
+  },
+  {
+    "name": "observation refusal",
+    "source": null,
+    "scope": null,
+    "observation": "InvalidValue",
+    "settlement": "OwnershipLimit",
+    "expected": "InvalidValue",
+    "progress": 7
+  },
+  {
+    "name": "settlement refusal",
+    "source": null,
+    "scope": null,
+    "observation": null,
+    "settlement": "OwnershipLimit",
+    "expected": "OwnershipLimit",
+    "progress": 7
+  },
+  {
+    "name": "operation refusal",
+    "source": null,
+    "scope": null,
+    "observation": null,
+    "settlement": null,
+    "operation": "DepthLimit",
+    "context": "OwnershipLimit",
+    "receipt": "InvalidValue",
+    "expected": "DepthLimit",
+    "progress": 7
+  },
+  {
+    "name": "context refusal",
+    "source": null,
+    "scope": null,
+    "observation": null,
+    "settlement": null,
+    "operation": null,
+    "context": "OwnershipLimit",
+    "receipt": "InvalidValue",
+    "expected": "OwnershipLimit",
+    "progress": 7
+  },
+  {
+    "name": "receipt refusal",
+    "source": null,
+    "scope": null,
+    "observation": null,
+    "settlement": null,
+    "operation": null,
+    "context": null,
+    "receipt": "InvalidValue",
+    "expected": "InvalidValue",
+    "progress": 7
+  }
+]

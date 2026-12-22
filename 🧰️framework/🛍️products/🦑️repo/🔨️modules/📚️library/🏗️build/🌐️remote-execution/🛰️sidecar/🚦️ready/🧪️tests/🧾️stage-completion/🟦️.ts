@@ -137,6 +137,20 @@ posix("a launch whose proof cannot be published never starts the physical comman
  }finally{f.close();}
 },30000);
 
+posix("a managed attempt without a capturable launch proof waits without starting the command",async()=>{
+ const f=await fixture(0);
+ try{
+  const completed=f.original.state.read();
+  f.original.state.write(emptyReadyStateV1());writeFileSync(f.stop,"");
+  expect((await f.launch(f.original,stages[2]!)).launchDeferred).toBe(true);
+  expect(existsSync(f.runs)).toBe(false);expect(existsSync(f.running)).toBe(false);
+  expect(f.original.state.read().stages).toEqual({});
+  f.original.state.write(completed);
+  expect((await f.launch(f.original,stages[2]!)).attribution).toBe("applied");
+  expect(readFileSync(f.runs,"utf8")).toBe("workspace\n");
+ }finally{f.close();}
+},30000);
+
 
 posix("the readiness loop records the adopted physical terminal timing before considering other work",async()=>{
  for(const row of terminalCases){

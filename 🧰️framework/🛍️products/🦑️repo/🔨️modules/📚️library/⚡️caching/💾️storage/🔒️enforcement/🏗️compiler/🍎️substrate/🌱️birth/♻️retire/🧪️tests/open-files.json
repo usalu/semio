@@ -1,0 +1,6 @@
+{
+ "rows": [
+  {"id": "a mounted image is asked as a filesystem", "directory": "/h/x/p-1", "mounted": true, "arguments": ["-F", "pc", "+f", "--", "/h/x/p-1/m"]},
+  {"id": "an unmounted leftover is scanned as a tree", "directory": "/h/x/p-1", "mounted": false, "arguments": ["-F", "pc", "+D", "/h/x/p-1"]}
+ ]
+}

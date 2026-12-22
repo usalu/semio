@@ -77,7 +77,7 @@ fn a_cell_insert_lands_at_its_row_major_position() {
 
 #[test]
 fn every_mutation_round_trips_through_its_text_and_binary_op_form() {
-    let mutations: [Grid2dMutation; 9] = [change_seed(42), resize_grid(4, 4), pin_cell(1, 1, "a".into()), delete_rule("r-a-c".into()), unmask_cell(2, 1), create_tile(tile("tile-with-media")), change_tile_label("a".into(), Some("Alpha".into())), change_tile_label("a".into(), None), change_rule("r-a-c".into(), WfcDirection2d::Bottom, false)];
+    let mutations: [Grid2dMutation; 10] = [change_seed(42), resize_grid(4, 4), pin_cell(1, 1, "a".into()), delete_rule("r-a-c".into()), unmask_cell(2, 1), create_tile(tile("tile-with-media")), change_tile_label("a".into(), Some("Alpha".into())), change_tile_label("a".into(), None), change_rule("r-a-c".into(), WfcDirection2d::Bottom, false), change_solver(crate::schema::snapshot::WfcSolver2d { heuristic: crate::schema::snapshot::WfcHeuristic2d::Mrv, max_backtracks: Some(1000), restart: crate::schema::snapshot::WfcRestart2d { kind: crate::schema::snapshot::WfcRestartKind2d::Geometric, base: Some(10), factor: Some(1.5) }, max_attempts: 4 })];
     for mutation in &mutations {
         let line = protocol::OpText::print_op(mutation);
         assert_eq!(&<Grid2dMutation as protocol::OpText>::parse_op(&line).expect("op text parses"), mutation, "text round trip for {line}");

@@ -9,7 +9,8 @@
     "liveHost",
     "maxCloseUnitsPerTurn",
     "turns",
-    "expected"
+    "expected",
+    "browserScheduling"
   ],
   "properties": {
     "$schema": {
@@ -96,6 +97,38 @@
         },
         "sameGenerationReadmitted": {
           "type": "boolean"
+        }
+      }
+    },
+    "browserScheduling": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runnableFrame",
+          "closePending",
+          "continueFrame",
+          "requestFrame",
+          "closeOccupied"
+        ],
+        "properties": {
+          "runnableFrame": {
+            "type": "boolean"
+          },
+          "closePending": {
+            "type": "boolean"
+          },
+          "continueFrame": {
+            "type": "boolean"
+          },
+          "requestFrame": {
+            "type": "boolean"
+          },
+          "closeOccupied": {
+            "type": "boolean"
+          }
         }
       }
     }

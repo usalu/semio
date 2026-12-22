@@ -12,7 +12,6 @@ use crate::{shooting_asset_scale, ShootingAsset, ShootingCamera, ShootingShot, S
 use semio_framework_pack_json::json;
 use semio_framework_pack_json::Value;
 use semio_plugin::world3d_mesh_id_from_url;
-use semio_plugin::world3d_meshes_json_from_kinds_and_urls;
 use semio_plugin::world3d_scene;
 use semio_plugin::world3d_selection_json;
 use semio_ui_locale::LocalizedLabel;
@@ -80,22 +79,10 @@ fn camera_json(camera: &ShootingCamera) -> String {
     value.to_string()
 }
 
-fn resolve_asset_mesh_url(asset: &ShootingAsset) -> Option<String> {
-    if asset.url.is_empty() {
-        None
-    } else {
-        Some(asset.url.clone())
-    }
-}
-
-fn collect_mesh_urls(snapshot: &ShootingSnapshot) -> Vec<String> {
-    let mut urls = HashSet::new();
-    for asset in &snapshot.assets {
-        if let Some(url) = resolve_asset_mesh_url(asset) {
-            urls.insert(url);
-        }
-    }
-    urls.into_iter().collect()
+fn asset_mesh_id(asset: &ShootingAsset) -> String {
+    if asset.url.is_empty() { SHOOTING_VIEW_FALLBACK_MESH_KIND.into() }
+    else if asset.url.starts_with("data:") { format!("mesh:shooting:{}", asset.id) }
+    else { world3d_mesh_id_from_url(&asset.url) }
 }
 
 /// 👁️ Read-only twin of the editor's `world_instances_json`: no selection/hover highlight at all (a
@@ -105,7 +92,7 @@ fn world_instances_json(snapshot: &ShootingSnapshot) -> String {
         .assets
         .iter()
         .map(|asset| {
-            let mesh_id = resolve_asset_mesh_url(asset).map_or_else(|| SHOOTING_VIEW_FALLBACK_MESH_KIND.into(), |url| world3d_mesh_id_from_url(&url));
+            let mesh_id = asset_mesh_id(asset);
             json!({
                 "id": asset.id.as_str(),
                 "meshId": mesh_id,
@@ -127,7 +114,14 @@ fn world_instances_json(snapshot: &ShootingSnapshot) -> String {
 }
 
 fn world_meshes_json(snapshot: &ShootingSnapshot) -> String {
-    world3d_meshes_json_from_kinds_and_urls(&[SHOOTING_VIEW_FALLBACK_MESH_KIND.into()], &collect_mesh_urls(snapshot))
+    let mut meshes = vec![json!({"id": SHOOTING_VIEW_FALLBACK_MESH_KIND, "kind": SHOOTING_VIEW_FALLBACK_MESH_KIND})];
+    let mut seen = HashSet::new();
+    for asset in &snapshot.assets {
+        if asset.url.is_empty() { continue; }
+        let id = asset_mesh_id(asset);
+        if seen.insert(id.clone()) { meshes.push(json!({"id": id, "url": asset.url.as_str()})); }
+    }
+    Value::from(meshes).to_string()
 }
 
 fn shooting_environment_json(snapshot: &ShootingSnapshot) -> String {

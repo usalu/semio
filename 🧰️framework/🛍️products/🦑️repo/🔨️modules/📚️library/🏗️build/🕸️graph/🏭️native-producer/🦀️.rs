@@ -184,14 +184,14 @@ impl Prepared {
 
 /// 🏭️ Discovers, infers and seals the project graph into the native generation directory.
 pub fn produce(root: &Path, options: &Options, cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<Report, Error> {
-    seal_native(prepare(root, options, cancelled, progress)?, root, options, progress)
+    seal_native(prepare(root, options, cancelled, progress)?, root, options, cancelled, progress)
 }
 
 /// 🔏️ Seals a prepared graph into the native generation directory of the workspace.
-pub fn seal_native(prepared: Prepared, root: &Path, options: &Options, progress: &(dyn Fn(&str) + Sync)) -> Result<Report, Error> {
+pub fn seal_native(prepared: Prepared, root: &Path, options: &Options, cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<Report, Error> {
     let mark = Instant::now();
     progress(&message(options.language.as_str(), "sealing", &[&"…"]));
-    let sealed = seal::seal(&generations(options, root), &prepared.sealing)?;
+    let sealed = seal::seal(&generations(options, root), &prepared.sealing, options.threads.clamp(1, POLICY.maximum_threads), cancelled)?;
     Ok(prepared.report(sealed, mark, options.language.as_str(), progress))
 }
 

@@ -1,5 +1,6 @@
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {repositoryCacheStorePartitionRootV1} from "../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+import {withImageDegradedDirectLaneV1} from "../../💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts";
 import {linuxHostLibcV1} from "../../../🎛️commands/🔧️setup/🟦️.ts";
 import{withRepositoryCompilerStoreV1,requireRepositoryCompilerStoreV1}from"../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import{repositoryNativeCompilerConfigurationV1}from"../../💾️storage/🔒️enforcement/🏗️compiler/🛠️native-compiler/🟦️.ts";
@@ -293,7 +294,7 @@ export function activateNxTools(workspace:string,tooling:NxTooling,store:Reposit
 const residentWatcherInstalledV1=async(workspace:string,store:RepositoryToolingStoreV1):Promise<boolean>=>{try{return(await findInstalledResidentWatcherV1(workspace,{environment:store.environment}))!==undefined;}catch{return false;}};
 export async function provisionNxTools(workspace:string,store:RepositoryToolingStoreV1,control:ResourceLeaseControl):Promise<NxTooling|ToolingHeadroomRefusalV1>{
  if(await residentWatcherInstalledV1(workspace,store))return withManagedToolingProvisionV1(workspace,store,control,{version:1,minimumAvailableBytes:retentionSchema.definitions.Protocol.const.minimumInstallerAvailableBytes},(publisher,control)=>provisionNxToolsOwnedV1(workspace,store,publisher,control,store.environment,tmpdir()));
- return provisionNxToolsWithCompilerV1(workspace,store,control);
+ return withImageDegradedDirectLaneV1(()=>provisionNxToolsWithCompilerV1(workspace,store,control),()=>withManagedToolingProvisionV1(workspace,store,control,{version:1,minimumAvailableBytes:retentionSchema.definitions.Protocol.const.minimumInstallerAvailableBytes},(publisher,control)=>provisionNxToolsOwnedV1(workspace,store,publisher,control,store.environment,tmpdir())));
 }
 function provisionNxToolsWithCompilerV1(workspace:string,store:RepositoryToolingStoreV1,control:ResourceLeaseControl):Promise<NxTooling|ToolingHeadroomRefusalV1>{return withRepositoryCompilerStoreV1(workspace,"release",control,store.environment,async(compiler,control)=>{requireRepositoryCompilerStoreV1(compiler,workspace,store.invocation,control);const native=await repositoryNativeCompilerConfigurationV1(compiler.storage,compiler.environment,{host:compiler.toolchain.host,target:compiler.toolchain.host,configuredLinker:false,configuredHostLinker:false,configuredEnvironment:[]});await native.recheck();const result=await withManagedToolingProvisionV1(workspace,store,control,{version:1,minimumAvailableBytes:retentionSchema.definitions.Protocol.const.minimumInstallerAvailableBytes},(publisher,control)=>provisionNxToolsOwnedV1(workspace,store,publisher,control,native.environment,compiler.captureDirectory));await native.recheck();return result;});}
 

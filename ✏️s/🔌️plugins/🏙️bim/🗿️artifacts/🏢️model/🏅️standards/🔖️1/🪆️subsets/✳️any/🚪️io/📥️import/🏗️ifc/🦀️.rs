@@ -133,6 +133,7 @@ pub fn import_document(schema: Schema, document: &semio_s_artifact_stdio_contrac
     options::read(&mut import);
     ramps::read(&mut import);
     curtain::read(&mut import);
+    walls::read_curtain_openings(&mut import);
     horizontal::read(&mut import);
     circulation::read(&mut import);
     wall_sweeps::read(&mut import);

@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "type": "valueEffect",
+      "childPath": [
+        "child"
+      ]
+    },
+    {
+      "type": "receivingEffect",
+      "childPath": [
+        "child",
+        "primary"
+      ]
+    },
+    {
+      "type": "retirementEffect",
+      "childPath": [
+        "child",
+        "primary"
+      ]
+    }
+  ],
+  "messages": [
+    "child cause",
+    "producer cause",
+    "work cause",
+    "enclosing cause"
+  ]
+}

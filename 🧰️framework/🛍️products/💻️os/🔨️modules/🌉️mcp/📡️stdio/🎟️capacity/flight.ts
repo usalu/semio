@@ -1,4 +1,4 @@
-import {createHash} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🔑️ Binds a shared preparation to its workspace, native target, source closure and toolchain. */
@@ -14,7 +14,7 @@ export async function runMcpPreparationFlightV1(identity:()=>Promise<string|unde
   signal.throwIfAborted();
   const before=await identity();
   signal.throwIfAborted();
-  if(before===undefined){await work(signal);return;}
+  if(before===undefined){await schedule("unverified:"+randomUUID(),work,signal);return;}
   await schedule(before,work,signal);
   signal.throwIfAborted();
   if(await identity()===before)return;

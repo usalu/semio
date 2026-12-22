@@ -1,0 +1,86 @@
+[
+  {
+    "formula": "SEARCH(\"margin\",\"Profit Margin\")",
+    "result": 8
+  },
+  {
+    "formula": "SEARCH(\"ö\",\"ÄÖ\")",
+    "result": 2
+  },
+  {
+    "formula": "SEARCH(\"a?c\",\"xxAbcy\")",
+    "result": 3
+  },
+  {
+    "formula": "SEARCH(\"A*Z\",\"!!abz\")",
+    "result": 3
+  },
+  {
+    "formula": "SEARCH(\"*z\",\"abZ\")",
+    "result": 1
+  },
+  {
+    "formula": "SEARCH(\"~*\",\"a*b\")",
+    "result": 2
+  },
+  {
+    "formula": "SEARCH(\"a\",\"xxAa\",4)",
+    "result": 4
+  },
+  {
+    "formula": "SEARCH(\"a\",\"Aa\",0)",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "SEARCH(\"a\",\"Aa\",3)",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "SEARCH(\"q\",\"abc\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "SEARCH(\"\",\"\",1)",
+    "result": 1
+  },
+  {
+    "formula": "NUMBERVALUE(\"2.500,27\",\",\",\".\")",
+    "result": 2500.27
+  },
+  {
+    "formula": "NUMBERVALUE(\"9%%\",\".\",\",\")",
+    "result": 0.0009
+  },
+  {
+    "formula": "NUMBERVALUE(\" 3 000 \",\".\",\",\")",
+    "result": 3000
+  },
+  {
+    "formula": "NUMBERVALUE(\"\",\".\",\",\")",
+    "result": 0
+  },
+  {
+    "formula": "NUMBERVALUE(\"1.,2\",\".\",\",\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "NUMBERVALUE(\"3%,1\",\".\",\",\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "NUMBERVALUE(\"22,3\",\",\",\",\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "NUMBERVALUE(\"1.2e+3\",\".\",\",\")",
+    "result": 1200
+  },
+  {
+    "formula": "NUMBERVALUE(\"-10,5\",\",\",\".\")",
+    "result": -10.5
+  },
+  {
+    "formula": "NUMBERVALUE(\"2|4\",\"|decimal\",\",\")",
+    "result": 2.4
+  }
+]

@@ -146,7 +146,7 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalSnapshotRecordReceivin
  pub fn take_demand(&self)->Result<RetirementDemand,ValueError>{Ok(metadata::<T>())}
  pub fn take_into(&mut self,output:&mut Option<T>,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{let demand=metadata::<T>();if output.is_some()||!self.is_ready()||!funds(grant,demand){return Ok(Default::default())}*output=self.output.value.take();self.phase=5;Ok(receipt(demand))}
  pub fn recovery_pending(&self)->bool{self.binding.recovery_pending()}
- pub fn recover_pending(&mut self,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{if let Err(error)=self.validate_control(control){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}self.binding.recover_pending(control)}
+ pub fn recover_pending(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{if let Err(error)=self.validate_control(control){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}self.binding.recover_pending(control)}
  /// 🧹️ Each retained typed, generic and physical parser owner closes under its own next demand.
  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
   if self.recovery_pending(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"snapshot receiving requires its pending Source recovery before close"))}if self.closed{return Ok(Default::default())}if !self.closing{return Ok(metadata::<bool>())}if !self.output.terminal_is_empty(){return nested(self.output.close_demands(body)?)}if !self.binding.terminal_is_empty(){return nested(self.binding.close_demands(body)?)}if !self.generic.terminal_is_empty(){return nested(self.generic.close_demands(body)?)}if let Some(record)=&self.record{if !record.terminal_is_empty(){return nested(record.close_demands(body)?)}return Ok(metadata::<Option<RetainedRecordReceiving>>())}Ok(metadata::<bool>())
@@ -215,7 +215,7 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> ValidatedSnapshotRecordReceivi
  }
  pub fn is_ready(&self)->bool{self.complete&&self.receiver.is_ready()}
  pub fn recovery_pending(&self)->bool{self.receiver.recovery_pending()}
- pub fn recover_pending(&mut self,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.receiver.recover_pending(control)}
+ pub fn recover_pending(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.receiver.recover_pending(control)}
  pub fn take_demand(&self)->Result<RetirementDemand,ValueError>{self.receiver.take_demand()}
  pub fn take_into(&mut self,output:&mut Option<T>,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{if !self.is_ready(){return Ok(Default::default())}self.receiver.take_into(output,grant)}
  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.receiver.close_demands(body)}
@@ -228,7 +228,7 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord+Send+'static> semio_os_store_te
  fn step_local(&mut self,source:&dyn RetainedWireByteSource,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.step_poll(source,native,body,effect)}
  fn step_nested(&mut self,source:&dyn RetainedWireByteSource,native:&mut NativeDecodeControl<'_>,body:usize,work:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.step_nested(source,native,body,work,grant)}
  fn recovery_pending(&self)->bool{self.recovery_pending()}
- fn recover_pending(&mut self,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.recover_pending(control)}
+ fn recover_pending(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.recover_pending(control)}
  fn is_ready(&self)->bool{self.is_ready()}
  fn take_demand(&self)->Result<RetirementDemand,ValueError>{self.take_demand()}
  fn take_into(&mut self,output:&mut Option<T>,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{self.take_into(output,grant)}

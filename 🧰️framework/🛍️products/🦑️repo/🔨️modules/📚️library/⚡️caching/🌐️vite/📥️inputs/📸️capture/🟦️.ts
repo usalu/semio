@@ -19,6 +19,8 @@ const manifestFile = ".semio-artifact.json";
 const identityKeys = ["dev", "ino", "mode", "nlink", "size", "mtimeNs", "ctimeNs"] as const;
 const identityMatches = (left: BigIntStats, right: BigIntStats) => identityKeys.every(key => left[key] === right[key]);
 
+export type ViteExpectedArtifactDigestsV1 = ReadonlyMap<string, ReadonlyMap<string, string>>;
+
 export type ViteCapturedInputsV1 = Readonly<{
   rootFor(publishedRoot: string): string;
   sealProjection(): void;
@@ -33,11 +35,14 @@ export async function captureViteArtifactInputsV1(options: Readonly<{
   store: RepositoryCacheStoreV1;
   control: ResourceLeaseControl;
   requests: readonly RepositoryArtifactRequestV1[];
+  expectedArtifactDigests?: ViteExpectedArtifactDigestsV1;
   temporary: string;
 }>): Promise<ViteCapturedInputsV1> {
   const { workspace, invocation, store, control } = options;
   if (store.invocation !== invocation) throw refuseCachingV1("invalid","vite.actual-vite-capture-owner-required");
   const requests = readViteArtifactInputsV1(options.requests);
+  const expectedDigests = new Map([...(options.expectedArtifactDigests ?? [])].map(([path, files]) => [path, new Map(files)]));
+  if ([...expectedDigests.keys()].some(path => !requests.some(request => request.path === path))) throw Error("Previously verified Vite artifact must be declared for capture");
   if (requests.length === 0) throw refuseCachingV1("failed","vite.captured-vite-configuration-requires-declared-artifact-i");
   const root = requireNativeStoragePathV1(store.root, join(options.temporary, "inputs"));
   await store.recheck();
@@ -70,6 +75,9 @@ export async function captureViteArtifactInputsV1(options: Readonly<{
         await mkdir(directory, { mode: 0o700 });
         const admittedDigests = artifact.fileDigests;
         if (!admittedDigests) throw refuseCachingV1("failed","vite.vite-artifact-has-no-admitted-file-identities");
+        const expected = expectedDigests.get(artifact.path);
+        if (expected && (expected.size !== artifact.files.length || artifact.files.some(name => expected.get(name) !== admittedDigests[name])))
+          throw Error("Previously verified Vite artifact differs: " + artifact.path);
         for (const name of [manifestFile, ...artifact.files]) {
           const content = admittedDigests[name];
           if (content === undefined) throw refuseCachingV1("failed","vite.vite-artifact-file-has-no-admitted-content");

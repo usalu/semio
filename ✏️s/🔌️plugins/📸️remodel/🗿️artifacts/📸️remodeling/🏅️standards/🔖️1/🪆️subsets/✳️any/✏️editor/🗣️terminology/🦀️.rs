@@ -15,6 +15,10 @@ app_labels! {
         reconstruction: native_en "Reconstruction", native_de "Rekonstruktion", reuse_en "Reconstruction", reuse_de "Rekonstruktion";
         error: native_en "error", native_de "Fehler", reuse_en "error", reuse_de "Fehler";
         invalid_import: native_en "Cannot import {name}: unsupported or corrupt image or video data.", native_de "„{name}“ kann nicht importiert werden: nicht unterstützte oder beschädigte Bild- oder Videodaten.", reuse_en "Cannot import {name}: unsupported or corrupt image or video data.", reuse_de "„{name}“ kann nicht importiert werden: nicht unterstützte oder beschädigte Bild- oder Videodaten.";
+        video_unreadable: native_en "Cannot read the video {name}: {detail}", native_de "Das Video „{name}“ kann nicht gelesen werden: {detail}", reuse_en "Cannot read the video {name}: {detail}", reuse_de "Das Video „{name}“ kann nicht gelesen werden: {detail}";
+        video_codec_unsupported: native_en "Unsupported video codec in {name}: {detail}", native_de "Nicht unterstützter Videocodec in „{name}“: {detail}", reuse_en "Unsupported video codec in {name}: {detail}", reuse_de "Nicht unterstützter Videocodec in „{name}“: {detail}";
+        video_undecodable: native_en "Cannot import {name}: none of its frames could be decoded.", native_de "„{name}“ kann nicht importiert werden: Kein Frame konnte dekodiert werden.", reuse_en "Cannot import {name}: none of its frames could be decoded.", reuse_de "„{name}“ kann nicht importiert werden: Kein Frame konnte dekodiert werden.";
+        video_frames_skipped: native_en "{skipped} of {total} frames of {name} could not be decoded and were skipped.", native_de "{skipped} von {total} Frames aus „{name}“ konnten nicht dekodiert werden und wurden übersprungen.", reuse_en "{skipped} of {total} frames of {name} could not be decoded and were skipped.", reuse_de "{skipped} von {total} Frames aus „{name}“ konnten nicht dekodiert werden und wurden übersprungen.";
         status: native_en "Status", native_de "Status", reuse_en "Status", reuse_de "Status";
         running: native_en "Running", native_de "Läuft", reuse_en "Running", reuse_de "Läuft";
         idle: native_en "Idle", native_de "Leerlauf", reuse_en "Idle", reuse_de "Leerlauf";
@@ -63,7 +67,8 @@ app_labels! {
         gcps: native_en "Ground control points", native_de "Passpunkte", reuse_en "Ground control points", reuse_de "Passpunkte";
         tracks: native_en "Motion tracks", native_de "Bewegungsspuren", reuse_en "Motion tracks", reuse_de "Bewegungsspuren";
         tracks_none: native_en "No motion tracks", native_de "Keine Bewegungsspuren", reuse_en "No motion tracks", reuse_de "Keine Bewegungsspuren";
-        motion_not_implemented: native_en "Motion tracking is not yet driven by the reconstruction engine", native_de "Bewegungsverfolgung wird von der Rekonstruktions-Engine noch nicht ausgeführt", reuse_en "Motion tracking is not yet driven by the reconstruction engine", reuse_de "Bewegungsverfolgung wird von der Rekonstruktions-Engine noch nicht ausgeführt";
+        track_static: native_en "static", native_de "ruhend", reuse_en "static", reuse_de "ruhend";
+        track_moving: native_en "moving", native_de "bewegt", reuse_en "moving", reuse_de "bewegt";
         qc_none: native_en "No quality report yet", native_de "Noch kein Qualitätsbericht", reuse_en "No quality report yet", reuse_de "Noch kein Qualitätsbericht";
         qc_reprojection: native_en "Mean reprojection error", native_de "Mittlerer Reprojektionsfehler", reuse_en "Mean reprojection error", reuse_de "Mittlerer Reprojektionsfehler";
         qc_track_length: native_en "Mean track length", native_de "Mittlere Spurlänge", reuse_en "Mean track length", reuse_de "Mittlere Spurlänge";
@@ -92,7 +97,6 @@ app_labels! {
         report_tracks: native_en "Tracks", native_de "Spuren", reuse_en "Tracks", reuse_de "Spuren";
         report_gcps: native_en "Ground control points", native_de "Passpunkte", reuse_en "Ground control points", reuse_de "Passpunkte";
         report_quality: native_en "Quality", native_de "Qualität", reuse_en "Quality", reuse_de "Qualität";
-        report_matches: native_en "Matches", native_de "Zuordnungen", reuse_en "Matches", reuse_de "Zuordnungen";
         layers: native_en "Layers", native_de "Ebenen", reuse_en "Layers", reuse_de "Ebenen";
         layer_mesh: native_en "Mesh", native_de "Mesh", reuse_en "Mesh", reuse_de "Mesh";
         layer_dense: native_en "Dense cloud", native_de "Dichte Punktwolke", reuse_en "Dense cloud", reuse_de "Dichte Punktwolke";

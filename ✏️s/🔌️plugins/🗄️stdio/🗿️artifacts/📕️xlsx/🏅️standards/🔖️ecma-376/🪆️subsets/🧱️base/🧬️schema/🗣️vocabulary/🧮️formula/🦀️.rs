@@ -4,6 +4,9 @@ use super::{column_index, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
 
 #[path = "🔎️content/🦀️.rs"]
 pub mod content;
+#[path = "📦️storage/🦀️.rs"]
+mod storage;
+pub use storage::{formula_editor_expression, workbook_storage_formula};
 
 //#region 🔖️Syntax
 /// 📍️ One formula cell reference.
@@ -16,6 +19,10 @@ pub struct Cell {
     pub absolute_col: bool,
 }
 
+/// 🧱️ A scalar admitted inside a rectangular array constant.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ArrayLiteral { Number(f64), Text(String), Boolean(bool), Error(&'static str) }
+
 /// 🧮️ Parsed formula expression.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Expr {
@@ -23,6 +30,8 @@ pub enum Expr {
     Str(String),
     Bool(bool),
     Error(&'static str),
+    Omitted,
+    Array { rows: usize, cols: usize, values: Vec<ArrayLiteral> },
     Cell(Cell),
     Range(Cell, Cell),
     SheetSpan { first_sheet: String, last_sheet: String, first: Cell, last: Cell },
@@ -32,17 +41,45 @@ pub enum Expr {
     Binary(char, Box<Expr>, Box<Expr>),
     Compare(&'static str, Box<Expr>, Box<Expr>),
     Call(String, Vec<Option<Expr>>),
+    Invoke(Box<Expr>, Vec<Option<Expr>>),
 }
 
 /// 🚨️ Spreadsheet error literals supported by the calculator.
-pub const ERROR_LITERALS: [&str; 7] = ["#DIV/0!", "#N/A", "#NAME?", "#NULL!", "#NUM!", "#REF!", "#VALUE!"];
+pub const ERROR_LITERALS: [&str; 9] = ["#CALC!", "#DIV/0!", "#N/A", "#NAME?", "#NULL!", "#NUM!", "#REF!", "#SPILL!", "#VALUE!"];
+
+const MAX_NESTING: usize = 96;
+const MAX_OPERATORS: usize = 512;
+const MAX_ARRAY_LITERALS: usize = 1024;
+
+struct NotationSpan {
+    expression: std::ops::Range<usize>,
+    reference: std::ops::Range<usize>,
+    stored: bool,
+    eta: bool,
+}
 
 struct Parser {
     chars: Vec<char>,
     at: usize,
+    nesting: usize,
+    operators: usize,
+    spills: Option<Vec<NotationSpan>>,
 }
 
 impl Parser {
+    fn nested<T>(&mut self, parse: impl FnOnce(&mut Self) -> Option<T>) -> Option<T> {
+        if self.nesting >= MAX_NESTING { return None; }
+        self.nesting += 1;
+        let result = parse(self);
+        self.nesting -= 1;
+        result
+    }
+
+    fn count_operator(&mut self) -> Option<()> {
+        self.operators += 1;
+        (self.operators <= MAX_OPERATORS).then_some(())
+    }
+
     fn peek(&self) -> Option<char> {
         self.chars.get(self.at).copied()
     }
@@ -68,6 +105,7 @@ impl Parser {
         loop {
             let Some(operator) = ["<>", "<=", ">=", "=", "<", ">"].into_iter().find(|operator| self.eat(operator)) else { return Some(left) };
             let right = self.concatenation()?;
+            self.count_operator()?;
             left = Expr::Compare(operator, Box::new(left), Box::new(right));
         }
     }
@@ -75,6 +113,7 @@ impl Parser {
     fn concatenation(&mut self) -> Option<Expr> {
         let mut left = self.additive()?;
         while self.eat("&") {
+            self.count_operator()?;
             left = Expr::Binary('&', Box::new(left), Box::new(self.additive()?));
         }
         Some(left)
@@ -84,6 +123,7 @@ impl Parser {
         let mut left = self.multiplicative()?;
         loop {
             let operator = if self.eat("+") { '+' } else if self.eat("-") { '-' } else { return Some(left) };
+            self.count_operator()?;
             left = Expr::Binary(operator, Box::new(left), Box::new(self.multiplicative()?));
         }
     }
@@ -92,6 +132,7 @@ impl Parser {
         let mut left = self.power()?;
         loop {
             let operator = if self.eat("*") { '*' } else if self.eat("/") { '/' } else { return Some(left) };
+            self.count_operator()?;
             left = Expr::Binary(operator, Box::new(left), Box::new(self.power()?));
         }
     }
@@ -99,6 +140,7 @@ impl Parser {
     fn power(&mut self) -> Option<Expr> {
         let mut left = self.prefix()?;
         while self.eat("^") {
+            self.count_operator()?;
             left = Expr::Binary('^', Box::new(left), Box::new(self.prefix()?));
         }
         Some(left)
@@ -106,14 +148,31 @@ impl Parser {
 
     fn prefix(&mut self) -> Option<Expr> {
         if self.eat("-") {
-            return Some(Expr::Neg(Box::new(self.prefix()?)));
+            return Some(Expr::Neg(Box::new(self.nested(Self::prefix)?)));
         }
         if self.eat("+") {
-            return self.prefix();
+            return self.nested(Self::prefix);
         }
+        self.skip();
+        let start = self.at;
         let mut operand = self.primary()?;
-        while self.eat("%") {
-            operand = Expr::Percent(Box::new(operand));
+        if matches!(operand, Expr::Cell(_)) && self.peek() == Some('#') {
+            self.count_operator()?;
+            let reference = start..self.at;
+            self.at += 1;
+            if let Some(spills) = &mut self.spills {
+                spills.push(NotationSpan { expression: start..self.at, reference, stored: false, eta: false });
+            }
+            operand = Expr::Call("ANCHORARRAY".into(), vec![Some(operand)]);
+        }
+        loop {
+            if self.eat("%") {
+                self.count_operator()?;
+                operand = Expr::Percent(Box::new(operand));
+            } else if self.eat("(") {
+                self.count_operator()?;
+                operand = Expr::Invoke(Box::new(operand), self.nested(|parser| parser.arguments(None))?);
+            } else { break; }
         }
         Some(operand)
     }
@@ -121,9 +180,10 @@ impl Parser {
     fn primary(&mut self) -> Option<Expr> {
         self.skip();
         match self.peek()? {
+            '{' => self.array_literal(),
             '(' => {
                 self.at += 1;
-                let inner = self.expression()?;
+                let inner = self.nested(Self::expression)?;
                 self.eat(")").then_some(inner)
             }
             '"' => self.delimited('"').map(Expr::Str),
@@ -144,6 +204,48 @@ impl Parser {
             }
             '0'..='9' | '.' => self.number(),
             _ => self.word(),
+        }
+    }
+
+    fn array_literal(&mut self) -> Option<Expr> {
+        self.at += 1;
+        let mut values = Vec::new();
+        let (mut rows, mut width, mut current) = (0usize, None, 0usize);
+        loop {
+            values.push(self.array_value()?);
+            if values.len() > MAX_ARRAY_LITERALS { return None; }
+            current += 1;
+            if self.eat(",") { continue; }
+            if width.is_some_and(|expected| expected != current) { return None; }
+            width = Some(current);
+            rows += 1;
+            current = 0;
+            if self.eat("}") { return Some(Expr::Array { rows, cols: width?, values }); }
+            if !self.eat(";") { return None; }
+        }
+    }
+
+    fn array_value(&mut self) -> Option<ArrayLiteral> {
+        self.skip();
+        match self.peek()? {
+            '"' => self.delimited('"').map(ArrayLiteral::Text),
+            '#' => {
+                let rest: String = self.chars[self.at..].iter().collect();
+                let literal = ERROR_LITERALS.into_iter().find(|literal| rest.to_ascii_uppercase().starts_with(literal))?;
+                self.at += literal.len();
+                Some(ArrayLiteral::Error(literal))
+            }
+            '+' | '-' | '0'..='9' | '.' => {
+                let sign = match self.peek() { Some('-') => { self.at += 1; -1.0 }, Some('+') => { self.at += 1; 1.0 }, _ => 1.0 };
+                let Expr::Num(number) = self.number()? else { return None };
+                number.is_finite().then_some(ArrayLiteral::Number(sign * number))
+            }
+            _ => {
+                let word = self.run();
+                if word.eq_ignore_ascii_case("TRUE") { Some(ArrayLiteral::Boolean(true)) }
+                else if word.eq_ignore_ascii_case("FALSE") { Some(ArrayLiteral::Boolean(false)) }
+                else { None }
+            }
         }
     }
 
@@ -196,6 +298,7 @@ impl Parser {
     }
 
     fn word(&mut self) -> Option<Expr> {
+        let start = self.at;
         let word = self.run();
         if word.is_empty() {
             return None;
@@ -207,7 +310,18 @@ impl Parser {
             }
             Some('(') => {
                 self.at += 1;
-                self.arguments().map(|arguments| Expr::Call(word.to_ascii_uppercase(), arguments))
+                let name = word.to_ascii_uppercase();
+                let worksheet = name.strip_prefix("_XLFN._XLWS.").or_else(|| name.strip_prefix("_XLFN."));
+                let call = worksheet.filter(|name| !name.is_empty()).unwrap_or(&name);
+                let argument_start = self.at;
+                let eta_index = match call { "GROUPBY" => Some(2), "PIVOTBY" => Some(3), _ => None };
+                let arguments = self.nested(|parser| parser.arguments(eta_index))?;
+                if call == "ANCHORARRAY" && matches!(arguments.as_slice(), [Some(Expr::Cell(_))]) {
+                    if let Some(spills) = &mut self.spills {
+                        spills.push(NotationSpan { expression: start..self.at, reference: argument_start..self.at - 1, stored: true, eta: false });
+                    }
+                }
+                Some(Expr::Call(call.to_owned(), arguments))
             }
             Some(':') => {
                 self.at += 1;
@@ -259,14 +373,30 @@ impl Parser {
         Some(Expr::Range(first, last))
     }
 
-    fn arguments(&mut self) -> Option<Vec<Option<Expr>>> {
+    fn arguments(&mut self, eta_index: Option<usize>) -> Option<Vec<Option<Expr>>> {
         let mut arguments = Vec::new();
         if self.eat(")") {
             return Some(arguments);
         }
         loop {
             self.skip();
-            arguments.push(if matches!(self.peek(), Some(',' | ')')) { None } else { Some(self.expression()?) });
+            let start = self.at;
+            let mut argument = if matches!(self.peek(), Some(',' | ')')) { None } else { Some(self.expression()?) };
+            if eta_index == Some(arguments.len()) {
+                if let Some(Expr::Name(name)) = &mut argument {
+                    if let Some(reducer) = eta_reducer(name) {
+                        let prefix = name.len() - reducer.len();
+                        let end = start + name.len();
+                        if end <= self.at && self.chars[start..end].iter().copied().eq(name.chars()) {
+                            if let Some(spills) = &mut self.spills {
+                                spills.push(NotationSpan { expression: start..end, reference: start + prefix..end, stored: prefix != 0, eta: true });
+                            }
+                            *name = reducer.to_ascii_uppercase();
+                        }
+                    }
+                }
+            }
+            arguments.push(argument);
             if self.eat(")") {
                 return Some(arguments);
             }
@@ -275,6 +405,14 @@ impl Parser {
             }
         }
     }
+}
+
+fn eta_reducer(name: &str) -> Option<&str> {
+    let name = match name.get(..7) {
+        Some(prefix) if prefix.eq_ignore_ascii_case("_xleta.") => &name[7..],
+        _ => name,
+    };
+    ["SUM", "COUNT", "AVERAGE", "MIN", "MAX"].iter().any(|entry| name.eq_ignore_ascii_case(entry)).then_some(name)
 }
 
 fn cell_of(word: &str, sheet: Option<String>) -> Option<Cell> {
@@ -309,10 +447,14 @@ fn span_cells(first_word: &str, last_word: &str) -> Option<(Cell, Cell)> {
 
 /// 🔎️ Parses one complete formula expression.
 pub fn parse_formula(text: &str) -> Option<Expr> {
-    let mut parser = Parser { chars: text.chars().collect(), at: 0 };
+    parsed_formula(text, None).map(|(expression, _)| expression)
+}
+
+fn parsed_formula(text: &str, spills: Option<Vec<NotationSpan>>) -> Option<(Expr, Option<Vec<NotationSpan>>)> {
+    let mut parser = Parser { chars: text.chars().collect(), at: 0, nesting: 0, operators: 0, spills };
     let expression = parser.expression()?;
     parser.skip();
-    (parser.at == parser.chars.len()).then_some(expression)
+    (parser.at == parser.chars.len()).then_some((expression, parser.spills))
 }
 
 /// 🏷️ Checks whether a defined-name expression has stable absolute references.
@@ -324,6 +466,7 @@ pub fn stable_defined_expression(expr: &Expr) -> bool {
         Expr::Neg(inner) | Expr::Percent(inner) => stable_defined_expression(inner),
         Expr::Binary(_, left, right) | Expr::Compare(_, left, right) => stable_defined_expression(left) && stable_defined_expression(right),
         Expr::Call(_, arguments) => arguments.iter().flatten().all(stable_defined_expression),
+        Expr::Invoke(callee, arguments) => stable_defined_expression(callee) && arguments.iter().flatten().all(stable_defined_expression),
         _ => true,
     }
 }

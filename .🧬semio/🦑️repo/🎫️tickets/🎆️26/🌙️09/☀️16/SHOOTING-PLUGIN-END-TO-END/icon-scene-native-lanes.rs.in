@@ -1,0 +1,76 @@
+#[path = VIEWS_SOURCE]
+mod views;
+
+#[test]
+fn packs_large_icon_request_as_a_small_spine_and_preserves_every_source_byte() {
+    use semio_ui_scene_doc::SceneDoc;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(NEUTRAL_FIXTURE)).unwrap();
+    let prefix = fixture["assetPrefix"].as_str().unwrap();
+    let raw = serde_json::json!({
+        "assetUrl": format!("{prefix}{}", "AAAA".repeat(fixture["repeat"].as_u64().unwrap() as usize)),
+        "camera": {"position": [0,-5,0], "target": [0,0,0]},
+        "format": "svg",
+        "drawing": {"visibleLines": true, "hiddenLines": false},
+        "width": 128, "height": 96,
+    }).to_string();
+    let large = views::IconRenderScene { request_json: raw.clone(), lanes: Vec::new(), footer: Some("Shooting".into()), frame_json: None };
+    let (spine, mut lanes) = large.split_lanes();
+    assert!(large.encode_pack().unwrap().len() > 32 * 1024);
+    let bytes = spine.encode_pack().unwrap();
+    assert!(bytes.len() < 1024);
+    assert_eq!(spine.lanes[0].lane, fixture["lane"]);
+    assert_eq!(spine.lanes[0].bytes, raw.len() as u32);
+    let lane = lanes.pop().unwrap();
+    assert!(lanes.is_empty());
+    assert_eq!(lane.key, fixture["bodyKey"]);
+    let mut decoded = views::IconRenderScene::decode_pack(&bytes).unwrap();
+    assert!(decoded.request_json.is_empty());
+    assert!(!decoded.merge_carrier("framework.scene.wrong", &lane.payload));
+    assert!(decoded.merge_carrier(lane.key, &lane.payload));
+    assert_eq!(decoded.request_json.as_bytes(), raw.as_bytes());
+    assert_eq!(decoded.footer, large.footer);
+}
+
+#[test]
+fn keeps_small_icon_requests_in_the_spine() {
+    use semio_ui_scene_doc::SceneDoc;
+    let small = views::IconRenderScene { request_json: r#"{"assetUrl":"small.glb"}"#.into(), lanes: Vec::new(), footer: None, frame_json: None };
+    let (spine, lanes) = small.split_lanes();
+    assert!(lanes.is_empty());
+    assert_eq!(views::IconRenderScene::decode_pack(&spine.encode_pack().unwrap()).unwrap(), small);
+}
+
+extern crate self as semio_ui_declaration;
+pub mod ui {
+    #[derive(PartialEq, Eq)]
+    pub enum SurfaceKind { IconRender, Canvas2d }
+}
+pub struct UiComponentSceneNode {
+    component_kind: ui::SurfaceKind,
+    icon_render: Option<views::IconRenderScene>,
+}
+
+VERIFIED_HANDOFF
+
+#[test]
+fn retained_handoff_accepts_the_current_extent_and_digest_without_copying() {
+    use semio_framework_value::retained_clone::RetainedCloneGrant;
+    use semio_ui_scene_doc::SceneDoc;
+    let original = views::IconRenderScene { request_json: "A".repeat(131072), lanes: Vec::new(), footer: None, frame_json: None };
+    let (spine, mut lanes) = original.split_lanes();
+    let hash = u64::from_str_radix(&spine.lanes[0].hash, 16).unwrap();
+    let mut node = UiComponentSceneNode { component_kind: ui::SurfaceKind::IconRender, icon_render: Some(spine) };
+    let mut source = Some(lanes.pop().unwrap().payload);
+    let extent = source.as_ref().unwrap().len();
+    let original_allocation = source.as_ref().unwrap().as_ptr();
+    let no_capacity = RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 0 };
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 2 * std::mem::size_of::<String>(), maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    assert!(handoff_verified_icon_request_digest(&mut node, extent, hash, &mut source, no_capacity).is_none());
+    assert!(handoff_verified_icon_request_digest(&mut node, extent, hash ^ 1, &mut source, grant).is_none());
+    assert!(handoff_verified_icon_request_digest(&mut node, extent - 1, hash, &mut source, grant).is_none());
+    assert_eq!(source.as_ref().unwrap().as_ptr(), original_allocation);
+    let progress = handoff_verified_icon_request_digest(&mut node, extent, hash, &mut source, grant).unwrap();
+    assert_eq!(progress.copied_bytes, grant.maximum_copy_bytes);
+    assert_eq!(source.unwrap(), "");
+    assert_eq!(node.icon_render.unwrap().request_json.as_ptr(), original_allocation);
+}

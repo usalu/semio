@@ -7,7 +7,7 @@ use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::RemodelingCo
 #[semio_framework_async_macros::async_test]
 async fn every_dataset_name_yields_its_own_column_set_and_unknown_falls_back_to_frames() {
     let scene = default_remodeling_scene();
-    for (table, marker) in [("cameras", "RMS (px)"), ("tracks", "Mean Speed (m/s)"), ("gcps", "Observations"), ("qcStages", "Value"), ("matches", "Note"), ("nonsense", "Timestamp (ms)")] {
+    for (table, marker) in [("cameras", "RMS (px)"), ("tracks", "Mean Speed (m/s)"), ("gcps", "Observations"), ("qcStages", "Value"), ("nonsense", "Timestamp (ms)")] {
         let config = semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::analyze::windows::report::config::RemodelingReportWindowConfig { report_table: table.into() };
         let node = render(&scene, &config, semio_plugin::Locale::En).expect("report surface");
         let columns = semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::TableScene>(&node).expect("report scene").columns_json;

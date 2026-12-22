@@ -14,7 +14,7 @@ import {repositoryLeaseDirectoryV1} from "../../../📦️budget/📥️opening/
 import {repositoryStrictStorageV1} from "../../../🟦️.ts";
 import {DARWIN_RUST_COMPILER_SUBSTRATE_V1 as protocol} from "../🟦️.ts";
 import {isRepoErrorV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {darwinCompilerLaneGeometryV1,darwinCompilerParentFundsLaneV1,darwinFundedCompilerChildDirectoryV1,darwinFundedCompilerChildKeyV1} from "./🟦️.ts";
+import {darwinCompilerLaneGeometryV1,darwinCompilerParentFundsLaneV1,pinnedDarwinCompilerChildGeometryV1,darwinFundedCompilerChildDirectoryV1,darwinFundedCompilerChildKeyV1} from "./🟦️.ts";
 import {recordCompilerImageCustodyV1} from "./🏷️custody.ts";
 import {refuseCachingV1} from "../../../../../📖️texts/🟦️.ts";
 import {DARWIN_RUST_SUBSTRATE_RECEIPT_V1 as receipt} from "../🌱️birth/🧾️receipt/🟦️.ts";
@@ -22,15 +22,28 @@ import {DARWIN_RUST_SUBSTRATE_RECEIPT_V1 as receipt} from "../🌱️birth/🧾�
 type EnvelopeV1=Readonly<{directory:string;leaseDirectory:string;filesystemBytes:number;maximumPhysicalBytes:number}>;
 type PlacementV1=Readonly<{parent:EnvelopeV1;child:EnvelopeV1;childKey:string;fence:string;root:string;maximumWorkspaceBytes:number;maximumArtifactBytes:number}>;
 
+type GeometryV1=Readonly<{filesystemBytes:number;maximumPhysicalBytes:number}>;
+const charged=(child:Readonly<{maximumPhysicalBytes:number}>)=>nativeStorageFundedChildChargeV1({version:1,maximumPhysicalBytes:child.maximumPhysicalBytes,metadataBytes:receipt.metadataBytes});
+
+function sizedChildGeometryV1(held:ReturnType<typeof requireRepositoryCachePartitionV1>,strict:ReturnType<typeof repositoryStrictStorageV1>):GeometryV1|undefined{
+ const base={minimumBirthBytes:LANE_PLACEMENT_POLICY_V1.minimumBirthBytes,containerOverheadBytes:LANE_PLACEMENT_POLICY_V1.fit.containerOverheadBytes};
+ return darwinCompilerLaneGeometryV1(strict,{...base,componentBuildBytes:protocol.componentBuildBytes},protocol.allocationUnitBytes,child=>darwinCompilerParentFundsLaneV1(held.filesystemBytes,charged(child),held.maximumArtifactBytes));
+}
+
+/** 📐️ The lane the policy quotes now for the funded child, whatever size a committed child was born with: the size a rebirth gives it (`undefined` when no valid lane fits).
+ * @see ./🟦️.ts */
+export function repositorySizedDarwinCompilerChildGeometryV1(workspace:string):GeometryV1|undefined{
+ return sizedChildGeometryV1(requireRepositoryCachePartitionV1(repositoryCacheBudgetV1(workspace),"darwinCompilerParent"),repositoryStrictStorageV1(workspace));
+}
+
 /** 📍️ Quotes one deterministic, bounded compiler lane from the authored workspace and per-lane allocation policies. */
 export function repositoryFundedDarwinCompilerPlacementV1(workspace:string):PlacementV1{
  const budget=repositoryCacheBudgetV1(workspace),held=requireRepositoryCachePartitionV1(budget,"darwinCompilerParent");
  const leaseDirectory=repositoryLeaseDirectoryV1(workspace),strict=repositoryStrictStorageV1(workspace),unit=protocol.allocationUnitBytes;
- const lane=darwinCompilerLaneGeometryV1(strict,{minimumBirthBytes:LANE_PLACEMENT_POLICY_V1.minimumBirthBytes,containerOverheadBytes:LANE_PLACEMENT_POLICY_V1.fit.containerOverheadBytes},unit);
- if(!lane)throw refuseCachingV1("invalid","storage.darwin-compiler-lane-does-not-fit-pinned-image",{capacity:Math.floor(held.filesystemBytes/1048576),need:Math.ceil((strict.maximumWorkspaceBytes+LANE_PLACEMENT_POLICY_V1.minimumBirthBytes+LANE_PLACEMENT_POLICY_V1.fit.containerOverheadBytes+unit)/1048576)});
- const {filesystemBytes,maximumPhysicalBytes}=lane;
  const childKey=darwinFundedCompilerChildKeyV1(held.directory),directory=darwinFundedCompilerChildDirectoryV1(held.directory);
- const charge=nativeStorageFundedChildChargeV1({version:1,maximumPhysicalBytes,metadataBytes:receipt.metadataBytes});
+ const lane=pinnedDarwinCompilerChildGeometryV1(directory,receipt.receipt,strict,unit)??sizedChildGeometryV1(held,strict);
+ if(!lane)throw refuseCachingV1("invalid","storage.darwin-compiler-lane-does-not-fit-pinned-image",{capacity:Math.floor(held.filesystemBytes/1048576),need:Math.ceil((strict.maximumWorkspaceBytes+LANE_PLACEMENT_POLICY_V1.minimumBirthBytes+LANE_PLACEMENT_POLICY_V1.fit.containerOverheadBytes+unit)/1048576)});
+ const {filesystemBytes,maximumPhysicalBytes}=lane,charge=charged(lane);
  if(!darwinCompilerParentFundsLaneV1(held.filesystemBytes,charge,held.maximumArtifactBytes))throw refuseCachingV1("invalid","storage.darwin-compiler-lane-does-not-fit-pinned-image",{capacity:Math.floor(held.filesystemBytes/1048576),need:Math.ceil((charge+held.maximumArtifactBytes)/1048576)});
  return Object.freeze({parent:Object.freeze({directory:held.directory,leaseDirectory,filesystemBytes:held.filesystemBytes,maximumPhysicalBytes:held.capacityBytes}),
   child:Object.freeze({directory,leaseDirectory,filesystemBytes,maximumPhysicalBytes}),childKey,fence:dirname(held.directory),root:join(directory,"m"),maximumWorkspaceBytes:strict.maximumWorkspaceBytes,maximumArtifactBytes:strict.maximumArtifactBytes});

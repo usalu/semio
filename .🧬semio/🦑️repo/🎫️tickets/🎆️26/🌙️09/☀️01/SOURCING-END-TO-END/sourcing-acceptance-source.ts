@@ -28,9 +28,9 @@ export async function withSourcingAcceptanceSourceV1<T>(workspace: string, cut: 
   };
   if (!cut) return body(await readIngress(workspace));
   const module = join(workspace, "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts");
-  const { checkoutSnapshotBaseOfV1, checkoutSnapshotIdV1, checkoutSnapshotProvesV1, withExistingCheckoutSnapshotV1 } = await import(module);
+  const { checkoutSnapshotBaseV1, checkoutSnapshotIdV1, checkoutSnapshotProvesV1, withExistingCheckoutSnapshotV1 } = await import(module);
   const id = checkoutSnapshotIdV1(cut.sourceDigest);
-  const root = join(checkoutSnapshotBaseOfV1(workspace, id), id);
+  const root = join(checkoutSnapshotBaseV1(workspace), id);
   return withExistingCheckoutSnapshotV1(workspace, root, signal, async (held: { digest: string; root: string }) => {
     assert.equal(held.digest, cut.sourceDigest, "Retained source digest changed");
     const source = await readIngress(held.root);

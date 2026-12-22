@@ -1,0 +1,12 @@
+[
+  {
+    "resume": "build",
+    "phase": "build",
+    "stage": null
+  },
+  {
+    "resume": "finish",
+    "phase": "finish",
+    "stage": "build-render-packets"
+  }
+]

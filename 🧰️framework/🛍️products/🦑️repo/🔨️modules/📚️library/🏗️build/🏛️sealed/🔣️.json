@@ -213,8 +213,8 @@
       "de": "[implementation] {command} läuft nur mit einer aus dem aktuellen Arbeitsbaum versiegelten Implementierung: es wird vor dem Befehl befördert (Abbruch mit Strg-C)."
     },
     "currentExactSource": {
-      "en": "The current command requires one complete captured source without held files or unresolved holes.",
-      "de": "Der aktuelle Befehl benötigt einen vollständigen erfassten Quellstand ohne zurückgehaltene Dateien oder ungelöste Lücken."
+      "en": "Exact source cannot be promoted because the captured tree is incomplete or changed.",
+      "de": "Die exakten Quellen können nicht befördert werden, weil der erfasste Baum unvollständig ist oder sich geändert hat."
     },
     "currentRefused": {
       "en": "[implementation] {command} needs an implementation sealed from the current live tree and none could be promoted (status {status}; {rows}); nothing ran (exit 75). Fix the file(s) or wait for the running promotion and run again.",

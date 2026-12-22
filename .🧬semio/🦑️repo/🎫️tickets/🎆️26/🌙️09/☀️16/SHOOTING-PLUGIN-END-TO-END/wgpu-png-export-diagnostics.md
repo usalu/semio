@@ -1,0 +1,7 @@
+# WGPU batch PNG diagnostics
+
+`IconExportBatch` advances batch items sequentially. An SVG item is rendered, retired and handed to the browser before the PNG item starts. PNG then prepares the world scene, acquires a detached headless GPU context, performs ownership and upload, presents the offscreen packet, maps the readback buffer, encodes the RGBA bytes, retires the owners and requests browser delivery. A 256 × 256 RGBA readback occupies 262,144 bytes; the readback appends at most 4,096 bytes per step after the asynchronous map callback.
+
+The batch emits `wgpu icon export refused name=… reason=…` when an item faults and `wgpu icon export delivered name=… completed=x/y` after the host save call succeeds. Its visible status distinguishes loading, preparing, rendering, closing and saving, and reports inner progress when available. A delivered marker without a matching browser download would narrow the issue to browser handoff or download policy; absence of that marker does not itself identify which prior stage is pending. The browser host uses an attached anchor and Blob URL; it revokes the URL on a zero-delay timer. The probe installs its PNG filename-filtered download listener before invoking the batch, so an earlier SVG download is ignored without satisfying it.
+
+The probe buffers console events in memory and writes `browser-wgpu/console.txt` in `finally`. While the probe is still running, that file may describe a previous run. No PNG timeout, GPU failure or browser handoff failure was established during this read-only audit.

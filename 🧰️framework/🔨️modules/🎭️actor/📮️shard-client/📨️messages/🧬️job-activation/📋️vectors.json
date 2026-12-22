@@ -1,0 +1,65 @@
+[
+  {
+    "kind": "startJob",
+    "messageGeneration": 1,
+    "actorGeneration": 1,
+    "replaceBeforeLock": false,
+    "allowed": true
+  },
+  {
+    "kind": "startJob",
+    "messageGeneration": 1,
+    "actorGeneration": 2,
+    "replaceBeforeLock": false,
+    "allowed": false
+  },
+  {
+    "kind": "startJob",
+    "messageGeneration": 1,
+    "actorGeneration": 1,
+    "replaceBeforeLock": true,
+    "allowed": false
+  },
+  {
+    "kind": "stepJob",
+    "messageGeneration": 1,
+    "actorGeneration": 1,
+    "replaceBeforeLock": false,
+    "allowed": true
+  },
+  {
+    "kind": "stepJob",
+    "messageGeneration": 1,
+    "actorGeneration": 2,
+    "replaceBeforeLock": false,
+    "allowed": false
+  },
+  {
+    "kind": "stepJob",
+    "messageGeneration": 1,
+    "actorGeneration": 1,
+    "replaceBeforeLock": true,
+    "allowed": false
+  },
+  {
+    "kind": "cancelJob",
+    "messageGeneration": 1,
+    "actorGeneration": 1,
+    "replaceBeforeLock": false,
+    "allowed": true
+  },
+  {
+    "kind": "cancelJob",
+    "messageGeneration": 1,
+    "actorGeneration": 2,
+    "replaceBeforeLock": false,
+    "allowed": false
+  },
+  {
+    "kind": "cancelJob",
+    "messageGeneration": 1,
+    "actorGeneration": 1,
+    "replaceBeforeLock": true,
+    "allowed": false
+  }
+]

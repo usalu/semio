@@ -289,3 +289,31 @@ fn the_golden_scene_matches_the_committed_bytes() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🧪️tests/🧫️fixtures/🏛️scene/🔣️.json");
     assert_golden(path, &canonical_json(&scene_of(&Din16798Snapshot::compliant_office())));
 }
+
+#[test]
+fn german_large_dwelling_references_are_visible_in_the_temperature_diagram() {
+    let mut document = Din16798Snapshot::residential_method3();
+    document.annex = norm::AnnexChoice::De;
+    document.zones[0].air_speed_m_s = 0.05;
+    document.zones[0].unoccupied_ventilation.as_mut().unwrap().assessed_area_m2 = 251.0;
+    let report = inferences::evaluate(&document);
+    let diagrams = diagrams::diagrams(&document, &report, Some("zone-flat"));
+    let diagram = diagrams.iter().find(|diagram| diagram.id == "operative:zone-flat").unwrap();
+    for id in ["winter-minimum", "summer-maximum"] {
+        assert!(diagram.series.iter().any(|series| matches!(series, Series::Scatter { id: actual, points, .. } if actual == id && points.len() == 1)), "{id}");
+    }
+    assert_diagram_laws(&diagrams);
+}
+
+#[test]
+fn german_large_dwelling_method1_is_drawn_for_its_documented_category() {
+    let mut document = Din16798Snapshot::residential_method3();
+    document.annex = norm::AnnexChoice::De;
+    document.zones[0].vent_method = "method_1_perceived_air_quality".into();
+    document.zones[0].unoccupied_ventilation.as_mut().unwrap().assessed_area_m2 = 251.0;
+    let report = inferences::evaluate(&document);
+    let diagrams = diagrams::diagrams(&document, &report, Some("zone-flat"));
+    let diagram = diagrams.iter().find(|diagram| diagram.id == "ventilation:zone-flat").unwrap();
+    assert!(diagram.series.iter().any(|series| matches!(series, Series::Polygon { id, .. } if id == "required-II")));
+    assert_diagram_laws(&diagrams);
+}

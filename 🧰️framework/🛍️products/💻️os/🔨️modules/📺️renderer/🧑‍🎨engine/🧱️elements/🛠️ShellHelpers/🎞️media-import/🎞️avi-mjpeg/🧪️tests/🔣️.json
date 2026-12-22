@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "id": "all",
+      "stride": 1,
+      "maximum": 0,
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "stride",
+      "stride": 2,
+      "maximum": 0,
+      "expected": [
+        0,
+        2,
+        4
+      ]
+    },
+    {
+      "id": "cap",
+      "stride": 2,
+      "maximum": 2,
+      "expected": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "zero-default",
+      "stride": 0,
+      "maximum": 1,
+      "expected": [
+        0
+      ]
+    }
+  ]
+}

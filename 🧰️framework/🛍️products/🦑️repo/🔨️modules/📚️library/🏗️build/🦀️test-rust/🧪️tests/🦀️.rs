@@ -2,6 +2,26 @@ use super::*;
 use serde_json::{Value, json};
 
 #[test]
+fn the_same_metadata_projection_binds_the_retained_root_and_members() {
+    fn projection(rows: &[Package]) -> Value {
+        Value::Array(rows.iter().map(|row| json!({"name":row.name,"library":row.lib,"tests":row.tests,"directory":row.directory})).collect())
+    }
+
+    let fixture: Value = serde_json::from_str(include_str!("workspace-projection.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut metadata = fixture["metadata"].clone();
+        if let Some(root) = case.get("root") { metadata["workspace_root"] = root.clone(); }
+        let bytes = serde_json::to_vec(&metadata).unwrap();
+        let direct = packages(&bytes);
+        assert_eq!(direct.is_some(), case["hasPackages"] == true, "{}", case["name"]);
+        if let Some(direct) = direct { assert_eq!(projection(&direct), fixture["packages"]); }
+        let held = described_workspace(&bytes);
+        assert_eq!(held.as_ref().and_then(|(root, _)| root.to_str()), case["workspace"].as_str(), "{}", case["name"]);
+        if let Some((_, rows)) = held { assert_eq!(projection(&rows), fixture["packages"]); }
+    }
+}
+
+#[test]
 fn selections_match_the_shared_vectors() {
     let corpus: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
     let mut metadata = json!({"workspace_members": [], "packages": []});
@@ -112,13 +132,26 @@ fn resolutions_match_the_shared_vectors() {
     let corpus: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
     for row in rows(&corpus, "resolutions") {
         let workspace: Vec<Package> = row["packages"].as_array().unwrap().iter().map(|package| Package {
+            id: package["package"].as_str().unwrap().to_owned(),
             name: package["package"].as_str().unwrap().to_owned(),
             lib: package["lib"].as_str().unwrap().to_owned(),
             tests: strings(&package["tests"]).map(str::to_owned).collect(),
             directory: package["directory"].as_str().map(str::to_owned),
         }).collect();
-        let lines: Vec<String> = strings(&row["listing"]).map(str::to_owned).collect();
-        let answer = resolve(row["query"].as_str().unwrap(), &listing(&lines, &workspace), &workspace);
+        let lines: Vec<&str> = strings(&row["listing"]).collect();
+        let mut evidence = listing::Evidence::new(&workspace);
+        for header in lines.iter().filter_map(|line| line.trim_start().strip_prefix("Running ")) {
+            let Some(name) = harness_name(header) else { continue; };
+            let executable = harness_executable(header).unwrap();
+            let (package, target, kind) = workspace.iter().find_map(|package| {
+                if package.lib == normalize(name) { return Some((package, package.lib.as_str(), "lib")); }
+                package.tests.iter().find(|test| normalize(test) == normalize(name)).map(|test| (package, test.as_str(), "test"))
+            }).unwrap();
+            let frame = json!({"reason":"compiler-artifact","package_id":package.id,"executable":executable,"target":{"name":target,"kind":[kind]},"profile":{"test":true}});
+            evidence.observe(format!("{frame}\n").as_bytes(), |_| {}).unwrap();
+        }
+        for line in lines { evidence.observe(format!("{line}\n").as_bytes(), |_| {}).unwrap(); }
+        let answer = resolve(row["query"].as_str().unwrap(), &evidence.finish(|_| {}).unwrap(), &workspace);
         match (&answer, row.get("expected"), row.get("error")) {
             (Ok(paths), Some(expected), _) => assert_eq!(&json!(paths), expected, "{}", row["id"]),
             (Err(refusal), _, Some(error)) => assert_eq!(&json!(refusal.key()), error, "{}", row["id"]),
@@ -147,9 +180,9 @@ fn declarations_and_file_workspaces_match_the_shared_vectors() {
 
 #[test]
 fn the_listing_run_builds_only_the_owners_of_files() {
-    let workspace = vec![Package { name: "semio-kernel".into(), lib: "semio_kernel".into(), tests: vec![], directory: Some("/w/kernel".into()) }];
+    let workspace = vec![Package { id: "semio-kernel".into(), name: "semio-kernel".into(), lib: "semio_kernel".into(), tests: vec![], directory: Some("/w/kernel".into()) }];
     let mut expected = CARGO.prefix.clone();
-    expected.extend(["test", "-p", "semio-kernel", "--tests", "--no-fail-fast", "--", "--list"].map(str::to_owned));
+    expected.extend(["test", "-p", "semio-kernel", "--tests", "--no-fail-fast", "--message-format=json-render-diagnostics", "--color=never", "--", "--list"].map(str::to_owned));
     assert_eq!(list_arguments(&["/w/kernel/src/pump.rs"], &workspace), expected);
     assert!(list_arguments(&["splits_at_limit"], &workspace).contains(&"--workspace".to_owned()));
 }

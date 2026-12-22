@@ -1,0 +1,32 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "snapshot",
+      "child",
+      "request",
+      "role"
+    ],
+    "properties": {
+      "snapshot": {
+        "type": "boolean"
+      },
+      "child": {
+        "type": "boolean"
+      },
+      "request": {
+        "type": "boolean"
+      },
+      "role": {
+        "enum": [
+          "parent",
+          "bound",
+          "ordinary"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Bounded mounted roster handle
+
+Keep MountedRasterRoster as an optional Box<RosterSlot> and a closing flag. RosterSlot contains the parser option, prepared flag, ControlledRetirement<SharedUtf8> lease and optional generation/limits binding. The handle no longer embeds ControlledRetirement. The existing public methods remain; accepts_birth inspects the boxed lease and binding.
+
+Four funded turns remain: (1) allocate the actual size_of::<RosterSlot>() and initialize its empty fields, reporting actual capacity and all initialization writes/work; (2) set prepared; (3) admit the exact shared lease and bind generation and limits, quoting both writes; (4) validate that identity and transfer the lease to the parser, quoting the cleared lease slot, parser output and binding. On failure retain the original owners and actual progress.
+
+Cancellation drains the parser if born, then the partially captured lease using its selected demand/work and appropriate original retirement routing. Only after both are terminal-empty may a separate paid turn clear the handle and release exactly the funded box size, reporting handle and closing writes. Before any box exists cancellation must preserve the existing empty-owner semantics. Test each interruption cut, exact credit refusal, original identity substitution and the existing small-handle assertion.
+
+Box initialization cannot be treated as one work unit merely because allocation is one operation: ControlledRetirement::empty and the other initialized fields must be quoted for their real writes/work. If the indivisible initialization does not fit the real grant, use a staged MaybeUninit owner with explicit per-field initialization and paid partial cleanup; never reference or drop an uninitialized field. No production edit or build was performed for this plan.

@@ -118,11 +118,16 @@ pub fn environment_supported() -> Option<()> {
     Some(())
 }
 
-/// 🧭 Checks the live scheduler policy and the environment used to address its state.
-pub fn supports(root: &std::path::Path, env: Environment<'_>) -> Option<()> {
+/// 🧭 Checks the environment and mode that address the live scheduler state; the compiled schema is authoritative and the records read are validated against it.
+pub fn serves_status(env: Environment<'_>) -> Option<()> {
     environment_supported()?;
     let mode = env(text(&SEALED["modeVariable"])).filter(|value| !value.is_empty()).unwrap_or_else(|| text(&SEALED["defaultMode"]).to_owned());
-    if !mode.eq_ignore_ascii_case("live") { return None; }
+    mode.eq_ignore_ascii_case("live").then_some(())
+}
+
+/// 🧭 Checks, before a write, that the live scheduler policy of the source tree equals the compiled one.
+pub fn supports(root: &std::path::Path, env: Environment<'_>) -> Option<()> {
+    serves_status(env)?;
     let authored = std::fs::read(root.join(LIBRARY).join("🗓️scheduler/🧬️schema/🔣️.json")).ok()?;
     if authored != SCHEMA_TEXT.as_bytes() { return None; }
     let authored_host: Value = serde_json::from_slice(&std::fs::read(root.join("🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json")).ok()?).ok()?;
@@ -150,13 +155,17 @@ pub fn try_run(args: &[String]) -> Option<i32> {
     let env = |name: &str| std::env::var(name).ok();
     let start = version::start_directory(&env).ok()?;
     let root = version::paired_root(&start).ok()??;
-    supports(root, &env)?;
+    if matches!(command, Command::Status(_)) { serves_status(&env)?; } else { supports(root, &env)?; }
     let registry = version::registry(root).ok()?;
     let protocol = version::language_protocol(root, &registry).ok()?;
     let language = version::language(&protocol, registry["languages"].as_array()?, args, &env, version::system_languages).ok()?;
     let record = || Run::start(root, args, &env);
     if let Command::Status(json) = command {
-        let snapshot = read_snapshot(&env)?;
+        let Some(snapshot) = read_snapshot(&env) else {
+            let writer = store::directory(&env).and_then(|directory| store::incompatible_writer(&directory))?;
+            let values = [("writer", writer), ("supported", number(&store_protocol()["recordVersion"]).to_string())];
+            return Some(output(record(), 1, vec![snapshot::say(language, "incompatibleWriter", &values)], true));
+        };
         let lines = if json { vec![serde_json::to_string_pretty(&snapshot).ok()?] } else { snapshot::format(&snapshot, language)? };
         return Some(output(record(), 0, lines, false));
     }
@@ -230,7 +239,7 @@ pub mod seam {
         pub use semio_framework_repo_scheduler_ticket::{Action,Completion,Exit,MergedWorkDone,Notice,PartExit,Position,Progress,Reply,TicketPorts,TicketRequest,WorkDone};
     }
     pub use super::{number, policy, store_protocol, text};
-    pub mod store { pub use super::super::store::{apply,load}; }
+    pub mod store { pub use super::super::store::{apply,incompatible_writer,load}; }
     pub mod snapshot { pub use super::super::snapshot::{format, project, say, ticket_position}; }
     pub mod tick { pub use super::super::tick::{apply, due, Owner}; }
     pub mod queue { pub use super::super::writer::queue::{decide, now_ms, own_start, owner_alive, plan_queue, queued_ticket_owners, ticket_owner, Entry, Holder}; }

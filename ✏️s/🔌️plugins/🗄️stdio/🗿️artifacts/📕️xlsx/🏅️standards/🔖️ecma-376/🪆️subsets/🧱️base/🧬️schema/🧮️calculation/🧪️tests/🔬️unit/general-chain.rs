@@ -24,7 +24,7 @@ fn chain(case: &serde_json::Value, count: u32, seed: f64) -> XlsxWorkbook {
     }
     let seeded = case["seedFormula"].as_str().map_or(XlsxCellValue::Number(seed), formula);
     cells.push(XlsxCell { row: count + 1, col: 0, value: seeded });
-    XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet".into(), cells }], shared_strings: Vec::new() }
+    XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet".into(), cells }], shared_strings: Vec::new() }
 }
 
 /// 🔎 Reads the first and last chain cells from a recalculation.
@@ -83,7 +83,7 @@ fn conditional_branches_evaluate_only_the_selected_dependency() {
         let value = text.as_str().unwrap().parse::<f64>().map_or_else(|_| formula(text.as_str().unwrap()), XlsxCellValue::Number);
         cells.push(XlsxCell { row: reference[letters.len()..].parse().unwrap(), col: column_index(letters).unwrap(), value });
     }
-    let workbook = XlsxWorkbook { sheets: vec![XlsxSheet { name: "S".into(), cells }], shared_strings: Vec::new() };
+    let workbook = XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "S".into(), cells }], shared_strings: Vec::new() };
     let values = recalculate_workbook(&workbook);
     for (reference, value) in law["expected"].as_object().unwrap() {
         let letters = reference.trim_end_matches(|character: char| character.is_ascii_digit());
@@ -102,7 +102,7 @@ fn failed_leading_arguments_keep_later_dependencies_unevaluated() {
         let letters = reference.trim_end_matches(|character: char| character.is_ascii_digit());
         cells.push(XlsxCell { row: reference[letters.len()..].parse().unwrap(), col: column_index(letters).unwrap(), value: formula(text.as_str().unwrap()) });
     }
-    let workbook = XlsxWorkbook { sheets: vec![XlsxSheet { name: "S".into(), cells }], shared_strings: Vec::new() };
+    let workbook = XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "S".into(), cells }], shared_strings: Vec::new() };
     let values = recalculate_workbook(&workbook);
     let error = XlsxCellValue::Error(law["expected"].as_str().unwrap().into());
     assert_eq!(values.len(), 2);

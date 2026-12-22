@@ -1,0 +1,34 @@
+[
+  {
+    "same": true,
+    "sourceCut": true,
+    "proof": false,
+    "bound": false,
+    "prepared": true,
+    "checks": 0
+  },
+  {
+    "same": false,
+    "sourceCut": true,
+    "proof": true,
+    "bound": true,
+    "prepared": true,
+    "checks": 1
+  },
+  {
+    "same": false,
+    "sourceCut": true,
+    "proof": false,
+    "bound": false,
+    "prepared": false,
+    "checks": 1
+  },
+  {
+    "same": false,
+    "sourceCut": false,
+    "proof": true,
+    "bound": false,
+    "prepared": false,
+    "checks": 0
+  }
+]

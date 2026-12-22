@@ -1,0 +1,13 @@
+# Green-generation duplicate declarations
+
+Read-only inspection run `20261221T024152575Z-38955-3mvrou` confirms duplicate declarations remain in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts`: two copies of `GreenPredicateV1`, `GREEN_PREDICATES_V1`, `greenStagesV1`, `GreenExclusionV1`, `greenExclusionsV1`, and `greenExclusionTextV1`.
+
+The declarations are not byte-identical blocks. The first `greenStagesV1` recognizes `need.accepts` for contract digest compatibility and applies `input.waive`; its `greenExclusionsV1` also honors accepted digests. The second stage block does neither, and its exclusion function separately intersects `Parameters<typeof greenSelectV1>[0]` with an optional waiver. The live `greenSelectV1` input already contains optional `waive`, and `GreenNeedV1` contains `accepts`, suggesting the first block preserves both behaviors, but this is a concurrent Fleet area and the assigned scope permits removal only of an exact duplicate.
+
+No source was edited; removing either divergent block without the owner’s coordination would discard authored behavior. A fresh module import or behavior test cannot pass while the duplicate lexical declarations remain. The proper next step is a coordinated merge and focused tests covering both accepted-digest and waived-predicate behavior.
+
+## Reconciliation
+
+After coordinator direction, removed the second redundant declaration set while preserving the first set’s witness-derived accepted-digest support. A request to waive `incompatible` now leaves that predicate active and requires exact digests; it cannot use supplied alternatives to expand eligibility, and exclusions report the corresponding strict differences. Other existing waivers retain their prior behavior. The live sidecar callers derive accepted digests through `greenAcceptedDigestsV1`, which verifies witness text against the receipt digest and the declared compatibility rule.
+
+Changed `🟢️green-generation/🟦️.ts`, `🧪️tests/🚫️exclusions/🟦️.ts`, and the language-agnostic `🧪️tests/🚫️exclusions/compatibility.json`. Fresh import first failed on duplicate declarations (`20261221T024227511Z-39888-a08dkq`) and passed after reconciliation (`20261221T024525023Z-45710-s1tzxa`). Both existing green-generation and exclusions suites plus new SQLite comparison passed: 13 tests, 121 assertions, run `20261221T024559015Z-46738-pmq69i`. Cases cover witnessed and unwitnessed alternative digests, invalid compatibility waiver, matching digest under invalid waiver, and a previously supported noncompatibility waiver. No production run or shared service restart was performed.

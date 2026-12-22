@@ -1,0 +1,22 @@
+[
+  {
+    "expression": "_xlfn.CONCAT(\"a\",\"b\")",
+    "call": "CONCAT"
+  },
+  {
+    "expression": "_XlFn._XlWs.FILTER(A1:A5,B1:B5)",
+    "call": "FILTER"
+  },
+  {
+    "expression": "_xlfn.XLOOKUP(A1,B1:B5,C1:C5)",
+    "call": "XLOOKUP"
+  },
+  {
+    "expression": "_xlfn.custom_name",
+    "definedName": "_xlfn.custom_name"
+  },
+  {
+    "expression": "\"_xlfn.FILTER(A1)\"",
+    "text": "_xlfn.FILTER(A1)"
+  }
+]

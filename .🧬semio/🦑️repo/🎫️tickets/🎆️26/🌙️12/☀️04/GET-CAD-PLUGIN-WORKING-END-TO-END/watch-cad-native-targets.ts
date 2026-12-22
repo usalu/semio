@@ -32,19 +32,17 @@ const selectors = cargoProfileSelectorsV1(workspace, resolve(workspace, manifest
   .map(selector => selector.replace(/^profile\.prototype\./u, "profile.test."));
 const output = join(import.meta.dirname, "🗑️generated", "native-cad-laws");
 await mkdir(output, { recursive: true });
-const tests = [
-  ["-p", "semio-s-artifact-cad-cad-spatial-archive", "--lib"],
-  ["-p", "semio-s-artifact-cad-cad-model", "--test", "cad_model_laws"],
-];
-const verdicts: number[] = [];
-for (const selection of tests) {
-  abort.signal.throwIfAborted();
-  child = Bun.spawn(["repo", "cargo", "--store=isolated", `--configuration=${mode}`, "--", "test", "-j", "1", "--locked", "--no-fail-fast", ...selection, ...selectors.flatMap(selector => ["--config", selector]), "--manifest-path", manifest], {
-    cwd: workspace, stdin: "inherit", stdout: "inherit", stderr: "inherit",
-    env: { ...process.env, SEMIO_LANGUAGE: "en", SEMIO_OFFLOAD: "never", SEMIO_FLEET_FETCH: "off", CARGO_BUILD_JOBS: "1", SEMIO_TEST_ARTIFACT_DIR: output },
-  });
-  const result = await child.exited;
-  verdicts.push(result);
-  console.log(`CAD native law ${selection[1]} exited ${result}`);
-}
-process.exitCode = verdicts.find(code => code !== 0) ?? 0;
+abort.signal.throwIfAborted();
+child = Bun.spawn([
+  "repo", "cargo", "--store=shared", `--configuration=${mode}`, "--", "test", "-j", "1",
+  "--locked", "--no-fail-fast", "-p", "semio-s-artifact-cad-cad-spatial-archive",
+  "-p", "semio-s-artifact-cad-cad-model", "-p", "semio-s-artifact-cad-cad-io", "--lib",
+  "--test", "cad_model_laws", ...selectors.flatMap(selector => ["--config", selector]),
+  "--manifest-path", manifest,
+], {
+  cwd: workspace, stdin: "inherit", stdout: "inherit", stderr: "inherit",
+  env: { ...process.env, SEMIO_LANGUAGE: "en", SEMIO_OFFLOAD: "never", SEMIO_FLEET_FETCH: "off", CARGO_BUILD_JOBS: "1", SEMIO_TEST_ARTIFACT_DIR: output },
+});
+const verdict = await child.exited;
+console.log(`Focused CAD library and model integration tests exited ${verdict}`);
+process.exitCode = verdict;

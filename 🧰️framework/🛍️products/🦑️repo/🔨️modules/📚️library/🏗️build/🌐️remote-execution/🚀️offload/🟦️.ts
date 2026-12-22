@@ -19,7 +19,8 @@ import {bumpOffloadCountersV1,offloadCountersDirectoryV1} from "./📊️counter
 import {countOffloadMemoisedV1,planOffloadMemoisedV1,recallOffloadVerdictV1} from "./🧠️verdicts/🟦️.ts";
 import {awaitBeyondHostV1} from "./🚛️beyond-host/🟦️.ts";
 export {expectedLocalWaitMillisecondsV1} from "./🚛️beyond-host/🟦️.ts";
-import {unitPeakKeyV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
+import {unitNativeFinalCostKeyV1,unitNativeRemoteCostKeyV1,unitPeakKeyV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
+import {readRemoteFinalCostV1,recordRemoteFinalCostV1} from "./⏱️remote-cost/🟦️.ts";
 import {eligibleFleetWorkersV1,workspaceRootFromV1,fleetQueueV1,fleetWorkersV1,offloadDeclaredThreadsV1,offloadOverheadSampleV1,readOffloadMemoV1,readUnitCostV1,readUnitExpenseV1,readUnitPeakV1,writeOffloadMemoV1,writeOffloadOverheadV1,writeUnitCostV1,writeUnitPeakV1} from "./🚦️admission/🟦️.ts";
 import type {FleetQueueWaitV1,FleetWorkerV1} from "./🚦️admission/🟦️.ts";
 import {offloadLinkerIdentityV1,offloadSdkIdentityV1,offloadSysrootV1,rustcVersionTextV1} from "./🧰️toolchain/🟦️.ts";
@@ -171,7 +172,7 @@ export async function probeCacheHealthV1(endpoint:string,signal:AbortSignal,mill
 }
 
 /** 🔌️ Opens the session of one offload attempt: names the endpoint and the credentials, honours the decline memo of the last seconds and checks that the cache store answers (remembered for 15 seconds). The explicit workspace is a fallback after the environment and is independent of the memo root. A decline is answered as its reason and detail; nothing throws for a missing fleet. */
-export async function openOffloadSessionV1(input:Readonly<{root:string;workspace?:string;environment:Environment;ports?:OffloadPortsV1;queue?:boolean;signal?:AbortSignal}>):Promise<OffloadSessionV1|SessionRefusalV1>{
+export async function openOffloadSessionV1(input:Readonly<{root:string;workspace?:string;environment:Environment;ports?:OffloadPortsV1;queue?:boolean;linked?:boolean;signal?:AbortSignal}>):Promise<OffloadSessionV1|SessionRefusalV1>{
  const {environment,ports,signal}=input,workspace=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment)||input.workspace;
  if(signal?.aborted)return{decline:"cancelled",detail:""};
  const resolveEndpoint=()=>ports?.endpoint===undefined?resolveRemoteExecutionEndpointV1({environment,...workspace===undefined?{}:{root:workspace}}):{endpoint:ports.endpoint,endpointFrom:"environment" as const};
@@ -191,7 +192,7 @@ export async function openOffloadSessionV1(input:Readonly<{root:string;workspace
  if(declined?.health!==undefined){
   const health=cacheHealthMemoV1(declined.health);
   if(health&&!ports?.content&&declined.cache===cacheKey())return{decline:"infrastructure",detail:"memo "+cacheHealthTextV1("en",health),health};
- }else if(declined)return{decline:declined.reason??"no-idle-machine",detail:`memo${declined.detail?` ${declined.detail}`:""}`};
+ }else if(declined&&!(input.linked===true&&(declined.reason==="queue-timeout"||declined.reason==="no-idle-machine"||declined.reason==="worker-policy")))return{decline:declined.reason??"no-idle-machine",detail:`memo${declined.detail?` ${declined.detail}`:""}`};
  const transport=cache===undefined?fetch:remoteCacheFetchV1({...environment,...cache.environment,...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}},{shortLived:true,...workspace===undefined?{}:{root:workspace}});
  if(!ports?.content&&readOffloadMemoV1<{atMs:number;endpoint:string}>(input.root,"reachable",Date.now(),policy.limits.reachableMemoMilliseconds)?.endpoint!==cacheEndpoint){
   const probe=()=>probeCacheHealthV1(cacheEndpoint!,signal??new AbortController().signal,ports?.probeMilliseconds??offloadProbeMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),cache===undefined?fetch:remoteCacheFetchV1({...environment,...cache.environment,...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}},{retryRefused:false,shortLived:true,maximumResponseBytes:policy.limits.cacheHealthMaximumBytes,...workspace===undefined?{}:{root:workspace}}),{retryUnreachable:readOffloadMemoV1<{atMs:number;endpoint:string}>(input.root,"reachable",Date.now(),policy.limits.cacheRestartKnownMilliseconds)?.endpoint===cacheEndpoint});
@@ -217,7 +218,7 @@ export async function openOffloadSessionV1(input:Readonly<{root:string;workspace
 const patientUpload=(content:RemoteExecutionContentV1):RemoteExecutionContentV1=>{const outage=readRemoteExecutionPolicyV1().worker.outage;return outageTolerantRemoteExecutionContentV1(content,{...outage,seconds:Math.min(outage.seconds,30),retryStoreFull:false});};
 
 /** 🚀️ Hands one rustc unit to another machine. Local first is the caller's rule (it calls this only when the gate offers the unit: in `distribute` mode every unit worth a round trip, in `pin` mode every unit); this builds the hermetic action, retains its job token while it waits, and answers either the compiler's own result translated into the requester's paths (exit status, streams byte for byte, output files written into the real output directory) or the reason the unit compiles here. Never throws: any fault is a reason. The result is NOT stored in the caches here: the caller publishes it like a local compilation, under the unit key it computed, so the entry exists exactly once. */
-export async function offloadRustcUnitV1(input:Readonly<{args:readonly string[];environment:Environment;cwd:string;recorded?:readonly string[];root:string;lane?:string;crate:string;key:string;compiler:readonly string[];digest?:(path:string)=>string|null;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;acceptOutputs?:(names:readonly string[],stdout:string,stderr:string)=>boolean;ports?:OffloadPortsV1;peakMegabytes?:number;queue?:boolean;beyondHost?:Readonly<{report:(text:string)=>void;budget?:boolean;localWaitMilliseconds?:()=>number|undefined}>}>):Promise<OffloadOutcomeV1>{
+export async function offloadRustcUnitV1(input:Readonly<{args:readonly string[];environment:Environment;cwd:string;recorded?:readonly string[];root:string;lane?:string;crate:string;key:string;compiler:readonly string[];digest?:(path:string)=>string|null;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;acceptOutputs?:(names:readonly string[],stdout:string,stderr:string)=>boolean;ports?:OffloadPortsV1;peakMegabytes?:number;queue?:boolean;beyondHost?:Readonly<{report:(text:string)=>void;budget?:boolean;localWaitMilliseconds?:()=>number|undefined|Promise<number|undefined>}>}>):Promise<OffloadOutcomeV1>{
  const beyond=input.beyondHost;
  if(beyond===undefined)return offloadRustcAttemptV1(input);
  return awaitBeyondHostV1<OffloadOutcomeV1>({crate:input.crate,...input.signal?{signal:input.signal}:{},report:beyond.report,...beyond.budget===undefined?{}:{budget:beyond.budget},...beyond.localWaitMilliseconds===undefined?{}:{localWaitMilliseconds:beyond.localWaitMilliseconds},attempt:async remaining=>{
@@ -283,17 +284,18 @@ async function offloadRustcAttemptOnceV1(input:Parameters<typeof offloadRustcUni
    const verdictRoot=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment)||workspaceRootFromV1(input.root),verdictDirectory=verdictRoot===undefined?undefined:join(dirname(offloadCountersDirectoryV1(verdictRoot)),OFFLOAD_POLICY_V1.verdicts.directory),memoInput={args:input.args,environment,cwd,directory:verdictDirectory,...input.recorded?{recorded:input.recorded}:{}};
    const remembered=recallOffloadVerdictV1(memoInput);
    if(remembered!==undefined)return {outcome:{kind:"local" as const,reason:remembered.declined,detail:remembered.detail,memoised:true as const}};
-   const session=await openOffloadSessionV1({root:input.root,environment,queue,signal,...ports?{ports}:{}});
-   if("decline" in session)return {outcome:local(session.decline,session.detail)};
-   const {endpoint,content,instance,executionToken,workspace}=session;
    const plan=planOffloadMemoisedV1(memoInput);
    if("declined" in plan)return {outcome:local(plan.declined,plan.detail)};
+   const types=offloadCrateTypesOfV1(plan.arguments),linked=offloadPeakMegabytesV1(types,plan.target)>0;
+   const session=await openOffloadSessionV1({root:input.root,environment,queue,linked,signal,...ports?{ports}:{}});
+   if("decline" in session)return {outcome:local(session.decline,session.detail)};
+   const {endpoint,content,instance,executionToken,workspace}=session;
    const countRoot=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment);
    if(countRoot!==undefined)for(const kind of plan.mapped??[])bumpOffloadCountersV1(countRoot,{},"path-mapped",kind);
    const toolchain:OffloadToolchainV1={...toolchainParsed,targets:[]};
    const sdk=offloadLinksNativelyV1(offloadCrateTypesOfV1(plan.arguments),plan.target)?offloadSdkIdentityV1(environment):undefined;
    if(sdk===undefined&&offloadLinksNativelyV1(offloadCrateTypesOfV1(plan.arguments),plan.target)&&process.platform==="darwin")return {outcome:local("not-portable","the SDK of this link is unknown")};
-   const types=offloadCrateTypesOfV1(plan.arguments),linked=offloadPeakMegabytesV1(types,plan.target)>0,sysroot=linked?offloadSysrootV1(input.root,input.compiler,environment):undefined,linker=sysroot===undefined?undefined:offloadLinkerIdentityV1(sysroot,input.root);
+   const sysroot=linked?offloadSysrootV1(input.root,input.compiler,environment):undefined,linker=sysroot===undefined?undefined:offloadLinkerIdentityV1(sysroot,input.root);
    if(linked&&linker===undefined)return {outcome:local("not-portable","the linkers of this compiler are unknown")};
    const profile=unitProfileKeyV1(input.args),evidence=unitPeakKeyV1(input.crate,profile),learned=readUnitPeakV1(input.root,evidence,offloadDeclaredThreadsV1(linked)),peak=input.peakMegabytes??readUnitExpenseV1(input.root,input.crate,types,plan.target,profile).peak,platform=offloadPlatformV1(remoteExecutionHostPropertiesV1(),toolchain,plan.target,(workspace===undefined?undefined:remoteExecutionOriginV1(workspace,environment)),peak,{queue,...pin===undefined?{}:{pin},...input.avoid===undefined||input.avoid.length===0?{}:{avoid:input.avoid},...sdk===undefined?{}:{sdk},...linker===undefined?{}:{linker}});
    const fleet=ports?.workers??(ports?.endpoint!==undefined?undefined:await fleetWorkersV1(environment,input.root));
@@ -321,7 +323,8 @@ async function offloadRustcAttemptOnceV1(input:Parameters<typeof offloadRustcUni
   const outage=readRemoteExecutionPolicyV1().worker.outage,patience=linked?outage.seconds*1000:0;
   const emit=offloadEmitKindsV1(input.args);
   const longDeadline=offloadUnitLongDeadlineV1(types,plan.target,environment.CARGO_PRIMARY_PACKAGE!==undefined,emit);
-  try{execution=await executeOffloadV1({deadlineMilliseconds:offloadDeadlineMillisecondsV1(localCost,longDeadline,offloadPeakMegabytesV1(types,plan.target)>0&&(emit.length===0||emit.includes("link"))),executeMilliseconds:offloadExecuteBudgetMillisecondsV1(offloadActionSecondsV1(types,plan.target))+waitMs+patience,...queue?{queueMilliseconds:waitMs}:{},endpoint,token:executionToken,...(workspace===undefined||executionToken!==undefined?{}:{sign:(method,content)=>fleetHeadersV1(workspace,"submit","execution","POST",`http://x/${method}`,content)}),instance,action:built.digest,signal:cancelled,onStage:staged,repair:(missing,signal)=>built.repair(missing,signal),onRepair:row=>emitOffloadReuploadV1(input.root,input.lane,input.crate,input.key,started,row),rideThroughMilliseconds:Math.max(policy.timeouts.rideThroughMilliseconds,patience)});}
+  const primary=environment.CARGO_PRIMARY_PACKAGE!==undefined,finalCostKey=unitNativeFinalCostKeyV1(input.crate,input.args,primary),remoteCostKey=unitNativeRemoteCostKeyV1(input.crate,input.args,primary),deadlineCost=remoteCostKey===undefined?localCost:readRemoteFinalCostV1(input.root,remoteCostKey);
+  try{execution=await executeOffloadV1({deadlineMilliseconds:offloadDeadlineMillisecondsV1(deadlineCost,longDeadline,offloadPeakMegabytesV1(types,plan.target)>0&&(emit.length===0||emit.includes("link"))),executeMilliseconds:offloadExecuteBudgetMillisecondsV1(offloadActionSecondsV1(types,plan.target))+waitMs+patience,...queue?{queueMilliseconds:waitMs}:{},endpoint,token:executionToken,...(workspace===undefined||executionToken!==undefined?{}:{sign:(method,content)=>fleetHeadersV1(workspace,"submit","execution","POST",`http://x/${method}`,content)}),instance,action:built.digest,signal:cancelled,onStage:staged,repair:(missing,signal)=>built.repair(missing,signal),onRepair:row=>emitOffloadReuploadV1(input.root,input.lane,input.crate,input.key,started,row),rideThroughMilliseconds:Math.max(policy.timeouts.rideThroughMilliseconds,patience)});}
   finally{void built.release();}
   if(execution.kind==="declined"){
    if(!queue&&!linked&&(execution.reason==="no-idle-machine"||execution.reason==="queue-timeout"||execution.reason==="worker-policy"))writeOffloadMemoV1(input.root,"declined",{atMs:Date.now(),reason:execution.reason,detail:execution.detail.slice(0,120)});
@@ -350,7 +353,7 @@ async function offloadRustcAttemptOnceV1(input:Parameters<typeof offloadRustcUni
   if(input.acceptOutputs&&!input.acceptOutputs([...outputs.directory.keys()],stdout,stderr))return settle(local("infrastructure","incomplete remote output"));
   if(outputs.peakMegabytes!==undefined)writeUnitPeakV1(input.root,evidence,outputs.peakMegabytes,outputs.threads??1);
   if(phases!==undefined)writeOffloadOverheadV1(input.root,offloadOverheadSampleV1({totalMilliseconds:Date.now()-started,executeMilliseconds:phases.executeMilliseconds,queuedMilliseconds}));
-  if(phases!==undefined&&phases.executeMilliseconds>0)writeUnitCostV1(input.root,input.crate,phases.executeMilliseconds);
+  if(phases!==undefined&&phases.executeMilliseconds>0){writeUnitCostV1(input.root,input.crate,phases.executeMilliseconds);if(finalCostKey!==undefined)writeUnitCostV1(input.root,finalCostKey,phases.executeMilliseconds);}
   const outDir=resolve(cwd,plan.outDir),marker=root_===undefined?undefined:Buffer.from(root_);
   try{
    await writeOffloadOutputsV1(fetched,instance,outputs,outDir,(name,bytes)=>{
@@ -364,6 +367,7 @@ async function offloadRustcAttemptOnceV1(input:Parameters<typeof offloadRustcUni
    if((error as {offload?:string}).offload==="path-dependent-output"){const file=(error as {file?:string}).file??"";return settle(local("path-dependent-output",`${file.slice(-60)}: ${root_??""}`));}
    return settle(local(offloadReasonOfErrorV1(error),String((error as Error)?.message??error).slice(0,120)));
   }
+  recordRemoteFinalCostV1(input.root,remoteCostKey,phases,execution.cached);
   return settle({kind:"done",status:0,stdout,stderr,origin:execution.origin,milliseconds:Date.now()-started,cached:execution.cached});
   });
  }catch(error){

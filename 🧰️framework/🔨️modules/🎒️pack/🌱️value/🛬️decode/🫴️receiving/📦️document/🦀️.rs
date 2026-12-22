@@ -29,6 +29,7 @@ impl DocumentOwner{
 }
 pub(super) enum RecordCursor{Body(RetainedRecordBodyCursor),Document(DocumentOwner)}
 impl RecordCursor{
+ pub(super) fn diagnostic_position(&self,body_position:usize)->usize{match self{Self::Body(_)=>body_position,Self::Document(owner)=>owner.driver().map_or(0,RetainedValueDriver::input_bytes)}}
  pub(super) fn source_step_demands(&self)->Result<RetirementDemand,PackRefusal>{match self{Self::Body(cursor)if cursor.ingress_ready()=>Ok(RetirementDemand{copy_bytes:1,depth:1,..Default::default()}),Self::Body(cursor)=>cursor.source_step_demands(),Self::Document(owner)=>if let Some(cursor)=owner.driver(){cursor.normal_demands()}else{Ok(RetirementDemand{capacity_bytes:usize::from(owner.storage.is_none())*size_of::<RetainedDocumentDriver>(),depth:1,..Default::default()})}}}
  pub(super) fn allocated_bytes(&self)->usize{match self{Self::Body(cursor)=>cursor.allocated_bytes(),Self::Document(owner)=>usize::from(owner.storage.is_some())*size_of::<RetainedDocumentDriver>()+owner.driver().map_or(0,RetainedDocumentDriver::allocated_bytes)}}
  pub(super) fn symbol_chars(&self,symbol:u64)->Result<usize,PackRefusal>{match self{Self::Body(cursor)=>cursor.symbol_chars(symbol),Self::Document(owner)=>owner.driver().ok_or_else(||PackRefusal::from(invalid("uninitialized Document driver has no symbols")))?.symbol_chars(symbol)}}

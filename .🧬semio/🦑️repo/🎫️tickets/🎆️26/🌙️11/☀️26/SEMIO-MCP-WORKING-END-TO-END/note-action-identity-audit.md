@@ -1,0 +1,7 @@
+# Note action identity audit
+
+The current emitted Note descriptor `🌎️hub/🧩️compositions/🗒️note/🧩️component/🔣️.json:4739–4755` declares `setGridVisible` as a mutation with no declared arguments. Its Note command owner accepts `value: Option<bool>` and toggles current visibility when absent. The SDK's `{}` therefore matches the owner implementation. This audit did not establish that the emitted descriptor's bytes are identical to the retained publisher model.
+
+Action preparation reads guest history and returns its baseline revision; invocation re-reads and requires both the supplied revision and prepared baseline to match (`🌉️mcp/🔀️dispatch/🦀️.rs:320–382,534–541`). The guest history bridge stamps the revision with the bound session artifact alias (`🏠️workspace/🧩️artifact-app-frames/🦀️.rs:220–228`, `📨️plugin-artifact-channel/📂️documents-and-backbone/🦀️.rs:237–238`), rather than comparing that alias to the embedded SPR document identity. No equivalent identity mismatch was established in this path.
+
+The folder route persists guest results for commit, undo and redo with compare-and-swap against the prior pair and updates the bound baseline (`🏠️workspace/🔀️routing-and-shell-routed/🦀️.rs:369–383,697–705`). Undo tokens resolve to the original guest instance and transaction group (`🔀️dispatch/🦀️.rs:876–927`). These are source observations; the real SDK action and undo/redo sequence has not yet been verified after the history repair.

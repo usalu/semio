@@ -311,3 +311,19 @@ fn the_volume_of_a_path_follows_the_shared_vectors() {
         assert_eq!(ports::volume_of_mounts(row.g("platform").s(), row.g("text").s(), row.g("path").s()).as_deref(), row.g("volume").as_str(), "{}", row.g("name").s());
     }
 }
+
+#[test]
+fn graph_probe_names_the_unpublished_images_a_graph_read_needs() {
+    let _guard = serial();
+    let root = fresh("root");
+    let missing = |root: &Path| section(&sections(graph_probe(&context(root), &input()).unwrap()), "graph").g("missingImages").as_array().iter().map(|row| row.s().to_owned()).collect::<Vec<_>>();
+    let essential: Vec<&str> = BUDGET.g("partitions").entries().iter().filter(|(_, row)| row.g("essential").as_bool() == Some(true)).map(|(id, _)| id.as_str()).collect();
+    let mut expected: Vec<String> = BUDGET.g("partitions").entries().iter().map(|(id, _)| id.as_str()).filter(|id| *id == "graph" || essential.contains(id)).map(str::to_owned).collect();
+    assert!(expected.contains(&"rust".to_owned()) && expected.contains(&"graph".to_owned()));
+    assert_eq!(missing(&root), expected);
+    write(&partition_of(&root, "rust").join("image.json"), "{}", 0);
+    expected.retain(|id| id != "rust");
+    assert_eq!(missing(&root), expected);
+    for id in &expected { write(&partition_of(&root, id).join("image.json"), "{}", 0); }
+    assert!(matches!(graph_probe(&context(&root), &input()), Ok(Outcome::Unavailable(_))));
+}

@@ -1,0 +1,38 @@
+{
+ "origin": "g1-m15",
+ "clashes": [
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json",
+   "loserOrigin": "g1-m15",
+   "loserSha256": "81d2125a055a0627775e0b0619bbd425e5ef0f8b875cf4a89f85394fe53ffcb3",
+   "loserBlob": "/Users/Shared/semio-store/v1/blobs/81/81d2125a055a0627775e0b0619bbd425e5ef0f8b875cf4a89f85394fe53ffcb3",
+   "loserHlc": "put at 2026-12-21 00:45:19 without base",
+   "winnerOrigin": "g1-server",
+   "winnerHlc": "1797810674120-000000-g1-server",
+   "winnerSha256": "b2404d3fc100cf0c4eb09f9857756117a51bfaf83d3e3b0b2824cb9c03b3f7d8",
+   "reason": {
+    "en": "Made on an older version (repair from 20 Dec 19:20, before decision A landed); it reverses decision A (olderLocalEdit on-top) and removes keys the engine reads (replayMaximumPaths, replayTimeoutMilliseconds, ContentFirstSeenCase).",
+    "de": "Auf einer älteren Fassung erstellt (Reparatur vom 20. Dez. 19:20, vor Entscheid A); kehrt Entscheid A um (olderLocalEdit on-top) und entfernt Schlüssel, die die Engine liest (replayMaximumPaths, replayTimeoutMilliseconds, ContentFirstSeenCase)."
+   },
+   "ledger": "to be recorded in the conflict ledger once the new native runs"
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+   "note": {
+    "en": "Put without base at 00:44; closer to m14's version of 20 Dec 20:05 than to m20's head of 23:10: the author checks whether m20's change was lost.",
+    "de": "Ohne Basis um 00:44 veröffentlicht; näher an m14s Fassung vom 20.12. 20:05 als an m20s Kopf von 23:10: der Autor prüft, ob m20s Änderung verloren ging."
+   }
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📨️messages/🟦️.ts",
+   "note": {
+    "en": "Put without base at 00:44; closer to an older version of 16 Dec than to the head of 20 Dec 07:37: the author checks.",
+    "de": "Ohne Basis um 00:44 veröffentlicht; näher an einer älteren Fassung vom 16.12. als am Kopf vom 20.12. 07:37: der Autor prüft."
+   }
+  }
+ ],
+ "state": {
+  "en": "Paused at 2026-12-21 00:51:06; went offline at about 01:01 while paused (host down). Its 42 unpublished edits (25 changed, 17 new) were saved before.",
+  "de": "Pausiert am 21.12.2026 um 00:51:06; ging um etwa 01:01 während der Pause vom Netz (Host nicht erreichbar). Seine 42 unveröffentlichten Änderungen (25 geändert, 17 neu) wurden vorher gesichert."
+ }
+}

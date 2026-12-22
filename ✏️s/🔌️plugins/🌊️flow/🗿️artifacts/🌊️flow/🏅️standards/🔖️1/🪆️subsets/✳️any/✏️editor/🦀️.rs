@@ -116,7 +116,7 @@ use internal_actions_and_context_menu::{
 
 #[path = "🗃️direct-store-emit-and-work/🦀️.rs"]
 mod direct_store_emit_and_work;
-pub use direct_store_emit_and_work::{FlowDirectStoreWork, FLOW_DIRECT_STORE_TOOL_IDS};
+pub use direct_store_emit_and_work::{FlowDirectStoreWork, FLOW_DIRECT_STORE_CAPACITY, FLOW_DIRECT_STORE_TOOL_IDS};
 use direct_store_emit_and_work::{
     duplicate_edge_id, duplicate_widget_id, flow_direct_store_emit, generation_window_transient,
     FLOW_DIRECT_STORE_RAW_BYTES,

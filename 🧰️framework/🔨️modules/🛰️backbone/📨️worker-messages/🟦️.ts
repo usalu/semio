@@ -1,3 +1,4 @@
+import type { BrowserDocumentQueryRequest, BrowserDocumentQueryCancel, BrowserDocumentQueryResult } from "../../🌐️browser-bundle/🔍️document-query/🟦️.ts";
 /** 📨️ Backbone worker messages: the request, response and bootstrap event types of the backbone worker protocol. */
 
 import { parseInstalledServiceContributionsV1, type InstalledServiceOperationV1, type InstalledServiceStatusV1, type InstalledServiceHistoryStatusV1 } from "../../💡️inference/🔌️service/🟦️.ts";
@@ -102,6 +103,8 @@ export type SpaceArtifactCreationCatalogStatusV1 = Readonly<{
  * — plugin surfaces never talk to the network, and the shell never opens a directory socket on the
  * UI thread; see `🏪️store/👷️worker/🟦️.ts`'s `🔖️Directory` region. */
 export type BackboneWorkerRequest =
+  | BrowserDocumentQueryRequest
+  | BrowserDocumentQueryCancel
   | SignedOriginalMediaWorkerRequest
   | WitnessAnswerV1
   | WitnessCancelV1
@@ -192,6 +195,7 @@ export type ArtifactBootstrapWorkerEvent =
  * bounded, in-memory offline queue's length (contract-freeze §C6 "commands queue... and flush on
  * reconnect"). */
 export type BackboneWorkerResponse =
+  | BrowserDocumentQueryResult
   | SignedOriginalMediaWorkerReply
   | WitnessOfferV1
   | ({ readonly kind: "original-upload-reply"; readonly documentId: string; readonly clientInstanceId: string; readonly operationId: string } & (

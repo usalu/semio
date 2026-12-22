@@ -1,0 +1,5 @@
+# Localized Inspector Fixture Repair
+
+`witness-owner.test.ts` validates and exercises selected `rowId` and a list of separate inspector `fields`; its fixture still held a single combined `text` field. Focused red `20261221T061412312Z-67606-y4h9xd` reproduced Ajv rejection. Updated only `✏️s/🔌️plugins/🏭️process/🧪️tests/👥️two-human/🏷️inspection-text.json`, retaining English/German good and bad identity/kind cases, splitting the two selected inspector fields, and dropping enabled text excluded by the current selector. The selected row ID is explicit even for cases whose inspector identity is absent or invalid.
+
+Focused green `20261221T061433355Z-68163-98ur1i`: 2 tests, 14 assertions, including independent Ajv validation and successful/negative `readProcessSteps` checks. The production browser gate itself was unchanged: it still requires two visible selected fields and matching identity and localized kind. The test is a simulated UI witness, not evidence of live DOM or successful browser journey.

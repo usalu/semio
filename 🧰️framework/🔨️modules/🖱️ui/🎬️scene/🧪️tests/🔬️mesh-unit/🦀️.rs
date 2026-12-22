@@ -15,6 +15,29 @@ fn authority_admit(authority:&mut Mesh3dAuthority,token:Mesh3dWriteToken,items:u
 fn authority_begin(authority:&mut Mesh3dAuthority,generation:u64,revision:u64,schema:Mesh3dSchema)->Result<Mesh3dWriteToken,Mesh3dFault> {let grant=ownership_test_grant(0,mesh3d_begin_capacity_byte_demand(),0,1);let(token,receipt)=authority.begin(generation,revision,schema,grant)?;assert!(receipt.fits(grant));Ok(token)}
 
 #[test]
+fn mesh_cache_allocation_identity_distinguishes_live_and_reused_slots() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🕸️mesh-cache-allocation/🔣️.json")).unwrap();
+    let generation = fixture["generation"].as_u64().unwrap();
+    let revision = fixture["revision"].as_u64().unwrap();
+    let schema = Mesh3dSchema::triangle_mesh(3, 3);
+    let mut authority = Mesh3dAuthority::new();
+    let first = authority_begin(&mut authority, generation, revision, schema).unwrap();
+    let sibling = authority_begin(&mut authority, generation, revision, schema).unwrap();
+    authority.begin_close_write(first).unwrap();
+    while !authority_close(&mut authority, first.slot, first.epoch).unwrap() {}
+    let replacement = authority_begin(&mut authority, generation, revision, schema).unwrap();
+    for (token, row) in [first, sibling, replacement].into_iter().zip(fixture["allocations"].as_array().unwrap()) {
+        let lease = Mesh3dLease { slot: token.slot, epoch: token.epoch, generation, revision };
+        assert_eq!(lease.cache_allocation_epoch(), row["allocationEpoch"].as_u64().unwrap());
+        assert_eq!(u64::from(token.slot), row["slot"].as_u64().unwrap());
+    }
+    for token in [sibling, replacement] {
+        authority.begin_close_write(token).unwrap();
+        while !authority_close(&mut authority, token.slot, token.epoch).unwrap() {}
+    }
+}
+
+#[test]
 fn mesh3d_constructor_pages_and_directory_require_exact_physical_grants() {
     use protocol::value::retained_clone::{RetainedCloneGrant,RetainedCloneProgress};
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../📐️math/♻️retirement/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();

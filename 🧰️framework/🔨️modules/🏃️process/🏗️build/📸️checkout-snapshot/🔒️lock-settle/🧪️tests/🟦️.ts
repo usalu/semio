@@ -4,7 +4,7 @@ import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{createHash}from"node:crypto";
 import{mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync}from"node:fs";
-import{join}from"node:path";
+import{dirname,join}from"node:path";
 import{tmpdir}from"node:os";
 import{requireTestToolV1}from"../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import{readCheckoutSnapshotTableV1,captureCheckoutSnapshotV1,verifyCheckoutSnapshotV1}from"../../🟦️.ts";
@@ -104,6 +104,16 @@ test("an unsettleable lockfile stays as captured and is reported, and a strict c
  }finally{rmSync(base,{recursive:true,force:true});}
 },30000);
 
+test("failed Cargo rewrite restores the captured lock before the checkout is sealed",async()=>{
+ const fixture=(await import("./failed-rewrite.json")).default,{base,live,state}=workspace(fixture.original),db=new Database(":memory:");
+ const failure:SnapshotLockEnsureV1=async({manifest})=>{writeFileSync(join(manifest,"..","Cargo.lock"),fixture.partial);throw Error("offline refresh failed");};
+ try{
+  const snapshot=await captureCheckoutSnapshotV1({workspace:live,state,observation,retention:{retained:20,minimumFreeBytes:0},environment:{SEMIO_LANGUAGE:"en"},settle:input=>settleSnapshotCargoLocksV1({...input,ensure:failure,language:"en"})});
+  const bytes=readFileSync(join(snapshot.root,"Cargo.lock"),"utf8"),parsed=Bun.TOML.parse(bytes) as {package:{name:string}[]},oracle=db.query<{name:string},[string]>("SELECT ? AS name").get("original")!;
+  expect(bytes).toBe(fixture.original);expect(parsed.package[0]!.name).toBe(oracle.name);expect((await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true,immutableFiles:true})).ok).toBe(true);
+ }finally{db.close();rmSync(base,{recursive:true,force:true});}
+},30000);
+
 test("a capture settles by default and the default leaves a lock-free tree byte-identical to an opted-out capture",async()=>{
  const{base,live,state}=workspace(staleLock);rmSync(join(live,"Cargo.lock"));
  try{
@@ -124,16 +134,18 @@ test("scoped settlement roots agree with the independent fixture oracle and cons
 });
 
 test("scoped settlement invokes only the selected resolvers while default covers the full roster",async()=>{
- const row=scoped.find(row=>row.id==="wide workspace roster")!,signal=new AbortController().signal;
+ const row=scoped.find(row=>row.id==="wide workspace roster")!,signal=new AbortController().signal,output=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!output)throw Error("Ticket output required");const stage=mkdtempSync(join(output,"lock-roster-"));
+ for(const path of row.files){const file=join(stage,path);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,"");}
  const run=async(useScope:boolean)=>{
   const calls:string[]=[],start=performance.now();
-  await settleSnapshotCargoLocksV1({stage:import.meta.dir,files:row.files,signal,language:"en",ensure:async({manifest})=>{calls.push(manifest);await new Promise(resolve=>setTimeout(resolve,10));return "current";},...(useScope?{scope:{manifests:row.manifests,workspaceManifest:(_stage:string,manifest:string)=>row.owners[manifest as keyof typeof row.owners]}}:{})});
+  await settleSnapshotCargoLocksV1({stage,files:row.files,signal,language:"en",ensure:async({manifest})=>{calls.push(manifest);await new Promise(resolve=>setTimeout(resolve,10));return "current";},...(useScope?{scope:{manifests:row.manifests,workspaceManifest:(_stage:string,manifest:string)=>row.owners[manifest as keyof typeof row.owners]}}:{})});
   return {calls,ms:performance.now()-start};
  };
- const all=await run(false),selected=await run(true);
+ try{const all=await run(false),selected=await run(true);
  expect(all.calls).toHaveLength(24);
  expect(selected.calls.map(path=>path.split(/[\\/]/u).slice(-2,-1)[0]).sort()).toEqual(row.roots);
  console.log(`synthetic lock settlement: ${all.calls.length} calls ${all.ms.toFixed(1)} ms; scoped ${selected.calls.length} calls ${selected.ms.toFixed(1)} ms`);
+ }finally{rmSync(stage,{recursive:true,force:true});}
 });
 
 import memo from "./memo.json"with{type:"json"};

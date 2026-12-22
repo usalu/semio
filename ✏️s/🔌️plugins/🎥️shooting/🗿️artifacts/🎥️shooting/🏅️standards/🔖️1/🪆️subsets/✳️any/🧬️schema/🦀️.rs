@@ -217,13 +217,19 @@ pub struct ShootingDrawingPatch {
     #[value(skip_serializing_if = "Option::is_none")]
     pub hidden_lines: Option<bool>,
     #[value(skip_serializing_if = "Option::is_none")]
+    pub outline_lines: Option<bool>,
+    #[value(skip_serializing_if = "Option::is_none")]
     pub visible_color: Option<String>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub hidden_color: Option<String>,
     #[value(skip_serializing_if = "Option::is_none")]
+    pub outline_color: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
     pub visible_width: Option<f64>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub hidden_width: Option<f64>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub outline_width: Option<f64>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub line_easing: Option<f64>,
     #[value(skip_serializing_if = "Option::is_none")]
@@ -248,10 +254,13 @@ impl ShootingDrawingPatch {
             fill_opacity: self.fill_opacity.unwrap_or(current.fill_opacity),
             visible_lines: self.visible_lines.unwrap_or(current.visible_lines),
             hidden_lines: self.hidden_lines.unwrap_or(current.hidden_lines),
+            outline_lines: self.outline_lines.unwrap_or(current.outline_lines),
             visible_color: self.visible_color.clone().unwrap_or_else(|| current.visible_color.clone()),
             hidden_color: self.hidden_color.clone().unwrap_or_else(|| current.hidden_color.clone()),
+            outline_color: self.outline_color.clone().unwrap_or_else(|| current.outline_color.clone()),
             visible_width: self.visible_width.unwrap_or(current.visible_width),
             hidden_width: self.hidden_width.unwrap_or(current.hidden_width),
+            outline_width: self.outline_width.unwrap_or(current.outline_width),
             line_easing: self.line_easing.unwrap_or(current.line_easing),
             merge_lines: self.merge_lines.unwrap_or(current.merge_lines),
         };
@@ -269,10 +278,13 @@ impl ShootingDrawingPatch {
             fill_opacity: self.fill_opacity.as_ref().map(|_| current.fill_opacity),
             visible_lines: self.visible_lines.as_ref().map(|_| current.visible_lines),
             hidden_lines: self.hidden_lines.as_ref().map(|_| current.hidden_lines),
+            outline_lines: self.outline_lines.as_ref().map(|_| current.outline_lines),
             visible_color: self.visible_color.as_ref().map(|_| current.visible_color.clone()),
             hidden_color: self.hidden_color.as_ref().map(|_| current.hidden_color.clone()),
+            outline_color: self.outline_color.as_ref().map(|_| current.outline_color.clone()),
             visible_width: self.visible_width.as_ref().map(|_| current.visible_width),
             hidden_width: self.hidden_width.as_ref().map(|_| current.hidden_width),
+            outline_width: self.outline_width.as_ref().map(|_| current.outline_width),
             line_easing: self.line_easing.as_ref().map(|_| current.line_easing),
             merge_lines: self.merge_lines.as_ref().map(|_| current.merge_lines),
             restore_absent: base.is_none(),
@@ -288,10 +300,13 @@ impl ShootingDrawingPatch {
             fill_opacity: later.fill_opacity.or_else(|| self.fill_opacity.take()),
             visible_lines: later.visible_lines.or_else(|| self.visible_lines.take()),
             hidden_lines: later.hidden_lines.or_else(|| self.hidden_lines.take()),
+            outline_lines: later.outline_lines.or_else(|| self.outline_lines.take()),
             visible_color: later.visible_color.or_else(|| self.visible_color.take()),
             hidden_color: later.hidden_color.or_else(|| self.hidden_color.take()),
+            outline_color: later.outline_color.or_else(|| self.outline_color.take()),
             visible_width: later.visible_width.or_else(|| self.visible_width.take()),
             hidden_width: later.hidden_width.or_else(|| self.hidden_width.take()),
+            outline_width: later.outline_width.or_else(|| self.outline_width.take()),
             line_easing: later.line_easing.or_else(|| self.line_easing.take()),
             merge_lines: later.merge_lines.or_else(|| self.merge_lines.take()),
             restore_absent: later.restore_absent,

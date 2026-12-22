@@ -3,7 +3,11 @@ import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const load = (path: string) => import(pathToFileURL(resolve(path)).href);
+const sourceRoot = process.argv[2];
+const expectedEmitterSha256 = process.argv[3];
+if (!sourceRoot || !/^[a-f0-9]{64}$/.test(expectedEmitterSha256 ?? "")) throw Error("expected the held source root and emitter digest");
+
+const load = (path: string) => import(pathToFileURL(resolve(sourceRoot, path)).href);
 const root = "🌎️hub/🧩️compositions/🌀️procedural/🧩️component";
 const registry = await load("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/✅️catalog-verification/🧬️descriptor-pair/🟦️.ts");
 const json = readFileSync(join(root, "🔣️.json")), pack = readFileSync(join(root, "🛂️.descriptor.semio"));
@@ -36,9 +40,6 @@ if (!receiptModule.componentReceiptBindsV1(receipt,{profile:"prototype",pluginId
 const sourcesApi = await load("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts");
 const checkout = await load("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️model/📸️provenance/🟦️.ts");
 const emitter = await load("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts");
-const sourceRoot = process.argv[2];
-const expectedEmitterSha256 = process.argv[3];
-if (!sourceRoot || !/^[a-f0-9]{64}$/.test(expectedEmitterSha256 ?? "")) throw Error("expected the held source root and emitter digest");
 const sources = sourcesApi.parseComponentSourcesV1(readFileSync(join(generation, sourcesApi.COMPONENT_SOURCES_FILE), "utf8"));
 if (sources.sourceTreeDigest !== receipt.sourceTreeDigest) throw Error("source evidence differs from the model receipt");
 await checkout.assertComponentCheckoutProvenanceV1(resolve(sourceRoot), { sourceTreeDigest: sources.sourceTreeDigest, sources: sources.rows });

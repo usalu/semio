@@ -1,0 +1,198 @@
+[
+  {
+    "formula": "HYPGEOM.DIST(0,4,8,20,FALSE)",
+    "result": 0.10216718266253871
+  },
+  {
+    "formula": "HYPGEOM.DIST(0,4,8,20,TRUE)",
+    "result": 0.10216718266253871
+  },
+  {
+    "formula": "HYPGEOM.DIST(1,4,8,20,FALSE)",
+    "result": 0.36326109391124867
+  },
+  {
+    "formula": "HYPGEOM.DIST(1,4,8,20,TRUE)",
+    "result": 0.4654282765737874
+  },
+  {
+    "formula": "HYPGEOM.DIST(3,4,8,20,FALSE)",
+    "result": 0.1386996904024768
+  },
+  {
+    "formula": "HYPGEOM.DIST(3,4,8,20,TRUE)",
+    "result": 0.9855521155830753
+  },
+  {
+    "formula": "HYPGEOM.DIST(4,4,8,20,FALSE)",
+    "result": 0.014447884416924666
+  },
+  {
+    "formula": "HYPGEOM.DIST(4,4,8,20,TRUE)",
+    "result": 1.0
+  },
+  {
+    "formula": "HYPGEOM.DIST(9,59,50,100,FALSE)",
+    "result": 1.2454657352024025e-19
+  },
+  {
+    "formula": "HYPGEOM.DIST(9,59,50,100,TRUE)",
+    "result": 1.2454657352024025e-19
+  },
+  {
+    "formula": "HYPGEOM.DIST(15,59,50,100,FALSE)",
+    "result": 1.7780112758512523e-09
+  },
+  {
+    "formula": "HYPGEOM.DIST(15,59,50,100,TRUE)",
+    "result": 1.8809728299740393e-09
+  },
+  {
+    "formula": "HYPGEOM.DIST(30,59,50,100,FALSE)",
+    "result": 0.1577361333159006
+  },
+  {
+    "formula": "HYPGEOM.DIST(30,59,50,100,TRUE)",
+    "result": 0.6577361333159006
+  },
+  {
+    "formula": "HYPGEOM.DIST(49,59,50,100,FALSE)",
+    "result": 2.5532047571649253e-17
+  },
+  {
+    "formula": "HYPGEOM.DIST(49,59,50,100,TRUE)",
+    "result": 1.0
+  },
+  {
+    "formula": "HYPGEOM.DIST(0,20,30,1000,FALSE)",
+    "result": 0.5405656534236218
+  },
+  {
+    "formula": "HYPGEOM.DIST(0,20,30,1000,TRUE)",
+    "result": 0.5405656534236223
+  },
+  {
+    "formula": "HYPGEOM.DIST(1,20,30,1000,FALSE)",
+    "result": 0.34105088544077083
+  },
+  {
+    "formula": "HYPGEOM.DIST(1,20,30,1000,TRUE)",
+    "result": 0.8816165388643932
+  },
+  {
+    "formula": "HYPGEOM.DIST(5,20,30,1000,FALSE)",
+    "result": 0.0001823242734032279
+  },
+  {
+    "formula": "HYPGEOM.DIST(5,20,30,1000,TRUE)",
+    "result": 0.9999874583540909
+  },
+  {
+    "formula": "HYPGEOM.DIST(20,20,30,1000,FALSE)",
+    "result": 8.85023158749319e-35
+  },
+  {
+    "formula": "HYPGEOM.DIST(20,20,30,1000,TRUE)",
+    "result": 1.0
+  },
+  {
+    "formula": "HYPGEOM.DIST(0,350,3000,10000,FALSE)",
+    "result": 4.114473930200427e-56
+  },
+  {
+    "formula": "HYPGEOM.DIST(0,350,3000,10000,TRUE)",
+    "result": 4.114473930200427e-56
+  },
+  {
+    "formula": "HYPGEOM.DIST(11,350,3000,10000,FALSE)",
+    "result": 1.3001230848611451e-39
+  },
+  {
+    "formula": "HYPGEOM.DIST(11,350,3000,10000,TRUE)",
+    "result": 1.4003255790160627e-39
+  },
+  {
+    "formula": "HYPGEOM.DIST(45,350,3000,10000,FALSE)",
+    "result": 9.27888705479621e-15
+  },
+  {
+    "formula": "HYPGEOM.DIST(45,350,3000,10000,TRUE)",
+    "result": 1.3827112224685099e-14
+  },
+  {
+    "formula": "HYPGEOM.DIST(105,350,3000,10000,FALSE)",
+    "result": 0.047327466089076925
+  },
+  {
+    "formula": "HYPGEOM.DIST(105,350,3000,10000,TRUE)",
+    "result": 0.5265897802324677
+  },
+  {
+    "formula": "HYPGEOM.DIST(300,350,3000,10000,FALSE)",
+    "result": 2.5226498242744565e-108
+  },
+  {
+    "formula": "HYPGEOM.DIST(300,350,3000,10000,TRUE)",
+    "result": 1.0
+  },
+  {
+    "formula": "HYPGEOM.DIST(200,1024,50000,100000,FALSE)",
+    "result": 1.018078934584488e-91
+  },
+  {
+    "formula": "HYPGEOM.DIST(200,1024,50000,100000,TRUE)",
+    "result": 1.337666315085536e-91
+  },
+  {
+    "formula": "HYPGEOM.DIST(300,1024,50000,100000,FALSE)",
+    "result": 5.631925583162077e-42
+  },
+  {
+    "formula": "HYPGEOM.DIST(300,1024,50000,100000,TRUE)",
+    "result": 9.52815453956523e-42
+  },
+  {
+    "formula": "HYPGEOM.DIST(512,1024,50000,100000,FALSE)",
+    "result": 0.025056424252308748
+  },
+  {
+    "formula": "HYPGEOM.DIST(512,1024,50000,100000,TRUE)",
+    "result": 0.512528212126155
+  },
+  {
+    "formula": "HYPGEOM.DIST(600,1024,50000,100000,FALSE)",
+    "result": 5.445453182715555e-09
+  },
+  {
+    "formula": "HYPGEOM.DIST(600,1024,50000,100000,TRUE)",
+    "result": 0.9999999874943568
+  },
+  {
+    "formula": "HYPGEOMDIST(5,12,2251799813685247,2^52)",
+    "result": 0.19335937500000033
+  },
+  {
+    "formula": "HYPGEOMDIST(1.9,4.2,8.7,20.5)",
+    "result": 0.36326109391124867
+  },
+  {
+    "formula": "HYPGEOM.DIST(-1,4,8,20,FALSE)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "HYPGEOM.DIST(4,4,2,20,TRUE)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "HYPGEOM.DIST(1,10,9,10,FALSE)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "HYPGEOM.DIST(0,0,8,20,FALSE)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "HYPGEOM.DIST(0,3,0,20,TRUE)",
+    "result": "#NUM!"
+  }
+]

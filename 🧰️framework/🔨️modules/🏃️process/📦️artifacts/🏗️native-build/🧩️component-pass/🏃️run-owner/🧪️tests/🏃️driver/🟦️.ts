@@ -1,4 +1,4 @@
-/** 🏃️ Contract: a warm driver run ends, whether it succeeds or fails, with only its report folder and an ended owner record left, unless the caller retains the run.
+/** 🏃️ Contract: a warm driver run ends, whether it succeeds or fails, with only its report folder and an ended owner record left, and keeps its outputs alive until the consuming continuation returns.
  * @see ../../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import {mkdtempSync,readdirSync} from "node:fs";
@@ -23,10 +23,11 @@ test("a successful warm run keeps only its report and an ended owner record",asy
  expect(seen.states).toEqual(["settled"]);
 });
 
-test("a retained warm run keeps its whole directory and a live owner record",async()=>{
+test("a warm run keeps its owner and work live until its consumer settles",async()=>{
  const root=mkdtempSync(join(artifacts,"o-")),cargo=stubCargo(root),pass=stubWorkspace(root,"hub",["comp-a"],"release"),seen={entries:[] as string[][],states:[] as string[]};
- await runStub(root,{version:1,passes:[pass]},cargo,{retainRun:true},"ok",observe(seen));
- expect(seen.entries.length).toBe(1);
- expect(seen.entries[0]).toEqual(expect.arrayContaining(["l","owner.json","r","w"]));
- expect(seen.states).toEqual(["live"]);
+ let during:string[]=[];
+ await runStub(root,{version:1,passes:[pass]},cargo,{maximumObservationBytes:1_048_576,consume:async outcome=>{during=readdirSync(outcome.generation.root).sort();expect(runOwnerStateV1(readRunOwnerV1(outcome.generation.root))).toBe("live");expect(during).toEqual(expect.arrayContaining(["l","owner.json","r","w"]));}},"ok",observe(seen));
+ expect(during.length).toBeGreaterThan(0);
+ expect(seen.entries).toEqual([["owner.json","r"]]);
+ expect(seen.states).toEqual(["settled"]);
 });

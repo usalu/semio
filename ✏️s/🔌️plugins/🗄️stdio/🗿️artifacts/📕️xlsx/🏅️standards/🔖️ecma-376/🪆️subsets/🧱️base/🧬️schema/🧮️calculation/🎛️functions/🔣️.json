@@ -1,0 +1,1953 @@
+{
+  "ABS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ACCRINT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ACCRINTM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ACOS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ACOSH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ACOT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ACOTH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ADDRESS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "AGGREGATE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "AMORDEGRC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "AMORLINC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "AND": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ARABIC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "AREAS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ARRAYTOTEXT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ASC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ASIN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ASINH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ATAN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ATAN2": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ATANH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "AVEDEV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "AVERAGE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "AVERAGEA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "AVERAGEIF": [
+    "dependencies",
+    "stableCache"
+  ],
+  "AVERAGEIFS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BAHTTEXT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BASE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BESSELI": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BESSELJ": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BESSELK": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BESSELY": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BETA.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BETA.INV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BETADIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BETAINV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BIN2DEC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BIN2HEX": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BIN2OCT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BINOM.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BINOM.DIST.RANGE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BINOM.INV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BINOMDIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BITAND": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BITLSHIFT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BITOR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BITRSHIFT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BITXOR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "BYCOL": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "BYROW": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "CEILING": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CEILING.MATH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CEILING.PRECISE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CELL": [
+    "dependencies"
+  ],
+  "CHAR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CHIDIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CHIINV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CHISQ.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CHISQ.DIST.RT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CHISQ.INV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CHISQ.INV.RT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CHISQ.TEST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CHITEST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CHOOSE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CHOOSECOLS": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "CHOOSEROWS": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "CLEAN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CODE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COLUMN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COLUMNS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COMBIN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COMBINA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COMPLEX": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CONCAT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CONCATENATE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CONFIDENCE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CONFIDENCE.NORM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CONFIDENCE.T": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CONVERT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CORREL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COSH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COTH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUNT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUNTA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUNTBLANK": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUNTIF": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUNTIFS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUPDAYBS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUPDAYS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUPDAYSNC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUPNCD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUPNUM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COUPPCD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COVAR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COVARIANCE.P": [
+    "dependencies",
+    "stableCache"
+  ],
+  "COVARIANCE.S": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CRITBINOM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CSC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CSCH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CUMIPMT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "CUMPRINC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DATE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DATEDIF": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DATEVALUE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DAVERAGE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DAY": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DAYS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DAYS360": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DB": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DBCS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DCOUNT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DCOUNTA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DDB": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DEC2BIN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DEC2HEX": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DEC2OCT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DECIMAL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DEGREES": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DELTA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DEVSQ": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DGET": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DISC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DMAX": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DMIN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DOLLARDE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DOLLARFR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DPRODUCT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DROP": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "DSTDEV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DSTDEVP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DSUM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DURATION": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DVAR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "DVARP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "EDATE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "EFFECT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ENCODEURL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "EOMONTH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ERF": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ERF.PRECISE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ERFC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ERFC.PRECISE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ERROR.TYPE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "EUROCONVERT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "EVEN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "EXACT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "EXP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "EXPAND": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "EXPON.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "EXPONDIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "F.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "F.DIST.RT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "F.INV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "F.INV.RT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "F.TEST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FACT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FACTDOUBLE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FALSE": [
+    "stableCache"
+  ],
+  "FDIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FILTER": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "FILTERXML": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FIND": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FINV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FISHER": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FISHERINV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FIXED": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FLOOR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FLOOR.MATH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FLOOR.PRECISE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FORECAST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FORECAST.ETS.STAT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FORECAST.LINEAR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FORMULATEXT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FREQUENCY": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "FTEST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "FVSCHEDULE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GAMMA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GAMMA.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GAMMA.INV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GAMMADIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GAMMAINV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GAMMALN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GAMMALN.PRECISE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GAUSS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GCD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GEOMEAN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GESTEP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "GROUPBY": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "GROWTH": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "HARMEAN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "HEX2BIN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "HEX2DEC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "HEX2OCT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "HLOOKUP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "HOUR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "HSTACK": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "HYPERLINK": [
+    "dependencies",
+    "stableCache"
+  ],
+  "HYPGEOM.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "HYPGEOMDIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IF": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IFERROR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IFNA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IFS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMABS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMAGINARY": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMARGUMENT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMCONJUGATE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMCOS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMCOSH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMCOT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMCSC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMCSCH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMDIV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMEXP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMLN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMLOG10": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMLOG2": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMPOWER": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMPRODUCT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMREAL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMSEC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMSECH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMSIN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMSINH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMSQRT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMSUB": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMSUM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IMTAN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "INDEX": [
+    "dependencies",
+    "stableCache"
+  ],
+  "INDIRECT": [
+    "dependencies"
+  ],
+  "INT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "INTERCEPT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "INTRATE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IPMT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "IRR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISBLANK": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISERR": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "ISERROR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISEVEN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISFORMULA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISLOGICAL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISNA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISNONTEXT": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "ISNUMBER": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISO.CEILING": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISODD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISOMITTED": [
+    "dependencies"
+  ],
+  "ISOWEEKNUM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISPMT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISREF": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ISTEXT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "JIS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "KURT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LAMBDA": [
+    "dependencies"
+  ],
+  "LARGE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LCM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LEFT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LEN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LET": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LINEST": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "LN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LOG": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LOG10": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LOGEST": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "LOGINV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LOGNORM.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LOGNORM.INV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LOGNORMDIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LOOKUP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "LOWER": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MAKEARRAY": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "MAP": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "MATCH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MAX": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MAXA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MAXIFS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MDETERM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MDURATION": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MEDIAN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MID": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MIN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MINA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MINIFS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MINUTE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MINVERSE": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "MIRR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MMULT": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "MOD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MODE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MODE.MULT": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "MODE.SNGL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MONTH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MROUND": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MULTINOMIAL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "MUNIT": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "N": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NA": [
+    "stableCache",
+    "arrayFormula"
+  ],
+  "NEGBINOM.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NEGBINOMDIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NETWORKDAYS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NETWORKDAYS.INTL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NOMINAL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NORM.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NORM.INV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NORM.S.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NORM.S.INV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NORMDIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NORMINV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NORMSDIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NORMSINV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NOT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NPER": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NPV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "NUMBERVALUE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "OCT2BIN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "OCT2DEC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "OCT2HEX": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ODD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ODDFPRICE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ODDFYIELD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ODDLPRICE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ODDLYIELD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "OFFSET": [
+    "dependencies"
+  ],
+  "OR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PDURATION": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PEARSON": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PERCENTILE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PERCENTILE.EXC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PERCENTILE.INC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PERCENTOF": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PERCENTRANK": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PERCENTRANK.EXC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PERCENTRANK.INC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PERMUT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PERMUTATIONA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PHI": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PI": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PIVOTBY": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "PMT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "POISSON": [
+    "dependencies",
+    "stableCache"
+  ],
+  "POISSON.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "POWER": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PPMT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PRICE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PRICEDISC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PRICEMAT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PROB": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PRODUCT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PROPER": [
+    "dependencies",
+    "stableCache"
+  ],
+  "PV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "QUARTILE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "QUARTILE.EXC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "QUARTILE.INC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "QUOTIENT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "RADIANS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "RANK": [
+    "dependencies",
+    "stableCache"
+  ],
+  "RANK.AVG": [
+    "dependencies",
+    "stableCache"
+  ],
+  "RANK.EQ": [
+    "dependencies",
+    "stableCache"
+  ],
+  "RATE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "RECEIVED": [
+    "dependencies",
+    "stableCache"
+  ],
+  "REDUCE": [
+    "dependencies"
+  ],
+  "REGEXEXTRACT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "REGEXREPLACE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "REGEXTEST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "REPLACE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "REPT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "RIGHT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ROMAN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ROUND": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ROUNDDOWN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ROUNDUP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ROW": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ROWS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "RRI": [
+    "dependencies",
+    "stableCache"
+  ],
+  "RSQ": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SCAN": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "SEARCH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SEC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SECH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SECOND": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SEQUENCE": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "SERIESSUM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SHEET": [
+    "dependencies"
+  ],
+  "SHEETS": [
+    "dependencies"
+  ],
+  "SIGN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SIN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SINH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SKEW": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SKEW.P": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SLN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SLOPE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SMALL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SORT": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "SORTBY": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "SQRT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SQRTPI": [
+    "dependencies",
+    "stableCache"
+  ],
+  "STANDARDIZE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "STDEV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "STDEV.P": [
+    "dependencies",
+    "stableCache"
+  ],
+  "STDEV.S": [
+    "dependencies",
+    "stableCache"
+  ],
+  "STDEVA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "STDEVP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "STDEVPA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "STEYX": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SUBSTITUTE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SUBTOTAL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SUM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SUMIF": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SUMIFS": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SUMPRODUCT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SUMSQ": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SUMX2MY2": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SUMX2PY2": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SUMXMY2": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SWITCH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "SYD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "T": [
+    "dependencies",
+    "stableCache"
+  ],
+  "T.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "T.DIST.2T": [
+    "dependencies",
+    "stableCache"
+  ],
+  "T.DIST.RT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "T.INV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "T.INV.2T": [
+    "dependencies",
+    "stableCache"
+  ],
+  "T.TEST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TAKE": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "TAN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TANH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TBILLEQ": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TBILLPRICE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TBILLYIELD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TDIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TEXT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TEXTAFTER": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TEXTBEFORE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TEXTJOIN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TEXTSPLIT": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "TIME": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TIMEVALUE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TINV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TOCOL": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "TOROW": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "TRANSPOSE": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "TREND": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "TRIM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TRIMMEAN": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TRIMRANGE": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "TRUE": [
+    "stableCache"
+  ],
+  "TRUNC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TTEST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "TYPE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "UNICHAR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "UNICODE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "UNIQUE": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "UPPER": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VALUE": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VALUETOTEXT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VAR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VAR.P": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VAR.S": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VARA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VARP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VARPA": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VDB": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VLOOKUP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "VSTACK": [
+    "dependencies",
+    "stableCache",
+    "arrayFormula"
+  ],
+  "WEEKDAY": [
+    "dependencies",
+    "stableCache"
+  ],
+  "WEEKNUM": [
+    "dependencies",
+    "stableCache"
+  ],
+  "WEIBULL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "WEIBULL.DIST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "WORKDAY": [
+    "dependencies",
+    "stableCache"
+  ],
+  "WORKDAY.INTL": [
+    "dependencies",
+    "stableCache"
+  ],
+  "WRAPCOLS": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "WRAPROWS": [
+    "dependencies",
+    "arrayFormula"
+  ],
+  "XIRR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "XLOOKUP": [
+    "dependencies",
+    "stableCache"
+  ],
+  "XMATCH": [
+    "dependencies",
+    "stableCache"
+  ],
+  "XNPV": [
+    "dependencies",
+    "stableCache"
+  ],
+  "XOR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "YEAR": [
+    "dependencies",
+    "stableCache"
+  ],
+  "YEARFRAC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "YIELD": [
+    "dependencies",
+    "stableCache"
+  ],
+  "YIELDDISC": [
+    "dependencies",
+    "stableCache"
+  ],
+  "YIELDMAT": [
+    "dependencies",
+    "stableCache"
+  ],
+  "Z.TEST": [
+    "dependencies",
+    "stableCache"
+  ],
+  "ZTEST": [
+    "dependencies",
+    "stableCache"
+  ]
+}

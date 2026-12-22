@@ -1,0 +1,9 @@
+{"samples":[
+ {"at":0,"chunk":"Checking (1/74)\n","done":1,"total":74,"rateKnown":false},
+ {"at":60000,"chunk":"Checking (2/74)\n","done":2,"total":74,"rateKnown":true},
+ {"at":61000,"chunk":"[cargo-provenance] reading build records: 2 file operation(s), 2 of 484","done":2,"total":74,"rateKnown":true},
+ {"at":61001,"chunk":"5540 bytes\n","done":2,"total":74,"rateKnown":true},
+ {"at":62000,"chunk":"Checking (3/74)\n","done":3,"total":74,"rateKnown":true},
+ {"at":63000,"chunk":"owners 10 of 20\n","done":10,"total":20,"rateKnown":false},
+ {"at":64000,"chunk":"owners 11 of 20\n","done":11,"total":20,"rateKnown":true}
+]}

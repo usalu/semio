@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "settled",
+      "draining": false,
+      "open": 0,
+      "more": false,
+      "retained": false,
+      "capped": false,
+      "pending": false,
+      "fault": false,
+      "ready": true
+    },
+    {
+      "name": "draining",
+      "draining": true,
+      "open": 0,
+      "more": false,
+      "retained": false,
+      "capped": false,
+      "pending": false,
+      "fault": false,
+      "ready": false
+    },
+    {
+      "name": "open queue",
+      "draining": false,
+      "open": 1,
+      "more": false,
+      "retained": false,
+      "capped": false,
+      "pending": false,
+      "fault": false,
+      "ready": false
+    },
+    {
+      "name": "more work",
+      "draining": false,
+      "open": 0,
+      "more": true,
+      "retained": false,
+      "capped": false,
+      "pending": false,
+      "fault": false,
+      "ready": false
+    },
+    {
+      "name": "retained work",
+      "draining": false,
+      "open": 0,
+      "more": false,
+      "retained": true,
+      "capped": false,
+      "pending": false,
+      "fault": false,
+      "ready": false
+    },
+    {
+      "name": "capped journal",
+      "draining": false,
+      "open": 0,
+      "more": false,
+      "retained": false,
+      "capped": true,
+      "pending": false,
+      "fault": false,
+      "ready": false
+    },
+    {
+      "name": "pending read",
+      "draining": false,
+      "open": 0,
+      "more": false,
+      "retained": false,
+      "capped": false,
+      "pending": true,
+      "fault": false,
+      "ready": false
+    },
+    {
+      "name": "read fault",
+      "draining": false,
+      "open": 0,
+      "more": false,
+      "retained": false,
+      "capped": false,
+      "pending": false,
+      "fault": true,
+      "ready": false
+    }
+  ]
+}

@@ -1,30 +1,16 @@
 [
-  {
-    "name": "complete",
-    "interrupt": 0
-  },
-  {
-    "name": "after quarantine",
-    "interrupt": 1
-  },
-  {
-    "name": "after backing",
-    "interrupt": 2
-  },
-  {
-    "name": "after mount",
-    "interrupt": 3
-  },
-  {
-    "name": "after stage",
-    "interrupt": 4
-  },
-  {
-    "name": "after receipt",
-    "interrupt": 5
-  },
-  {
-    "name": "after directory",
-    "interrupt": 6
-  }
+  {"name": "complete", "interrupt": 0, "custody": false},
+  {"name": "after quarantine", "interrupt": 1, "custody": false},
+  {"name": "after backing", "interrupt": 2, "custody": false},
+  {"name": "after mount", "interrupt": 3, "custody": false},
+  {"name": "after stage", "interrupt": 4, "custody": false},
+  {"name": "after receipt", "interrupt": 5, "custody": false},
+  {"name": "after directory", "interrupt": 6, "custody": false},
+  {"name": "complete with custody record", "interrupt": 0, "custody": true},
+  {"name": "after quarantine with custody record", "interrupt": 1, "custody": true},
+  {"name": "after backing with custody record", "interrupt": 2, "custody": true},
+  {"name": "after mount with custody record", "interrupt": 3, "custody": true},
+  {"name": "after stage with custody record", "interrupt": 4, "custody": true},
+  {"name": "after receipt with custody record", "interrupt": 5, "custody": true},
+  {"name": "after directory with custody record", "interrupt": 6, "custody": true}
 ]

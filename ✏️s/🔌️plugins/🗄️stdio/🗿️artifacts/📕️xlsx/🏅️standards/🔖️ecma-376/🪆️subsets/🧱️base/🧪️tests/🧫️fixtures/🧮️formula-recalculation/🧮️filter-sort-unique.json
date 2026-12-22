@@ -1,0 +1,83 @@
+[
+  {
+    "formula": "FILTER(A1:B3,A1:A3>2)",
+    "result": [
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        6
+      ]
+    ]
+  },
+  {
+    "formula": "FILTER(A1:B3,A1:A3>99,7)",
+    "result": [
+      [
+        7
+      ]
+    ]
+  },
+  {
+    "formula": "SORT(A1:B3,2,-1)",
+    "result": [
+      [
+        5,
+        6
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  {
+    "formula": "SORT(A1:B3,1,1,TRUE)",
+    "result": [
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        6
+      ]
+    ]
+  },
+  {
+    "formula": "UNIQUE(VSTACK(A1:B3,A1:B3))",
+    "result": [
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        6
+      ]
+    ]
+  },
+  {
+    "formula": "UNIQUE(VSTACK(A1:B3,A1:B2),FALSE,TRUE)",
+    "result": [
+      [
+        5,
+        6
+      ]
+    ]
+  }
+]

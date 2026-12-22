@@ -9,3 +9,6 @@ At 21:08 UTC a language-agnostic health-order fixture and Rust tests were added 
 At 21:10 UTC review found the initial timestamp guard could discard a main-loop state update after a newer heartbeat. A regression test was added and publication now preserves the main update while carrying forward the later wall time for the same PID. The Ajv fixture check passes for this ordering. This supersedes the earlier description of rejecting older records; Rust execution and dependent build are still pending.
 
 At 21:11 UTC g1-server and this worker had byte-identical copies of the health writer, daemon, Rust tests and health-order fixture. A fresh replica conflict listing still showed no local-origin conflict recorded after synchronization resumed. These checks do not prove semantic preservation, compilation, or race freedom; the test remains queued.
+
+
+At 01:04 UTC source inspection found several existing `LazyLock<OwnedJsonSchemaValidator>` uses in framework modules, including native-build ceiling and host-capacity code. This gives precedent for the cached validator type used by the health change; it is not compilation or concurrency evidence for the changed replica module. The managed Rust test and daemon build remain outstanding.

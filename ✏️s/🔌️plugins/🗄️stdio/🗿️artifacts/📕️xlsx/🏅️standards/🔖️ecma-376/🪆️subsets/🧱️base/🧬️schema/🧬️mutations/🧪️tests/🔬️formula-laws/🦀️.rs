@@ -283,7 +283,7 @@ fn rewrite_case_base(case: &serde_json::Value) -> XlsxSnapshot {
         XlsxSheet { name: sheet["name"].as_str().unwrap().into(), cells: cells.collect() }
     });
     let sheets = sheets.collect::<Vec<_>>();
-    let base = construction::build_minimal_xlsx(XlsxWorkbook { sheets, shared_strings: vec![] });
+    let base = construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets, shared_strings: vec![] });
     let mut calculated = base.clone();
     for mutation in recalculation::xlsx_with_recalculated_caches(&base, Vec::new()) {
         assert!(apply_xlsx_mutation(&mut calculated, &mutation).messages().is_empty());

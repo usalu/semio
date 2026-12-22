@@ -4,6 +4,8 @@ use semio_framework_test_fixtures::fixture_text;
 use super::*;
 use crate::OriginalSourceBinding;
 use crate::{OriginalJobFixtureCaller,OriginalJobDecodeOwner};
+#[path="🧪️cancelled-recovery/🦀️.rs"]
+mod cancelled_recovery;
 #[test]
 fn vacant_admission_fields_fit_one_turn_and_remain_safe_at_each_partial_cut(){
  for cut in 0..=OriginalConstructionAdmission::EMPTY_FIELD_COUNT{

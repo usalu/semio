@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
 
 type Field = { name: string; enum?: string[]; type: "utf8" | "optional-utf8" | "f64" | "u64" | "u32" | "u8" | "bool" | "bytes" };
-type Contract = { operations: Record<string, number>; arguments: Record<string, Field[]> };
+type Contract = { operations: Record<string, number>; arguments: Record<string, Field[]>; results: Record<string, "boolean"> };
 
 const excluded = new Set(["open", "attachSurface", "renderFrame"]);
 const fieldTypes: Record<Field["type"], string> = { utf8: "string", "optional-utf8": "string | null", f64: "number", u64: "number", u32: "number", u8: "number", bool: "boolean", bytes: "ArrayBufferView | readonly number[]" };
@@ -15,20 +15,21 @@ export const FLOW_WASM_ABI_URL = new URL("../../../🧬️schema/📡️abi/🔣
 const declarationUrl = new URL("../🤖️generated/🟦️.d.ts", import.meta.url);
 
 /** 🧬️ Renders the declaration surface without loading tests or compiler output. */
-export function flowBrowserDeclaration(): string {
-  const contract: Contract = JSON.parse(readFileSync(FLOW_WASM_ABI_URL, "utf8"));
+export function flowBrowserDeclaration(source = readFileSync(FLOW_WASM_ABI_URL, "utf8")): string {
+  const contract: Contract = JSON.parse(source);
   const record = (fields: Field[]) => `{ ${fields.map((field) => `readonly ${field.name}${field.type === "optional-utf8" ? "?" : ""}: ${fieldType(field)}`).join("; ")} }`;
   const fieldsFor = (name: string): Field[] => {
     const fields = contract.arguments[name];
     if (fields === undefined) throw Error(`Flow ABI arguments missing: ${name}`);
     return fields;
   };
+  const resultFor = (name: string): string => contract.results[name] ?? "unknown";
   const names = Object.keys(contract.operations).filter((name) => !excluded.has(name));
   const methods = names.flatMap((name) => {
     const fields = fieldsFor(name);
     const parameters = fields.map((field, index) => `${field.name}${field.type === "optional-utf8" && fields.slice(index).every((value) => value.type === "optional-utf8") ? "?" : ""}: ${fieldType(field)}`).join(", ");
-    const positional = `  ${name}(${parameters}): FlowTask<unknown>;`;
-    return fields.length ? [positional, `  ${name}(args: ${record(fields)}): FlowTask<unknown>;`] : [positional];
+    const positional = `  ${name}(${parameters}): FlowTask<${resultFor(name)}>;`;
+    return fields.length ? [positional, `  ${name}(args: ${record(fields)}): FlowTask<${resultFor(name)}>;`] : [positional];
   });
   return `/** 🧬️ Generated from the owned Flow browser ABI schema. */
 //#region 🧬️Contract
@@ -49,7 +50,7 @@ export interface FlowFeatures {
   readonly lifetime: { readonly session: FlowHandle; close(): Promise<void>; terminalIsEmpty(): boolean; };
 ${([["document", 1, 25], ["interaction", 25, 50], ["editing", 50, 75], ["surface", 75, 99], ["drawing", 99, undefined]] satisfies readonly (readonly [string, number, number | undefined])[]).map(([group, start, end]: readonly [string, number, number | undefined]) => {
   const groupNames = Object.keys(contract.operations).slice(start, end);
-  return `  readonly ${group}: { ${groupNames.map((name) => { const fields = fieldsFor(name); return `${name}(${fields.length ? `args${fields.every((field) => field.type === "optional-utf8") ? "?" : ""}: ${record(fields)}` : ""}): FlowTask<unknown>`; }).join("; ")} };`;
+  return `  readonly ${group}: { ${groupNames.map((name) => { const fields = fieldsFor(name); return `${name}(${fields.length ? `args${fields.every((field) => field.type === "optional-utf8") ? "?" : ""}: ${record(fields)}` : ""}): FlowTask<${resultFor(name)}>`; }).join("; ")} };`;
 }).join("\n")}
 }
 export interface FlowRetainedProgress { readonly copiedItems:number; readonly copiedBytes:number; readonly retainedCapacityBytes:number; readonly releasedBytes:number; }

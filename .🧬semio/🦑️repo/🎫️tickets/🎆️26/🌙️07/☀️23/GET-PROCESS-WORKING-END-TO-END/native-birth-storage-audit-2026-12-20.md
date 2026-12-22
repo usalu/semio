@@ -1,0 +1,7 @@
+# Native dependency-image birth storage
+
+`repo cache status` lists `native:b/birth-1a7677a49deec1fd639866fc` as undeclared, 9.24 GiB from a size ledger recorded about 12 minutes before the query; the size was not remeasured. The actual path is `.cache/b/birth-1a7677a49deec1fd639866fc`. Its `image.json` is Darwin native-image metadata with a 32 GiB maximum physical size. The `m` tree includes `j` package binding directories and `generation` dependency installation receipts; `m/hold` was empty at inspection. These are dependency-generation artifacts, rather than a Cargo target lane. The status report alone does not identify a specific originating run.
+
+The directory and its `m` child both had device 16777230; `fixed.dmg` was absent at this path, and `image.json` identifies a different underlying device. An empty hold and old child timestamps do not prove that no live process or lease uses the tree. The broad lease-status query did not finish promptly, so no complete holder verdict is available.
+
+`repo cache gc --help` describes `repo cache gc --area=undeclared --dry-run` as the stock non-mutating plan for undeclared areas, and ordinary `repo cache gc --area=undeclared` as age- and lease-protected collection. It exposes no exact path selector; no dry-run or collection was launched. The separate leaked-birth sweeper checks known shape, declared backing, mounted image state, holders and age; absent a current full verdict it is unsafe to call this entry stale or predict collection. No files, leases, mounts or other processes were altered.

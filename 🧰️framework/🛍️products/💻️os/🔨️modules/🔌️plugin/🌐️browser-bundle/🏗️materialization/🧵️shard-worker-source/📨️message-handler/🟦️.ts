@@ -103,12 +103,12 @@ self.addEventListener("message", async (event) => {
       reply(requestId, typeof actor.api.guestTrace === "function" ? actor.api.guestTrace() : null);
       return;
     }
-    if (["turn", "codec", "frame"].includes(kind) && actor.activationGeneration !== msg.activationGeneration) {
+    if (["turn", "codec", "frame", "startJob", "stepJob", "cancelJob"].includes(kind) && actor.activationGeneration !== msg.activationGeneration) {
       throw new Error("actor-lifecycle.activation-mismatch");
     }
     requestActor = actor;
     leaveTurn = await enterActorTurn(actorId);
-    if (actors.get(actorId) !== actor || actor.disposeRequested) throw new Error("actor-lifecycle.activation-mismatch");
+    if (actors.get(actorId) !== actor || actor.disposeRequested || (["startJob", "stepJob", "cancelJob"].includes(kind) && actor.activationGeneration !== msg.activationGeneration)) throw new Error("actor-lifecycle.activation-mismatch");
     switch (kind) {
       case "turn": {
         if (actor.terminalPoll) throw new Error("actor-poll.terminal");

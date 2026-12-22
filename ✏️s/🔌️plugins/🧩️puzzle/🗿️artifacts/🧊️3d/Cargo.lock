@@ -4585,6 +4585,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-replication-retained-selection-index"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-replication-retained-diagnostic",
+]
+
+[[package]]
 name = "semio-framework-replication-retained-span"
 version = "0.1.0"
 dependencies = [
@@ -12105,12 +12113,14 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-replication",
  "semio-framework-schema",
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
  "semio-framework-schema-state",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-s-artifact-puzzle-3d-model",
  "serde_json",
@@ -12354,8 +12364,10 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-schema-composition",
  "semio-framework-value",
+ "semio-framework-value-clone-source-testing",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
+ "semio-framework-value-testing-allocator",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-puzzle-3d-diff",
@@ -12538,9 +12550,12 @@ dependencies = [
  "semio-framework-dsl-record-derive",
  "semio-framework-pack-json",
  "semio-framework-replication",
+ "semio-framework-replication-retained-selection-index",
  "semio-framework-schema-registry",
  "semio-framework-schema-state",
+ "semio-framework-trace",
  "semio-framework-value",
+ "semio-framework-value-clone-source-testing",
  "semio-framework-value-derive",
  "semio-os-command",
  "semio-os-kernel",

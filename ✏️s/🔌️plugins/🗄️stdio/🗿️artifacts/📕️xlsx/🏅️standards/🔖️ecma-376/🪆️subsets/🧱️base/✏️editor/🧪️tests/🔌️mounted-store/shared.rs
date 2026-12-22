@@ -11,7 +11,7 @@ async fn mounted_shared_cell_replacement_undo_redo() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📊️mounted-workbook/🔣️.json")).unwrap();
     let mut app = mounted_xlsx().await;
     mounted_load_workbook_with(&mut app, &fixture, |snapshot| {
-        *snapshot = build_minimal_xlsx(XlsxWorkbook {
+        *snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false,
             sheets: vec![XlsxSheet { name: "Sheet 0".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }],
             shared_strings: vec!["Hello shared text".into()],
         });

@@ -1,0 +1,79 @@
+{
+  "deliveries": [
+    "surface",
+    "editor",
+    "graph",
+    "puzzle"
+  ],
+  "cases": [
+    {
+      "id": "warm",
+      "present": [
+        "surface",
+        "editor",
+        "graph",
+        "puzzle"
+      ],
+      "deferPuzzle": false,
+      "expected": []
+    },
+    {
+      "id": "first",
+      "present": [
+        "editor",
+        "graph",
+        "puzzle"
+      ],
+      "deferPuzzle": false,
+      "expected": [
+        "surface"
+      ]
+    },
+    {
+      "id": "middle",
+      "present": [
+        "surface",
+        "graph",
+        "puzzle"
+      ],
+      "deferPuzzle": false,
+      "expected": [
+        "editor"
+      ]
+    },
+    {
+      "id": "last",
+      "present": [
+        "surface",
+        "editor",
+        "puzzle"
+      ],
+      "deferPuzzle": false,
+      "expected": [
+        "graph"
+      ]
+    },
+    {
+      "id": "multiple",
+      "present": [
+        "editor"
+      ],
+      "deferPuzzle": false,
+      "expected": [
+        "surface",
+        "graph",
+        "puzzle"
+      ]
+    },
+    {
+      "id": "deferred",
+      "present": [],
+      "deferPuzzle": true,
+      "expected": [
+        "surface",
+        "editor",
+        "graph"
+      ]
+    }
+  ]
+}

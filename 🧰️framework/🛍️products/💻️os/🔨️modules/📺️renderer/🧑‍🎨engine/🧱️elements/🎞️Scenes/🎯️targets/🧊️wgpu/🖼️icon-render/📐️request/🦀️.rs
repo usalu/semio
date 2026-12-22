@@ -77,10 +77,13 @@ pub struct IconRenderDrawingFields {
     pub fill_opacity: f32,
     pub visible_lines: bool,
     pub hidden_lines: bool,
+    pub outline_lines: bool,
     pub visible_color: Option<String>,
     pub hidden_color: Option<String>,
+    pub outline_color: Option<String>,
     pub visible_width: f32,
     pub hidden_width: f32,
+    pub outline_width: f32,
     pub line_easing: f32,
     pub merge_lines: bool,
 }
@@ -94,10 +97,13 @@ impl Default for IconRenderDrawingFields {
             fill_opacity: 1.0,
             visible_lines: true,
             hidden_lines: false,
+            outline_lines: false,
             visible_color: None,
             hidden_color: None,
+            outline_color: None,
             visible_width: 1.0,
             hidden_width: 1.0,
+            outline_width: 2.0,
             line_easing: 0.0,
             merge_lines: false,
         }
@@ -155,17 +161,16 @@ pub fn icon_render_model(request: &IconRenderRequestFields) -> ui_scene::math::M
     ui_scene::math::Instance3d::model_from_trs(transform.position, transform.rotation, transform.scale)
 }
 
-pub fn icon_render_subject_bounds(request: &IconRenderRequestFields, bounds: ([f32; 3], [f32; 3])) -> ([f32; 3], [f32; 3]) {
-    use ui_scene::math::Mat4Math;
-    let model = icon_render_model(request);
-    let mut minimum = [f32::INFINITY; 3];
-    let mut maximum = [f32::NEG_INFINITY; 3];
+pub fn icon_render_subject_bounds(request: &IconRenderRequestFields, bounds: ([f32; 3], [f32; 3])) -> ([f64; 3], [f64; 3]) {
+    let model = icon_render_model(request).cols.map(|column| column.map(f64::from));
+    let mut minimum = [f64::INFINITY; 3];
+    let mut maximum = [f64::NEG_INFINITY; 3];
     for corner in 0..8 {
-        let point = [0, 1, 2].map(|axis| if corner & (1 << axis) == 0 { bounds.0[axis] } else { bounds.1[axis] });
-        let point = model.transform_point_m(ui_scene::math::Vec3 { x: point[0], y: point[1], z: point[2] });
-        for (axis, value) in [point.x, point.y, point.z].into_iter().enumerate() {
-            minimum[axis] = minimum[axis].min(value);
-            maximum[axis] = maximum[axis].max(value);
+        let local = [0, 1, 2].map(|axis| f64::from(if corner & (1 << axis) == 0 { bounds.0[axis] } else { bounds.1[axis] }));
+        for axis in 0..3 {
+            let world = (0..3).map(|local_axis| model[local_axis][axis] * local[local_axis]).sum::<f64>() + model[3][axis];
+            minimum[axis] = minimum[axis].min(world);
+            maximum[axis] = maximum[axis].max(world);
         }
     }
     (minimum, maximum)
@@ -214,7 +219,7 @@ pub fn icon_render_camera_pose(request: &IconRenderRequestFields, subject_bounds
     };
     let Some((fit, subject_bounds)) = request.fit.as_ref().filter(|fit| fit.enabled).zip(subject_bounds) else { return pose };
     let (minimum, maximum) = icon_render_subject_bounds(request, subject_bounds);
-    let radius = (0..3).map(|axis| (f64::from(maximum[axis]) - f64::from(minimum[axis])).powi(2)).sum::<f64>().sqrt() * 0.5;
+    let radius = (0..3).map(|axis| (maximum[axis] - minimum[axis]).powi(2)).sum::<f64>().sqrt() * 0.5;
     if !radius.is_finite() || radius <= 0.0 {
         return pose;
     }
@@ -232,7 +237,7 @@ pub fn icon_render_camera_pose(request: &IconRenderRequestFields, subject_bounds
         let horizontal = (vertical.tan() * (request.width / request.height)).atan();
         (radius.max(1e-4) / vertical.min(horizontal).sin() * padding).max(radius + 0.1)
     };
-    pose.target = [0, 1, 2].map(|axis| (f64::from(minimum[axis]) + f64::from(maximum[axis])) * 0.5);
+    pose.target = [0, 1, 2].map(|axis| (minimum[axis] + maximum[axis]) * 0.5);
     pose.position = [0, 1, 2].map(|axis| pose.target[axis] + direction[axis] * distance);
     pose
 }
@@ -309,7 +314,7 @@ pub fn icon_render_world_scene(request: &IconRenderRequestFields, asset_url: &st
     .to_string();
     let mut synthetic_world = semio_plugin::world3d_scene(
         icon_render_camera_json(request, subject_bounds, preview_scale),
-        semio_plugin::world3d_meshes_json_from_urls(std::slice::from_ref(&asset_url.to_string())),
+        json!([{ "id": mesh_id, "url": asset_url }]).to_string(),
         instances_json,
         semio_plugin::default_world3d_selection(),
         &semio_plugin::WorldSunConfig::default(),

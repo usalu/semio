@@ -17,22 +17,49 @@
         },
         "pid": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "minimum": 1
         },
         "parent": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "minimum": 1
         },
         "start": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 128
+          "maxLength": 256
         },
         "code": {
           "type": "string",
           "pattern": "^[0-9a-f]{16}$"
+        }
+      }
+    },
+    "OwnerClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parent",
+        "start",
+        "code",
+        "deadline"
+      ],
+      "properties": {
+        "parent": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "start": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "deadline": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -52,18 +79,16 @@
         },
         "pid": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "minimum": 1
         },
         "parent": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "minimum": 1
         },
         "start": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 128
+          "maxLength": 256
         },
         "code": {
           "type": "string",
@@ -87,53 +112,20 @@
         },
         "pid": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "minimum": 1
         },
         "parent": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "minimum": 1
         },
         "start": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 128
+          "maxLength": 256
         },
         "code": {
           "type": "string",
           "pattern": "^[0-9a-f]{16}$"
-        }
-      }
-    },
-    "OwnerClaim": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "parent",
-        "start",
-        "code",
-        "deadline"
-      ],
-      "properties": {
-        "parent": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "start": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "code": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{16}$"
-        },
-        "deadline": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
         }
       }
     }

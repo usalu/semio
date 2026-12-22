@@ -1,22 +1,18 @@
 [
   {
-    "name": "restored and compiled",
-    "resource": "cargo:release-compile:units:2:3:0",
-    "expected": "build · Release compiler units observed by 3 s: 2 restored, 3 compiled, 0 failed"
+    "resource": "source:implementation-closure:3",
+    "expected": "repo:install · Reading the sources of the build implementation: 3 files"
   },
   {
-    "name": "failed units",
-    "resource": "cargo:release-compile:units:0:0:1",
-    "expected": "build · Release compiler units observed by 3 s: 0 restored, 0 compiled, 1 failed"
+    "resource": "cargo:release-compile:units:2:3:1",
+    "expected": "repo:install · Release compilation: 2 restored, 3 compiled, 1 failed by 4 s"
   },
   {
-    "name": "zero total",
     "resource": "cargo:release-compile:units:0:0:0",
     "expected": null
   },
   {
-    "name": "noncanonical count",
-    "resource": "cargo:release-compile:units:01:2:0",
+    "resource": "cargo:release-compile:units:01:2:3",
     "expected": null
   }
 ]

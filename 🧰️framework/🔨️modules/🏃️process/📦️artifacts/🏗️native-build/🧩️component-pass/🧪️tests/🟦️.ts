@@ -258,11 +258,30 @@ test("the build progress counts the restores of the lane its compiler chain runs
   try {
     for (const environment of [{ SEMIO_UNIT_CACHE_ROOT: root }, { SEMIO_UNIT_CACHE_ROOT: root, SEMIO_UNIT_CACHE_LANE: "other" }]) {
       const tally = nativeBuildUnitReuseTallyV1(environment)!;
-      for (const kind of ["hit", "remote-hit", "miss"] as const) emitUnitEventV1(root, { lane: NATIVE_BUILD_UNIT_CACHE_LANE_V1, kind, crate: "c", key: null, milliseconds: 1, waitedMs: 0 });
+      tally.register("current");
+      for (const kind of ["hit", "remote-hit", "miss"] as const) emitUnitEventV1(root, { lane: NATIVE_BUILD_UNIT_CACHE_LANE_V1, kind, attempt: "current", crate: "c", key: null, milliseconds: 1, waitedMs: 0 });
       emitUnitEventV1(root, { lane: "d", kind: "hit", crate: "c", key: null, milliseconds: 1, waitedMs: 0 });
       expect(tally.read()).toEqual({ local: 1, fleet: 1 });
     }
     expect(nativeBuildUnitReuseTallyV1({})).toBeUndefined();
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("component progress registers each actual cache attempt before spawning and labels processed units", () => {
+  const source = readFileSync(new URL("../🟦️.ts", import.meta.url), "utf8");
+  const attempt = source.indexOf("attemptId=randomBytes(32)");
+  const register = source.indexOf("unitReuse?.register(attemptId)", attempt);
+  const spawn = source.indexOf("const child = spawn(", attempt);
+  expect(attempt).toBeGreaterThanOrEqual(0);
+  expect(register).toBeGreaterThan(attempt);
+  expect(register).toBeLessThan(spawn);
+  expect(source).toContain("unit(s) processed,");
+  const root = mkdtempSync(join(tmpdir(), "native-attempt-"));
+  try {
+    const tally = nativeBuildUnitReuseTallyV1({ SEMIO_UNIT_CACHE_ROOT: root })!;
+    tally.register("current");
+    for (const [attempt, kind] of [["current", "hit"], ["current", "remote-hit"], ["other", "hit"]] as const) emitUnitEventV1(root, { lane: NATIVE_BUILD_UNIT_CACHE_LANE_V1, kind, attempt, crate: "c", key: null, milliseconds: 1, waitedMs: 0 });
+    expect(tally.read()).toEqual({ local: 1, fleet: 1 });
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

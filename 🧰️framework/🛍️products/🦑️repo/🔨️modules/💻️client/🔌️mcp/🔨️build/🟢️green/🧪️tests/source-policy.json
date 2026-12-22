@@ -1,0 +1,8 @@
+[
+  {"source":"green-only","select":true,"heal":false,"waive":false,"refuse":true,"replay":false},
+  {"source":"green","select":true,"heal":true,"waive":false,"refuse":false,"replay":true},
+  {"source":"adopt","select":true,"heal":true,"waive":true,"refuse":true,"replay":true},
+  {"source":"heal","select":true,"heal":false,"waive":false,"refuse":false,"replay":true},
+  {"source":"live","select":false,"heal":false,"waive":false,"refuse":false,"replay":true},
+  {"source":"","select":false,"heal":false,"waive":false,"refuse":false,"replay":true}
+]

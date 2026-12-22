@@ -13,7 +13,7 @@ import{backgroundPromotionEnvironmentV1}from"../🌡️background/🟦️.ts";
 export function entrySessionV1(shared:NxAuthorizerReadSessionV1,due:PublicationDueLikeV1|undefined):Readonly<{session:NxAuthorizerReadSessionV1;release:()=>void}>{
  if(!publicationSegmentedV1(due))return{session:shared,release:()=>{}};
  const session=createNxAuthorizerReadSessionV1();
- return{session,release:()=>{session.files.clear();session.listings.clear();session.kinds.clear();}};
+ return{session,release:()=>{session.files.clear();session.directories.clear();session.listings.clear();session.kinds.clear();}};
 }
 
 /** 🧲️ How many group promotions of one worker may be taken for good: the statuses of a promotion that leave a snapshot every command may run (a `drifted-served` answer is a peer's promotion still in flight and is no answer). */

@@ -12,7 +12,7 @@ from browser_preload_provenance import digest as preload_digest, reconnect_diges
 from renderer_evidence import sha as renderer_sha, verify_proof
 
 ROOT = Path(__file__).resolve().parent
-CASES = ('historyedit', 'world', 'machines-all', 'machines-update', 'panels', 'docs', 'place', 'steps', 'transfer', 'history', 'viewer', 'responsive', 'locale', 'tutorial-recording', 'machines-import', 'machines-closed-glb', 'machines-metal', 'machines-concrete', 'machines-robotic', 'reconnect', 'edited-roundtrip', 'viewer-copy', 'interactions', 'cancel-load', 'load-trace', 'role-cycle')
+CASES = ('historyedit', 'world', 'machines', 'machines-all', 'machines-update', 'panels', 'docs', 'place', 'steps', 'transfer', 'history', 'viewer', 'responsive', 'locale', 'tutorial-recording', 'remove-workshop-machine', 'drop-step', 'place-de', 'remove-workshop-machine-de', 'faults', 'range', 'stock', 'hover', 'range-import', 'machines-import', 'machines-closed-glb', 'machines-metal', 'machines-concrete', 'machines-robotic', 'constraints', 'reconnect', 'edited-roundtrip', 'viewer-copy', 'interactions', 'cancel-load', 'load-trace', 'role-cycle', 'cdiag', 'cdiag2', 'cdiag3', 'idiag', 'mdiag', 'mexplore', 'open', 'pldiag', 'transferdiag', 'vdiag', 'wu', 'hprobe', 'viewer-close-diagnostic')
 OTHER = frozenset(('interactions', 'cancel-load', 'load-trace', 'role-cycle'))
 SAFE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$')
 IDENTITY = re.compile(r'^[0-9a-f]{64}:[0-9a-f]{64}$')
@@ -115,15 +115,13 @@ def main():
     parser.add_argument('--renderer-manifest-sha256')
     parser.add_argument('--renderer-origin', default='http://127.0.0.1:6022/')
     parser.add_argument('--require-history-reference', action='store_true')
-    parser.add_argument('--require-history-capability')
+    parser.add_argument('--require-history-capability', action='store_true')
     parser.add_argument('--generated', type=Path, default=ROOT / '🗑️generated')
     args = parser.parse_args()
     if not SAFE.fullmatch(args.primary_tag):
         parser.error('invalid primary tag')
     cases = CASES + ('history-reference',) if args.require_history_reference else CASES
-    if args.require_history_capability is not None:
-        if not re.fullmatch(r'🗑️generated/[a-zA-Z0-9][a-zA-Z0-9._-]{0,40}-scenario-inputs/history-capability\.json', args.require_history_capability):
-            parser.error('History capability requires a generated grouped scenario path')
+    if args.require_history_capability:
         cases += ('history-capability',)
     try:
         fixture_receipt = sha(args.fixture_receipt.read_bytes()) if args.fixture_receipt else None
@@ -150,7 +148,7 @@ def main():
         output['fixtureReceiptSha256'] = fixture_receipt
     for case in cases:
         tag = attempts.get(case, f'{args.primary_tag}-{case}')
-        errors, evidence = check(args.generated, tag, (args.require_history_capability if case == 'history-capability' else fixture(case)), args.process, args.robotic, fixture_receipt, renderer_digest if case == 'viewer' else None, args.renderer_origin)
+        errors, evidence = check(args.generated, tag, fixture(case), args.process, args.robotic, fixture_receipt, renderer_digest if case == 'viewer' else None, args.renderer_origin)
         output['cases'][case] = {'errors': errors, **evidence}
     for round_id, base in sorted(chains.items()):
         errors, checks, chain_hash = [], {}, None

@@ -20,6 +20,16 @@ impl FlowHost {
         self.evaluation_revision=self.evaluation_revision.wrapping_add(1);
         self.interaction_revision = self.interaction_revision.wrapping_add(1);
         let mut host_snapshot = deduplicated_loaded_widgets(host_snapshot);
+        if preserve_eval {
+            let before_tree=self.build_tree();let before_seeds=self.build_seeds();
+            let after_tree=Self::project_tree(&host_snapshot,&self.kind_infos);let after_seeds=Self::project_seeds(&host_snapshot);
+            let changed=before_tree!=after_tree||before_seeds!=after_seeds;
+            before_tree.retire_cold();before_seeds.retire_cold();after_tree.retire_cold();after_seeds.retire_cold();
+            for widget in &mut host_snapshot.widgets{if let Widget::OutputPreview{id,preview,..}=widget{
+                let replacement=if changed{Dictionary::new()}else{self.host_snapshot.widgets.iter().find_map(|old|match old{Widget::OutputPreview{id:old_id,preview,..}if old_id==id=>Some(preview.clone()),_=>None}).unwrap_or_default()};
+                std::mem::replace(preview,replacement).retire_cold();
+            }}
+        }
         let load = force_reset || self.host_snapshot.widgets != host_snapshot.widgets || self.host_snapshot.synapses != host_snapshot.synapses || self.host_snapshot.layout != host_snapshot.layout;
         let camera = self.host_snapshot.camera.clone();
         host_snapshot.camera = camera;

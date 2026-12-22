@@ -13,6 +13,7 @@
           "raster",
           "bim",
           "cad",
+          "flow",
           "draw",
           "stdio-pdf-1-7",
           "bitmap",
@@ -51,6 +52,14 @@
           }
         ],
         "selectedEngines": [
+          {
+            "variant": "flow",
+            "id": "flow-browser",
+            "sourceOwner": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust",
+            "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+            "package": "semio-os-flow-component",
+            "producer": "browser-module"
+          },
           {
             "variant": "cad",
             "id": "spatial-session",

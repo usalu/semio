@@ -1,0 +1,75 @@
+{
+  "requests": [
+    {
+      "id": "selected",
+      "request": {
+        "version": 1,
+        "stage": "renderer-engine",
+        "workspace": "/fixture",
+        "variant": "remodel",
+        "profile": "prototype",
+        "deferPuzzle": true,
+        "engine": "surface"
+      },
+      "valid": true
+    },
+    {
+      "id": "missing-engine",
+      "request": {
+        "version": 1,
+        "stage": "renderer-engine",
+        "workspace": "/fixture",
+        "variant": "remodel",
+        "profile": "prototype",
+        "deferPuzzle": true
+      },
+      "valid": false
+    },
+    {
+      "id": "empty-engine",
+      "request": {
+        "version": 1,
+        "stage": "renderer-engine",
+        "workspace": "/fixture",
+        "variant": "remodel",
+        "profile": "prototype",
+        "deferPuzzle": true,
+        "engine": ""
+      },
+      "valid": false
+    },
+    {
+      "id": "path-injection",
+      "request": {
+        "version": 1,
+        "stage": "renderer-engine",
+        "workspace": "/fixture",
+        "variant": "remodel",
+        "profile": "prototype",
+        "deferPuzzle": true,
+        "engine": "surface",
+        "sourceOwner": "/tmp/evil"
+      },
+      "valid": false
+    }
+  ],
+  "results": [
+    {
+      "id": "complete",
+      "result": {
+        "version": 1,
+        "stage": "renderer-engine"
+      },
+      "valid": true
+    },
+    {
+      "id": "wrong-stage",
+      "result": {
+        "version": 1,
+        "stage": "renderer-engines",
+        "engine": "surface"
+      },
+      "valid": false
+    }
+  ]
+}

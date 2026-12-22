@@ -402,22 +402,27 @@ impl<'ctx> ActionsCtx<'ctx> {
         self.run_session_app_switch(&program, target).await
     }
 
-    /// 🔀️ The ORDERED in-place session switch — `create → seal → retire → publish → seed → refresh`.
-    /// The successor instance exists before the predecessor is retired, so no render ever observes
-    /// two live instances of one plugin and no switch leaks a `create_app`. Twin of
-    /// `runSessionAppSwitchV1` (`🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts`), whose `switch`
-    /// fixture rows pin both the order and the `created − retired === 0` invariant. "Seal" is this
-    /// target's own shape of React's close ladder: every retained surface document of the outgoing
-    /// app is driven to terminal before its instance goes, because the resident aggregate is a fixed
-    /// process-wide permit and a leaked root refuses every later surface with `Capacity`.
+    /// 🔀️ Transfers the current document archive into a sibling app before retiring the source.
+    ///
+    /// The unpublished successor is released if restoration or surface sealing fails. Surface
+    /// retirement preserves the fixed process-wide permit for subsequent renders.
     pub async fn run_session_app_switch(&mut self, program: &ProgramBridgeEntry, app: AppDefinition) -> Result<(), String> {
         let Some(previous) = self.docs.session.clone() else {
             return Ok(());
         };
+        let archive = program.read_app_document_archive(previous.instance_id).await.map_err(|refusal| self.prefs.note_refused_open(refusal, &mut self.chrome))?;
         let instance_id = program.create_app(&app.id).await.map_err(|refusal| self.prefs.note_refused_open(refusal, &mut self.chrome))?;
         debug_log(&format!("[TRACE] shell session switch {}", serde_json::json!({ "step": "create", "plugin": program.plugin_id, "from": previous.app.id, "to": app.id, "instance": instance_id })));
-        self.docs.retire_documents_outside(&[], true, &mut self.chrome)?;
-        self.docs.retire_documents_outside(&[], false, &mut self.chrome)?;
+        if let Err(refusal) = program.load_app_document_archive(instance_id, &archive).await {
+            program.destroy_app(instance_id);
+            return Err(self.prefs.note_refused_open(refusal, &mut self.chrome));
+        }
+        let sealed = self.docs.retire_documents_outside(&[], true, &mut self.chrome)
+            .and_then(|_| self.docs.retire_documents_outside(&[], false, &mut self.chrome));
+        if let Err(error) = sealed {
+            program.destroy_app(instance_id);
+            return Err(error);
+        }
         debug_log(&format!("[TRACE] shell session switch {}", serde_json::json!({ "step": "seal", "instance": previous.instance_id })));
         program.destroy_app(previous.instance_id);
         debug_log(&format!("[TRACE] shell session switch {}", serde_json::json!({ "step": "retire", "instance": previous.instance_id })));
@@ -446,7 +451,6 @@ impl<'ctx> ActionsCtx<'ctx> {
         self.as_session().sync_session_chrome();
         self.as_session().sync_dock();
         self.as_window_actions().push_contributions().await?;
-        self.announce_session_example().await?;
         debug_log(&format!("[TRACE] shell session switch {}", serde_json::json!({ "step": "publish", "app": self.docs.session.as_ref().map(|session| session.app.id.clone()) })));
         self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
         debug_log(&format!(

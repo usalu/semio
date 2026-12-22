@@ -5539,6 +5539,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-persistent",
  "semio-os-pack",
  "semio-os-semio",

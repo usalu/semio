@@ -220,7 +220,7 @@ fn bound(policy: &Policy, name: &str, german: &str, observed: usize, key: &str) 
     if observed > limit { Err(format!("Cargo profile {name} {observed} exceed the bound {limit}. / Cargo-Profil-{german} {observed} überschreiten die Grenze {limit}.")) } else { Ok(()) }
 }
 
-/// 📥️ Inserts finite mode-matched inline selectors into cargo's receiver before the opaque program arguments, one `--config` pair per selector.
+/// 📥️ Inserts finite mode-matched inline selectors into cargo's receiver before the opaque program arguments, one `--config=<selector>` argument per selector.
 pub fn append_selector_arguments(args: &[String], mode: &str, selectors: &[String]) -> Result<Vec<String>, String> {
     cargo_profile(mode)?;
     append_profile_selectors(args, mode, selectors)
@@ -243,7 +243,8 @@ pub fn append_profile_selectors(args: &[String], profile: &str, selectors: &[Str
     let prefix = format!("profile.{profile}.");
     if !policy.checks.arguments.is_valid_json(&rows(args)) || !policy.checks.selectors.is_valid_json(&rows(selectors)) || selectors.iter().any(|row| !row.starts_with(&prefix)) { return Err(SELECTOR_DATA.into()); }
     let end = args.iter().position(|arg| arg == "--").unwrap_or(args.len());
-    let result: Vec<String> = args[..end].iter().cloned().chain(selectors.iter().flat_map(|row| ["--config".to_owned(), row.clone()])).chain(args[end..].iter().cloned()).collect();
+    let result: Vec<String> = args[..end].iter().cloned().chain(selectors.iter().map(|row| format!("--config={row}"))).chain(args[end..].iter().cloned()).collect();
+    bound(policy, "bytes per argument", "Bytes je Argument", result.iter().map(String::len).max().unwrap_or(0), "maximumArgumentBytes")?;
     bound(policy, "invocation arguments", "Aufrufargumente", result.len(), "maximumInvocationArguments")?;
     bound(policy, "serialized bytes", "serialisierte Bytes", rows(&result).len(), "maximumSerializedBytes")?;
     if !policy.checks.invocation.is_valid_json(&rows(&result)) || result.iter().any(|row| row.contains('\0')) { return Err(SELECTOR_DATA.into()); }

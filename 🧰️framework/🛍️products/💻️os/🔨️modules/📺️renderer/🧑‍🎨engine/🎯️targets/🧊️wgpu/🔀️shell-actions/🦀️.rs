@@ -24,11 +24,12 @@ use semio_renderer_wgpu_shell_surfaces::{OpenedFile, SettleState, ShellDetached,
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_shell_surfaces::ShellIoCompletion;
 use semio_renderer_wgpu_shell_sync::{ShellPreparedDocumentOpen, ShellSyncChannel, SyncState, shell_hub_document_key};
-use semio_renderer_wgpu_shell_window_actions::{BootSelectionRequest, KEYBINDING_UNOWNED_LABEL_DE, KEYBINDING_UNOWNED_LABEL_EN, RemoteBackboneUri, SHELL_DEFERRED_CHAIN_ROUNDS, SHELL_SETTLE_STALL_STEPS, SHELL_SETTLE_TERMINAL_DRIVES, SHELL_THEME_IMPORT_ACCEPT, SPACE_INDEX_DOCUMENT_ID, SYNC_COMMAND_REJECTED_NOTICE_CODE, ShellDocumentTransports, ShellSettleVerdict, WindowActionsCtx, WindowScopeInstanceV1, WindowScopeTargetKindV1, bind_wgpu_document_socket_surface, can_check_in, checkpoint_landed, custom_theme_id_for_label, custom_ui_driver_id, delete_custom_theme, directory_command_from_action, find_space_index_app, history_rows_oldest_first, local_command_rejection_notice, open_artifact_relay_target, parse_persistence_binding, project_boot_app_role, refresh_scope_label, route_document_backbone_effects, save_custom_theme_document, scope_action_to_window, seed_hub_document, settle_progress_signature, shell_sync_owner_matches, space_artifact_creation_replay_choice, staged_arg_value, surface_role_apps, window_action_definition};
+use semio_renderer_wgpu_shell_window_actions::{BootSelectionRequest, KEYBINDING_UNOWNED_LABEL_DE, KEYBINDING_UNOWNED_LABEL_EN, SHELL_DEFERRED_CHAIN_ROUNDS, SHELL_SETTLE_STALL_STEPS, SHELL_SETTLE_TERMINAL_DRIVES, SHELL_THEME_IMPORT_ACCEPT, SPACE_INDEX_DOCUMENT_ID, SYNC_COMMAND_REJECTED_NOTICE_CODE, ShellSettleVerdict, WindowActionsCtx, WindowScopeInstanceV1, WindowScopeTargetKindV1, bind_wgpu_document_socket_surface, can_check_in, checkpoint_landed, custom_theme_id_for_label, custom_ui_driver_id, delete_custom_theme, directory_command_from_action, find_space_index_app, local_command_rejection_notice, open_artifact_relay_target, parse_persistence_binding, project_boot_app_role, refresh_scope_label, route_document_backbone_effects, save_custom_theme_document, scope_action_to_window, seed_hub_document, settle_progress_signature, shell_sync_owner_matches, space_artifact_creation_replay_choice, staged_arg_value, surface_role_apps, window_action_definition};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_shell_window_actions::request_file_save;
 #[cfg(target_arch = "wasm32")]
 use semio_renderer_wgpu_shell_window_actions::pick_native_path_from_host;
+pub use semio_renderer_wgpu_shell_window_actions::{SHELL_DOCUMENT_TRANSPORTS, document_bindings_admitted, parse_remote_backbone_uri, should_checkpoint_before_detach, uncommitted_edit_count};
 use semio_renderer_wgpu_shell_windows::{PanelAnchor, WindowState};
 use semio_framework::{AppDefinition, ViewModel};
 use semio_framework::kernel::UiDirtyScope;
@@ -63,9 +64,6 @@ mod staged_actions__local_folders;
 pub use staged_actions__local_folders::*;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/🦀️.rs"]
 mod staged_actions__command_dispatch;
-#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🔖️identity-and-types/🦀️.rs"]
-mod staged_actions__identity_and_types;
-pub use staged_actions__identity_and_types::*;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🗨️chrome-overlays-and-tour/🦀️.rs"]
 mod staged_actions__chrome_overlays_and_tour;
 pub use staged_actions__chrome_overlays_and_tour::*;

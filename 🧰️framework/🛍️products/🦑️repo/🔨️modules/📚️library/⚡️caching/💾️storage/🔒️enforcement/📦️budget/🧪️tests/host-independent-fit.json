@@ -1,0 +1,6 @@
+[
+  {"name":"cold graph fits despite an unfunded dependency image","partition":"graph","freeBytes":28000000000,"admitted":true},
+  {"name":"cold diagnostics fits despite an unfunded dependency image","partition":"diagnostics","freeBytes":28000000000,"admitted":true},
+  {"name":"the requested dependency image still refuses insufficient room","partition":"dependencies","freeBytes":28000000000,"admitted":false},
+  {"name":"an existing dependency image remains usable","partition":"dependencies","freeBytes":28000000000,"born":true,"admitted":true}
+]

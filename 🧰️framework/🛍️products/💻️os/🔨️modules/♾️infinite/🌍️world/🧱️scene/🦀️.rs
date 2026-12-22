@@ -142,6 +142,8 @@ pub struct WorldAssetsState {
 
     pub brush_mesh_feedback_digest: Option<u64>,
 
+    pub brush_mesh_enabled: bool,
+
     pub asset_url_misses: HashSet<String>,
 
     pub asset_generation: u64,
@@ -323,6 +325,7 @@ impl WorldAssetsState {
             brush_mesh_announced: HashMap::new(),
             brush_mesh_run: None,
             brush_mesh_feedback_digest: None,
+            brush_mesh_enabled: false,
             asset_url_misses: HashSet::new(),
             asset_generation: 0,
             asset_io: WorldAssetIoAuthority::default(),

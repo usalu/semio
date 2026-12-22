@@ -1,0 +1,47 @@
+[
+  {
+    "editor": "SUM(1,2)",
+    "stored": "SUM(1,2)",
+    "oracle": true
+  },
+  {
+    "editor": "LET(x,3,SUM(x,1))",
+    "stored": "_xlfn.LET(x,3,SUM(x,1))",
+    "oracle": true
+  },
+  {
+    "editor": "XLOOKUP(1,A1:A3,B1:B3)",
+    "stored": "_xlfn.XLOOKUP(1,A1:A3,B1:B3)",
+    "oracle": true
+  },
+  {
+    "editor": "TRANSPOSE(FILTER(A1:B3,B1:B3>0))",
+    "stored": "TRANSPOSE(_xlfn._xlws.FILTER(A1:B3,B1:B3>0))",
+    "oracle": true
+  },
+  {
+    "editor": "SORT(A1:B3)",
+    "stored": "_xlfn._xlws.SORT(A1:B3)",
+    "oracle": true
+  },
+  {
+    "editor": "TEXTJOIN(\"XLOOKUP(\",TRUE,UNIQUE(B1:B3))",
+    "stored": "_xlfn.TEXTJOIN(\"XLOOKUP(\",TRUE,_xlfn.UNIQUE(B1:B3))",
+    "oracle": false
+  },
+  {
+    "editor": "SUM('FILTER(Foo)'!A1,Table1[TEXTJOIN (list])",
+    "stored": "SUM('FILTER(Foo)'!A1,Table1[TEXTJOIN (list])",
+    "oracle": false
+  },
+  {
+    "editor": "\"FILTER(\" & SEQUENCE(2)",
+    "stored": "\"FILTER(\" & _xlfn.SEQUENCE(2)",
+    "oracle": false
+  },
+  {
+    "editor": "_xlfn.UNKNOWN(1)",
+    "stored": "_xlfn.UNKNOWN(1)",
+    "oracle": false
+  }
+]

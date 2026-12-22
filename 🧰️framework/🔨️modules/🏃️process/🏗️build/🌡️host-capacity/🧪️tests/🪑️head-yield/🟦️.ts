@@ -46,6 +46,14 @@ test("nothing runs ahead during the strict reservation and requests do run ahead
  expect(byName("the live head").ahead,"the 598 MB request of the live stall").toContain(0);
 });
 
+test("a far head past its wait limit lets what fits the room run ahead, bounded by the bypass limit, and never earlier",()=>{
+ const byName=(name:string)=>play(fixture.cases.find(row=>row.name.startsWith(name))! as Case);
+ expect(byName("the live stall of 2026-12-21").ahead,"both requests of blocker g1-m07-558 run").toEqual([0,1]);
+ expect(byName("the head is never starved").ahead.length).toBe(policy.wait.maximumBypasses);
+ expect(byName("a far head that waited less").ahead).toEqual([]);
+ expect(byName("a far head (7900 MB)").ahead).toEqual([0,1]);
+});
+
 test("the warden sheds load when its fresh state holds and is at danger or keeps subjects suspended, and never when stale, calm or released",()=>{
  const at=1000000,fresh={hold:true,atMs:at,level:"guard" as const,suspended:[{}] as never},policy=HOST_WARDEN_POLICY_V1;
  expect(hostWardenSheddingV1(policy,fresh,at)).toBe(true);

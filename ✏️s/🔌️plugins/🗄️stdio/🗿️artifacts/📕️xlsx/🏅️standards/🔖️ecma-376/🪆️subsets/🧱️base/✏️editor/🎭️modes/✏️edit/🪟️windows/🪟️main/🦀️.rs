@@ -157,7 +157,7 @@ fn render_sheet_grid(
                             presentation
                         }
                     });
-                let mut projected_cell = WindowedEditableTableCell::new(value, label, action, cell_arguments(&sheet.name, row, column, revision, locale, range)?).publication_revision(publication_revision);
+                let mut projected_cell = WindowedEditableTableCell::new(value, label, action, cell_arguments(&sheet.name, row, column, revision, locale, range)?).publication_revision(publication_revision).completion(match locale { Locale::En => "xlsx-formula-en", Locale::De => "xlsx-formula-de" });
                 if let Some(presentation) = presentation {
                     projected_cell = projected_cell.presentation(presentation);
                 }

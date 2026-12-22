@@ -10,7 +10,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 
 //#region 🔖️State
 /// 📥️ One streamed import in flight: the stream its first decodable tick minted (`None` before), the ticks seen, the
-/// ticks the host announced (`0`: unknown, a decoded video) and the sharpness scores of the last admitted frames the blur
+/// ticks the host announced (`0`: unknown, a decoded video), the ticks whose frame did not decode and the sharpness scores of the last admitted frames the blur
 /// gate compares the next one against (at most the engine's `BLUR_GATE_ROLLING_WINDOW`, so a tick never re-decodes a stored frame).
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
 #[value(rename_all = "camelCase")]
@@ -18,6 +18,7 @@ pub struct RemodelingImport {
     pub stream_id: Option<String>,
     pub done: u32,
     pub total: u32,
+    pub undecodable: u32,
     pub rolling_scores: Vec<f32>,
 }
 
@@ -28,7 +29,7 @@ pub struct RemodelingWindowTransient {
     pub import: Option<RemodelingImport>,
 }
 
-semio_framework_value::artifact_retire_struct!(RemodelingImport { stream_id, done, total, rolling_scores });
+semio_framework_value::artifact_retire_struct!(RemodelingImport { stream_id, done, total, undecodable, rolling_scores });
 semio_framework_value::artifact_retire_struct!(RemodelingWindowTransient { import });
 //#endregion 🔖️State
 

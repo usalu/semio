@@ -1,0 +1,27 @@
+[
+  {
+    "brokerWait": true,
+    "physicalEnough": true,
+    "expected": 600000
+  },
+  {
+    "brokerWait": false,
+    "physicalEnough": true,
+    "expected": 0
+  },
+  {
+    "brokerWait": null,
+    "physicalEnough": true,
+    "expected": 0
+  },
+  {
+    "brokerWait": false,
+    "physicalEnough": false,
+    "expected": 600000
+  },
+  {
+    "brokerWait": true,
+    "physicalEnough": false,
+    "expected": 600000
+  }
+]

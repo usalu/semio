@@ -1,0 +1,207 @@
+[
+ {
+  "name": "the synchronized environment of the lock passes",
+  "environment": {},
+  "provisioned": "/p/env/bin/python",
+  "exists": [
+   "/p/env/bin/python"
+  ],
+  "runs": {
+   "/p/env/bin/python": {
+    "status": 0,
+    "stdout": {
+     "python": "3.14.4",
+     "set": {}
+    }
+   }
+  },
+  "path": "/p/env/bin/python",
+  "tried": [
+   "/p/env/bin/python"
+  ]
+ },
+ {
+  "name": "a missing package names the package in both languages",
+  "environment": {},
+  "provisioned": "/p/env/bin/python",
+  "exists": [
+   "/p/env/bin/python"
+  ],
+  "runs": {
+   "/p/env/bin/python": {
+    "status": 0,
+    "stdout": {
+     "python": "3.14.4",
+     "set": {
+      "jsonschema": "-"
+     }
+    }
+   }
+  },
+  "path": null,
+  "tried": [
+   "/p/env/bin/python"
+  ],
+  "en": "/p/env/bin/python lacks jsonschema",
+  "de": "/p/env/bin/python fehlt jsonschema"
+ },
+ {
+  "name": "a package of another version than the lock pins is refused with both versions",
+  "environment": {},
+  "provisioned": "/p/env/bin/python",
+  "exists": [
+   "/p/env/bin/python"
+  ],
+  "runs": {
+   "/p/env/bin/python": {
+    "status": 0,
+    "stdout": {
+     "python": "3.14.4",
+     "set": {
+      "jsonschema": "4.20.0"
+     }
+    }
+   }
+  },
+  "path": null,
+  "tried": [
+   "/p/env/bin/python"
+  ],
+  "en": "has jsonschema 4.20.0, the lock pins 4.26.0",
+  "de": "hat jsonschema 4.20.0, die Sperre fixiert 4.26.0"
+ },
+ {
+  "name": "a Python 2 is not a test Python",
+  "environment": {},
+  "provisioned": "/p/env/bin/python",
+  "exists": [
+   "/p/env/bin/python"
+  ],
+  "runs": {
+   "/p/env/bin/python": {
+    "status": 0,
+    "stdout": {
+     "python": "2.7.18",
+     "set": {}
+    }
+   }
+  },
+  "path": null,
+  "tried": [
+   "/p/env/bin/python"
+  ],
+  "en": "is not Python 3",
+  "de": "ist nicht Python 3"
+ },
+ {
+  "name": "an interpreter that does not start is refused",
+  "environment": {},
+  "provisioned": "/p/env/bin/python",
+  "exists": [
+   "/p/env/bin/python"
+  ],
+  "runs": {
+   "/p/env/bin/python": {
+    "status": 1,
+    "stdout": null
+   }
+  },
+  "path": null,
+  "tried": [
+   "/p/env/bin/python"
+  ],
+  "en": "does not start",
+  "de": "startet nicht"
+ },
+ {
+  "name": "a machine without the environment says so and has nothing to try",
+  "environment": {},
+  "provisioned": null,
+  "exists": [],
+  "runs": {},
+  "path": null,
+  "tried": [],
+  "en": "no interpreter is provisioned for this checkout",
+  "de": "für diesen Checkout ist kein Interpreter bereitgestellt"
+ },
+ {
+  "name": "the binding of the runner wins when it passes",
+  "environment": {
+   "SEMIO_TEST_PYTHON_BINARY": "/b/python"
+  },
+  "provisioned": "/p/env/bin/python",
+  "exists": [
+   "/b/python",
+   "/p/env/bin/python"
+  ],
+  "runs": {
+   "/b/python": {
+    "status": 0,
+    "stdout": {
+     "python": "3.14.4",
+     "set": {}
+    }
+   },
+   "/p/env/bin/python": {
+    "status": 0,
+    "stdout": {
+     "python": "3.14.4",
+     "set": {}
+    }
+   }
+  },
+  "path": "/b/python",
+  "tried": [
+   "/b/python"
+  ]
+ },
+ {
+  "name": "a binding that lacks the package falls to the environment of the lock, never to the PATH",
+  "environment": {
+   "SEMIO_TEST_PYTHON_BINARY": "/b/python"
+  },
+  "provisioned": "/p/env/bin/python",
+  "exists": [
+   "/b/python",
+   "/p/env/bin/python"
+  ],
+  "runs": {
+   "/b/python": {
+    "status": 0,
+    "stdout": {
+     "python": "3.14.4",
+     "set": {
+      "jsonschema": "-"
+     }
+    }
+   },
+   "/p/env/bin/python": {
+    "status": 0,
+    "stdout": {
+     "python": "3.14.4",
+     "set": {}
+    }
+   }
+  },
+  "path": "/p/env/bin/python",
+  "tried": [
+   "/b/python",
+   "/p/env/bin/python"
+  ]
+ },
+ {
+  "name": "a relative or vanished path is never run",
+  "environment": {
+   "SEMIO_PYTHON": "python3"
+  },
+  "provisioned": "/gone/bin/python",
+  "exists": [],
+  "runs": {},
+  "path": null,
+  "tried": [
+   "/gone/bin/python"
+  ],
+  "en": "does not start",
+  "de": "startet nicht"
+ }
+]

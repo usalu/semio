@@ -1,0 +1,10 @@
+{
+  "surfaceMeshKey": "gumball-plane",
+  "generation": 1,
+  "revision": 1,
+  "allocations": [
+    { "source": "initial-editor", "allocationEpoch": 1, "slot": 0 },
+    { "source": "viewer-native", "allocationEpoch": 2, "slot": 1, "declaredCacheEpoch": 1 },
+    { "source": "returning-editor", "allocationEpoch": 3, "slot": 0 }
+  ]
+}

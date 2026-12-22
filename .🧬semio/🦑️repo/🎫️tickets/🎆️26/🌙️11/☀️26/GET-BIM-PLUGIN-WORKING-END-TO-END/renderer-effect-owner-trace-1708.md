@@ -1,0 +1,9 @@
+# React turn job-effect ownership trace
+
+No production patch was made: the current interfaces do not provide a complete activation-bound handoff for every actor turn.
+
+settlePluginTurn accepts typed operation effects before patches, but gathers job effects until settlement returns. A patch failure can prevent its caller from receiving them. Its former test callback is no longer an argument; supplying a replacement only at this level would leave another loss path. acceptUiPatches submits further actor turns while acknowledging rounds, collects those turns locally, and may throw on a later round before returning them. Thus their job effects can be lost before settle sees them.
+
+The current routeHostEffects resolves the actor from the current instance at routing time. cancelOwnedJob passes a bare actor ID to the client, and the activation-authority regression fails on this path. A late handoff must not silently switch to a replacement activation. The operation must carry the exact activation lease and instance identity captured by each submitting turn, be adopted once at the actor-turn boundary before fallible patch processing including nested acknowledgement turns, retain ordering of spawn and cancel, and remove only successfully adopted job effects from later publication. Typed operation and host-document effects must keep their separate existing owners. Cancellation, retirement, and publication failures need explicit ownership and error paths.
+
+The regression should exercise the mounted caller with real activation and the actual job driver, including an acknowledgement turn followed by a rejected patch, same-job retry and instance replacement. Existing 20261220T170702351Z-31750-vg7oez exposes the obsolete test callback and the separate bare-actor cancellation issue; it does not prove a safe replacement. Browser acceptance uses a previously frozen cut and is unaffected by this investigation.

@@ -4,7 +4,7 @@ name = "semio-s-artifact-cad-cad-spatial-archive"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "CAD spatial modelspace intake and document archive composition"
+description = "CAD spatial archive import and typed document assembly"
 
 [package.metadata.semio]
 role = "library"

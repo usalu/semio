@@ -45,7 +45,7 @@ fn the_files_read_like_the_typescript_twin() {
     same(generation::read_facts(&root.join(".cache/b/g/m/generations")).expect("generation"), expected.at("generation"), "generation");
     same(bazel::read_slots(&root.join(".cache/b/p/m/bazel/outputs/server")), expected.at("bazel"), "bazel");
     let cache = root.join(".cache/b/r/m/u");
-    same(offload::read_offload(&cache.join("s"), &cache, &root.join(".cache/f/offload-counters"), None, 0.0), expected.at("offload"), "offload");
+    same(offload::read_offload(&cache.join("s"), &cache, &root.join(".cache/f/offload-counters"), None, 0.0, &|| false).expect("offload"), expected.at("offload"), "offload");
     let (rows, trees) = sealed::entries(&root);
     assert!(trees.is_empty());
     same(obj! {"sealed" => obj! {"mode" => "sealed", "entries" => Json::Arr(rows)}}, expected.at("sealed"), "sealed");

@@ -1,0 +1,32 @@
+{
+  "events": [
+    {
+      "now": 0,
+      "waitedMilliseconds": 0,
+      "leftMilliseconds": 12000,
+      "detail": "a",
+      "emit": true
+    },
+    {
+      "now": 1000,
+      "waitedMilliseconds": 1000,
+      "leftMilliseconds": 11000,
+      "detail": "a",
+      "emit": false
+    },
+    {
+      "now": 5000,
+      "waitedMilliseconds": 5000,
+      "leftMilliseconds": 7000,
+      "detail": "a",
+      "emit": true
+    },
+    {
+      "now": 5100,
+      "waitedMilliseconds": 5100,
+      "leftMilliseconds": 6900,
+      "detail": "b",
+      "emit": true
+    }
+  ]
+}

@@ -25,7 +25,7 @@ fn group<T>(mut rows: Group, items: &[T], tag: &'static str, id: impl Fn(&T) -> 
 impl UnitSource for En1998Units {
     type Document = En1998Snapshot;
 
-    const OWNERS: semio_s_plugin_norm_compliance::Owners = semio_s_plugin_norm_compliance::Owners::new(&["buildings", "bridges", "assessments", "silos", "tanks", "foundations", "retainingWalls", "towers", "soilLayers", "diaphragms", "accelerograms", "piers", "bearings", "tieBeams", "slopes", "isolationSystems", "pierBases", "cases"], &["en1998.1.buildings.na", "en1998.2.na", "en1998.3.na", "en1998.4.silo.na", "en1998.4.tank.na", "en1998.5.foundation.na", "en1998.5.wall.na", "en1998.5.tie-beam.na", "en1998.5.slope.na", "en1998.6.na", "en1998.cancelled", "en1998.site.", "en1998.integrity."]);
+    const OWNERS: semio_s_plugin_norm_compliance::Owners = semio_s_plugin_norm_compliance::Owners::new(&["buildings", "bridges", "assessments", "silos", "tanks", "foundations", "retainingWalls", "towers", "soilLayers", "diaphragms", "accelerograms", "piers", "bearings", "tieBeams", "slopes", "isolationSystems", "pierBases", "cases", "tankShellAssessments"], &["en1998.1.buildings.na", "en1998.2.na", "en1998.3.na", "en1998.4.silo.na", "en1998.4.tank.na", "en1998.5.foundation.na", "en1998.5.wall.na", "en1998.5.tie-beam.na", "en1998.5.slope.na", "en1998.6.na", "en1998.cancelled", "en1998.site.", "en1998.integrity."]);
 
     fn units(d: &En1998Snapshot) -> Vec<CheckUnit<En1998Snapshot>> {
         let mut rows = Rows::except(d, &ROW_COLLECTIONS).global(|d| check_full_seismic_scoped(d, Scope::Part("integrity"), &mut |_| true).checks);
@@ -45,11 +45,11 @@ impl UnitSource for En1998Units {
         rows = group(rows, &d.isolation_systems, "isolationSystems", |e| e.id.as_str(), CostTier::T0, &["bridges", "buildings"]);
         rows = group(rows, &d.pier_bases, "pierBases", |e| e.id.as_str(), CostTier::T0, &["bridges", "piers"]);
         rows = part(rows, "assessments-na");
-        rows = group(rows, &d.assessments, "assessments", |e| e.id.as_str(), CostTier::T0, &["buildings"]);
+        rows = group(rows, &d.assessments, "assessments", |e| e.id.as_str(), CostTier::T0, &["buildings", "cases"]);
         rows = part(rows, "silos-na");
         rows = group(rows, &d.silos, "silos", |e| e.id.as_str(), CostTier::T0, &[]);
         rows = part(rows, "tanks-na");
-        rows = group(rows, &d.tanks, "tanks", |e| e.id.as_str(), CostTier::T0, &[]);
+        rows = group(rows, &d.tanks, "tanks", |e| e.id.as_str(), CostTier::T0, &["tankShellAssessments"]);
         rows = part(rows, "foundations-na");
         rows = group(rows, &d.foundations, "foundations", |e| e.id.as_str(), CostTier::T1, &["buildings", "soilLayers"]);
         rows = part(rows, "walls-na");
@@ -60,7 +60,7 @@ impl UnitSource for En1998Units {
         rows = group(rows, &d.slopes, "slopes", |e| e.id.as_str(), CostTier::T1, &["soilLayers"]);
         rows = part(rows, "towers-na");
         rows = group(rows, &d.towers, "towers", |e| e.id.as_str(), CostTier::T0, &[]);
-        rows = group(rows, &d.cases, "cases", |case| case.id.as_str(), CostTier::T0, &[]);
+        rows = group(rows, &d.cases, "cases", |case| case.id.as_str(), CostTier::T0, &["assessments"]);
         rows.finish()
     }
 }

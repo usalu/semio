@@ -67,7 +67,7 @@
    "headMegabytes": 5000
   },
   {
-   "name": "no room beside a far head once the grants that ran when it arrived have ended (52 MB): nothing runs ahead",
+   "name": "a far head (7900 MB) that waited past its wait limit does not idle the host although no room is left beside it once the grants that ran when it arrived have ended: the requests that fit the room now run ahead",
    "headWaitedSeconds": 400,
    "availableMegabytes": 7000,
    "grants": [
@@ -89,6 +89,60 @@
    "stream": [
     598,
     300
+   ]
+  },
+  {
+   "name": "the live stall of 2026-12-21 (blocker g1-m07-558): a 7000 MB head far from fitting (the live one asked 6071 MB of a host that gave out less) waited 1255 s behind a 2048 MB and a 1500 MB request; both run ahead because they fit the room now",
+   "headWaitedSeconds": 1255,
+   "availableMegabytes": 7000,
+   "grants": [
+    [
+     1536,
+     3000
+    ]
+   ],
+   "headMegabytes": 7000,
+   "stream": [
+    2048,
+    1500
+   ]
+  },
+  {
+   "name": "the head is never starved: past its wait limit at most `maximumBypasses` requests run ahead of a far head, the other two of eight 200 MB requests wait for the head",
+   "headWaitedSeconds": 1255,
+   "availableMegabytes": 7000,
+   "grants": [
+    [
+     1536,
+     3000
+    ]
+   ],
+   "headMegabytes": 7000,
+   "stream": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ]
+  },
+  {
+   "name": "a far head that waited less than its wait limit (299 s of 300 s) is still served strictly",
+   "headWaitedSeconds": 299,
+   "availableMegabytes": 7000,
+   "grants": [
+    [
+     1536,
+     3000
+    ]
+   ],
+   "headMegabytes": 7000,
+   "stream": [
+    2048,
+    1500
    ]
   }
  ]

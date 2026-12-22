@@ -1,0 +1,5 @@
+# Stage headroom at 23:20
+
+The dedicated compiler volume had 3732 MiB free while publication required 4 GiB. `t/p/release` measured 757304 KiB logical and contains wasm-pack and wasm-bindgen build outputs, fingerprints, dependencies, build directories and Cargo lock files. The separately installed `cargo/home/bin` measured 28356 KiB. Logical size does not establish reclaimable physical blocks. The active Raster lane `p5faf48` measured 5163240 KiB and was the only lane present. Non-lane unit-cache directories had no individual directory above 116340 KiB.
+
+The existing inactive Cargo retirement owner selects build units under `b/p`, which measured only 7172 KiB; `t/p` is a related custody/descriptor observation root, not its deletion target. No sanctioned exact deletion of `t/p/release` with active compiler and descriptor custody was proved. The remaining small caches have their own ownership constraints. No filesystem mutation, restart or competing build was performed. Read-only evidence: runs `20261220T232012754Z-32820-4ffdh4`, `20261220T232025701Z-33196-kqbbpb`, and `20261220T232038673Z-33454-5894n0`.

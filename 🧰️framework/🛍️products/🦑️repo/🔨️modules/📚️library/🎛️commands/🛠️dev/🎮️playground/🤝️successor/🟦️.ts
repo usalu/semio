@@ -1,4 +1,6 @@
 import {createHash,randomBytes} from "node:crypto";
+import readySchema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {isAbsolute,join,relative,sep} from "node:path";
 import {currentAgentSessionV1} from "../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts";
 import {allocateServeInstancePortV1} from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts";
@@ -16,6 +18,18 @@ import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃
 
 /** 🎯️ Selects only the already-admitted exact retained browser reuse request. */
 export function retainedBrowserColdDigestV1(request:PlaygroundServeRequestV1|null):string|undefined{return request?.sourceCut&&request.serveExisting&&request.renderer==="react"&&request.profile==="prototype"?request.sourceCutDigest:undefined;}
+
+/** 📣️ Dispatches an exact cold request and reports only bounded authenticated readiness. */
+export async function dispatchRetainedBrowserColdV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],request:PlaygroundServeRequestV1|null,run:typeof runRetainedBrowserColdV1,emit:(line:string)=>void|Promise<void>):Promise<boolean>{
+ const digest=retainedBrowserColdDigestV1(request);if(digest===undefined)return false;let reported=false;
+ await run(workspace,invocation,argv,digest,async identity=>{
+  if(reported)throw Error("Retained browser readiness repeated");
+  const record={type:"retained-browser-ready",variant:request!.variant,sourceDigest:identity.sourceDigest,pid:identity.pid,port:identity.port};
+  if(identity.sourceDigest!==digest||validateJsonSchemaSubset(readySchema,record).length)throw Error("Exact bounded retained browser readiness required");
+  reported=true;await emit(JSON.stringify(record));
+ });
+ return true;
+}
 
 /** 🛑️ A cold owner succeeds only after authenticated readiness and a clean resident terminal. */
 export function requireRetainedBrowserTerminalV1(ready:boolean,terminal:Readonly<{status:number|null;signal:string|null}>,signal:AbortSignal):void{

@@ -1316,10 +1316,15 @@ export function unitObservationsV1(units: readonly UnitRecordV1[], remainingMs: 
   return units.filter((unit) => unit.exit === 0 && !unit.cache).map((unit) => { const bytes = outputBytes.get(unit.artifact); if (bytes === undefined) throw refuseNativeBuildV1("failed","admission.unit-output-footprint-was-never-measured",{key:String(unit.key)}); return unitObservationV1(unit, remainingMs.get(unit.artifact) ?? 0, bytes)!; });
 }
 
+/** 📄️ The names of a unit's compiler outputs among the entries of its directory, excluding cache metadata and its atomic temporary files. */
+export function unitOutputNamesV1(artifact: string, entries: readonly string[]): readonly string[] {
+  const stem = basename(artifact);
+  return entries.filter((name) => (name.startsWith(stem + ".") || name.startsWith("lib" + stem + ".")) && !/(?:\.semio-(?:key|unit|run)(?:\.[0-9a-f]{6})?|\.d\.semio-canonical)$/u.test(name));
+}
+
 /** 🖨️ The bytes of a unit's compiler outputs, excluding cache metadata and its atomic temporary files. */
 export function unitOutputBytesV1(artifact: string, entries: readonly string[], size: (name: string) => number): number {
-  const stem = basename(artifact);
-  return entries.filter((name) => (name.startsWith(stem + ".") || name.startsWith("lib" + stem + ".")) && !/(?:\.semio-(?:key|unit|run)(?:\.[0-9a-f]{6})?|\.d\.semio-canonical)$/u.test(name)).reduce((sum, name) => sum + size(name), 0);
+  return unitOutputNamesV1(artifact, entries).reduce((sum, name) => sum + size(name), 0);
 }
 
 /** 🧰️ Declares the complete locked host selection for scheduler provisioning and offline planning. */

@@ -1,0 +1,5 @@
+# Typed archive payload mismatch
+
+Warm generation `wFcSuBn` reported two E0308 errors in `semio_plugin_instance_typed_ops`, where archive producer begin and advance received `&(String, Media)` instead of `&Media`. Current live `🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs`, SHA-256 `cb18b3a22db460a1b08f1e006f1bd4fc3ca6ab61a75b9e2d501e45683842cba7`, already destructures `(port, media)` from the owned `Option<(String, Media)>` at line 710, validates the port and payload with `prepares_original_archive_media::<A>`, and passes the borrowed `&Media` to both producer calls. The declaration crate root reexports the helper, whose signature takes `(&str, &Media)`; the app producer takes `&Media`. The change retains ownership and the declaration guard.
+
+This source inspection identifies an already-repaired live pair; no source was changed or compiled. A fresh capture must include the live typed-operation unit and app declaration/provider cohort. The held failed generation is not repaired by editing the live tree.

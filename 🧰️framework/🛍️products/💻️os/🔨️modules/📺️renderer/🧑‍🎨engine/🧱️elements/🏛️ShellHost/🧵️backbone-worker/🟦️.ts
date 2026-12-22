@@ -146,7 +146,13 @@ export function useBackboneWorker(core: ShellCoreAfterIdentityAndDocumentPorts) 
         void routeWitnessOfferV1(message, () => ({ entry: backboneWorkerRef.current === worker ? openDocumentSessionsRef.current.get(runtimeKey) : undefined, retained: browserActorUiByRuntimeKeyRef.current.get(runtimeKey) }), answer => worker.postMessage({ wire: encodeBackboneWorkerRequest(answer) }));
         return;
       }
-      if (message.kind === "browser-actor-action-result" || message.kind === "browser-actor-claimed-download-offer" || message.kind === "browser-actor-operation-completion") {
+      if (message.kind === "browser-actor-document-query-result") {
+      const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", spaceId: message.owner.spaceId, documentId: message.owner.documentId });
+      const retained = browserActorUiByRuntimeKeyRef.current.get(runtimeKey);
+      if (retained?.clientInstanceId === message.owner.clientInstanceId) retained.queries.settle(message);
+      return;
+    }
+    if (message.kind === "browser-actor-action-result" || message.kind === "browser-actor-claimed-download-offer" || message.kind === "browser-actor-operation-completion") {
         if (backboneWorkerRef.current !== worker) return;
         const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", ...message.scope });
         const retained = browserActorUiByRuntimeKeyRef.current.get(runtimeKey);
@@ -280,7 +286,7 @@ export function useBackboneWorker(core: ShellCoreAfterIdentityAndDocumentPorts) 
       return handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, receiveDocumentBackbone, uiTerminologyRef, uiLocaleRef, showTransientNoticeRef, closeDocumentRef, documentArchivePorts, failDocumentBackbone, historyStore, sessionRef, message, setPresencePeersByRuntimeKey, core, rebootstrapDiscardedSessionsRef, setBootstrapUiByDocument });
     };
     const failBrowserActorActions = () => {
-      for (const retained of browserActorUiByRuntimeKeyRef.current.values()) retained.actions.close("browser-actor-action: worker completion unconfirmed");
+      for (const retained of browserActorUiByRuntimeKeyRef.current.values()) { retained.actions.close("browser-actor-action: worker completion unconfirmed"); retained.queries.close(); }
     };
     worker.addEventListener("error", failBrowserActorActions);
     worker.addEventListener("messageerror", failBrowserActorActions);

@@ -10,7 +10,7 @@
         "processEntry": {"size": 568, "processId": 8, "parentProcessId": 32, "executableName": 44, "executableNameCharacters": 260},
         "memoryCounters": {"size": 80, "workingSet": 16, "privateUsage": 72},
         "commandLine": {"informationClass": 60, "unicodeStringSize": 16, "length": 0, "buffer": 8, "bufferBytes": 65552},
-        "fileTimeBytes": 8,
+        "fileTime": {"size": 8, "unixEpochTicks": "116444736000000000", "ticksPerMillisecond": 10000},
         "snapshotProcesses": 2,
         "queryLimitedInformation": 4096,
         "invalidHandle": "18446744073709551615"
@@ -60,7 +60,7 @@
         "commandLine": {"type": ["string", "null"], "description": "The full command line (ProcessCommandLineInformation); null when the process cannot be opened or the kernel refuses it."},
         "workingSetBytes": {"type": ["integer", "null"], "minimum": 0},
         "privateBytes": {"type": ["integer", "null"], "minimum": 0},
-        "birthEpochMs": {"type": ["integer", "null"], "minimum": 1, "description": "Unix epoch milliseconds of the live process on the queried handle, with its creation FILETIME strictly before the snapshot fence. Null when unverified."}
+        "birthEpochMs": {"type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991, "description": "Creation time from the same open process handle, in Unix epoch milliseconds; null when unavailable."}
       }
     },
     "Table": {

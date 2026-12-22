@@ -29,6 +29,7 @@ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 use crate::editor::shooting::commands::shot::{shot_mutation_for_field};
 use crate::editor::shooting::commands::shot::*;
+use semio_plugin::ArtifactEditor;
 
 #[test]
 fn shooting_shot_field_values_match_the_json_oracle() {
@@ -46,5 +47,35 @@ fn shooting_shot_field_values_match_the_json_oracle() {
             let json: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&next)).expect("independent snapshot oracle");
             assert_eq!(json["shots"][0][field], vector["expected"]);
         }
+    }
+}
+
+#[test]
+fn shooting_drawing_values_are_applied_or_refused_with_a_localized_notice() {
+    let vectors: serde_json::Value = serde_json::from_str(fixture_text!("../../🎮️commands/📷️shot/🧪️tests/🧫️fixtures/🔢️field-values.json")).expect("neutral input vectors");
+    let snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let history = semio_plugin::HistoryView::empty();
+    let doc = ArtifactView::new(&snapshot, &history);
+    let config = ShootingConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let notice = &vectors["invalidNotice"];
+    let code = notice["code"].as_str().expect("notice code");
+    for vector in vectors["drawingCases"].as_array().expect("drawing cases") {
+        let field = vector["field"].as_str().expect("field");
+        let value = vector["value"].as_str().expect("input string");
+        let payload = patch_shots::PatchShots { shot_ids: vec![snapshot.shots[0].id.clone()], field: field.into(), value: value.into() };
+        let result = patch_shots::handle(&payload, &doc, &cfg, &mut ShootingDispatchCtx::default());
+        if vector["accepted"].as_bool().expect("verdict") {
+            let emit = result.expect("valid drawing value");
+            assert!(matches!(emit.artifact_mutations.as_slice(), [ShootingMutation::SetShotDrawing(_)]), "{field}={value}");
+        } else {
+            let fault = result.err().expect("invalid drawing value is refused");
+            assert_eq!(fault.code.0, code, "{field}={value}");
+            assert_eq!(fault.param("value"), Some(value));
+        }
+    }
+    let (_, label) = crate::editor::shooting::ShootingPlayApp::fault_notices().iter().find(|(known, _)| *known == code).expect("declared notice");
+    for (locale, key) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+        assert_eq!(label.resolve(semio_ui_locale::Terminology::Native, locale), notice[key].as_str().expect("notice text"));
     }
 }

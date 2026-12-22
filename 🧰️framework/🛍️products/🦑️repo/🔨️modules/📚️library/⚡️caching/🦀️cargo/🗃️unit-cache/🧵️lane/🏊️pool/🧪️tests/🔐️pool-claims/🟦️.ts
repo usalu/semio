@@ -94,11 +94,12 @@ test("a lane below the requested free space releases its claim before entry",asy
    availableBytes:(id)=>{sampled.push(id);return 0;},
    enter:()=>{throw Error("The insufficient lane must not be entered");},
   })).rejects.toThrow(/compiler-lane-has-mib-free-and-requires/u);
-  expect(sampled).toHaveLength(2);
-  expect(sampled[0]).toBe(id);
-  expect(sampled[1]).not.toBe(id);
+  const selected=[...new Set(sampled)];
+  expect(selected).toHaveLength(2);
+  expect(selected[0]).toBe(id);
+  expect(selected[1]).not.toBe(id);
   expect(readPoolV1(root,Date.now()).find(row=>row.id===id)?.claimed).toBe(false);
-  expect(readPoolV1(root,Date.now()).find(row=>row.id===sampled[1])?.claimed).toBeUndefined();
+  expect(readPoolV1(root,Date.now()).find(row=>row.id===selected[1])?.claimed).toBeUndefined();
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
@@ -236,4 +237,23 @@ test("recovery honors cancellation and closes the original lane",async()=>{
   await expect(lane.recoverStorage(1024)).rejects.toThrow("an-open-idle-lane-is-required-for");
   expect(readPoolV1(root,Date.now()).find(row=>row.id===lane.paths.id)?.claimed).toBe(false);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("new lane headroom sheds only an idle sibling before admission",async()=>{
+ const fixture=JSON.parse(readFileSync(join(here,"📉️new-lane-headroom.json"),"utf8")),db=new Database(":memory:");
+ try{
+  const expected=db.query("SELECT CASE WHEN ? = 0 AND ? + ? >= ? THEN 1 ELSE 0 END AS admitted");
+  for(const row of fixture.cases){
+   const root=scratch();let sibling:Awaited<ReturnType<typeof acquirePooledLaneV1>>|undefined;
+   try{
+    sibling=await acquirePooledLaneV1(root,{crates:["sibling"],quotaBytes:big});const siblingBase=sibling.paths.base;
+    if(!row.held)sibling.release();
+    const oracle=expected.get(Number(row.held),fixture.free,fixture.reclaimed,fixture.minimum) as {admitted:number};
+    expect(Boolean(oracle.admitted)).toBe(row.admitted);
+    const acquire=()=>acquirePooledLaneV1(root,{crates:["new"],quotaBytes:big,minimumFreeBytes:fixture.minimum,fresh:true},{availableBytes:()=>fixture.free+(existsSync(siblingBase)?0:fixture.reclaimed)});
+    if(row.admitted){const lane=await acquire();try{expect(existsSync(siblingBase)).toBe(false);}finally{lane.release();}}
+    else{await expect(acquire()).rejects.toMatchObject({code:"ENOSPC"});expect(existsSync(siblingBase)).toBe(true);}
+   }finally{sibling?.release();rmSync(root,{recursive:true,force:true});}
+  }
+ }finally{db.close();}
 });

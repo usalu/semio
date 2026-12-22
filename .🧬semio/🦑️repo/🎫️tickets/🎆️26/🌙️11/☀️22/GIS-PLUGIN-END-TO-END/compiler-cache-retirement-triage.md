@@ -1,0 +1,13 @@
+# Compiler Cache Retirement Triage
+
+Run 20261220T174716753Z-68975-lz0gf6 executed `repo cache gc --reclaim=10737418240 --area=unit-cache,cargo-store,source-snapshots` at 17:47:16–17:47:49 and exited 0. Its detailed output records 282 stale unit hashes removed from qf3ff80 (476.3 MiB), then idle lanes q331f5a and qf3ff80 removed (4.8 GiB combined), with zero held. The final zero-entry summary refers to a separate later collector and does not negate these lane removals.
+
+The authored idle lane collector claims and rechecks lane liveness, restart hold, compiler activity, and custody before removal, and includes orphan reaping. The run log alone does not establish which process requested this command or when the previous owner exited. At inspection the mounted unit cache retained 256 action-prefix directories, 68 sealed entries, lane.settled and fill.jsonl; their existence does not prove a specific receipt and its blobs remain complete or replayable. No cache restore or retry interruption was attempted. A second same-command GC was active at 17:48 and was not touched.
+
+## Restart hold while queued
+
+At 18:15 the rebuilt qf3ff80 lane had session, agent, workspace and crateKey metadata but no holdUntilMs or origin, and its live marker directory was empty. The authored `holdLaneV1` gives a 30-minute restart hold and marks a build interrupted; normal component owners invoke it on relevant failed builds. `extendGuardedLaneRestartHoldV1` requires an existing unexpired hold plus matching workspace, crate, origin, session, agent and captured snapshot marker. The observed lane does not satisfy those conditions, and no ordinary independent CLI to establish such custody was found. No hold was acquired or synthesized; protecting this interval requires the actual owning retry path to establish or retain its own hold.
+
+## Owned retry boundary
+
+The MCP stage calls buildMcpArtifactV1, then the admitted artifact owner enters withRepositoryCompilerStoreProductV1. Its withCompilerWorkspaceViewV1 owns the selected lane and live claim within withLaneRetentionV1, which publishes retained receipts and releases the lane after its body. The inner concurrent-edit retry occurs inside that same held lane. Outer retry controllers may run only after the lane scope has closed. A bounded hold for an explicit same-invocation MCP retry would need an issued retry intent reaching the real product lane owner, with the hold made while its original claim is live and before release. It must not be inferred from arbitrary failure or implemented as an unrelated standalone hold. This is a read-only proposal; no such capability was introduced.

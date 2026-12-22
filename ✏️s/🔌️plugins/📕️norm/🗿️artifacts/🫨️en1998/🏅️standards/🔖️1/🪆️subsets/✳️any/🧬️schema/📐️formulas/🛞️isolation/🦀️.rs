@@ -2,6 +2,15 @@
 
 use super::part_1;
 
+/// 🏷️ Qualified report key shared by the check, diagram and scene of an isolation system.
+pub fn check_root(system_id: &str, is_bridge: bool) -> String {
+    if is_bridge {
+        format!("en1998.2.isolation.{system_id}")
+    } else {
+        format!("en1998.1.isolation.{system_id}")
+    }
+}
+
 /// 🛞 Bilinear hysteresis of an isolation system: characteristic strength Q_d (force at zero displacement), post-yield stiffness K_d and yield displacement d_y, so the elastic stiffness is K_1 = K_d + Q_d/d_y.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bilinear {

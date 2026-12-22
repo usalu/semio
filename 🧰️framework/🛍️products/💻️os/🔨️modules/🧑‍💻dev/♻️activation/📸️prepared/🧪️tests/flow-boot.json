@@ -1,0 +1,9 @@
+{
+  "components": ["flow", "flow-extension-bim", "flow-extension-brep", "flow-extension-dictionary", "flow-extension-draw", "flow-extension-list", "flow-extension-logic", "flow-extension-math", "flow-extension-primitive", "flow-extension-text"],
+  "cases": [
+    {"failed": 0, "missing": null, "stale": null, "boot": true, "activation": true},
+    {"failed": 1, "missing": null, "stale": null, "boot": false, "activation": true},
+    {"failed": 0, "missing": "flow-extension-math", "stale": null, "boot": true, "activation": false},
+    {"failed": 0, "missing": null, "stale": "flow-extension-brep", "boot": true, "activation": false}
+  ]
+}

@@ -4,7 +4,6 @@ import Ajv from "ajv";
 import ts from "typescript";
 import {readFileSync} from "node:fs";
 import fixture from "./admission.json" with {type:"json"};
-import {retryWasmCargoOnTempfailV1} from "../🟦️.ts";
 
 test("every Wasm Cargo branch uses compiler admission and retains the jobserver",()=>{
  const schema={type:"object",additionalProperties:false,required:["cases"],properties:{cases:{type:"array",minItems:2,items:{type:"object",additionalProperties:false,required:["threads","command","wrapped"],properties:{threads:{type:"boolean"},command:{type:"string"},wrapped:{type:"boolean"}}}}}};
@@ -26,7 +25,7 @@ test("admitted Wasm child receives wrapper broker and original jobserver in both
  for(const row of fixture.cases){
   const control={signal:new AbortController().signal},environment={CARGO_MAKEFLAGS:"--jobserver-auth=3,4 -j4",PATH:"/tools"},seen:Record<string,string|undefined>[]=[];
   const options={postLink:{scheduler:"/scheduler",historyRoot:"/history",shimDirectory:"/shim",tools:{"wasm-bindgen":"/bindgen"}}};
-  const bindings={retryWasmCargoOnTempfailV1,report:undefined,opts:options,retained:{},environment,capacity:{parallelism:4},policy:{mode:"prototype",leaseDirectory:"/leases",buildDirectory:"/build"},control,componentDir:"/crate",logPrefix:"fixture",sources:{},port:{run:async()=>{}},checkResourceLeaseControl:()=>{},postLinkShimEnvironmentV1:()=>({PATH:"/shim:/tools"}),withArtifactCompilerAdmissionV1:async(input:any,body:any)=>body(artifactCompilerEnvironmentV1(input.environment,input.scheduler,"/broker","artifact"),control),runWasmCargoCommandV1:async(_run:any,_command:any,_args:any,child:any)=>{seen.push(child.environment);}};
+  const bindings={report:undefined,opts:options,retained:{},environment,capacity:{parallelism:4},policy:{mode:"prototype",leaseDirectory:"/leases",buildDirectory:"/build"},control,componentDir:"/crate",logPrefix:"fixture",sources:{},port:{run:async()=>{}},checkResourceLeaseControl:()=>{},postLinkShimEnvironmentV1:()=>({PATH:"/shim:/tools"}),withArtifactCompilerAdmissionV1:async(input:any,body:any)=>body(artifactCompilerEnvironmentV1(input.environment,input.scheduler,"/broker","artifact"),control),runWasmCargoCommandV1:async(_run:any,_command:any,_args:any,child:any)=>{seen.push(child.environment);}};
   const run=new Function(...Object.keys(bindings),block+";return runAdmittedCargo;")(...Object.values(bindings));
   await run(row.command,[]);expect(seen).toHaveLength(1);expect(seen[0]!.RUSTC_WRAPPER).toBe("/scheduler");expect(seen[0]!.CARGO_MAKEFLAGS).toBe(environment.CARGO_MAKEFLAGS);expect(Object.values(seen[0]!).some(value=>value==="/broker")).toBe(true);
  }

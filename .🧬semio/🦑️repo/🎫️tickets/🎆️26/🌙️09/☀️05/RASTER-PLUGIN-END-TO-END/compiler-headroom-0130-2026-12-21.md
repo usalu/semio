@@ -1,0 +1,5 @@
+# Compiler headroom, 01:30 UTC
+
+Read-only inventory run `20261221T013003279Z-11470-xjmcxa` found 4,132 MiB free on `/Users/ueli/.l/o/3f08/x/p-d3308c31/m`. The sole substantive unit lane was protected `p5f1bf0` (4,309,164 KiB); its sibling `d` was 52,980 KiB. `t/p/release` was empty and `b/p` approximately 26 MiB. No independently verified managed growth or safe 600 MiB collector operation was identified.
+
+Run `20261221T013029509Z-12072-qcmfrf` examined the two prior `components/runs/wOBtCKp/w/0adbaf667ce3598a0b625520[.linked]/component.wasm` files. Both were 339,428,735 bytes, SHA-256 `1eee1dc33afeaa0034df42005bfb1f65b6412028276d178ced2096d06c6c0f1b`, single link, distinct inodes and same filesystem. Exact `lsof` showed no open descriptors at observation. Each reported 662,952 512-byte blocks, but APFS sharing could reduce actual recovered space. Liveness observation alone is not exclusive custody; equivalence to the published component requires its independently verified digest. No files were mutated.

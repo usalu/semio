@@ -76,6 +76,7 @@ export class ReservationUiPatches {
     publication: BrowserActorActionPublication | null = null,
     receiveReply?: (payload: Uint8Array) => boolean,
     observeIngress?: (ingress:unknown)=>void,
+    receiveRespond?: (effect: BrowserActorChildValue) => boolean,
   ): Promise<Readonly<{ moreWork: boolean; mutations: number }>> {
     const lifetime = this.session.lifetime;
     if (lifetime === null) throw new Error("document browser actor: missing patch lifetime");
@@ -88,7 +89,7 @@ export class ReservationUiPatches {
     try {
       for (let turn = 0; turn < DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT; turn += 1) {
         observeIngress?.(browserActorTurnResult(value).commandIngress);
-        const routed = await this.hub.effects.routeTurnEffects(value, publication ?? "ordinary", receiveReply, {child,assertCurrent});
+        const routed = await this.hub.effects.routeTurnEffects(value, publication ?? "ordinary", receiveReply, {child,assertCurrent}, receiveRespond);
         mutations += routed.mutations;
         jobs.push(...routed.jobs);
         owed.push(...routed.acknowledgements);

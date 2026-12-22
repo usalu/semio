@@ -1,0 +1,5 @@
+import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import {nativeAttachedImageInactiveV1} from "./🟦️.ts";
+import cases from "./attached-inactive.json" with {type:"json"};
+test("attached image is only inactive with complete unmounted device inventory",()=>{const db=new Database(":memory:");try{for(const row of cases){db.run("CREATE TEMP TABLE entity(device TEXT,mount TEXT)");for(const entity of row.devices)db.run("INSERT INTO entity VALUES(?,?)",[entity.device,entity.mount??null]);const oracle=db.query("SELECT ?1 AND NOT ?2 AND NOT ?3 AND count(*)>0 AND sum(device GLOB \"/dev/disk[0-9]*\")=count(*) AND count(DISTINCT device)=count(*) AND sum(CASE WHEN mount IS NOT NULL AND mount<>\"\" THEN 1 ELSE 0 END)=0 AS ok FROM entity").get(row.sameDevice,row.writer,row.retirement) as {ok:number};const entities=row.devices.map(e=>({"dev-entry":e.device,...(e.mount===undefined?{}:{"mount-point":e.mount})}));expect(Boolean(oracle.ok),row.name).toBe(row.expected);expect(nativeAttachedImageInactiveV1(entities,row.sameDevice?1:2,1,row.writer,row.retirement),row.name).toBe(row.expected);db.run("DROP TABLE entity");}}finally{db.close();}});

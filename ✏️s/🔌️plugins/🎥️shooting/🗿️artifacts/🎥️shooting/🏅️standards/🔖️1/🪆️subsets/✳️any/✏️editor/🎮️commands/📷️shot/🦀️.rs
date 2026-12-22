@@ -16,7 +16,7 @@ use crate::standards::v1::subsets::any::schema::mutations::ShootingMutation;
 use crate::ShootingShot;
 use semio_framework_pack_json::json;
 use semio_framework_pack_json::Value;
-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 /// 🩹️ Builds the single-field `ShootingMutation` for a `patchShot`/`patchShots`/`setActiveShot*`
@@ -153,12 +153,18 @@ pub mod patch_shots {
             "fillOpacity" => patch.fill_opacity = Some(value.parse::<f64>().ok().filter(|v| (0.0..=1.0).contains(v))?),
             "visibleLines" => patch.visible_lines = Some(value.parse().ok()?),
             "hiddenLines" => patch.hidden_lines = Some(value.parse().ok()?),
+            "outlineLines" => patch.outline_lines = Some(value.parse().ok()?),
             "mergeLines" => patch.merge_lines = Some(value.parse().ok()?),
             "visibleColor" => patch.visible_color = Some(color(value)?),
             "hiddenColor" => patch.hidden_color = Some(color(value)?),
-            "visibleWidth" | "hiddenWidth" => {
+            "outlineColor" => patch.outline_color = Some(color(value)?),
+            "visibleWidth" | "hiddenWidth" | "outlineWidth" => {
                 let width = value.parse::<f64>().ok().filter(|v| *v > 0.0 && *v <= 64.0)?;
-                if field == "visibleWidth" { patch.visible_width = Some(width); } else { patch.hidden_width = Some(width); }
+                match field {
+                    "visibleWidth" => patch.visible_width = Some(width),
+                    "hiddenWidth" => patch.hidden_width = Some(width),
+                    _ => patch.outline_width = Some(width),
+                }
             }
             "lineEasing" => patch.line_easing = Some(value.parse::<f64>().ok().filter(|v| (0.0..=10.0).contains(v))?),
             _ => return None,
@@ -201,7 +207,9 @@ pub mod patch_shots {
             } else {
                 let fallback = crate::shooting_resolve_shot_camera(doc.snapshot, shot, &cfg.snapshot.camera);
                 let mut camera = fallback.clone();
-                if !patch_camera(&mut camera, field, &payload.value) { continue; }
+                if !patch_camera(&mut camera, field, &payload.value) {
+                    return Err(Fault::new(FaultOrigin::App, FaultCode::new("shooting.shot.value-invalid"), format!("'{}' is not a valid value for '{field}'", payload.value)).with_param("value", payload.value.clone()));
+                }
                 let manual_framing = field == "zoom"
                     || (field == "fov" && camera.projection.as_deref() != Some("orthographic"))
                     || field.starts_with("eye") || field.starts_with("target");

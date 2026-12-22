@@ -7,6 +7,8 @@ use semio_framework_repo_fleet_status::text::fill;
 use readers::native::store_gate::read_bounded;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 /// 📇️ The totals over the machines of the store.
 #[derive(Debug, PartialEq)]
@@ -57,17 +59,33 @@ fn origin_pattern(name: &str) -> bool {
     }
 }
 
+/// 🧵️ How many host records are read at once from the store: its round trips overlap instead of adding up.
+const PARALLEL_READS: usize = 8;
+
+fn record_of(base: &Path, name: &str, record: &str, maximum: u64) -> Option<Value> {
+    let file = base.join(name).join(record);
+    if !std::fs::metadata(&file).is_ok_and(|meta| meta.is_file() && meta.len() <= maximum) { return None; }
+    serde_json::from_slice::<Value>(&std::fs::read(file).ok()?).ok()
+}
+
+/// 📥️ The host records of the origins of the store, read concurrently and returned in the sorted order of the origins.
 fn records(store: PathBuf, record: String, origins: String, maximum: u64) -> Option<(usize, Vec<Value>)> {
     let base = store.join(origins);
     let mut names: Vec<String> = std::fs::read_dir(&base).ok()?.filter_map(Result::ok).filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
         .map(|entry| entry.file_name().to_string_lossy().into_owned()).filter(|name| origin_pattern(name)).collect();
     names.sort();
-    let rows = names.iter().filter_map(|name| {
-        let file = base.join(name).join(&record);
-        if !std::fs::metadata(&file).is_ok_and(|meta| meta.is_file() && meta.len() <= maximum) { return None; }
-        serde_json::from_slice::<Value>(&std::fs::read(file).ok()?).ok()
-    }).collect();
-    Some((names.len(), rows))
+    let next = AtomicUsize::new(0);
+    let found: Mutex<Vec<(usize, Value)>> = Mutex::new(Vec::new());
+    std::thread::scope(|scope| {
+        for _ in 0..PARALLEL_READS.min(names.len()) {
+            scope.spawn(|| while let Some(index) = Some(next.fetch_add(1, Ordering::Relaxed)).filter(|index| *index < names.len()) {
+                if let Some(value) = record_of(&base, &names[index], &record, maximum) { found.lock().expect("host records").push((index, value)); }
+            });
+        }
+    });
+    let mut found = found.into_inner().expect("host records");
+    found.sort_by_key(|(index, _)| *index);
+    Some((names.len(), found.into_iter().map(|(_, value)| value).collect()))
 }
 
 /// 🖥️ The line of the totals of the machines of the fleet store (`readers::native::store_root`), or none when the store is absent, does not answer within the store gate or holds no machine.
@@ -107,5 +125,22 @@ mod tests {
         assert_eq!(policy()["summary"]["hostsSummary"]["originPattern"], "^g[0-9]+-(server|m[0-9]+)$");
         for name in ["g1-m01", "g1-server", "g12-m7"] { assert!(origin_pattern(name), "{name}"); }
         for name in ["g1", "m01", "g1-m", "g1-mx", "g-m1", "g1-servers", ".cache"] { assert!(!origin_pattern(name), "{name}"); }
+    }
+
+    #[test]
+    fn concurrent_reads_keep_the_sorted_order_and_skip_unusable_records() {
+        let store = std::env::temp_dir().join(format!("semio-hosts-{}", std::process::id()));
+        let origins = store.join("v1/origins");
+        for index in (0..20).rev() {
+            let directory = origins.join(format!("g1-m{index:02}"));
+            std::fs::create_dir_all(&directory).unwrap();
+            if index % 5 != 0 { std::fs::write(directory.join("host.json"), format!("{{\"index\":{index}}}")).unwrap(); }
+        }
+        std::fs::create_dir_all(origins.join("not-an-origin")).unwrap();
+        let (count, rows) = records(store.clone(), "host.json".into(), "v1/origins".into(), 1 << 20).unwrap();
+        std::fs::remove_dir_all(&store).unwrap();
+        let wanted: Vec<u64> = (0..20).filter(|index| index % 5 != 0).collect();
+        assert_eq!(count, 20);
+        assert_eq!(rows.iter().map(|row| row["index"].as_u64().unwrap()).collect::<Vec<_>>(), wanted);
     }
 }

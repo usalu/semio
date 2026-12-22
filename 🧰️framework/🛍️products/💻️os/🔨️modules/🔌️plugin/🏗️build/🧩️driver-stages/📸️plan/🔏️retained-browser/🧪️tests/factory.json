@@ -1,0 +1,46 @@
+[
+  {
+    "mutation": "none",
+    "allowed": true
+  },
+  {
+    "mutation": "unselected",
+    "allowed": false
+  },
+  {
+    "mutation": "caller",
+    "allowed": false
+  },
+  {
+    "mutation": "missing-plan",
+    "allowed": false
+  },
+  {
+    "mutation": "wrong-owner",
+    "allowed": false
+  },
+  {
+    "mutation": "wrong-shard",
+    "allowed": false
+  },
+  {
+    "mutation": "changed-roster",
+    "allowed": false
+  },
+  {
+    "mutation": "invalid-manifest",
+    "allowed": false
+  },
+  {
+    "mutation": "expired",
+    "allowed": false
+  },
+  {
+    "mutation": "multiple",
+    "allowed": true
+  },
+  {
+    "mutation": "lost-after-read",
+    "allowed": false
+  }
+]

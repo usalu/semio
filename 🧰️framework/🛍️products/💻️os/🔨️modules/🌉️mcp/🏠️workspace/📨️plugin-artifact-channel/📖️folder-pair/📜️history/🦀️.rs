@@ -100,7 +100,7 @@ fn read_on_source(
                     if verified {
                         owner.publish(cx, &mut output)?;
                     } else {
-                        ready = owner.advance(cx, document, schema, &interrupted, progress)?;
+                        ready = owner.advance(cx, schema, &interrupted, progress)?;
                     }
                     Ok(())
                 })?;
@@ -124,6 +124,10 @@ fn folder_read_error(error: std::io::Error) -> GatewayError {
     source_error("read persisted pair", error)
 }
 
+fn folder_history_identity_v1(document: &str, actual_schema: &str, selected_schema: &str) -> bool {
+    !document.is_empty() && actual_schema == selected_schema
+}
+
 struct FolderHistory {
     ingress: FolderPairSprIngress,
     decoder: Option<PaidHistoryDecode>,
@@ -145,7 +149,7 @@ impl FolderHistory {
     }
 
     fn advance(
-        &mut self, cx: &mut StepContext<'_>, document: &str, schema: &str,
+        &mut self, cx: &mut StepContext<'_>, schema: &str,
         cancelled: &impl Fn() -> bool, progress: fn(f64, &str) -> bool,
     ) -> Result<bool, OriginalTurnFailure> {
         if self.applied.value.is_some() {
@@ -169,7 +173,7 @@ impl FolderHistory {
             return Ok(false);
         }
         if let Some(decoded) = self.decoded.value.as_ref() {
-            if decoded.doc_id != document || decoded.schema != schema {
+            if !folder_history_identity_v1(&decoded.doc_id, &decoded.schema, schema) {
                 return Err(ValueError::invariant("decoded history differs from its selected folder pair").into());
             }
             self.share_history(cx)?;
@@ -303,5 +307,18 @@ impl OriginalNativeRetirement for FolderHistory {
 
     fn terminal_is_empty(&self) -> bool {
         self.inputs_retired() && self.applied.terminal_is_empty()
+    }
+}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::folder_history_identity_v1;
+
+    #[test]
+    fn selected_folder_alias_and_embedded_identity_are_distinct() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🔣️identity.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            assert_eq!(folder_history_identity_v1(row["document"].as_str().unwrap(), row["actualSchema"].as_str().unwrap(), row["expectedSchema"].as_str().unwrap()), row["accepted"].as_bool().unwrap(), "{row}");
+        }
     }
 }

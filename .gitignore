@@ -608,10 +608,12 @@ nul
 !elements/client/bin
 !elements/server/lib
 !elements/server/bin
-# Shape V2 standalone verification — never commit nested workspace locks
+# Shape V2 standalone verification ignores derived package locks by default.
 **/📦️packages/**/Cargo.lock
 # The JCO probe guest is an external component build: its lock pins the wasm dependencies and is a declared tracked output (`external-cargo-locks`).
 !🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.lock
+# The standalone native admission scheduler must have its pinned resolution before the first build.
+!🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.lock
 
 **/partial_movie_files/
 

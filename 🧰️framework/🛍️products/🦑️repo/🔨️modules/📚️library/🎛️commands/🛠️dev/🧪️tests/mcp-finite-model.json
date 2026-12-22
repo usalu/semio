@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "current",
+      "catalog": true,
+      "selected": true,
+      "published": true,
+      "ok": true
+    },
+    {
+      "id": "missing-catalog",
+      "catalog": false,
+      "selected": true,
+      "published": true,
+      "ok": false
+    },
+    {
+      "id": "missing-publisher",
+      "catalog": true,
+      "selected": false,
+      "published": true,
+      "ok": false
+    },
+    {
+      "id": "missing-publication",
+      "catalog": true,
+      "selected": true,
+      "published": false,
+      "ok": false
+    }
+  ],
+  "recovery": [
+    {
+      "id": "stale same publisher",
+      "failure": "stale",
+      "changed": "",
+      "secondStale": false,
+      "ok": true
+    },
+    {
+      "id": "ordinary failure",
+      "failure": "other",
+      "changed": "",
+      "secondStale": false,
+      "ok": false
+    },
+    {
+      "id": "plugin changed",
+      "failure": "stale",
+      "changed": "pluginId",
+      "secondStale": false,
+      "ok": false
+    },
+    {
+      "id": "crate changed",
+      "failure": "stale",
+      "changed": "cratePath",
+      "secondStale": false,
+      "ok": false
+    },
+    {
+      "id": "package id changed",
+      "failure": "stale",
+      "changed": "packageId",
+      "secondStale": false,
+      "ok": false
+    },
+    {
+      "id": "package name changed",
+      "failure": "stale",
+      "changed": "packageName",
+      "secondStale": false,
+      "ok": false
+    },
+    {
+      "id": "role changed",
+      "failure": "stale",
+      "changed": "role",
+      "secondStale": false,
+      "ok": false
+    },
+    {
+      "id": "retry remains stale",
+      "failure": "stale",
+      "changed": "",
+      "secondStale": true,
+      "ok": false
+    }
+  ],
+  "recoverySchema": {
+    "type": "array",
+    "minItems": 1,
+    "items": {
+      "type": "object",
+      "required": [
+        "id",
+        "failure",
+        "changed",
+        "secondStale",
+        "ok"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "failure": {
+          "enum": [
+            "stale",
+            "other"
+          ]
+        },
+        "changed": {
+          "enum": [
+            "",
+            "pluginId",
+            "cratePath",
+            "packageId",
+            "packageName",
+            "role"
+          ]
+        },
+        "secondStale": {
+          "type": "boolean"
+        },
+        "ok": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

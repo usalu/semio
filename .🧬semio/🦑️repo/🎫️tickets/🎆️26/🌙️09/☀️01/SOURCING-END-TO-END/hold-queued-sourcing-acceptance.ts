@@ -10,10 +10,10 @@ assert.ok(attempt && /^[a-z0-9][a-z0-9-]{0,47}$/.test(attempt));
 assert.ok(target === "playground" || target === "hub");
 assert.ok(sourcingAcceptanceCutV1(digest));
 const processRoot = join(workspace, "🧰️framework/🔨️modules/🏃️process");
-const { checkoutSnapshotBaseOfV1, checkoutSnapshotIdV1, withExistingCheckoutSnapshotV1 } = await import(join(processRoot, "🏗️build/📸️checkout-snapshot/🟦️.ts"));
+const { checkoutSnapshotBaseV1, checkoutSnapshotIdV1, withExistingCheckoutSnapshotV1 } = await import(join(processRoot, "🏗️build/📸️checkout-snapshot/🟦️.ts"));
 const { runOwnedCommand } = await import(join(processRoot, "🎛️owned-execution/🟦️.ts"));
 const id = checkoutSnapshotIdV1(digest);
-const source = join(checkoutSnapshotBaseOfV1(workspace, id), id);
+const source = join(checkoutSnapshotBaseV1(workspace), id);
 const acceptance = target === "hub" ? ["launch-managed-sourcing-hub.ts", "start"] : ["launch-retained-sourcing-acceptance.ts"];
 
 const stop = new AbortController();

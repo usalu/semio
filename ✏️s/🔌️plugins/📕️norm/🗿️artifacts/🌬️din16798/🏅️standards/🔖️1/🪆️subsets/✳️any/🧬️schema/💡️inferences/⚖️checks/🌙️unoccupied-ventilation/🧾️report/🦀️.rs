@@ -37,11 +37,10 @@ pub(super) fn check(zone: &ZoneDocument, usage: OccupancyType, annex: AnnexChoic
         Operation::NonResidentialReduced => AirflowEvidence::NonResidentialSetback {
             room_area_m2: record.assessed_area_m2,
         },
-        Operation::ResidentialReduced => AirflowEvidence::ResidentialSetback {
+        Operation::ResidentialReduced | Operation::ResidentialShutdown => AirflowEvidence::ResidentialSetback {
             dwelling_area_m2: record.assessed_area_m2,
             basis_l_s_m2: Some(record.residential_design_rate_l_per_s_m2),
         },
-        Operation::ResidentialShutdown => AirflowEvidence::ResidentialShutdown,
     };
     let supplied = record.outdoor_air_m3_h;
     let builder = match assess_unoccupied_airflow(true, evidence, supplied) {
@@ -49,8 +48,8 @@ pub(super) fn check(zone: &ZoneDocument, usage: OccupancyType, annex: AnnexChoic
             .minimum(Quantity::new(QuantityKind::Dimensionless, supplied / required_m3_h), Quantity::new(QuantityKind::Dimensionless, 1.0))
             .status(if meets { CheckStatus::Pass } else { CheckStatus::Fail })
             .explanation(loc(
-                format!("Documented outdoor airflow {supplied:.1} m³/h. Annex B design airflow {required_m3_h:.1} m³/h."),
-                format!("Dokumentierter Außenluftvolumenstrom {supplied:.1} m³/h. Auslegungsvolumenstrom nach Anhang B {required_m3_h:.1} m³/h."),
+                format!("Documented total outdoor airflow {supplied:.1} m³/h. Annex B design airflow {required_m3_h:.1} m³/h."),
+                format!("Dokumentierter gesamter Außenluftvolumenstrom {supplied:.1} m³/h. Auslegungsvolumenstrom nach Anhang B {required_m3_h:.1} m³/h."),
             )),
         AirflowAssessment::MissingPurge => builder.status(CheckStatus::Fail).explanation(loc(
             "Provide one zone air volume within the two hours before occupancy.",

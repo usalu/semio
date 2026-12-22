@@ -1,8 +1,7 @@
 //! 🔍️ Flow play app panel — the active selection's inspector.
 
 use crate::editor::flow::terminology::FlowPlayLabels;
-use crate::schema::widget_id;
-use semio_framework_artifact_flow_flow::{widget_display_meta, FlowSnapshotSource};
+use semio_framework_artifact_flow_flow::{widget_display_meta, widget_id_for, FlowSnapshotSource};
 use semio_ui_contract::Label;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
@@ -40,7 +39,7 @@ pub fn definition() -> PanelTabDefinition {
 //#region 🔖️Render
 /// 🔍️ Inspects selected widgets from the live graph source.
 pub fn render(source: &dyn FlowSnapshotSource, selection: &[String], labels: &FlowPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let widgets: Vec<_> = selection.iter().filter_map(|id| source.widgets().iter().find(|widget| widget_id(widget) == id.as_str())).collect();
+    let widgets: Vec<_> = selection.iter().filter_map(|id| source.widgets().iter().find(|widget| widget_id_for(widget) == id.as_str())).collect();
     PanelTreeBuilder::new("flow-play-inspector")?
         .window_section_or_placeholder(
             windows,
@@ -49,7 +48,7 @@ pub fn render(source: &dyn FlowSnapshotSource, selection: &[String], labels: &Fl
             true,
             &widgets,
             |widget| {
-                let id = widget_id(widget);
+                let id = widget_id_for(widget);
                 let (name, _, _) = widget_display_meta(widget, &flow::flow_neuron_kind_infos_ref());
                 let label = if name.is_empty() { id.to_string() } else { format!("{name} ({id})") };
                 semio_plugin::tree_item(&format!("flow-play-inspector.node.{id}"), label)

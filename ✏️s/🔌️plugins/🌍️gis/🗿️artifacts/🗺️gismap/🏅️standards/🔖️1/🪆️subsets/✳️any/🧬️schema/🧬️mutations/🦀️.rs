@@ -15,7 +15,7 @@ use store::{os_store::store_schema::ArtifactEnvelope, ArtifactStore};
 /// `positions`/`routes`/`regions` are id-keyed `MapFeature` collections, each getting the same
 /// four-verb vocabulary (`create`/`delete`/`replace-<noun>-data`/`reorder-<plural>`) per
 /// `derivation-rules.md`'s per-id-keyed-collection recipe.
-#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslEnum, dsl::Mutations, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslEnum, dsl::Mutations, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[mutations(snapshot = GisMapSnapshot, diff = GisMapDiff, schema = "gis.gismap", reference = GisMapSnapshot, reference_diff = GisMapDiff)]
 pub enum GisMapMutation {
@@ -37,6 +37,29 @@ pub enum GisMapMutation {
     RemoveRouteProperty(remove_route_property::RemoveRouteProperty),
     SetRegionProperty(set_region_property::SetRegionProperty),
     RemoveRegionProperty(remove_region_property::RemoveRegionProperty),
+}
+
+
+impl GisMapMutation {
+    fn target_segment(&self, index: usize) -> Result<&'static str, semio_framework_value::ValueError> {
+        if index != 0 { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "GIS map conflict path has one segment")); }
+        Ok(match self {
+            Self::CreatePosition(_) | Self::DeletePosition(_) | Self::ReplacePositionData(_) | Self::ReorderPositions(_) | Self::SetPositionProperty(_) | Self::RemovePositionProperty(_) => "positions",
+            Self::CreateRoute(_) | Self::DeleteRoute(_) | Self::ReplaceRouteData(_) | Self::ReorderRoutes(_) | Self::SetRouteProperty(_) | Self::RemoveRouteProperty(_) => "routes",
+            Self::CreateRegion(_) | Self::DeleteRegion(_) | Self::ReplaceRegionData(_) | Self::ReorderRegions(_) | Self::SetRegionProperty(_) | Self::RemoveRegionProperty(_) => "regions",
+        })
+    }
+}
+
+impl store::ArtifactOperationTargets for GisMapMutation {
+    fn len(&self) -> usize { 1 }
+    fn segment_len(&self, index: usize) -> Result<usize, semio_framework_value::ValueError> { self.target_segment(index).map(str::len) }
+    fn read_segment(&self, index: usize, offset: usize, output: &mut [u8]) -> Result<usize, semio_framework_value::ValueError> {
+        let suffix = self.target_segment(index)?.as_bytes().get(offset..).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "GIS map conflict path offset is outside the segment"))?;
+        let count = suffix.len().min(output.len());
+        output[..count].copy_from_slice(&suffix[..count]);
+        Ok(count)
+    }
 }
 
 pub type GisMapEnvelope = ArtifactEnvelope<GisMapSnapshot, GisMapMutation>;

@@ -98,7 +98,7 @@ fn cell_node(cell:&str)->XmlNode{
     let XmlNode::Element{children,..}=&children[0]else{panic!("row")};children[0].clone()
 }
 fn run(authored:bool,unchanged:bool,retain_rows:bool,shared:bool,old_shared:bool){
-    let mut snapshot=build_minimal_xlsx(XlsxWorkbook{sheets:vec![XlsxSheet{name:"Sheet1".into(),cells:Vec::new()}],shared_strings:if shared||old_shared{vec!["Hello".into()]}else{Vec::new()}});
+    let mut snapshot=build_minimal_xlsx(XlsxWorkbook{ date_1904: false,sheets:vec![XlsxSheet{name:"Sheet1".into(),cells:Vec::new()}],shared_strings:if shared||old_shared{vec!["Hello".into()]}else{Vec::new()}});
     let path=snapshot.worksheet_part_paths().into_iter().next().unwrap();
     let old=if old_shared{"<c r=\"A1\" t=\"s\"><v>0</v></c>"}else{"<c r=\"A1\"><v>7</v></c>"};let new=if unchanged{old}else if shared{"<c r=\"A1\" t=\"s\"><v>0</v></c>"}else{"<c r=\"A1\"><v>9</v></c>"};
     snapshot.xml_part_mut(&path).unwrap().document=document(old);

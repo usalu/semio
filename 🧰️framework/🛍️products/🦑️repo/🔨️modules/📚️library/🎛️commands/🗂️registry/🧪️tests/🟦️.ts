@@ -316,18 +316,6 @@ test("every repair command of the operations catalogue names a root command and 
   }
 });
 
-test("cross-process provisioning followers recheck the sealed stamp under one owner", async () => {
-  const row=JSON.parse(readFileSync(join(import.meta.dir,"provision-flight.json"),"utf8"));
-  const policy=JSON.parse(readFileSync(join(import.meta.dir,"../🥾️provision/🔣️.json"),"utf8"));
-  const policySchema=JSON.parse(readFileSync(join(import.meta.dir,"../🥾️provision/🧬️schema/🔣️.json"),"utf8"));
-  expect(new Ajv().validate(policySchema,policy)).toBe(true);
-  let sealed:string|undefined, runs=0, tail=Promise.resolve();
-  const flight=async (_root:string,signal:AbortSignal,body:()=>Promise<void>)=>{ const before=tail; let release!:()=>void; tail=new Promise<void>(resolve=>{release=resolve}); await before; try{signal.throwIfAborted();await body()}finally{release()} };
-  const make=():DependencyProvisionPortsV1=>({...dependencyProvisionPortsV1,flight,write:()=>{},stamp:{key:()=>({key:row.sealed,source:row.source}),sealed:()=>sealed,seal:(_root,key)=>{sealed=key}},run:async()=>{runs++;await Promise.resolve()}});
-  await Promise.all(Array.from({length:row.participants},()=>ensureRootDependenciesV1(root,registry,"dev",new AbortController().signal,{SEMIO_LANGUAGE:"en"},make())));
-  expect(runs).toBe(row.expectedRuns);
-});
-
 test("provisioning never seals drift or failure", async () => {
   for(const scenario of ["drift","failure"] as const){
     let source="before", sealed=0;

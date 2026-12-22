@@ -73,7 +73,7 @@ export function placementRequiredV1(platform:readonly RemoteExecutionPropertyV1[
  return [...own,...add("Arch",identity.arch),...add("OSFamily",identity.os),...tools];
 }
 
-/** 🔬️ The need decision of a machine for a gate action of `klass`, from its last report and the scheduler's own charge (`committedMegabytes`, what the actions placed there still grow into): the very decision the worker applies when the action arrives (`decideRemoteExecutionNeedV1` over `remoteExecutionNeedInputV1`), so an action is placed only where its worker admits it. `undefined` for a machine that reports no need or does not take gate actions by everything but memory (not ready, disk, load, draining). */
+/** 🔬️ The need decision of a machine for a gate action of `klass`, from its last report and the scheduler's own charge (`committedMegabytes`, what the actions placed there still grow into): the very decision the worker applies when the action arrives (`decideRemoteExecutionNeedV1` over `remoteExecutionNeedInputV1`), plus the room its host capacity ledger reports for a lent job (`need.ledger`; absent for an older machine): a machine whose own lease would refuse the need is skipped with that figure named, so an action is placed only where its worker admits it. `undefined` for a machine that reports no need or does not take gate actions by everything but memory (not ready, disk, load, draining). */
 export function placementNeedVerdictV1(worker:Pick<PlacementWorkerV1,"committedMegabytes">,entry:RemoteExecutionLoadEntryV1|undefined,klass:RemoteExecutionNeedClassV1,declaredMegabytes?:number):RemoteExecutionNeedVerdictV1|undefined{
  const report=entry?.report,need=report?.need;
  if(report===undefined||need===undefined||!need.admits)return undefined;
@@ -190,7 +190,7 @@ export function placementFreeInMillisecondsV1(operation:PlacementOperationV1,wor
   if(report===undefined||report.need===undefined||!report.need.admits)continue;
   const verdict=placementNeedVerdictV1(worker,entry,klass,declared>0?declared:undefined);
   if(verdict===undefined)continue;
-  const slotsFull=worker.running>=worker.concurrency,short=verdict.verdict==="admit"?0:verdict.verdict==="yield"||(verdict.verdict==="refuse"&&verdict.reason==="memory")?verdict.facts.need-verdict.facts.room:undefined;
+  const slotsFull=worker.running>=worker.concurrency,short=verdict.verdict==="admit"?0:verdict.verdict==="yield"||(verdict.verdict==="refuse"&&verdict.reason==="memory")?verdict.facts.need-verdict.facts.room:verdict.verdict==="refuse"&&verdict.reason==="ledger"?-verdict.facts.usable:undefined;
   if(short===undefined||(short<=0&&!slotsFull))continue;
   const ends=runs(worker).filter(row=>row.expectedMs!==undefined).map(row=>({at:Math.max(0,row.expectedMs!-row.elapsedMs),megabytes:row.megabytes})).sort((left,right)=>left.at-right.at);
   let freed=0,ended=0;

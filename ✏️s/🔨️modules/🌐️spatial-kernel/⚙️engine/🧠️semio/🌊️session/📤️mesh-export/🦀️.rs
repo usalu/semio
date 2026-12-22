@@ -8,6 +8,13 @@ use semio_framework_3d_brep_engine::{MeshTextExport, MeshTextFormat, PrimitivePr
 use semio_framework_value::RetirementDemand;
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
 
+#[path = "🧊️certified-payload/🦀️.rs"]
+mod certified_payload;
+pub use certified_payload::CertifiedBrepPayload;
+#[path = "🧊️glb-export/🦀️.rs"]
+mod glb_export;
+pub use glb_export::NativeGlbExport;
+
 type Progress = RetainedCloneProgress;
 
 #[derive(semio_framework_value::RetireOwned)]

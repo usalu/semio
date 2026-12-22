@@ -28,6 +28,10 @@ use std::future::Future;
 use semio_plugin_job::reserved_jobs::{HISTORY_ACTION_IDS, is_framework_reserved_action_id};
 use semio_plugin_instance_extension::InstanceExtension;
 
+fn retained_action_v1<'a>(requested: &str, retained: &'a Option<String>) -> Option<&'a str> {
+    retained.as_deref().filter(|action| *action == requested)
+}
+
 /// 🐚️ Whether the shell, never the program, performs `verb` — the document transfer pair, the media and snapshot downloads and the graph fit, whether the surface addressed them as an action or as a command.
 pub(crate) fn shell_owned_verb(verb: &str) -> bool {
     matches!(verb, semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID | semio_framework::NODE_GRAPH_FIT_ACTION_ID)
@@ -177,7 +181,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     async fn prepare_original_action_source_unit(&mut self,action:&str,source:&mut semio_plugin_instance_stores::action_ingress::ActionIngressSource,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if !self.original_typed_command.admit(cx)?{cx.note_silent_gate("action-source#admit-pending",None);return Ok(false)}
         let Some(kind)=self.original_typed_command.select_argument(source.assembled.is_some(),source.prepared.is_some(),cx)?else{cx.note_silent_gate("action-source#select-argument-pending",None);return Ok(false)};
-        let semio_plugin_instance_stores::action_ingress::ActionIngressSource{assembled,prepared,args,fault,..}=source;
+        let semio_plugin_instance_stores::action_ingress::ActionIngressSource{action:retained,assembled,prepared,args,fault,..}=source;
+        let action=retained_action_v1(action,retained).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained action differs from its original request"))?;
         self.prepare_original_typed_action(action,match kind{0=>assembled,1=>prepared,2=>args,_=>return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original action argument selection changed").into())},fault,cx).await
     }
 
@@ -747,5 +752,30 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             semio_framework::kernel::PureInvocation::Command(invocation) => self.preview_addressed_command(&invocation, &meta, cx).await,
             semio_framework::kernel::PureInvocation::Action(invocation) => self.preview_addressed_action(&invocation, &meta, cx).await,
         }
+    }
+}
+
+#[cfg(test)]
+mod retained_action_tests {
+    use super::retained_action_v1;
+
+    #[test]
+    fn retained_action_survives_equal_distinct_turn_inputs() {
+        for row in include_str!("retained-action.fixture").lines() {
+            let fields: Vec<_> = row.split('|').collect();
+            let retained = Some(fields[0].to_owned());
+            let first = fields[1].to_owned();
+            let second = fields[1].to_owned();
+            assert_ne!(first.as_ptr(), second.as_ptr());
+            let a = retained_action_v1(&first, &retained);
+            let b = retained_action_v1(&second, &retained);
+            assert_eq!(a.is_some(), fields[2] == "true");
+            assert_eq!(b.is_some(), fields[2] == "true");
+            if let (Some(a), Some(b)) = (a, b) {
+                assert_eq!(a.as_ptr(), retained.as_ref().unwrap().as_ptr());
+                assert_eq!(a.as_ptr(), b.as_ptr());
+            }
+        }
+        assert!(retained_action_v1("setGridVisible", &None).is_none());
     }
 }

@@ -9,7 +9,7 @@ import { type InputOutcomeV1, type ShellInputActionV1 } from "../../🏛️Shell
 import { type UiLabel, type UiTranslationKey } from "@semio-tech/ui-react";
 import { type ActionDispatchLifecycleV1, type ContextMenuItemSpec, type PluginContextMenuRequest } from "@semio-tech/framework";
 import { UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
-import { type UiIntent } from "@semio-tech/framework";
+import { type UiIntent, type UiNodeRecord } from "@semio-tech/framework";
 import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 
 //#region 🔖️UiInterpreter
@@ -30,6 +30,7 @@ export type UiInterpreterContext = {
    * dragged slider, a held spinner) can tell whether its last value has landed. `void` is still
    * accepted for a sink that has nothing to settle. */
   readonly onIntent: (intent: UiIntent, windowId?: string) => void | Promise<void | InputOutcomeV1>;
+  readonly queryDraft?: (record: UiNodeRecord, draft: string, signal: AbortSignal) => Promise<string | undefined>;
   readonly requestContextMenu?: (request: PluginContextMenuRequest) => Promise<readonly ContextMenuItemSpec[]>;
   /** 🪪️ The DOM id of the row this subtree renders inside — a tree row or a table row. A node key is unique only among its
    * siblings, so a row's inline controls and cells are addressed under their row ({@link uiNodeDomId}). */

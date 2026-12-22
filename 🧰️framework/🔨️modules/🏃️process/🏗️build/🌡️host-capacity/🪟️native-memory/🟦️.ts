@@ -1,5 +1,4 @@
 import{createRequire}from"node:module";
-import{windowsFileTimeUnixMillisecondsV1}from"../../../🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 /** 📐️ The byte layouts of the kernel32 structures and the access rights the native Windows memory reader uses.
@@ -35,8 +34,7 @@ type Kernel = Readonly<{
  Process32NextW(snapshot: bigint, entry: Buffer): number;
  OpenProcess(access: number, inherit: number, pid: number): bigint;
  K32GetProcessMemoryInfo(handle: bigint, counters: Buffer, size: number): number;
- GetSystemTimePreciseAsFileTime(time: Buffer): void;
- GetProcessTimes(handle: bigint, birth: Buffer, exit: Buffer, kernel: Buffer, user: Buffer): number;
+ GetProcessTimes(handle: bigint, creation: Buffer, exit: Buffer, kernel: Buffer, user: Buffer): number;
  CloseHandle(handle: bigint): number;
  GetLastError(): number;
  NtQueryInformationProcess(handle: bigint, informationClass: number, buffer: Buffer, length: number, returned: null): number;
@@ -57,7 +55,6 @@ const loadKernel=():Kernel=>{
   Process32NextW:{args:[T.u64,T.ptr],returns:T.i32},
   OpenProcess:{args:[T.u32,T.i32,T.u32],returns:T.u64},
   K32GetProcessMemoryInfo:{args:[T.u64,T.ptr,T.u32],returns:T.i32},
-  GetSystemTimePreciseAsFileTime:{args:[T.ptr],returns:T.void},
   GetProcessTimes:{args:[T.u64,T.ptr,T.ptr,T.ptr,T.ptr],returns:T.i32},
   CloseHandle:{args:[T.u64],returns:T.i32},
   GetLastError:{args:[],returns:T.u32}
@@ -84,7 +81,12 @@ export function readWindowsCommandLineV1(kernel:CommandLineKernel,handle:bigint,
  return offset<C.unicodeStringSize||offset+length>buffer.length?null:buffer.toString("utf16le",offset,offset+length);
 }
 
-function readWindowsProcessCountersV1(kernel:ProcessCountersKernel,pid:number,details?:Readonly<{kernel:CommandLineKernel;buffer:Buffer;birth:(handle:bigint)=>number|null}>):Readonly<{workingSetBytes:number;privateBytes:number;commandLine:string|null;birthEpochMs:number|null}>|undefined{
+/** 🕰️ Converts a Windows creation FILETIME to a bounded Unix millisecond observation. */
+export function windowsFileTimeEpochMillisecondsV1(ticks:bigint):number|null{
+ const epoch=BigInt(L.fileTime.unixEpochTicks);if(ticks<epoch)return null;const milliseconds=(ticks-epoch)/BigInt(L.fileTime.ticksPerMillisecond);return milliseconds<=BigInt(Number.MAX_SAFE_INTEGER)?Number(milliseconds):null;
+}
+
+function readWindowsProcessCountersV1(kernel:ProcessCountersKernel,pid:number,line?:Readonly<{kernel:CommandLineKernel & Pick<Kernel,"GetProcessTimes">;buffer:Buffer}>):Readonly<{workingSetBytes:number;privateBytes:number;commandLine:string|null;birthEpochMs:number|null}>|undefined{
  if(!Number.isInteger(pid)||pid<1||pid>0xffffffff)return undefined;
  const handle=kernel.OpenProcess(L.queryLimitedInformation,0,pid);
  if(handle===0n)return undefined;
@@ -92,8 +94,10 @@ function readWindowsProcessCountersV1(kernel:ProcessCountersKernel,pid:number,de
   const counters=Buffer.alloc(L.memoryCounters.size),view=new DataView(counters.buffer,counters.byteOffset,counters.byteLength);
   view.setUint32(0,L.memoryCounters.size,true);
   if(!kernel.K32GetProcessMemoryInfo(handle,counters,L.memoryCounters.size))return undefined;
-  const commandLine=details===undefined?null:readWindowsCommandLineV1(details.kernel,handle,details.buffer);
-  return{workingSetBytes:Number(view.getBigUint64(L.memoryCounters.workingSet,true)),privateBytes:Number(view.getBigUint64(L.memoryCounters.privateUsage,true)),commandLine,birthEpochMs:details?.birth(handle)??null};
+  const commandLine=line===undefined?null:readWindowsCommandLineV1(line.kernel,handle,line.buffer);
+  let birthEpochMs:number|null=null;
+  if(line){const creation=Buffer.alloc(L.fileTime.size),exit=Buffer.alloc(L.fileTime.size),kernelTime=Buffer.alloc(L.fileTime.size),user=Buffer.alloc(L.fileTime.size);if(line.kernel.GetProcessTimes(handle,creation,exit,kernelTime,user)){birthEpochMs=windowsFileTimeEpochMillisecondsV1(creation.readBigUInt64LE());}}
+  return{workingSetBytes:Number(view.getBigUint64(L.memoryCounters.workingSet,true)),privateBytes:Number(view.getBigUint64(L.memoryCounters.privateUsage,true)),commandLine,birthEpochMs};
  }finally{kernel.CloseHandle(handle);}
 }
 
@@ -114,21 +118,9 @@ export function systemWindowsProcessWorkingSetV1(pid:number):number|undefined{
 
 /** 🗂️ Walks the toolhelp snapshot of an already loaded kernel32 and reads the memory counters and the command line of every process it may open (one reusable command-line buffer per walk). */
 export function readWindowsProcessesV1(kernel:ProcessTableKernel):WindowsProcessTableV1{
- const clock=Buffer.alloc(L.fileTimeBytes);
- try{kernel.GetSystemTimePreciseAsFileTime(clock);}catch{clock.fill(0);}
- const observedTime=clock.readBigUInt64LE(0),snapshotTime=windowsFileTimeUnixMillisecondsV1(observedTime)===undefined?0n:observedTime;
  const invalid=BigInt(L.invalidHandle),snapshot=kernel.CreateToolhelp32Snapshot(L.snapshotProcesses,0);
  if(snapshot===invalid||snapshot===0n)return fail(kernel,"CreateToolhelp32Snapshot");
- const birth=Buffer.alloc(L.fileTimeBytes),exit=Buffer.alloc(L.fileTimeBytes),kernelTime=Buffer.alloc(L.fileTimeBytes),user=Buffer.alloc(L.fileTimeBytes);
- const details={kernel,buffer:Buffer.alloc(L.commandLine.bufferBytes),birth:(handle:bigint)=>{
-  if(snapshotTime===0n)return null;
-  birth.fill(0);exit.fill(0);
-  try{if(!kernel.GetProcessTimes(handle,birth,exit,kernelTime,user)||exit.readBigUInt64LE(0)!==0n)return null;}
-  catch{return null;}
-  const ticks=birth.readBigUInt64LE(0);
-  return ticks<snapshotTime?windowsFileTimeUnixMillisecondsV1(ticks)??null:null;
- }};
- const entry=Buffer.alloc(L.processEntry.size),view=new DataView(entry.buffer,entry.byteOffset,entry.byteLength),rows:WindowsProcessRowV1[]=[];let unreadable=0;
+ const entry=Buffer.alloc(L.processEntry.size),view=new DataView(entry.buffer,entry.byteOffset,entry.byteLength),line={kernel,buffer:Buffer.alloc(L.commandLine.bufferBytes)},rows:WindowsProcessRowV1[]=[];let unreadable=0;
  try{
   view.setUint32(0,L.processEntry.size,true);
   let more=kernel.Process32FirstW(snapshot,entry);
@@ -136,7 +128,7 @@ export function readWindowsProcessesV1(kernel:ProcessTableKernel):WindowsProcess
   while(more){
    const pid=view.getUint32(L.processEntry.processId,true),parent=view.getUint32(L.processEntry.parentProcessId,true);
    let name="";for(let index=0;index<L.processEntry.executableNameCharacters;index++){const unit=view.getUint16(L.processEntry.executableName+index*2,true);if(unit===0)break;name+=String.fromCharCode(unit);}
-   const counters=readWindowsProcessCountersV1(kernel,pid,details);
+   const counters=readWindowsProcessCountersV1(kernel,pid,line);
    if(counters===undefined)unreadable++;
    rows.push(Object.freeze({pid,parent,name,commandLine:counters?.commandLine??null,workingSetBytes:counters?.workingSetBytes??null,privateBytes:counters?.privateBytes??null,birthEpochMs:counters?.birthEpochMs??null}));
    view.setUint32(0,L.processEntry.size,true);more=kernel.Process32NextW(snapshot,entry);

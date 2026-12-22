@@ -11,7 +11,7 @@ use semio_framework_3d_brep_engine::{MeshDecode, MeshPublication, MeshTextFormat
 use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant as Grant, RetainedCloneProgress as Progress, RetainedCloneStep as Step, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
 use semio_framework_value::retirement::controlled::ControlledRetirement;
-use semio_s_artifact_stdio_step_geometry::geometry::{StepWrite, StepSolid, StepSolidDecode, StepWriteSource};
+use semio_s_artifact_stdio_step_geometry::geometry::{StepLengthUnit, StepWrite, StepSolid, StepSolidDecode, StepWriteSource};
 use semio_s_spatial_kernel_semio_session::{NativeMeshExport,NativeValidationReport,SolidHealing,Session,SessionCapture,classify_number};
 
 #[path = "🧾️topology-output/🦀️.rs"]
@@ -316,7 +316,7 @@ impl GeometryOperation {
                 return Ok(GeometryOutput::MeshDecode(decoder));
             }
             Self::ExportStep => return step_export_source(session, input, |source| {
-                Ok(GeometryOutput::StepExport(Box::new(StepWrite::new(source))))
+                Ok(GeometryOutput::StepExport(Box::new(StepWrite::new(source, StepLengthUnit::Millimetres))))
             }),
             Self::ExportObj | Self::ExportStl => {
                 let format = if matches!(self, Self::ExportObj) { MeshTextFormat::Obj } else { MeshTextFormat::Stl };

@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseTomlV1 } from "../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🪶️portable/📄️toml/🟦️.ts";
 
 type Dependency = string | { path?: string; workspace?: boolean };
 type Dependencies = Readonly<Record<string, Dependency>>;
@@ -15,7 +17,7 @@ type Manifest = DependencyOwner & {
 const workspace = process.cwd();
 const source = resolve(process.argv[2] ?? workspace);
 const nativeBuild = "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build";
-const { createRustSourceAnalysisV1, readRustSourceClosureV1 } = await import(join(workspace, nativeBuild, "📥️source/🟦️.ts"));
+const { createRustSourceAnalysisV1, readRustSourceClosureV1 } = await import(pathToFileURL(join(workspace, nativeBuild, "📥️source/🟦️.ts")).href);
 const platforms = { darwin: "macos", linux: "linux", win32: "windows" } as const;
 const arches = { arm64: "aarch64", x64: "x86_64" } as const;
 const target = platforms[process.platform as keyof typeof platforms];
@@ -34,7 +36,7 @@ const bytes = async (path: string) => {
   catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; }
 };
 const manifestAt = async (path: string) => {
-  if (!cache.has(path)) cache.set(path, Bun.TOML.parse(await readFile(path, "utf8")) as Manifest);
+  if (!cache.has(path)) cache.set(path, parseTomlV1(await readFile(path, "utf8")) as Manifest);
   return cache.get(path)!;
 };
 const workspaceManifest = async (directory: string, document: Manifest) => {

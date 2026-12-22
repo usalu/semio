@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import {isAbsolute,join,relative,sep} from "node:path";
 import ts from "typescript";
 import fixture from "./fresh-order.json" with {type:"json"};
+import {preparedWgpuRequestSelectionV1} from "../../🧊️wgpu/📋️selection/🟦️.ts";
 
 test("fresh React prepares components before serving its captured overlay",async()=>{
  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("prepared.ts",source,ts.ScriptTarget.Latest,true);
@@ -13,10 +14,10 @@ test("fresh React prepares components before serving its captured overlay",async
  const stages:string[]=[],record=(event:string)=>stages.push(event);let fail=false;
  const invocation={},control={},dependencyControl={},cut={sourceRoot:"/cut"},overlay={root:"/overlay"},proof={},pending={},held=[{}],batch={},phase={leaseControl:{}},selection=new Set(["gis"]);
  const ports={
-  isAbsolute,join,relative,sep,requireIssuedResourceControlInvocationV1:()=>{},sameWorkspaceCheckoutV1:()=>true,preparedBootCompleteV1:(_v:string,failed:number)=>failed===0,
+  isAbsolute,join,relative,sep,preparedWgpuRequestSelectionV1,requireIssuedResourceControlInvocationV1:()=>{},sameWorkspaceCheckoutV1:()=>true,preparedBootCompleteV1:(_v:string,failed:number)=>failed===0,
   rootDevPlaygroundRequestV1:()=>({sourceCut:true,variant:"gis2d",renderer:"react",profile:"prototype"}),
   readOwnedBuildInvocationV1:()=>({buildMode:"prototype",codeRoot:"/code"}),preparedRendererRequestV1:()=>false,descriptorEmitterPreparedRequestSelectionV1:()=>undefined,
-  runPlaygroundStageV1:async()=>({root:"/live/catalog"}),withScriptInvocationCapacityReadyV1:async(_invocation:unknown,run:Function)=>{record("capacity-ready");return run();},generatedScanPortsV1:()=>({}),reactPlaygroundGeneratedArgumentsV1:async()=>[],advanceScriptInvocation:()=>{},
+  runPlaygroundStageV1:async()=>({root:"/live/catalog"}),withScriptInvocationCapacityReadyV1:async(_invocation:unknown,run:Function)=>{record("capacity-ready");return run();},generatedScanPortsV1:()=>({}),reactPlaygroundGeneratedArgumentsV1:async()=>[],resolvePlaygroundFilter:()=>({}),loadDevContribution:()=>undefined,advanceScriptInvocation:()=>{},
   retryOnConcurrentEditV1:async(_kind:unknown,body:Function)=>body(),playgroundComponentClosureV1:()=>selection,
   playgroundCatalog:()=>[],componentSnapshotPlanV1:()=>({passes:[]}),scriptInvocationEnvironment:()=>({}),repositoryCargoPreparationStorageV1:()=>({}),
   withOwnedPlaygroundPreparedCutV1:async(_workspace:unknown,_invocation:unknown,_argv:unknown,prepare:Function,body:Function)=>{

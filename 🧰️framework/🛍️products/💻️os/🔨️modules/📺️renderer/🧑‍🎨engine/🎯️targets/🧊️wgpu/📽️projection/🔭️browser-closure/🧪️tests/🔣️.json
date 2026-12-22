@@ -1,6 +1,35 @@
 {
-  "formerlyDerived": ["src/retired.ts", "src/shared.ts"],
-  "observed": ["src/new.ts", "src/shared.ts"],
-  "declared": ["{workspaceRoot}/src/retired.ts", "{workspaceRoot}/src/new.ts", "{workspaceRoot}/src/manual.ts", {"externalDependencies": ["bun"]}],
-  "expected": ["{workspaceRoot}/src/manual.ts", {"externalDependencies": ["bun"]}, "{workspaceRoot}/src/new.ts", "{workspaceRoot}/src/shared.ts"]
+  "formerlyDerived": [
+    "src/retired.ts",
+    "src/shared.ts"
+  ],
+  "observed": [
+    "src/new.ts",
+    "src/shared.ts"
+  ],
+  "declared": [
+    "{workspaceRoot}/src/retired.ts",
+    "{workspaceRoot}/src/new.ts",
+    "{workspaceRoot}/src/manual.ts",
+    {
+      "externalDependencies": [
+        "bun"
+      ]
+    }
+  ],
+  "expected": [
+    "{workspaceRoot}/src/manual.ts",
+    {
+      "externalDependencies": [
+        "bun"
+      ]
+    },
+    "{workspaceRoot}/src/new.ts",
+    "{workspaceRoot}/src/shared.ts"
+  ],
+  "ownedRuntimeModules": [
+    "🧰️framework/🔨️modules/🌐️browser-bundle/🔍️document-query/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🧬️inline-data/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🎞️avi-mjpeg/🟦️.ts"
+  ]
 }

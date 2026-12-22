@@ -1,0 +1,15 @@
+# React publication handoff
+
+Wait for the React log to report `playground:stage:playground-engines` running and the `stage:boot-components` child and grant to be gone before starting WGPU. The parent starts the engines only after the boot child returns its bounded result and exits. A compiler summary or a progress count of `1/1 component(s) staged` can appear before the native continuation, writer and compiler store release. For the least host contention, use the React server readiness marker as the handoff instead.
+
+During the audit the boot child held 2,048 MB, with 2,115 MB observed at a sample containing an active Rust compiler. The host sample reported 7,255 MB available with normal pressure and zero swap-out. The active Rust mount and host data volume each had 64 GiB free, and the products mount had 23 GiB free. The earlier smaller Darwin compiler mount had 2.1 GiB free and was separate from the active Rust mount. React advanced from 722 to 748 completed units while this audit ran. The browser/model publication had not started at the final sampling point.
+
+The model and completion stages have I/O scheduling intent. Browser publication runs with a single compiler slot, borrows a products reader and creates a funded products scratch directory. The publication schema limits the combined vendor and module output to 8 GiB. Live space remained ample for the current single component. The tool stages additionally have their own measured or cold memory forecasts under the stage broker. A concurrent WGPU build could delay those stages even if both products fit on disk.
+
+## Prepared renderer reservation
+
+The prepared Surface link waited for 3,072 MiB of compiler memory plus 2,567–3,011 MiB of measured overhead, despite the authenticated host grant seeing a much smaller resident footprint. A simultaneous reading of the launch owner showed 727,142,096 bytes of private physical footprint and 2,626,128 KiB of RSS. This explains roughly 1.8 GiB of the gap.
+
+The direct Cargo broker now prices the same process set by the OS footprint used by the host gate. Each unmeasurable process still falls back to its RSS. The broker still excludes the compiler process whose reservation it already holds and still counts wrappers and separate linkers. Its first observation uses the same sampler as later observations. No link gate or host floor changed. The new JSON regression and its independent SQLite oracle reproduced the old overcharge and verified that the corrected Surface scenario fits under a 4,096 MiB total grant. The focused run passed 19 tests with 124 assertions, including comparison against the native macOS tool and the injected Windows census.
+
+A new launch must execute a code cut containing the footprint correction. A retained input cut is selected by its full 64-character digest from the same configured short cache and must continue to pass its immutable receipt and closure checks. Existing Surface products published outside that cut do not satisfy the prepared renderer reader.

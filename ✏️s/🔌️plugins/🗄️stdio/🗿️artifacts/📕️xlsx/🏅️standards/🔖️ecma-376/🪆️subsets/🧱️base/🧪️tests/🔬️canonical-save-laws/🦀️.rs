@@ -120,7 +120,7 @@ async fn phonetic_runs_project_base_text_and_restore_exactly() {
     assert_eq!(fixture["schema"], "semio.xlsx.phonetic-text/v1");
     let inline = &fixture["inline"];
     let shared = &fixture["shared"];
-    let workbook = XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString(inline["value"].as_str().unwrap().into()) }, XlsxCell { row: 1, col: 4, value: XlsxCellValue::SharedString(0) }] }], shared_strings: vec![shared["value"].as_str().unwrap().into()] };
+    let workbook = XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString(inline["value"].as_str().unwrap().into()) }, XlsxCell { row: 1, col: 4, value: XlsxCellValue::SharedString(0) }] }], shared_strings: vec![shared["value"].as_str().unwrap().into()] };
     for profile in fixture["profiles"].as_array().unwrap() {
         let strict = profile == "strict";
         let ns = if strict { SML_NS_STRICT } else { SML_NS };
@@ -221,7 +221,7 @@ async fn escaped_cell_text_round_trips_in_each_conformance_class() {
     let shared_xml = shared["xml"].as_str().unwrap();
     let boundary_xml = boundary["xml"].as_str().unwrap();
     let sheet_path = "xl/worksheets/sheet1.xml";
-    let expected = XlsxWorkbook {
+    let expected = XlsxWorkbook { date_1904: false,
         sheets: vec![XlsxSheet {
             name: "Sheet1".into(),
             cells: vec![

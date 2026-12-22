@@ -1,0 +1,3 @@
+# Green observation recovery
+
+Restored missing `💻️client/🔌️mcp/🔨️build/🟢️green/🔬️observation/🟦️.ts` exclusively from the m02 mesh read, 6038 bytes SHA256 `2583ab948862676fd6ee89ea22badf8ffd525c9c44ccf748565a04baa5be4605`, raw run `20261220T162256455Z-79737-hm1g0z`; exclusive creation and SHA verification run `20261220T162359417Z-82652-zw9uf2`. m21 was capacity queued over 45 seconds. The source exports both facade types and the functions used by adjacent tests; direct relative imports existed. Bun loaded the actual module and confirmed its two runtime exports in run `20261220T162412692Z-83340-4ajdxe` (exit 0). This verifies loading, not complete green publication behavior.

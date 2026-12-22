@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "absenceLimit",
+    "maxRetries",
+    "cases"
+  ],
+  "properties": {
+    "absenceLimit": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maxRetries": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "observations",
+          "outcomes"
+        ],
+        "properties": {
+          "observations": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "unrelated",
+                "exact",
+                "missing"
+              ]
+            }
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "rendering",
+                "ready",
+                "retry"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

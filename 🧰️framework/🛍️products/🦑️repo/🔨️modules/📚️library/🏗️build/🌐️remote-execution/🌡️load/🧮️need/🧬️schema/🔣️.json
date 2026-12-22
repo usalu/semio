@@ -5,7 +5,7 @@
   "definitions": {
     "Class": {"description": "The class of a gate action whose need is declared by its requester in the control property `property`: the typecheck gate or one test file of a land gate. Every other action (a compile unit declares its own learned peak) keeps the ledger admission of the host capacity decision and is never judged by this rule.", "enum": ["typecheck", "test-file", "cargo"]},
     "Verdict": {"description": "admit: the physical room covers the need; yield: it covers it once background work is paused (planned; the pause port is not wired, so a worker and the placement treat it as a memory refusal); refuse: it does not (reason and numbers named).", "enum": ["admit", "yield", "refuse"]},
-    "Reason": {"description": "Why an action is refused: memory (the room above the floor is short), pressure-warn (raised pressure, no margin), pressure-critical, swap-activity (swap grows now), warden (the warden holds: a hard trigger, danger for a large action, or the available memory after the action below its guard line).", "enum": ["memory", "pressure-warn", "pressure-critical", "swap-activity", "warden"]},
+    "Reason": {"description": "Why an action is refused: memory (the room above the floor is short), pressure-warn (raised pressure, no margin), pressure-critical, swap-activity (swap grows now), warden (the warden holds: a hard trigger, danger for a large action, or the available memory after the action below its guard line), ledger (the host capacity ledger of the machine would not admit a lent job of that size now: it books reservations the physical memory does not show).", "enum": ["memory", "pressure-warn", "pressure-critical", "swap-activity", "warden", "ledger"]},
     "Policy": {
       "const": {
         "version": 1,
@@ -40,7 +40,8 @@
           "pressure-warn": "memory pressure is {pressure}: {class} needs {need} MB and would leave {usable} MB free, under the margin of {margin} MB",
           "pressure-critical": "memory pressure is critical: no action starts",
           "swap-activity": "the machine swaps out {swap} MB per second: no action starts",
-          "warden": "the memory warden holds at level {level} ({trigger}): {class} needs {need} MB, {available} MB are available, its guard line is {guard} MB"
+          "warden": "the memory warden holds at level {level} ({trigger}): {class} needs {need} MB, {available} MB are available, its guard line is {guard} MB",
+   "ledger": "{class} needs {need} MB, the host capacity ledger of this machine would admit only {ledger} MB for a lent job now ({limit}); {room} MB are physically free above the floor of {floor} MB"
         },
         "de": {
           "admit": "{class} braucht {need} MB, {room} MB sind über der Reserve von {floor} MB frei: {usable} MB bleiben frei",
@@ -49,7 +50,8 @@
           "pressure-warn": "der Speicherdruck ist {pressure}: {class} braucht {need} MB und ließe {usable} MB frei, unter dem Abstand von {margin} MB",
           "pressure-critical": "der Speicherdruck ist kritisch: keine Aktion startet",
           "swap-activity": "der Rechner lagert {swap} MB pro Sekunde aus: keine Aktion startet",
-          "warden": "der Speicherwächter hält auf Stufe {level} ({trigger}): {class} braucht {need} MB, {available} MB sind verfügbar, seine Wächterlinie liegt bei {guard} MB"
+          "warden": "der Speicherwächter hält auf Stufe {level} ({trigger}): {class} braucht {need} MB, {available} MB sind verfügbar, seine Wächterlinie liegt bei {guard} MB",
+   "ledger": "{class} braucht {need} MB, die Kapazitätsbuchung dieser Maschine ließe jetzt nur {ledger} MB für eine geliehene Arbeit zu ({limit}); {room} MB sind über der Reserve von {floor} MB physisch frei"
         }
       }
     }

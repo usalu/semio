@@ -1,0 +1,177 @@
+[
+ {
+  "name": "a failing assertion names the test and its error",
+  "input": {
+   "exitCode": 1,
+   "stdout": "bun test v1.4.2 (744846f84)\n",
+   "stderr": "\na.test.ts:\n1 | import {expect,test} from \"bun:test\";\n2 | test(\"adds\",()=>{expect(1+1).toBe(2);});\n3 | test(\"fails on purpose\",()=>{expect(1+1).toBe(3);});\n                                             ^\nerror: expect(received).toBe(expected)\n\nExpected: 3\nReceived: 2\n\n      at <anonymous> (/w/a.test.ts:3:42)\n(fail) fails on purpose [0.63ms]\n\n 1 pass\n 1 fail\n 2 expect() calls\nRan 2 tests across 1 file. [10.00ms]\n"
+  },
+  "expect": {
+   "kind": "failing-test",
+   "signal": null,
+   "test": "fails on purpose",
+   "mentions": [
+    "fails on purpose",
+    "Expected: 3"
+   ]
+  }
+ },
+ {
+  "name": "a test file that does not load says no test ran and why",
+  "input": {
+   "exitCode": 1,
+   "stdout": "bun test v1.4.2 (744846f84)\n",
+   "stderr": "\nb.test.ts:\n\n# Unhandled error between tests\n-------------------------------\nerror: Cannot find module './missing.ts' from '/w/b.test.ts'\n-------------------------------\n\n\n 0 pass\n 1 fail\n 1 error\nRan 1 test across 1 file. [13.00ms]\n"
+  },
+  "expect": {
+   "kind": "no-test-ran",
+   "signal": null,
+   "mentions": [
+    "Cannot find module './missing.ts'"
+   ]
+  }
+ },
+ {
+  "name": "a syntax error before any test says no test ran and why",
+  "input": {
+   "exitCode": 1,
+   "stdout": "bun test v1.4.2 (744846f84)\n",
+   "stderr": "\nc.test.ts:\n\n# Unhandled error between tests\n-------------------------------\n2 | test(\"syntax\",()=>{ const = ;});\n                              ^\nerror: Expected identifier but found \"=\"\n    at /w/c.test.ts:2:27\n\n2 | test(\"syntax\",()=>{ const = ;});\n                              ^\nerror: This constant must be initialized\n    at /w/c.test.ts:2:27\n-------------------------------\n\n\n 0 pass\n 1 fail\n 1 error\nRan 1 test across 1 file. [12.00ms]\n"
+  },
+  "expect": {
+   "kind": "no-test-ran",
+   "signal": null,
+   "mentions": [
+    "Expected identifier"
+   ]
+  }
+ },
+ {
+  "name": "a child killed by SIGKILL names the signal it was told",
+  "input": {
+   "exitCode": 137,
+   "stdout": "",
+   "stderr": "",
+   "signal": "SIGKILL"
+  },
+  "expect": {
+   "kind": "signal",
+   "signal": "SIGKILL",
+   "mentions": [
+    "SIGKILL",
+    "137"
+   ]
+  }
+ },
+ {
+  "name": "a status above 128 without a recorded signal names the signal of the host",
+  "input": {
+   "exitCode": 139,
+   "stdout": "",
+   "stderr": ""
+  },
+  "expect": {
+   "kind": "signal",
+   "signal": "SIGSEGV",
+   "mentions": [
+    "SIGSEGV",
+    "139"
+   ]
+  }
+ },
+ {
+  "name": "a silent exit says that nothing was printed",
+  "input": {
+   "exitCode": 1,
+   "stdout": "",
+   "stderr": ""
+  },
+  "expect": {
+   "kind": "exit",
+   "signal": null,
+   "mentions": [
+    "status 1",
+    "nothing"
+   ]
+  }
+ },
+ {
+  "name": "a banner without any verdict is an exit the output does not explain",
+  "input": {
+   "exitCode": 1,
+   "stdout": "bun test v1.4.2 (744846f84)\n",
+   "stderr": ""
+  },
+  "expect": {
+   "kind": "exit",
+   "signal": null,
+   "mentions": [
+    "status 1",
+    "1 line"
+   ]
+  }
+ },
+ {
+  "name": "a passing run that still exits non-zero is an exit the output does not explain",
+  "input": {
+   "exitCode": 1,
+   "stdout": "",
+   "stderr": "(pass) a [1ms]\n\n 1 pass\n 0 fail\n"
+  },
+  "expect": {
+   "kind": "exit",
+   "signal": null,
+   "mentions": [
+    "status 1"
+   ]
+  }
+ },
+ {
+  "name": "the budget wins over everything printed",
+  "input": {
+   "exitCode": 143,
+   "stdout": "",
+   "stderr": "\na.test.ts:\n1 | import {expect,test} from \"bun:test\";\n2 | test(\"adds\",()=>{expect(1+1).toBe(2);});\n3 | test(\"fails on purpose\",()=>{expect(1+1).toBe(3);});\n                                             ^\nerror: expect(received).toBe(expected)\n\nExpected: 3\nReceived: 2\n\n      at <anonymous> (/w/a.test.ts:3:42)\n(fail) fails on purpose [0.63ms]\n\n 1 pass\n 1 fail\n 2 expect() calls\nRan 2 tests across 1 file. [10.00ms]\n",
+   "timedOut": true
+  },
+  "expect": {
+   "kind": "timeout",
+   "signal": null,
+   "mentions": [
+    "budget"
+   ]
+  }
+ },
+ {
+  "name": "a cancel wins over everything printed",
+  "input": {
+   "exitCode": 1,
+   "stdout": "",
+   "stderr": "\na.test.ts:\n1 | import {expect,test} from \"bun:test\";\n2 | test(\"adds\",()=>{expect(1+1).toBe(2);});\n3 | test(\"fails on purpose\",()=>{expect(1+1).toBe(3);});\n                                             ^\nerror: expect(received).toBe(expected)\n\nExpected: 3\nReceived: 2\n\n      at <anonymous> (/w/a.test.ts:3:42)\n(fail) fails on purpose [0.63ms]\n\n 1 pass\n 1 fail\n 2 expect() calls\nRan 2 tests across 1 file. [10.00ms]\n",
+   "cancelled": true
+  },
+  "expect": {
+   "kind": "cancelled",
+   "signal": null,
+   "mentions": [
+    "cancelled"
+   ]
+  }
+ },
+ {
+  "name": "colour codes around the failure lines do not hide the failing test",
+  "input": {
+   "exitCode": 1,
+   "stdout": "",
+   "stderr": "\u001b[31merror\u001b[0m: expect(received).toBe(expected)\n\nExpected: 1\nReceived: 2\n\n\u001b[31m(fail)\u001b[0m coloured one [0.2ms]\n"
+  },
+  "expect": {
+   "kind": "failing-test",
+   "signal": null,
+   "test": "coloured one",
+   "mentions": [
+    "coloured one"
+   ]
+  }
+ }
+]

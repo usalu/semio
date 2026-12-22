@@ -1,4 +1,5 @@
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import mcpRequestSchema from "./📨️mcp/🔣️.json" with { type: "json" };
 import registry from "../../🗂️registry/🔣️.json" with { type: "json" };
 import type { NativeBuildCallerCapabilitiesV1 } from "../../../🏗️build/📥️caller/📋️contract/🟦️.ts";
 import { validateJsonSchemaSubset } from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -8,7 +9,8 @@ import stagingSchema from "../../../../../../💻️os/🔨️modules/🌉️mcp
 import { rootDevHubRequestV1 } from "./🌐️hub-request/🟦️.ts";
 import { rootDevPlaygroundPreparedChildV1, rootDevPlaygroundRequestV1 } from "./📨️playground-request/🟦️.ts";
 import { refuseDevV1 } from "../📖️texts/🟦️.ts";
-import { resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
+import { readFileSync } from "node:fs";
 
 const protocol = schema.$defs.Protocol.const;
 const generatedOwners = stagingSchema.definitions.Producer.const.prerequisites.map(row => Object.freeze(["run", row.target, protocol.outputFlag]));
@@ -113,10 +115,38 @@ export async function rootDevProcessMatrixFreshCapabilitiesV1(root:string,argv:r
 /** 🧭️ The launcher's build mode for an environment: exactly what `servePublishedMcpStdioV1` derives from the issued invocation. */
 export const rootDevMcpBuildModeV1 = (environment: Readonly<Record<string, string | undefined>>): BuildMode => readBuildMode(environment.SEMIO_BUILD_MODE ?? MCP_STDIO_BUILD_MODE_V1);
 
+/** 🎯️ Recognizes only the finite workspace MCP publication request. */
+export const rootDevMcpBuildRequestV1 = (argv: readonly string[]): boolean => validateJsonSchemaSubset(mcpRequestSchema.$defs.McpBuildRequest, argv).length === 0;
+
+/** 🎯️ Recognizes the exact finite MCP model request. */
+export const rootDevMcpModelBuildRequestV1 = (argv: readonly string[]): string | null => {
+  const prefix = mcpRequestSchema.$defs.McpModelBuildProtocol.const.prefix;
+  if (argv.length !== prefix.length + 1 && argv.length !== prefix.length + 3 || !prefix.every((word,index)=>argv[index]===word)) return null;
+  const pluginId=argv[prefix.length]!, held=argv.length===prefix.length+3;
+  if(held && argv[prefix.length+1]!==mcpRequestSchema.$defs.McpModelBuildProtocol.const.sourceDigestFlag)return null;
+  const request=held?{pluginId,sourceDigest:argv[prefix.length+2]}:{pluginId};
+  return validateJsonSchemaSubset(mcpRequestSchema.$defs.McpModelBuildRequest,request).length ? null : pluginId;
+};
+
+/** 📸️ Reads the exact retained source digest only from a valid finite model request. */
+export const rootDevMcpModelSourceDigestV1 = (argv:readonly string[]):string|null => rootDevMcpModelBuildRequestV1(argv)!==null && argv.length===mcpRequestSchema.$defs.McpModelBuildProtocol.const.prefix.length+3 ? argv.at(-1)! : null;
+
+/** 📚️ Reads the selected catalog and target from the canonical workspace MCP declaration. */
+export function rootDevMcpModelConfigurationV1(root:string):Readonly<{catalog:string;catalogTarget:string}>{
+  const workspace=resolve(root),config=JSON.parse(readFileSync(resolve(workspace,".mcp.json"),"utf8"))?.mcpServers?.semio;
+  const args=config?.args;
+  if(config?.type!=="stdio"||config.command!=="repo"||!Array.isArray(args)||!args.every((value:unknown)=>typeof value==="string")||!protocol.prefix.every((word,index)=>args[index]===word))throw Error("Exact configured semio MCP required");
+  const value=(flag:string)=>{const at=args.indexOf(flag);if(at<protocol.prefix.length||args.indexOf(flag,at+1)!==-1||typeof args[at+1]!=="string"||args[at+1].startsWith("--"))throw Error("Exact configured MCP catalog required");return args[at+1] as string;};
+  const path=value("--catalog"),catalogTarget=value(protocol.catalogFlag),catalog=resolve(workspace,path),within=relative(workspace,catalog);
+  if(isAbsolute(path)||!within||within===".."||within.startsWith(".."+sep)||isAbsolute(within)||validateJsonSchemaSubset(schema.$defs.Target,catalogTarget).length)throw Error("Workspace MCP catalog and declared target required");
+  return Object.freeze({catalog,catalogTarget});
+}
+
 /** 🌱️ Declares only the native gateway and explicit catalog descendants of the canonical OS MCP launch, mode-suffixed exactly as the launcher stages them. */
 export function rootDevMcpBuildRequestsV1(argv: readonly string[], mode: BuildMode): readonly (readonly string[])[] | null {
-  if (!protocol.prefix.every((word, index) => argv[index] === word) || argv.some(word => protocol.helpFlags.includes(word))) return null;
-  const targets = [MCP_BINARY_TARGET], at = argv.indexOf(protocol.catalogFlag, protocol.prefix.length);
+  const build = rootDevMcpBuildRequestV1(argv) || rootDevMcpModelBuildRequestV1(argv)!==null;
+  if (!build && (!protocol.prefix.every((word, index) => argv[index] === word) || argv.some(word => protocol.helpFlags.includes(word)))) return null;
+  const targets = [MCP_BINARY_TARGET], at = build ? -1 : argv.indexOf(protocol.catalogFlag, protocol.prefix.length);
   if (at >= 0) {
     const target = argv[at + 1];
     if (argv.indexOf(protocol.catalogFlag, at + 1) >= 0 || validateJsonSchemaSubset(schema.$defs.Target, target).length) throw refuseDevV1("failed","birth.catalog-target-requires-one-declared-build-target");
@@ -127,16 +157,23 @@ export function rootDevMcpBuildRequestsV1(argv: readonly string[], mode: BuildMo
 
 /** 🎟️ Issues native resource DATA and exact descendant declarations before the canonical dev invocation is born. */
 export async function rootDevMcpFreshCapabilitiesV1(root: string, argv: readonly string[], environment: Record<string, string | undefined>): Promise<Readonly<Record<string, unknown>> | null> {
-  const mode = rootDevMcpBuildModeV1(environment), requests = rootDevMcpBuildRequestsV1(argv, mode);
+  const mode = rootDevMcpBuildModeV1(environment), requests = rootDevMcpBuildRequestsV1(argv, mode), pluginId=rootDevMcpModelBuildRequestV1(argv);
   if (!requests) return null;
   const { issueRepositoryScriptProvidersV1 } = await import("../../../🏃️process/🔌️providers/🟦️.ts");
   const { createBuildBootstrapCapabilitiesV1 } = await import("../../../🏗️build/📥️caller/📤️child/🟦️.ts");
   const { createNativeBuildCallerCapabilitiesV1 } = await import("../../../🏗️build/📥️caller/🟦️.ts");
   issueRepositoryScriptProvidersV1(environment);
-  const descendants = await Promise.all(requests.map(request => createBuildBootstrapCapabilitiesV1(root, request, environment)));
+  const configured=pluginId===null?undefined:rootDevMcpModelConfigurationV1(root);
+  const targets=configured?[...requests,["run",mcpStagingTargetV1(configured.catalogTarget,mode),protocol.outputFlag]]:requests;
+  const descendants = await Promise.all(targets.map(request => createBuildBootstrapCapabilitiesV1(root, request, environment)));
   const first = descendants[0]!, original = createNativeBuildCallerCapabilitiesV1(root, argv, first.tool, { ...environment, SEMIO_BUILD_MODE: first.buildMode });
   const launches = new Map(original.launches.map(launch => [JSON.stringify(launch), launch]));
   for (const request of generatedOwners) launches.set(JSON.stringify(["repo", ...request]), ["repo", ...request]);
+  if(configured&&pluginId){
+    const {runPlaygroundStageV1}=await import("../🎮️playground/🧱️stages/🟦️.ts");
+    const {generated}=await runPlaygroundStageV1(root,"generated",{variant:pluginId,scan:"all",configured:configured.catalog},{environment:{...environment,SEMIO_PLUGIN_CATALOG:configured.catalog}});
+    for(const request of generated) launches.set(JSON.stringify(["repo",...request]),["repo",...request]);
+  }
   for (const child of descendants) {
     if (child.tool !== original.tool || child.buildMode !== original.buildMode || child.buildMode !== mode || JSON.stringify(child.native) !== JSON.stringify(original.native)) throw refuseDevV1("invalid","birth.same-original-native-gateway-resources-required");
     for (const launch of child.launches) launches.set(JSON.stringify(launch), launch);
@@ -171,10 +208,12 @@ export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: r
     : readBuildAuthoringCapabilitiesV1(root, argv, tool, JSON.parse(environment.SEMIO_SCRIPT_CAPABILITIES), effective);
   if (original.buildMode !== request.profile) throw refuseDevV1("invalid", "birth.playground-profile-disagrees-with-the-requested-build");
   const capabilities = rootDevPlaygroundChildCapabilitiesV1(original, argv);
-  if (request.serveExisting || request.sourceCutDigest) return capabilities;
+  if (request.serveExisting || request.sourceCutDigest || request.rendererSourceCutDigest) return capabilities;
   const { runPlaygroundStageV1 } = await import("../🎮️playground/🧱️stages/🟦️.ts");
   const { generated } = await runPlaygroundStageV1(root, "generated", { variant: request.variant, scan: request.renderer === "react" && !request.sourceCut ? "react" : "all", ...environment.SEMIO_PLUGIN_CATALOG === undefined ? {} : { configured: environment.SEMIO_PLUGIN_CATALOG } }, { environment });
-  const launches = [...capabilities.launches, ...generated.map(child => ["repo", ...child])];
+  const react = request.renderer === "react" && request.sourceCut ? (await runPlaygroundStageV1(root, "generated", { variant: request.variant, scan: "react", ...environment.SEMIO_PLUGIN_CATALOG === undefined ? {} : { configured: environment.SEMIO_PLUGIN_CATALOG } }, { environment })).generated : [];
+  const children = [...new Map([...generated,...react].map(child => [JSON.stringify(child),child])).values()];
+  const launches = [...capabilities.launches, ...children.map(child => ["repo", ...child])];
   return Object.freeze({ ...capabilities, launches });
 }
 

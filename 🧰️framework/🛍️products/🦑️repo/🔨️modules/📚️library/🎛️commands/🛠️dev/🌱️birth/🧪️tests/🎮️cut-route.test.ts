@@ -35,9 +35,32 @@ test("dispatch uses the received cut only for the overlay child",()=>{
 });
 
 test("the root gate and received wrapper use the same declared option predicate",()=>{
- const root=readFileSync("📜️script.ts","utf8"),tree=ts.createSourceFile("root.ts",root,ts.ScriptTarget.Latest,true),calls:string[]=[];
- const visit=(node:import("typescript").Node)=>{if(ts.isCallExpression(node)&&node.expression.getText(tree)==="sourceCutOptionV1")calls.push(node.arguments[0]!.getText(tree));ts.forEachChild(node,visit);};visit(tree);
- expect(calls).toEqual(["segments.at(-1)","args.at(-1)"]);
+ const root=readFileSync("📜️script.ts","utf8"),tree=ts.createSourceFile("root.ts",root,ts.ScriptTarget.Latest,true),calls:string[]=[],received:string[]=[],dispatched:string[]=[];
+ const visit=(node:import("typescript").Node)=>{
+  if(ts.isCallExpression(node)){
+   const name=node.expression.getText(tree);
+   if(name==="sourceCutOptionV1")calls.push(node.arguments[0]!.getText(tree));
+   if(name==="withRootReceivedPlaygroundV1")received.push(node.arguments[1]!.getText(tree));
+   if(name==="runWorkspaceScriptMain"&&ts.isObjectLiteralExpression(node.arguments[1]!)){const argv=node.arguments[1].properties.find(p=>ts.isPropertyAssignment(p)&&p.name.getText(tree)==="argv");if(argv&&ts.isPropertyAssignment(argv))dispatched.push(argv.initializer.getText(tree));}
+  }
+  ts.forEachChild(node,visit);
+ };visit(tree);
+ expect(calls).toEqual(["segments.at(-1)","selected.at(-1)"]);
+ expect(received).toEqual(["selected"]);
+ expect(dispatched).toEqual(["args","args","[...selected]"]);
+});
+
+test("both live WGPU paths forward the original request to source admission",()=>{
+ const source=readFileSync(new URL("../../🎮️playground/🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("playground.ts",source,ts.ScriptTarget.Latest,true);
+ const calls:Record<string,string[]>={ensureWgpuRenderer:[],serveWgpuPlayground:[],ensureRunSourceWgpuRendererV1:[]};
+ const visit=(node:import("typescript").Node)=>{
+  if(ts.isCallExpression(node)){
+   const values=calls[node.expression.getText(tree)];
+   if(Array.isArray(values))values.push(node.arguments[node.expression.getText(tree)==="ensureRunSourceWgpuRendererV1"?3:2]?.getText(tree)??"");
+  }
+  ts.forEachChild(node,visit);
+ };visit(tree);
+ expect(calls).toEqual({ensureWgpuRenderer:["argv","argv"],serveWgpuPlayground:["argv"],ensureRunSourceWgpuRendererV1:["argv"]});
 });
 
 test("the request admission reaches no playground owner module that a provider closure could not import",()=>{

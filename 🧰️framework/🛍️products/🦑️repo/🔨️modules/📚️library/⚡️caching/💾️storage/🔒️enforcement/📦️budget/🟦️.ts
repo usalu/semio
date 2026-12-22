@@ -61,7 +61,7 @@ export function repositoryPartitionRotationV1(workspace:string,partition:Reposit
 export function repositoryPartitionDrainMillisecondsV1(workspace:string,partition:RepositoryCachePartitionIdV1,hostReserveBytes:number):number{
  return nativeImageRotationDrainMillisecondsV1(repositoryPartitionRotationV1(workspace,partition,hostReserveBytes));
 }
-/** 🛑️ Refuses (a partition with a `minimumBytes` cache image is not refused: it throws the typed degraded notice `ImageDegradedErrorV1`, so the build continues without the image), before anything is created, a partition whose image is not born yet when the honest free bytes of the host volume cannot hold its declared need and the initial extent of its creation (an elastic image its floor, a fixed one its need with the ledger share); a born image is never refused here, so the commands that free space still open it. While the partition is unborn, every other unborn partition with a need is judged first-hand too, so a host that cannot give the compiler image never births its sibling images (`o`, `d`, `p`, ...) that an aborted command would leave without receipt.
+/** 🛑️ Refuses (a partition with a `minimumBytes` cache image is not refused: it throws the typed degraded notice `ImageDegradedErrorV1`, so the build continues without the image), before anything is created, the requested unborn partition when the honest free bytes of the host volume cannot hold its declared need and the initial extent of its creation (an elastic image its floor, a fixed one its need with the ledger share); a born image is never refused here, so the commands that free space still open it.
  * @see ./📐️elastic/🟦️.ts */
 export function requireRepositoryPartitionFitsHostV1(workspace:string,partition:RepositoryCachePartitionIdV1):void{
  const unborn=(id:RepositoryCachePartitionIdV1):boolean=>{
@@ -76,8 +76,7 @@ export function requireRepositoryPartitionFitsHostV1(workspace:string,partition:
   if(required)requireImageFitsHostV1(id,receipt,required,hostFreeForSizingV1(directory)?.availableBytes);
   return true;
  };
- if(!unborn(partition))return;
- for(const id of Object.keys(policy.partitions) as RepositoryCachePartitionIdV1[])if(id!==partition)unborn(id);
+ unborn(partition);
 }
 /** 🧱️ The stable base directory of a partition, the one authored paths name: below the checkout's cache, or below the machine-local short root of the checkout for a partition whose policy `placement` is `short-root` (the darwin compiler parent, so every compiler path is independent of where the checkout lives).
  * @see ./📂️paths/🟦️.ts

@@ -43,6 +43,18 @@ pub mod editor {
                 mod tests;
             }
             #[path = "."]
+            pub mod import_video_bytes_payload {
+                #[cfg(test)]
+                #[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/💽️import-video-bytes-payload/🧪️tests/🔬️unit/🦀️.rs"]
+                mod tests;
+            }
+            #[path = "."]
+            pub mod set_layer_visibility {
+                #[cfg(test)]
+                #[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/👓️set-layer-visibility/🧪️tests/🔬️unit/🦀️.rs"]
+                mod tests;
+            }
+            #[path = "."]
             pub mod import_video_frame_payload {
                 #[cfg(test)]
                 #[path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📼️import-video-frame-payload/🧪️tests/🔬️unit/🦀️.rs"]

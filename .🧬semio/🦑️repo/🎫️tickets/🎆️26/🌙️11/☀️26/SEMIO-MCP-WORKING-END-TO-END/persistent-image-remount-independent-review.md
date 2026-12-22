@@ -1,0 +1,9 @@
+# Persistent Image Remount Independent Review
+
+The new reserved-stage branch is limited to `remounting`, excludes retirement, requires one matching image, verifies receipt/backing/ancestry and stable binding beforehand, checks the mount directory is the original empty inactive root, and returns `inactive` without calling recovery. The opener then releases its shared image guard, obtains the exclusive image guard, captures its writer proof and re-inspects before recovery. Strict `mounted` mode and retirement do not take the new branch.
+
+One concrete bound is missing in the reviewed source: `nativeImageAttachedUnmountedV1` is invoked before the existing `maximumObservedEntities` validation, and the helper checks only nonempty, valid unique device names, whole/slice presence and no nonempty mount; it has no maximum. A too-large array can therefore qualify for the transition. Add the existing receiver bound before this branch and a negative vector.
+
+There is also a custody question requiring resolution before claiming a complete no-conflicting-mount proof. The helper sees only the matching image row; it does not inspect other inventory rows or an independent mount table for a reused whole disk. `nativeImageUnmountedTopologyV1` already checks cross-row device overlap, APFS topology and a complete mount table. The writer path re-enters existing broader `recoverNativeImageStrandedV1`, so the reviewer could not establish from this predicate alone that conflicting inventories cannot reach remount. The author was notified to verify the applicable exact writer census or fail closed.
+
+The new SQL-oracle vectors cover same-row foreign mount, duplicate device, missing slice, malformed row and valid unmounted APFS; they do not cover the over-limit case or cross-row conflict. The actual Darwin remount integration still covers detached/inactive rather than the attached-unmounted state. No source was changed, mount performed, or test run in this review.

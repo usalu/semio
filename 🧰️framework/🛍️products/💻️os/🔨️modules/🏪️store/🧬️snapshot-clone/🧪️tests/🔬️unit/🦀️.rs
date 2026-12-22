@@ -237,3 +237,24 @@ use semio_os_store_one_item_publication::ArtifactStoreOneItemLiveAuthority;
     released += heap.released_bytes;
     assert_eq!(released, original_heap.requested_bytes+births);
 }
+
+impl config_apply::ConfigApplyMutation<u64> for u64 {
+    fn exchange(self, post: &mut u64) -> Result<Self, (ValueError, Self)> { Ok(std::mem::replace(post, self)) }
+}
+
+#[test]
+fn fresh_config_cursor_first_close_fits_its_quoted_grant() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/config-first-close.json")).unwrap();
+    let full = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+    let (mut cursor, _) = config_apply::ConfigApplyEdit::<u64, u64>::new().begin(full).unwrap();
+    assert!(cursor.begin_close());
+    for turn in 0..fixture["maximumTurns"].as_u64().unwrap() {
+        if cursor.terminal_is_empty() { break; }
+        let copy = cursor.next_close_copy_byte_demand().unwrap();
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: cursor.next_close_capacity_byte_demand(copy).unwrap(), maximum_release_bytes: cursor.next_close_release_byte_demand().unwrap(), maximum_depth: cursor.next_close_depth_demand().unwrap() };
+        let step = fx(grant, |effect| cursor.close_step(effect)).unwrap();
+        assert!(step.progress().fits(grant));
+        if turn == 0 { assert_eq!(step.progress().copied_items, fixture["firstCopiedItems"].as_u64().unwrap() as usize); }
+    }
+    assert!(cursor.terminal_is_empty());
+}

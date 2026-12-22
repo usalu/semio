@@ -1,0 +1,18 @@
+{
+  "title": "Complete XLSX Formula Support and Interactive Editing",
+  "emoji": "🧮️",
+  "status": "open",
+  "description": "Implement and verify full XLSX formula support, accessible autocomplete and live draft previews, workbook recalculation and round trips. Cover the real editor end to end using neutral fixtures and independent formula oracles.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-STDIO/RUNNING-XLSX",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-21 02:54:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "Implement and verify full XLSX formula support, accessible autocomplete and live draft previews, workbook recalculation and round trips. Cover the real editor end to end using neutral fixtures and independent formula oracles."
+    }
+  ]
+}

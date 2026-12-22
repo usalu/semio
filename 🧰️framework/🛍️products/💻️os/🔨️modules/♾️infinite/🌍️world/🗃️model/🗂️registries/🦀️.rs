@@ -620,18 +620,19 @@ pub struct World3dPrimitiveMaterial {
 pub struct World3dMeshAppearance {
     pub primitives: Vec<World3dPrimitiveMaterial>,
     pub textures: Vec<(String, WorldSceneRaster)>,
+    projected_curve_source: Vec<u8>,
 }
 
 impl World3dMeshAppearance {
     pub fn new(primitives: Vec<World3dPrimitiveMaterial>, textures: Vec<(String, SceneRasterLease)>) -> Result<Self, (Vec<World3dPrimitiveMaterial>, Vec<(String, SceneRasterLease)>)> {
-        if primitives.is_empty() || primitives.len() > WORLD_DYNAMIC_MESH_CAPACITY || textures.len() > WORLD_DYNAMIC_PIXEL_CAPACITY || primitives.iter().any(|primitive| primitive.index_count == 0) {
+        if primitives.len() > WORLD_DYNAMIC_MESH_CAPACITY || textures.len() > WORLD_DYNAMIC_PIXEL_CAPACITY || primitives.iter().any(|primitive| primitive.index_count == 0) {
             return Err((primitives, textures));
         }
         if textures.iter().any(|(key, _)| key.is_empty() || key.len() > WORLD_DYNAMIC_ID_BYTE_CAPACITY) {
             return Err((primitives, textures));
         }
         let textures = textures.into_iter().map(|(key, lease)| (key, WorldSceneRaster { identity: lease.identity(), pending: Mutex::new(Some(lease)) })).collect();
-        Ok(Self { primitives, textures })
+        Ok(Self { primitives, textures, projected_curve_source: Vec::new() })
     }
 
     pub fn untextured(primitives: Vec<World3dPrimitiveMaterial>) -> Result<Self, Vec<World3dPrimitiveMaterial>> {
@@ -650,6 +651,16 @@ impl World3dMeshAppearance {
         raster.pending.lock().ok()?.take().or_else(|| pool.acquire(raster.identity).ok())
     }
 
+    /// 📐️ Transfers bounded curve source bytes alongside the mesh whose triangles occlude them.
+    pub fn retain_projected_curve_source(&mut self, bytes: Vec<u8>) {
+        self.projected_curve_source = bytes;
+    }
+
+    /// 🧾️ Reads exact source curves in the source asset's scene frame.
+    pub fn projected_curve_source(&self) -> Option<&[u8]> {
+        (!self.projected_curve_source.is_empty()).then_some(self.projected_curve_source.as_slice())
+    }
+
     pub fn primitives(&self) -> &[World3dPrimitiveMaterial] {
         &self.primitives
     }
@@ -660,6 +671,10 @@ impl World3dMeshAppearance {
 
     /// 🧹️ Releases one primitive or pending texture owner per call.
     pub fn close_step(&mut self) -> bool {
+        if !self.projected_curve_source.is_empty() {
+            self.projected_curve_source.truncate(self.projected_curve_source.len().saturating_sub(4096));
+            return false;
+        }
         if self.primitives.pop().is_some() {
             return false;
         }
@@ -671,7 +686,7 @@ impl World3dMeshAppearance {
 
     /// 🧾️ Exact terminal witness for request-owned appearance retirement.
     pub fn terminal_is_empty(&self) -> bool {
-        self.primitives.is_empty() && self.textures.is_empty()
+        self.primitives.is_empty() && self.textures.is_empty() && self.projected_curve_source.is_empty()
     }
 }
 

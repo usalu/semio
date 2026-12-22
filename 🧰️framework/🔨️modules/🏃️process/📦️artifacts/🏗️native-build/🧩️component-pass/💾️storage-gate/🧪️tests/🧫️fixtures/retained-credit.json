@@ -1,0 +1,1397 @@
+{
+  "$comment": "Language-agnostic retained-unit credit scenarios. A unit is credited only when an earlier attempt of the same invocation finished it in the same held lane, from the same source snapshot, with the same toolchain, and every recorded output file is present now with the recorded size and modification time. Sizes are bytes, modification times are nanoseconds as decimal text.",
+  "credit": [
+    {
+      "name": "credited: both units are proven, each capped at what it predicted",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 3700
+    },
+    {
+      "name": "source changed: another snapshot earns nothing",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-2",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 0
+    },
+    {
+      "name": "lane changed: another lane earns nothing",
+      "current": {
+        "lane": "/lane/c",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 0
+    },
+    {
+      "name": "toolchain changed: another toolchain earns nothing",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-2"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 0
+    },
+    {
+      "name": "file missing: only the unit whose files are all present is credited",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 2500
+    },
+    {
+      "name": "file size changed: only the unit whose files all match is credited",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 999,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 2500
+    },
+    {
+      "name": "file rewritten at the same size: a changed modification time earns nothing",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000099"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 2500
+    },
+    {
+      "name": "unit unknown: a charged unit no attempt finished earns nothing",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        },
+        {
+          "key": "c@c|wasm32-wasip2|release|lib",
+          "bytes": 700
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 3700
+    },
+    {
+      "name": "no earlier attempt: nothing is credited",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": null,
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 0
+    },
+    {
+      "name": "no source identity: a live tree earns nothing",
+      "current": {
+        "lane": "/lane/b",
+        "source": "",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 0
+    },
+    {
+      "name": "ambiguous unit: a key recorded twice earns nothing",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 2500
+    },
+    {
+      "name": "shared file: a path claimed by two units earns neither",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 0
+    },
+    {
+      "name": "unit without files: nothing proves it",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": []
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 2500
+    },
+    {
+      "name": "ambiguous charge: a key charged twice earns nothing",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        },
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 1500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 2500
+    },
+    {
+      "name": "charge below the recorded size: the credit stays at the charge",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 100
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 2500
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 2600
+    },
+    {
+      "name": "zero charge: nothing is credited",
+      "current": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "charges": [
+        {
+          "key": "a@a|wasm32-wasip2|release|lib",
+          "bytes": 0
+        },
+        {
+          "key": "b@b|wasm32-wasip2|release|lib",
+          "bytes": 0
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/liba-1.rlib": {
+          "size": 1000,
+          "modifiedNs": "1000000000001"
+        },
+        "/lane/b/deps/liba-1.rmeta": {
+          "size": 200,
+          "modifiedNs": "1000000000002"
+        },
+        "/lane/b/deps/libb-2.rlib": {
+          "size": 3000,
+          "modifiedNs": "1000000000003"
+        }
+      },
+      "expectedBytes": 0
+    }
+  ],
+  "merge": [
+    {
+      "name": "no prior attempt: the next attempt stands",
+      "prior": null,
+      "next": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "same context: earlier units stay",
+      "prior": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          }
+        ]
+      },
+      "next": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "same context: a unit finished again is replaced",
+      "prior": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "next": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3100,
+                "modifiedNs": "1000000000009"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          },
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3100,
+                "modifiedNs": "1000000000009"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "source changed: only the new attempt remains",
+      "prior": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          }
+        ]
+      },
+      "next": {
+        "lane": "/lane/b",
+        "source": "snap-2",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lane": "/lane/b",
+        "source": "snap-2",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "lane changed: only the new attempt remains",
+      "prior": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          }
+        ]
+      },
+      "next": {
+        "lane": "/lane/c",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lane": "/lane/c",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "toolchain changed: only the new attempt remains",
+      "prior": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "a@a|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/liba-1.rlib",
+                "size": 1000,
+                "modifiedNs": "1000000000001"
+              },
+              {
+                "path": "/lane/b/deps/liba-1.rmeta",
+                "size": 200,
+                "modifiedNs": "1000000000002"
+              }
+            ]
+          }
+        ]
+      },
+      "next": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-2",
+        "units": [
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "lane": "/lane/b",
+        "source": "snap-1",
+        "toolchain": "tc-2",
+        "units": [
+          {
+            "key": "b@b|wasm32-wasip2|release|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libb-2.rlib",
+                "size": 3000,
+                "modifiedNs": "1000000000003"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

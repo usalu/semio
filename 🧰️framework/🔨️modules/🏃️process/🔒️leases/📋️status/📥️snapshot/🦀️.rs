@@ -1,9 +1,13 @@
 //! 📥️ Bounded, read-only observations of published lease state.
 
+#[cfg(unix)]
+#[path = "../../../../📁️filesystem/🛡️durability/📂️open/🦀️.rs"]
+mod posix_open;
+
 use super::{array, hash, number, text, Snapshot, Ticket, STANDING, STATUS};
 use semio_framework_agent_sessions as session_store;
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -37,23 +41,30 @@ fn names(path: &Path, cancelled: &dyn Fn()->bool) -> Option<Vec<String>> {
     Some(names)
 }
 
-fn open(path: &Path) -> Option<File> {
+fn open(path: &Path) -> Option<(File,u64)> {
     let before=path.symlink_metadata().ok()?;
     if !before.is_file() || before.is_symlink() { return None; }
     let mut options = fs::OpenOptions::new();
     options.read(true);
-    #[cfg(unix)] { use std::os::unix::fs::OpenOptionsExt; options.custom_flags(if cfg!(target_os="macos") {0x104} else {0x20800}); }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(posix_open::physical_flags(false, true));
+    }
     #[cfg(windows)] { use std::os::windows::fs::OpenOptionsExt; options.custom_flags(0x0020_0000); }
     let file=options.open(path).ok()?;
     let found=file.metadata().ok()?;
     #[cfg(windows)] {use std::os::windows::fs::MetadataExt;if found.file_attributes()&0x400!=0{return None;}}
-    found.is_file().then_some(file)
+    found.is_file().then_some((file,found.len()))
 }
 
 fn document_bytes_with_limit(path:&Path,maximum:usize)->Option<Vec<u8>>{
-    let mut bytes=Vec::new();
-    open(path)?.take(maximum.saturating_add(1) as u64).read_to_end(&mut bytes).ok()?;
-    (bytes.len()<=maximum).then_some(bytes)
+    let (file,size)=open(path)?;
+    let length=usize::try_from(size).ok().filter(|length|*length<=maximum)?;
+    let bound=length.checked_add(1)?;
+    let mut bytes=Vec::with_capacity(bound);
+    file.take(bound as u64).read_to_end(&mut bytes).ok()?;
+    (bytes.len()==length).then_some(bytes)
 }
 
 fn document_bytes(path:&Path)->Option<Vec<u8>>{
@@ -66,7 +77,12 @@ pub fn document(path:&Path)->Option<Value>{
 
 /// 📏 Reads one regular publication within the caller's stricter byte limit.
 pub fn bounded_document(path:&Path,maximum:usize)->Option<Value>{
-    serde_json::from_slice(&document_bytes_with_limit(path,maximum.min(MAX_DOCUMENT))?).ok()
+    serde_json::from_slice(&bounded_document_bytes(path,maximum)?).ok()
+}
+
+/// 📜 Retains the distinction between an unreadable publication and bytes which fail its domain decoder.
+pub fn bounded_document_bytes(path:&Path,maximum:usize)->Option<Vec<u8>>{
+    document_bytes_with_limit(path,maximum.min(MAX_DOCUMENT))
 }
 
 pub fn agrees(bytes:&[u8],expected:&[u8],semantic:impl FnOnce(&Value)->bool)->bool{
@@ -78,8 +94,7 @@ pub fn matches_document(path:&Path,expected:&[u8],semantic:impl FnOnce(&Value)->
 }
 
 fn tail(path: &Path, cancelled: &dyn Fn()->bool) -> Option<(Vec<u8>,bool)> {
-    let Some(mut file)=open(path) else{return Some((Vec::new(),false));};
-    let size=file.metadata().ok()?.len();
+    let Some((mut file,size))=open(path) else{return Some((Vec::new(),false));};
     let cut=size.saturating_sub(MAX_TAIL as u64);
     file.seek(SeekFrom::Start(cut)).ok()?;
     let mut bytes=Vec::new();
@@ -135,6 +150,16 @@ fn ticket_time(name:&str)->Option<u64>{
         .then(||u64::from_str_radix(stamp,36).ok()).flatten()
 }
 
+/// 🚧️ The writer version of a record this binary cannot interpret, judged against the compiled record version; unversioned or malformed records are not attributed to any writer.
+pub fn foreign(version:&Value)->Option<u64>{
+    version.as_u64().filter(|found|*found!=number(&STATUS["definitions"]["Protocol"]["const"]["recordVersion"]))
+}
+
+fn incompatible(found:BTreeMap<(&'static str,u64),u64>)->Vec<Value>{
+    let supported=&STATUS["definitions"]["Protocol"]["const"]["recordVersion"];
+    found.into_iter().map(|((kind,writer),count)|serde_json::json!({"kind":kind,"writerVersion":writer,"supportedVersion":supported,"count":count})).collect()
+}
+
 pub fn read(root:&Path,directory:&str,env:Environment<'_>,now:u64,limit:usize,cancelled:&dyn Fn()->bool)->Option<Snapshot>{
     let base=folder(root,directory);
     let mut entries=Vec::new();
@@ -144,6 +169,7 @@ pub fn read(root:&Path,directory:&str,env:Environment<'_>,now:u64,limit:usize,ca
     let policy=&STANDING["definitions"]["Policy"]["const"];
     let sessions=session_store::registry(env);
     let mut registry_bytes=0u64;
+    let mut foreigners=BTreeMap::new();
     for name in names(&base,cancelled)?.into_iter().filter(|name|registry_row(name)) {
         if cancelled()||entries.len()>=MAX_ROWS{return None;}
         let path=base.join(name);
@@ -151,6 +177,11 @@ pub fn read(root:&Path,directory:&str,env:Environment<'_>,now:u64,limit:usize,ca
         if registry_bytes>64<<20{return None;}
         let Some(row)=document(&path) else {continue;};
         let pid=number(&row["pid"]);
+        let fresh=row["updatedAtMs"].is_number()&&now.saturating_sub(number(&row["updatedAtMs"]))<=300_000;
+        if let Some((kind,writer))=[("registry",&row["version"]),("standing",&row["standing"]["version"])].into_iter().find_map(|(kind,version)|foreign(version).map(|writer|(kind,writer))){
+            if fresh&&row["directory"]==directory&&alive(pid,number(&row["startMs"]),&mut starts){*foreigners.entry((kind,writer)).or_insert(0u64)+=1;}
+            continue;
+        }
         if row["version"]!=1||row["directory"]!=directory||!row["holds"].is_array()||!row["waits"].is_array()
             ||row["standing"]["version"]!=1||!row["updatedAtMs"].is_number()||now.saturating_sub(number(&row["updatedAtMs"]))>300_000
             ||!alive(pid,number(&row["startMs"]),&mut starts){continue;}
@@ -162,6 +193,7 @@ pub fn read(root:&Path,directory:&str,env:Environment<'_>,now:u64,limit:usize,ca
         let started=number(&row["startedAtMs"]);
         let request=base.join(text(&policy["yield"]["directory"])).join(format!("{pid}-{started}.json"));
         if let Some(request)=document(&request) {
+            if let Some(writer)=foreign(&request["version"]){*foreigners.entry(("yield",writer)).or_insert(0u64)+=1;}
             if request["version"]==1&&number(&request["holderPid"])==pid&&number(&request["holderStartedAtMs"])==started
                 &&matches!(text(&request["reason"]),"stuck"|"stale")&&request["requesterStartedAtMs"].is_u64()&&request["atMs"].is_u64()
                 &&request["resource"].is_string()&&request["requesterComponents"].is_object()
@@ -201,10 +233,13 @@ pub fn read(root:&Path,directory:&str,env:Environment<'_>,now:u64,limit:usize,ca
         for _ in 0..limit.saturating_add(1) {
             if cancelled(){return None;}
             let Some(line)=lines.next()else{if cut{return None;}break;};
-            if let Ok(value)=serde_json::from_slice::<Value>(line){if value["version"]==1{violations.push(value);}}
+            if let Ok(value)=serde_json::from_slice::<Value>(line){
+                if value["version"]==1{violations.push(value);}
+                else if let Some(writer)=foreign(&value["version"]){*foreigners.entry(("violation",writer)).or_insert(0u64)+=1;}
+            }
         }
         violations.truncate(limit);
         violations.reverse();
     }
-    Some(Snapshot{directory:directory.to_owned(),now,entries,tickets,violations,history,requests,agents,bound:None})
+    Some(Snapshot{directory:directory.to_owned(),now,entries,tickets,violations,incompatible:incompatible(foreigners),history,requests,agents,bound:None})
 }

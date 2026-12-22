@@ -23,18 +23,18 @@ export type CasGuardPortsV1=Readonly<{
  now?():number;home?:string;refuseOverCap?:boolean;sweeper?:typeof collectCasV1;
  report?(facts:Readonly<{partition:string;usedFraction:number}>):void;
  partition?(root:string):CasPartitionV1|undefined;
- collect?(request:Readonly<{root:string;policy:CasPolicyV1;partition:CasPartitionV1|undefined;signal?:AbortSignal}>):Promise<CasCollectionV1>;
+ collect?(request:Readonly<{root:string;policy:CasPolicyV1;partition:CasPartitionV1|undefined;usedBytes?:number;signal?:AbortSignal}>):Promise<CasCollectionV1>;
  usage?(root:string):Promise<number>;
  relieve?(request:Readonly<{root:string;targetFreeBytes:number;freeBytes:number;signal?:AbortSignal}>):Promise<void>;
  evicting?(line:string):void;
  offload?(request:CasHostCollectionRequestV1,completedAutomatic:(hint:CasUsageHintV1)=>void):Promise<CasCollectionV1>;
 }>;
 /** 🧹️ What one collection of the host store is told: the root, the home whose declared areas are collected with it, the policy and the partition it is judged by, whether it is the incremental background pass (`guard-background`) or the one a write waits for (`guard-admission`), and the signal that ends it. Plain data, so it crosses into a maintenance child (`🌐️remote-execution/🛰️sidecar/🗄️cache/🧒️maintenance`). */
-export type CasHostCollectionRequestV1=Readonly<{root:string;home:string;policy:CasPolicyV1;partition:CasPartitionV1|undefined;automatic:boolean;signal?:AbortSignal}>;
+export type CasHostCollectionRequestV1=Readonly<{root:string;home:string;policy:CasPolicyV1;partition:CasPartitionV1|undefined;automatic:boolean;usedBytes?:number;signal?:AbortSignal}>;
 
 /** 🧹️ Runs one collection of the host store in this process (an automatic one of the cache host, which takes 10 to 20 GB an hour from the fleet, is a run of short slices from a cursor, `collectCasSlicesV1`; every other is one walk): the host areas of the home are collected with the store, an automatic pass that finished a scan of its scope reports the usage hint through `completedAutomatic`. The guard calls it itself, or a maintenance child calls it for the guard (`offload`), so the walk never runs on the event loop of a server. */
 export async function casCollectHostV1(request:CasHostCollectionRequestV1&Readonly<{now?():number}>,completedAutomatic:(hint:CasUsageHintV1)=>void=()=>undefined):Promise<CasCollectionV1>{
- if(request.automatic&&request.partition?.role==="cache-host"&&request.policy.sliceMilliseconds>0)return collectCasSlicesV1({root:request.root,policy:request.policy,...request.partition===undefined?{}:{partition:request.partition},...request.signal===undefined?{}:{signal:request.signal},...request.now===undefined?{}:{now:request.now}});
+ if(request.automatic&&request.partition?.role==="cache-host"&&request.policy.sliceMilliseconds>0)return collectCasSlicesV1({root:request.root,policy:request.policy,...request.usedBytes===undefined?{}:{usedBytes:request.usedBytes},...request.partition===undefined?{}:{partition:request.partition},...request.signal===undefined?{}:{signal:request.signal},...request.now===undefined?{}:{now:request.now}});
  const {areas,known}=await hostAreasV1(request.home);
  return collectCasV1({root:request.root,policy:request.policy,incremental:request.automatic,role:request.automatic?"guard-background":"guard-admission",areas,partition:request.partition,signal:request.signal,now:request.now,
   ...request.automatic&&known&&request.policy.minAgeMs>0?{automaticScope:()=>automaticScopeV1(request.root,request.policy,request.partition,areas),completedAutomatic}:{}});
@@ -112,7 +112,7 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
  const quoteScope=(quote:ReturnType<typeof decide>):string=>JSON.stringify([home,policyScopeV1(quote.effective),partitionScopeV1(quote.effective,quote.partition),quote.decision.reason]);
  const collect=async(request:Parameters<NonNullable<CasGuardPortsV1["collect"]>>[0],automatic:boolean,completedAutomatic:(hint:CasUsageHintV1)=>void)=>{
   if(options.collect!==undefined)return options.collect(request);
-  const host:CasHostCollectionRequestV1={root,home,policy:request.policy,partition:request.partition,automatic,...request.signal===undefined?{}:{signal:request.signal}};
+  const host:CasHostCollectionRequestV1={root,home,policy:request.policy,partition:request.partition,automatic,...request.usedBytes===undefined?{}:{usedBytes:request.usedBytes},...request.signal===undefined?{}:{signal:request.signal}};
   return options.offload===undefined?casCollectHostV1({...host,now},completedAutomatic):options.offload(host,completedAutomatic);
  };
  const run=(quote:ReturnType<typeof decide>,signal?:AbortSignal,automatic=true):FlightV1=>{
@@ -121,7 +121,7 @@ export function createCasGuardV1(options:Readonly<{root:string;policy?:CasPolicy
   const task=Promise.resolve().then(async()=>{
    let stamp:CasUsageHintV1|undefined;
    const record=(result?:CasCollectionV1,error?:unknown)=>{try{recordCasGuardDiagnosticV1(root,{...error===undefined?{}:{cause:String((error as Error)?.message??error)},atMs:now(),trigger:quote.decision.reason,action:quote.decision.action,role:quote.partition?.role??(quote.partition?policy.sizing.defaultRole:null),incomingBytes:quote.incomingBytes,usedBytes:quote.storeBytesNow??null,capBytes:quote.effective.capBytes,proportionalCapBytes:quote.partition?casProportionalCapBytesV1(policy,quote.partition,quote.storeBytesNow):null,freeBytes:quote.partition?.freeBytes??null,reserveBytes:quote.partition?casReserveBytesV1(policy,quote.partition):null,targetBytes:result?.status==="collected"?result.totals.needBytes:null,automatic,status:result?.status??"failed",freedBytes:result?.freedBytes??null,evictedEntries:result?.holders?.evictedEntries??null});}catch{}};
-   let result:CasCollectionV1;try{result=await collect({root,policy:quote.effective,partition:quote.partition,signal},automatic,hint=>{stamp=hint;});}catch(error){record(undefined,error);throw error;}
+   let result:CasCollectionV1;try{result=await collect({root,policy:quote.effective,partition:quote.partition,...quote.storeBytesNow===undefined?{}:{usedBytes:quote.storeBytesNow},signal},automatic,hint=>{stamp=hint;});}catch(error){record(undefined,error);throw error;}
    record(result);
    if(result.status!=="locked"&&!result.partial&&!result.dryRun&&!result.lockless&&!signal?.aborted){
     state.checkedAt=undefined;

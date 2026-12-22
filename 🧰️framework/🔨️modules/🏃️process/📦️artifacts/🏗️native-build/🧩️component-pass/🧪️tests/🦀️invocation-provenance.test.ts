@@ -1,3 +1,9 @@
+import { closedWorkspaceSourceV1 } from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🕸️planning/🟦️.ts";
+import { Database } from "bun:sqlite";
+import Ajv from "ajv";
+import projection from "./🧫️projection.json" with { type: "json" };
+import projectionSchema from "./🧬️projection.schema.json" with { type: "json" };
+import { validateCargoProjectedSourceV1 } from "../../🟦️.ts";
 import oracle from "./🧫️invocation-provenance.json" with { type: "json" };
 import { expect, it } from "bun:test";
 import { announcedUnitIdentityV1, componentProvenanceFromClosureV1, invocationProvenanceLeavesV1 } from "../🟦️.ts";
@@ -33,4 +39,46 @@ it("binds the exact alternate resolver lock even outside unit ancestors", () => 
   const first = componentProvenanceDigestsV1(observed, roots), second = componentProvenanceDigestsV1({ ...observed, invocationInputs: [{ path: lock, sha256: "3".repeat(64) }] }, roots);
   expect(first.sourceTreeDigest).toBe(second.sourceTreeDigest);
   expect(first.provenanceSha256).not.toBe(second.provenanceSha256);
+});
+
+
+it("rejects conflicting mapped source bytes instead of hiding one observation", () => {
+  const roots = { repository: "/repo", build: "/repo/build", cargoHome: "/cargo" }, target = "wasm32";
+  const unit = { message: { package_id: "a", target: { name: "a", kind: ["lib"] }, manifest_path: "/repo/a/Cargo.toml", filenames: [] }, observedAtMs: 1, depInfo: [], inputs: [{ path: "/repo/a/lib.rs", kind: "file" as const, sha256: "1".repeat(64) }, { path: "/repo/a/lib.rs", kind: "file" as const, sha256: "2".repeat(64) }], artifacts: [] };
+  const { leaves, sources } = invocationProvenanceLeavesV1({ units: [unit], buildResources: [] }, target, roots);
+  expect(() => componentProvenanceFromClosureV1(new Set([announcedUnitIdentityV1(unit.message, target)]), leaves, sources)).toThrow();
+});
+
+
+it("requires the observed projected bytes to equal the authored counterpart", () => {
+  expect(new Ajv({ strict: true }).validate(projectionSchema, projection)).toBe(true);
+  const db = new Database(":memory:");
+  try {
+    for (const row of projection.cases) {
+      const oracle = db.query("select ? is not null and ? = ? as accepted").get(row.authored, row.projected, row.authored) as { accepted: number };
+      const validate = () => validateCargoProjectedSourceV1({ path: "/mirror/lib.rs", kind: "file", sha256: row.projected }, { path: "/repo/lib.rs", kind: row.authored ? "file" : "missing", sha256: row.authored });
+      if (oracle.accepted) expect(validate).not.toThrow(); else expect(validate).toThrow();
+    }
+  } finally { db.close(); }
+});
+
+
+it("normalizes only witnessed source rows while retaining the raw compiler leaf", () => {
+  const roots = { repository: "/repo", build: "/repo/build", cargoHome: "/cargo" }, target = "wasm32", projected = "/repo/.cache/w/closure/a/lib.rs", original = "/repo/a/lib.rs";
+  const unit = { message: { package_id: "a", target: { name: "a", kind: ["lib"] }, manifest_path: "/repo/a/Cargo.toml", filenames: [] }, observedAtMs: 1, depInfo: [], inputs: [{ path: projected, kind: "file" as const, sha256: projection.cases[0]!.projected }], artifacts: [] };
+  const observed = { units: [unit], buildResources: [] }, raw = invocationProvenanceLeavesV1(observed, target, roots), witnessed = invocationProvenanceLeavesV1({ ...observed, sourcePaths: new Map([[projected, original]]) }, target, roots), id = announcedUnitIdentityV1(unit.message, target);
+  expect(witnessed.leaves.get(id)).toBe(raw.leaves.get(id));
+  expect(witnessed.sources.get(id)).toEqual([["a/lib.rs", projection.cases[0]!.projected]]);
+  expect(raw.sources.get(id)).toEqual([[".cache/w/closure/a/lib.rs", projection.cases[0]!.projected]]);
+});
+
+
+it("maps only issued mirror entries and refuses generated files", () => {
+  const answer = { generated: "/repo/.cache/w/closure", workspace: { root: "/repo", workspace: "nested", chain: [["nested", "shared"], ["crate", "Cargo.toml", "Cargo.lock"]] } } as unknown as Parameters<typeof closedWorkspaceSourceV1>[0];
+  expect(closedWorkspaceSourceV1(answer, "/repo/.cache/w/closure/nested/crate/lib.rs")).toBe("/repo/nested/crate/lib.rs");
+  expect(closedWorkspaceSourceV1(answer, "/repo/.cache/w/closure/shared/lib.rs")).toBe("/repo/shared/lib.rs");
+  expect(closedWorkspaceSourceV1(answer, "/repo/lib.rs")).toBeUndefined();
+  expect(() => closedWorkspaceSourceV1(answer, "/repo/.cache/w/closure/nested/Cargo.toml")).toThrow();
+  expect(() => closedWorkspaceSourceV1(answer, "/repo/.cache/w/closure/.semio-mirror.json")).toThrow();
+  expect(() => closedWorkspaceSourceV1(answer, "/repo/.cache/w/closure/unissued/lib.rs")).toThrow();
 });

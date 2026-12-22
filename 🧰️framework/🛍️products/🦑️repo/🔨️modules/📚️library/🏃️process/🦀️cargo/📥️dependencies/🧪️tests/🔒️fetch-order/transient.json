@@ -1,0 +1,1 @@
+[{"name":"complete","locked":true,"receipt":true,"sources":true,"accepted":true},{"name":"missing archive","locked":true,"receipt":false,"sources":true,"accepted":false},{"name":"changed source","locked":true,"receipt":true,"sources":false,"accepted":false},{"name":"unlocked","locked":false,"receipt":true,"sources":true,"accepted":false}]

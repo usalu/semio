@@ -1,0 +1,74 @@
+[
+  {
+    "formula": "NETWORKDAYS(45292,45299)",
+    "result": 6
+  },
+  {
+    "formula": "NETWORKDAYS(45299,45292)",
+    "result": -6
+  },
+  {
+    "formula": "NETWORKDAYS(45292,45299,{45293,45293,45297})",
+    "result": 5
+  },
+  {
+    "formula": "NETWORKDAYS.INTL(45292,45299,11)",
+    "result": 7
+  },
+  {
+    "formula": "NETWORKDAYS.INTL(45292,45299,\"0111111\")",
+    "result": 2
+  },
+  {
+    "formula": "NETWORKDAYS.INTL(45292,45299,\"1111111\")",
+    "result": 0
+  },
+  {
+    "formula": "NETWORKDAYS.INTL(45292,45299,8)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "NETWORKDAYS.INTL(45292,45299,\"00-0011\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "WORKDAY(45292,5)",
+    "result": 45299
+  },
+  {
+    "formula": "WORKDAY(45299,-5)",
+    "result": 45292
+  },
+  {
+    "formula": "WORKDAY(45297,0)",
+    "result": 45297
+  },
+  {
+    "formula": "WORKDAY(45292,5,{45293,45293,45297})",
+    "result": 45300
+  },
+  {
+    "formula": "WORKDAY.INTL(45292,5,11)",
+    "result": 45297
+  },
+  {
+    "formula": "WORKDAY.INTL(45292,1,\"1111111\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "WORKDAY.INTL(45292,5,8)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "WORKDAY(1,-2)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "WORKDAY(45292,5.9)",
+    "result": 45299
+  },
+  {
+    "formula": "WORKDAY.INTL(45292,2,\"0011111\")",
+    "result": 45299
+  }
+]

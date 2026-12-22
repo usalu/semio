@@ -777,6 +777,9 @@
       "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🔮️oracles/📦️packages/🦀️rust/Cargo.toml"
     },
     {
+      "manifest": "🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml"
+    },
+    {
       "manifest": "🌎️hub/Cargo.toml"
     },
     {
@@ -1881,6 +1884,11 @@
     {
       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts",
       "function": "withRepositoryCargoArtifactPlanV1",
+      "call": "withRepositoryCargoArtifactPlanOnceV1"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts",
+      "function": "withRepositoryCargoArtifactPlanOnceV1",
       "call": "repositoryCargoCompilerInputsV1"
     }
   ],
@@ -1988,7 +1996,7 @@
     "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏭️bridge/📦️packages/🦀️rust/Cargo.toml",
     "✏️s/🔌️plugins/🪵️sourcing/🏭️bridge/Cargo.toml",
     "🧰️framework/🛍️products/💻️os/🎚️config/🏭️bridge/Cargo.toml",
-    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧭️journeys/📦️packages/🦀️rust/Cargo.toml"
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🧭️journeys/📦️packages/🦀️rust/Cargo.toml"
   ],
   "standardModeFlags": [
     {

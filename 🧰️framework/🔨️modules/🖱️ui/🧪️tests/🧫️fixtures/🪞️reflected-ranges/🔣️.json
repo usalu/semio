@@ -1,0 +1,48 @@
+{
+  "indices": [
+    3,
+    3,
+    0,
+    1,
+    2,
+    1,
+    3,
+    2
+  ],
+  "groups": [
+    {
+      "start": 2,
+      "count": 3,
+      "materialIndex": 0
+    },
+    {
+      "start": 5,
+      "count": 3,
+      "materialIndex": 1
+    }
+  ],
+  "drawRange": {
+    "start": 2,
+    "count": 6
+  },
+  "expectedIndices": [
+    0,
+    2,
+    1,
+    1,
+    2,
+    3
+  ],
+  "expectedGroups": [
+    {
+      "start": 0,
+      "count": 3,
+      "materialIndex": 0
+    },
+    {
+      "start": 3,
+      "count": 3,
+      "materialIndex": 1
+    }
+  ]
+}

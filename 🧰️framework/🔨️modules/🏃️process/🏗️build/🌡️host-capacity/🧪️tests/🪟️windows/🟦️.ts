@@ -80,7 +80,7 @@ test("the fixture file is the one the tests read", () => {
 });
 
 test("the Windows process rows the warden classifies carry the full command line, the image name where the kernel refuses it, and nothing from a blind walk",async()=>{
- const port:WindowsMemoryPortV1={memory:()=>blind,processes:()=>({known:true,unreadable:1,rows:[{pid:4,parent:0,name:"System",commandLine:null,workingSetBytes:null,privateBytes:null,birthEpochMs:null},{pid:40,parent:4,name:"bun.exe",commandLine:"C:\\semio\\bun.exe C:\\semio\\🧰️framework\\x\\🟦️.ts --boot-child run",workingSetBytes:4096,privateBytes:2048,birthEpochMs:1655526400000}]})};
- expect(await readHostProcessRowsV1("win32",port)).toEqual([{pid:4,ppid:0,kilobytes:0,name:"System",command:"System"},{pid:40,ppid:4,kilobytes:2,name:"bun.exe",command:"C:\\semio\\bun.exe C:\\semio\\🧰️framework\\x\\🟦️.ts --boot-child run",birthEpochMs:1655526400000}]);
+ const port:WindowsMemoryPortV1={memory:()=>blind,processes:()=>({known:true,unreadable:1,rows:[{pid:4,parent:0,name:"System",commandLine:null,workingSetBytes:null,privateBytes:null,birthEpochMs:null},{pid:40,parent:4,name:"bun.exe",commandLine:"C:\\semio\\bun.exe C:\\semio\\🧰️framework\\x\\🟦️.ts --boot-child run",workingSetBytes:4096,privateBytes:2048,birthEpochMs:null}]})};
+ expect(await readHostProcessRowsV1("win32",port)).toEqual([{pid:4,ppid:0,kilobytes:0,name:"System",command:"System"},{pid:40,ppid:4,kilobytes:2,residentKilobytes:4,name:"bun.exe",command:"C:\\semio\\bun.exe C:\\semio\\🧰️framework\\x\\🟦️.ts --boot-child run"}]);
  expect(await readHostProcessRowsV1("win32",blindPort)).toEqual([]);
 });

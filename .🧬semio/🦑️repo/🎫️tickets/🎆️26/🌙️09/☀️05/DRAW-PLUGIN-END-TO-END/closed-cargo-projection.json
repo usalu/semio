@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "name": "direct",
+      "input": "src/a.rs",
+      "expected": "src/a.rs"
+    },
+    {
+      "name": "mirror",
+      "input": ".cache/w/issued/src/a.rs",
+      "expected": "src/a.rs"
+    }
+  ],
+  "content": "same source\n"
+}

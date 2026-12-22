@@ -63,6 +63,28 @@ const state = {
     await page.evaluate(() => document.fonts.ready);
     const capture = name => page.screenshot({path: path.join(__dirname, "🗑️generated", name + ".png")});
     await capture("shell");
+    const machines = page.locator('[data-grid="machines"]');
+    const order = machines.locator('[data-sort="machine"]');
+    await order.click();
+    assert.equal(await machines.locator('tbody [data-node]').first().innerText(),"worker-01");
+    await order.click();
+    assert.equal(await machines.locator('tbody [data-node]').first().innerText(),"worker-offline");
+    await machines.locator('[data-sort="cpu"]').click();
+    assert.equal(await machines.locator('tbody [data-node]').last().innerText(),"worker-offline");
+    await machines.locator('[data-sort="cpu"]').click({button:"right"});
+    await page.getByRole("menuitemcheckbox",{name:"CPU",exact:true}).click();
+    assert.equal(await machines.locator('[data-sort="cpu"]').isVisible(),false);
+    await machines.locator("[data-columns]").click();
+    await page.getByRole("menuitem",{name:"Reset columns"}).click();
+    await machines.locator("[data-all]").check();
+    await page.locator("#selection-menu").click();
+    await page.getByRole("menuitem",{name:"History · 2"}).waitFor();
+    await page.getByRole("menuitem",{name:"Clear selection"}).click();
+    await machines.locator("tbody tr").first().click({button:"right"});
+    await page.getByRole("menuitem",{name:/^History/}).click();
+    assert.equal(await page.locator("#matches").innerText(),"1 / 2");
+    await page.locator("#clear-filters").click();
+    await page.locator('[data-view="overview"]').click();
     await page.locator("#fleet-query").fill("lee repo");
     assert.equal(await page.locator("#matches").innerText(), "1 / 2");
     await page.locator("#more-filters").click();
@@ -78,6 +100,10 @@ const state = {
     await page.locator('[data-view="aiAccounts"]').click();
     await page.locator("meter[value='72']").waitFor();
     assert.match(await page.locator("#view").innerText(),/Reset unavailable/);
+    await page.locator("[data-account]").click();
+    await page.locator("#account-panel[open]").waitFor();
+    await page.locator("#account-panel header button").click();
+    await page.locator("#account-panel").waitFor({state:"hidden"});
     await page.locator('[data-view="overview"]').click();
     assert.ok(await page.evaluate(() => document.querySelector(".brand img")?.naturalWidth > 0 &&
       ["Anta","Share Tech Mono"].every(family => [...document.fonts].some(face => face.family.replaceAll('"', "") === family && face.status === "loaded")) &&

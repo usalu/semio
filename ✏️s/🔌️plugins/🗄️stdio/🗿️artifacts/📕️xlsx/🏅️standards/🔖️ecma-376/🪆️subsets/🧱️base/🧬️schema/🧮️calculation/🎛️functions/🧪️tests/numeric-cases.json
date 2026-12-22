@@ -1,0 +1,121 @@
+[
+  {
+    "formula": "SIGN(-4)",
+    "result": -1
+  },
+  {
+    "formula": "SIGN(0)",
+    "result": 0
+  },
+  {
+    "formula": "INT(-2.2)",
+    "result": -3
+  },
+  {
+    "formula": "TRUNC(-9.876,2)",
+    "result": -9.87
+  },
+  {
+    "formula": "TRUNC(123.4,-1)",
+    "result": 120
+  },
+  {
+    "formula": "TRUNC(-2.9)",
+    "result": -2
+  },
+  {
+    "formula": "MOD(-13,5)",
+    "result": 2
+  },
+  {
+    "formula": "MOD(13,-5)",
+    "result": -2
+  },
+  {
+    "formula": "MOD(1,0)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "QUOTIENT(-13,5)",
+    "result": -2,
+    "oracleFormula": "TRUNC((-13)/(5),0)"
+  },
+  {
+    "formula": "QUOTIENT(1,0)",
+    "result": "#DIV/0!",
+    "oracleFormula": "TRUNC((1)/(0),0)"
+  },
+  {
+    "formula": "SQRT(81)",
+    "result": 9
+  },
+  {
+    "formula": "SQRT(-1)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "POWER(4,0.5)",
+    "result": 2
+  },
+  {
+    "formula": "POWER(-1,0.5)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "EXP(0)",
+    "result": 1
+  },
+  {
+    "formula": "LN(1)",
+    "result": 0
+  },
+  {
+    "formula": "LOG10(1000)",
+    "result": 3
+  },
+  {
+    "formula": "LOG(8,2)",
+    "result": 3
+  },
+  {
+    "formula": "LOG(100)",
+    "result": 2
+  },
+  {
+    "formula": "LOG(9,1)",
+    "result": "#DIV/0!",
+    "oracleFormula": "LN(9)/LN(1)"
+  },
+  {
+    "formula": "PI()",
+    "result": 3.141592653589793
+  },
+  {
+    "formula": "SIN(0)",
+    "result": 0
+  },
+  {
+    "formula": "COS(0)",
+    "result": 1
+  },
+  {
+    "formula": "TAN(0)",
+    "result": 0
+  },
+  {
+    "formula": "ROUNDUP(-1.234,2)",
+    "result": -1.24
+  },
+  {
+    "formula": "ROUNDUP(1,-2)",
+    "result": 100
+  },
+  {
+    "formula": "ROUNDDOWN(-1.239,2)",
+    "result": -1.23
+  },
+  {
+    "formula": "POWER(0,-1)",
+    "result": "#DIV/0!"
+  }
+]

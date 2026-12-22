@@ -17,6 +17,8 @@ use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, time::Instant};
 #[derive(Default)]
 pub struct Seen { pub paths: Vec<String>, pub full: bool, pub notices: Vec<Value> }
 
+pub(super) fn verification_source(backend: Option<&str>, probed: bool, live: bool) -> bool { matches!(backend, Some("fsevents" | "inotify" | "windows")) && probed && live }
+
 /// 📡️ The watcher and the two sweeps of one daemon.
 pub struct Tiers { watch: Option<Watch>, root: PathBuf, dirs: DirectoryTable, seeded: bool, sweep: Pass, file: Pass, scan: Scan, recent_next: u64, recent_cursor: usize, source: EventSource, seen_ms: Option<f64>, probing: bool, announced: bool, resubscribed_ms: f64, resubscribed: bool }
 
@@ -242,6 +244,9 @@ impl Tiers {
 
     /// 🔁️ Whether the watcher was opened anew since the last call: events of the gap were never seen, so the replica must treat the tree as resumed.
     pub fn take_resubscribed(&mut self) -> bool { std::mem::take(&mut self.resubscribed) }
+
+    /// 👁️ Whether a probed native watcher can witness a verification walk.
+    pub fn observing(&self) -> bool { verification_source(self.watch.as_ref().map(Watch::backend), self.probing, self.source.state == SourceState::Live) }
 
     /// 🩺️ The `eventSource` member of the attestation; `None` without a probe.
     pub fn event_source(&self) -> Option<Value> {

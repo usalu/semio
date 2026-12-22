@@ -688,13 +688,31 @@
           "maxActiveLines": 4000
         },
         {
+          "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-stdio-xlsx-base-calculation",
+          "target": "semio_s_artifact_stdio_xlsx_base_calculation",
+          "kind": "library",
+          "maxSourceBytes": 589824,
+          "maxSourceFiles": 72,
+          "maxActiveLines": 11264
+        },
+        {
           "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml",
           "packageName": "semio-s-artifact-stdio-xlsx-base-mutations",
           "target": "semio_s_artifact_stdio_xlsx_base_mutations",
           "kind": "library",
-          "maxSourceBytes": 294912,
+          "maxSourceBytes": 327680,
+          "maxSourceFiles": 36,
+          "maxActiveLines": 4608
+        },
+        {
+          "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🗣️vocabulary/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-stdio-xlsx-base-vocabulary",
+          "target": "semio_s_artifact_stdio_xlsx_base_vocabulary",
+          "kind": "library",
+          "maxSourceBytes": 262144,
           "maxSourceFiles": 32,
-          "maxActiveLines": 4000
+          "maxActiveLines": 4608
         },
         {
           "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml",

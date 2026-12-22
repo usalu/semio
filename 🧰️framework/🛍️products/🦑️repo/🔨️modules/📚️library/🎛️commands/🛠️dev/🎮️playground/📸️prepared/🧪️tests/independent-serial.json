@@ -1,1 +1,63 @@
-{"version":1,"cases":[{"variant":"stdio-pdf-1-7","renderer":"react","profile":"prototype","jobs":"1","offload":"never","independent":false},{"variant":"generation3d","renderer":"wgpu","profile":"release","jobs":"1","offload":"never","independent":false},{"variant":"sourcing","renderer":"react","profile":"prototype","jobs":"1","offload":"never","independent":false},{"variant":"generation3d","renderer":"wgpu","profile":"release","jobs":"2","offload":"never","independent":false}]}
+{
+  "version": 1,
+  "cases": [
+    {
+      "variant": "stdio-pdf-1-7",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "independent": false
+    },
+    {
+      "variant": "generation3d",
+      "renderer": "wgpu",
+      "profile": "release",
+      "jobs": "1",
+      "offload": "never",
+      "independent": false
+    },
+    {
+      "variant": "sourcing",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "independent": false
+    },
+    {
+      "variant": "generation3d",
+      "renderer": "wgpu",
+      "profile": "release",
+      "jobs": "2",
+      "offload": "never",
+      "independent": false
+    },
+    {
+      "variant": "process3d",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "independent": true
+    },
+    {
+      "variant": "process3d",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "independent": false
+    },
+    {
+      "variant": "process3d",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "2",
+      "offload": "never",
+      "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "independent": false
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import{createHash}from"node:crypto";
 import{join,resolve}from"node:path";
 import{Worker}from"node:worker_threads";
 import{manifestClosureV1}from"../../../../../../⚡️caching/🦀️cargo/🧮️manifest-closure/🟦️.ts";
-import{checkoutTestPathIsV1}from"../../../🔬️checkout-test/📐️policy/🟦️.ts";
+import{checkoutTestWorkspaceIsV1}from"../../../🔬️checkout-test/📐️policy/🟦️.ts";
 import{remoteClosureRecalledV1,remoteClosureRememberV1,type RemoteClosureEntryV1}from"./📼️record/🟦️.ts";
 import{REMOTE_OPERATION_POLICY_V1 as policy,type RemoteClosureGroupV1,type RemoteClosureV1}from"../../📐️policy/🟦️.ts";
 
@@ -61,7 +61,7 @@ export function remoteClosureEntriesOfV1(root:string,workspace:string,directory:
 export function remoteClosureWorkspaceV1(operation:string,args:Readonly<Record<string,unknown>>):string|undefined{
  if(!remoteClosureWantedV1(operation))return undefined;
  const named=[args.workspace].flat().filter((value):value is string=>typeof value==="string"),workspace=named[0]?.replace(/\/+$/u,"");
- return named.length===1&&workspace!==undefined&&checkoutTestPathIsV1(workspace)?workspace:undefined;
+ return named.length===1&&workspace!==undefined&&checkoutTestWorkspaceIsV1(workspace)?workspace:undefined;
 }
 
 /** 📌️ The closure digest of the workspace of a request, derived synchronously (see {@link remoteClosureEntriesOfV1}); `undefined` when the operation carries none or the closure cannot be derived (the worker then decides alone); never throws.

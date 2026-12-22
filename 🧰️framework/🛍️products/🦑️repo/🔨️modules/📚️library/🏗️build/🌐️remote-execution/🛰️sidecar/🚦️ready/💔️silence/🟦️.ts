@@ -62,11 +62,11 @@ export type ReadyLivenessV1=Readonly<{liveness:"absent"|"offline"|"silent"|"work
 
 /** 🩺️ Judges one worker for a reader on another machine: the record alone cannot say a worker lives, because a machine that went away leaves its last `running` record behind, so the newest of the record and the heartbeats of the machine (the files named by `heartbeatNames`, written every few seconds by every live origin) decides `offline` first. A pure function.
  * @see ./🧪️tests/🟦️.ts, ./🧪️tests/🐍️.py the independent oracle */
-export function readyWorkerLivenessV1(input:Readonly<{status:unknown;heartbeatMs:number|null;nowMs:number;policy?:typeof P}>):ReadyLivenessV1{
+export function readyWorkerLivenessV1(input:Readonly<{status:unknown;heartbeatMs:number|null;nowMs:number;policy?:typeof P;requireSidecarBeat?:true}>):ReadyLivenessV1{
  const policy=input.policy??P,silence=readySidecarSilenceV1({status:input.status,nowMs:input.nowMs,policy}),heartbeatAgeMs=input.heartbeatMs===null?null:Math.max(0,input.nowMs-input.heartbeatMs);
  if(silence.state==="absent")return{liveness:"absent",ageMs:null,heartbeatAgeMs,missedBeats:0};
  const newest=Math.min(silence.ageMs,heartbeatAgeMs??Infinity);
  if(newest>=policy.offlineMilliseconds)return{liveness:"offline",ageMs:silence.ageMs,heartbeatAgeMs,missedBeats:silence.missedBeats};
- const ready=(input.status as {ready?:unknown}).ready===true,declared=(input.status as {beatMilliseconds?:unknown}).beatMilliseconds,window=(typeof declared==="number"&&Number.isFinite(declared)&&declared>0?Math.min(declared,policy.offlineMilliseconds/policy.silentBeatsMaximum):policy.statusHeartbeatMilliseconds)*policy.silentBeatsMaximum,vouched=ready&&heartbeatAgeMs!==null&&heartbeatAgeMs<window,liveness=silence.state==="silent"&&!vouched?"silent":silence.state==="fresh"&&!ready?"working":ready?"ready":"idle";
+ const ready=(input.status as {ready?:unknown}).ready===true,declared=(input.status as {beatMilliseconds?:unknown}).beatMilliseconds,window=(typeof declared==="number"&&Number.isFinite(declared)&&declared>0?Math.min(declared,policy.offlineMilliseconds/policy.silentBeatsMaximum):policy.statusHeartbeatMilliseconds)*policy.silentBeatsMaximum,vouched=ready&&input.requireSidecarBeat!==true&&heartbeatAgeMs!==null&&heartbeatAgeMs<window,liveness=silence.state==="silent"&&!vouched?"silent":silence.state==="fresh"&&!ready?"working":ready?"ready":"idle";
  return{liveness,ageMs:silence.ageMs,heartbeatAgeMs,missedBeats:silence.missedBeats};
 }

@@ -1,0 +1,350 @@
+{
+  "oracle": "LibreOffice XLSX cached result",
+  "cases": [
+    {
+      "formula": "_xlfn.AGGREGATE(9,4,1,2,3)",
+      "kind": "number",
+      "expected": 6.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(9,6,1,2,1/0,3)",
+      "kind": "number",
+      "expected": 6.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(9,4,1,2,1/0,3)",
+      "kind": "error",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(1,6,1,2,1/0,3)",
+      "kind": "number",
+      "expected": 2.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(6,6,2,3,1/0,4)",
+      "kind": "number",
+      "expected": 24.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(7,6,1,2,3)",
+      "kind": "number",
+      "expected": 1.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(8,6,1,2,3)",
+      "kind": "number",
+      "expected": 0.816496580927726
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(10,6,1,2,3)",
+      "kind": "number",
+      "expected": 1.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(11,6,1,2,3)",
+      "kind": "number",
+      "expected": 0.666666666666667
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(12,6,1,2,3)",
+      "kind": "number",
+      "expected": 2.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(9,6,{1,2,3})",
+      "kind": "number",
+      "expected": 6.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(1,6,A1:A3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 3.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(2,6,A1:A3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 2.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(3,6,A1:A3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 3.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(4,6,A1:A3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 4.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(5,6,A1:A3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 2.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(6,6,A1:A3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 8.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(9,6,A1:A3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 6.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(12,6,A1:A3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 3.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(2,6,1,1/0,3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 2.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(3,6,1,1/0,3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 2.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(9,6,1,1/0,3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 4.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(2,4,1,1/0,3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 2.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(3,4,1,1/0,3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "number",
+      "expected": 3.0
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(4,4,1,1/0,3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "error",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(5,4,1,1/0,3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "error",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "_xlfn.AGGREGATE(9,4,1,1/0,3)",
+      "cells": {
+        "A1": 2,
+        "A2": "x",
+        "A3": 4
+      },
+      "kind": "error",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "AGGREGATE(2,4,A1:A3)",
+      "cells": {
+        "A1": 1,
+        "A2": {
+          "formula": "1/0",
+          "cached": "#DIV/0!"
+        },
+        "A3": 3
+      },
+      "kind": "number",
+      "expected": 2
+    },
+    {
+      "formula": "AGGREGATE(2,6,A1:A3)",
+      "cells": {
+        "A1": 1,
+        "A2": {
+          "formula": "1/0",
+          "cached": "#DIV/0!"
+        },
+        "A3": 3
+      },
+      "kind": "number",
+      "expected": 2
+    },
+    {
+      "formula": "AGGREGATE(3,4,A1:A3)",
+      "cells": {
+        "A1": 1,
+        "A2": {
+          "formula": "1/0",
+          "cached": "#DIV/0!"
+        },
+        "A3": 3
+      },
+      "kind": "number",
+      "expected": 3
+    },
+    {
+      "formula": "AGGREGATE(3,6,A1:A3)",
+      "cells": {
+        "A1": 1,
+        "A2": {
+          "formula": "1/0",
+          "cached": "#DIV/0!"
+        },
+        "A3": 3
+      },
+      "kind": "number",
+      "expected": 2
+    },
+    {
+      "formula": "AGGREGATE(4,4,A1:A3)",
+      "cells": {
+        "A1": 1,
+        "A2": {
+          "formula": "1/0",
+          "cached": "#DIV/0!"
+        },
+        "A3": 3
+      },
+      "kind": "error",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "AGGREGATE(4,6,A1:A3)",
+      "cells": {
+        "A1": 1,
+        "A2": {
+          "formula": "1/0",
+          "cached": "#DIV/0!"
+        },
+        "A3": 3
+      },
+      "kind": "number",
+      "expected": 3
+    },
+    {
+      "formula": "AGGREGATE(5,4,A1:A3)",
+      "cells": {
+        "A1": 1,
+        "A2": {
+          "formula": "1/0",
+          "cached": "#DIV/0!"
+        },
+        "A3": 3
+      },
+      "kind": "error",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "AGGREGATE(5,6,A1:A3)",
+      "cells": {
+        "A1": 1,
+        "A2": {
+          "formula": "1/0",
+          "cached": "#DIV/0!"
+        },
+        "A3": 3
+      },
+      "kind": "number",
+      "expected": 1
+    },
+    {
+      "formula": "AGGREGATE(9,4,A1:A3)",
+      "cells": {
+        "A1": 1,
+        "A2": {
+          "formula": "1/0",
+          "cached": "#DIV/0!"
+        },
+        "A3": 3
+      },
+      "kind": "error",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "AGGREGATE(9,6,A1:A3)",
+      "cells": {
+        "A1": 1,
+        "A2": {
+          "formula": "1/0",
+          "cached": "#DIV/0!"
+        },
+        "A3": 3
+      },
+      "kind": "number",
+      "expected": 4
+    }
+  ]
+}

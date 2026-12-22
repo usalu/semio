@@ -6,10 +6,11 @@ use super::*;
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
 
-fn resource_scene_matches(contract:ui_contract::SurfaceKind,declaration:semio_ui_declaration::ui::SurfaceKind,world:bool,canvas:bool)->bool{
+fn resource_scene_matches(contract:ui_contract::SurfaceKind,declaration:semio_ui_declaration::ui::SurfaceKind,world:bool,canvas:bool,icon:bool)->bool{
     match (contract,declaration) {
         (ui_contract::SurfaceKind::World3d,semio_ui_declaration::ui::SurfaceKind::World3d)=>world,
         (ui_contract::SurfaceKind::Canvas2d,semio_ui_declaration::ui::SurfaceKind::Canvas2d)=>canvas,
+        (ui_contract::SurfaceKind::IconRender,semio_ui_declaration::ui::SurfaceKind::IconRender)=>icon,
         _=>false,
     }
 }
@@ -82,7 +83,7 @@ impl Ui {
         let Some(document) = window.tree.document() else { return SceneResourceProbe::Pending };
         let Some(record) = document.nodes.get_index(index) else { return SceneResourceProbe::End };
         let ui_contract::Component::Surface(props) = &record.component else { cx.consume_fuel(1); return SceneResourceProbe::Next };
-        if !matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d) { cx.consume_fuel(1); return SceneResourceProbe::Next; }
+        if !matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d | ui_contract::SurfaceKind::IconRender) { cx.consume_fuel(1); return SceneResourceProbe::Next; }
         let n = ui_contract::UI_DOCUMENT_NODES as u64;
         let fuel = n.saturating_mul(n).saturating_mul(2).saturating_add(n);
         if cx.fuel_remaining() < fuel { return SceneResourceProbe::Pending; }
@@ -90,8 +91,9 @@ impl Ui {
         let Some(node) = window.tree.document_node(record.id).and_then(|id| window.tree.node(id)) else { return SceneResourceProbe::Pending };
         let UiNode::ComponentScene(scene) = &node.spec.0 else { return SceneResourceProbe::Pending };
         let references = match props.kind {
-            ui_contract::SurfaceKind::World3d if resource_scene_matches(props.kind, scene.component_kind, scene.world_3d.is_some(), scene.canvas_2d.is_some()) => scene.world_3d.as_ref().map(|value| value.lanes.as_slice()),
-            ui_contract::SurfaceKind::Canvas2d if resource_scene_matches(props.kind, scene.component_kind, scene.world_3d.is_some(), scene.canvas_2d.is_some()) => scene.canvas_2d.as_ref().map(|value| value.lanes.as_slice()),
+            ui_contract::SurfaceKind::World3d if resource_scene_matches(props.kind, scene.component_kind, scene.world_3d.is_some(), scene.canvas_2d.is_some(), scene.icon_render.is_some()) => scene.world_3d.as_ref().map(|value| value.lanes.as_slice()),
+            ui_contract::SurfaceKind::Canvas2d if resource_scene_matches(props.kind, scene.component_kind, scene.world_3d.is_some(), scene.canvas_2d.is_some(), scene.icon_render.is_some()) => scene.canvas_2d.as_ref().map(|value| value.lanes.as_slice()),
+            ui_contract::SurfaceKind::IconRender if resource_scene_matches(props.kind, scene.component_kind, scene.world_3d.is_some(), scene.canvas_2d.is_some(), scene.icon_render.is_some()) => scene.icon_render.as_ref().map(|value| value.lanes.as_slice()),
             _ => None,
         };
         let Some(references) = references else { return SceneResourceProbe::Pending };

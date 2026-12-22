@@ -5,6 +5,8 @@ import {existsSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import {partitionRootOfV1} from "../../🔀️partition/📌️retention/🟦️.ts";
 import selection from "../../../⌨️command/🧭️selection/🧬️schema/🔣️.json" with {type:"json"};
 import doorPolicy from "../../../🚪️door/🔣️.json" with {type:"json"};
 import {doorKernelRoleArgumentsV1,doorKernelRoleV1} from "../../../🚪️door/🎭️kernel/🟦️.ts";
@@ -84,4 +86,17 @@ test("the promotion probe of a candidate door proves its kernel and never starts
    else await expect(answer).rejects.toThrow();
   }finally{rmSync(directory,{recursive:true,force:true});}
  }
+});
+
+test("the sealed kernel loads from its pinned partition and runs against the separate workspace",()=>{
+ const launch=readFileSync(join(import.meta.dir,"../../🚪️entry/🚀️kernel/🟦️.ts"),"utf8");
+ using sqlite=new Database(":memory:");
+ const choose=sqlite.query<{root:string},[string,string|null]>("select coalesce(?2, ?1) root");
+ for(const row of vectors.partitionRoots){
+  const workspace=join(tmpdir(),row.workspace),environment=row.pinRoot===null?{}:{SEMIO_SEALED_PARTITION_ROOT:join(tmpdir(),row.pinRoot)};
+  expect(choose.get(row.workspace,row.pinRoot)?.root).toBe(row.kernelRoot);
+  expect(partitionRootOfV1(workspace,environment)).toBe(join(tmpdir(),row.kernelRoot));
+ }
+ expect(launch).toContain("kernelStore=sealedEntryOfV1(store,entry,policy)");
+ expect(launch).toContain("root:workspace,environment:pinned");
 });

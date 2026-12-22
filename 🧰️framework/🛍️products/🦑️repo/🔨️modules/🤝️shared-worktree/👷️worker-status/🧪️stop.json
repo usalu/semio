@@ -1,0 +1,26 @@
+[
+  {
+    "loaded": true,
+    "identity": false,
+    "action": "failed",
+    "exit": 1
+  },
+  {
+    "loaded": true,
+    "identity": true,
+    "action": "failed",
+    "exit": 1
+  },
+  {
+    "loaded": false,
+    "identity": true,
+    "action": "failed",
+    "exit": 1
+  },
+  {
+    "loaded": false,
+    "identity": false,
+    "action": "stopped",
+    "exit": 0
+  }
+]

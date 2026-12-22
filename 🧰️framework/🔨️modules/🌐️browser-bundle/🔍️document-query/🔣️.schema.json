@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio:browser-actor:document-query:1",
+  "$defs": {
+    "owner": {
+      "type": "object", "additionalProperties": false,
+      "required": ["spaceId", "documentId", "clientInstanceId", "verifiedSurfaceId", "activationGeneration", "surfaceKey", "surfaceRevision"],
+      "properties": {
+        "spaceId": {"type": "string", "minLength": 1, "maxLength": 256},
+        "documentId": {"type": "string", "minLength": 1, "maxLength": 256},
+        "clientInstanceId": {"type": "string", "minLength": 1, "maxLength": 256},
+        "verifiedSurfaceId": {"type": "string", "minLength": 1, "maxLength": 256},
+        "activationGeneration": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
+        "surfaceKey": {"type": "string", "minLength": 1, "maxLength": 256},
+        "surfaceRevision": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      }
+    },
+    "request": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "owner", "sequence", "capability", "payload"],
+      "properties": {"kind": {"const": "browser-actor-document-query"}, "owner": {"$ref": "#/$defs/owner"}, "sequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}, "capability": {"type": "string", "minLength": 1, "maxLength": 256}, "payload": {"type": "string", "maxLength": 4096}}
+    },
+    "cancel": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "owner", "sequence"],
+      "properties": {"kind": {"const": "browser-actor-document-query-cancel"}, "owner": {"$ref": "#/$defs/owner"}, "sequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}}
+    },
+    "response": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "owner", "sequence", "outcome"],
+      "properties": {"kind": {"const": "browser-actor-document-query-result"}, "owner": {"$ref": "#/$defs/owner"}, "sequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}, "outcome": {"enum": ["answered", "refused", "cancelled"]}, "answer": {"type": "string", "maxLength": 2048}},
+      "allOf": [{"if": {"properties": {"outcome": {"const": "answered"}}}, "then": {"required": ["answer"]}, "else": {"not": {"required": ["answer"]}}}]
+    }
+  }
+}

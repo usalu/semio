@@ -5,15 +5,16 @@ import {isAbsolute,join,relative,sep} from "node:path";
 import ts from "typescript";
 import fixture from "./exact-replay.json" with {type:"json"};
 
-for(const variant of ["gis2d","stdio-pdf-1-7"])test(`exact ${variant} replay holds a cut-owned Cargo overlay through the browser child`,async()=>{
+for(const variant of ["gis2d","stdio-pdf-1-7","process3d"])test(`exact ${variant} replay holds a cut-owned Cargo overlay through the browser child`,async()=>{
  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("prepared.ts",source,ts.ScriptTarget.Latest,true);
  const owner=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="withPreparedPlaygroundCutChildV1");
  if(!owner)throw Error("Actual prepared playground owner required");
  const code=ts.transpileModule(owner.getText(tree).replace("export async function","async function")+";return withPreparedPlaygroundCutChildV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const stages:string[]=[],record=(event:string)=>stages.push(event);
  const invocation={},control={},leaseControl={},phase={leaseControl},cut={sourceRoot:"/cut",sourceDigest:fixture.digest},overlay={root:"/overlay"},pdf=variant==="stdio-pdf-1-7",pin={digest:fixture.pdfPin},argv=["dev","playground",variant,"react","prototype",...pdf?["--published-emitter",fixture.pdfPin]:[],"--source-cut="+fixture.digest];
- const held=[{}],batch={},pending={},proof={},selection=new Set(["gis","stdio"]);
+ const held=[{}],batch={},pending={},proof={},selection=new Set(variant==="process3d"?["process","process-extension-concrete","process-extension-metal","process-extension-robotic","process-extension-wood"]:["gis","stdio"]);
  const ports={
+   preparedSerialCompilerGrowthV1:()=>false,preparedIndependentSerialGrowthV1:()=>false,
    preparedBootSelectionsV1:async(_proof:unknown,_invocation:unknown,_control:unknown,boot:unknown)=>({grouped:false,selections:[boot]}),requirePreparedFactoryBootOutcomeV1:()=>{},withScriptInvocationCapacityReadyV1:async(_invocation:unknown,body:Function)=>body(),isAbsolute,join,relative,sep,requireIssuedResourceControlInvocationV1:()=>{},sameWorkspaceCheckoutV1:()=>true,preparedBootCompleteV1:(_v:string,failed:number)=>failed===0,
    rootDevPlaygroundRequestV1:()=>({variant,renderer:"react",profile:"prototype",sourceCut:true,sourceCutDigest:fixture.digest,...pdf?{publishedEmitter:fixture.pdfPin}:{}}),
    readOwnedBuildInvocationV1:()=>({buildMode:"prototype",codeRoot:"/code"}),
@@ -40,9 +41,9 @@ for(const variant of ["gis2d","stdio-pdf-1-7"])test(`exact ${variant} replay hol
    requirePreparedComponentCutV1:(candidate:unknown)=>expect(candidate).toBe(proof),
    preflightOwnedPlaygroundSourceOverlayV1:async()=>{},
    SupportScript:class{async runWithPreparedComponentCutV1(){}},
-   repositoryCargoNetworkV1:()=>({}),buildComponentClosureV1:async(_w:unknown,_s:unknown,options:{emitterPin:unknown})=>{expect(options.emitterPin).toBe(pdf?pin:undefined);record("components");return{failed:[]};},publishPreparedFontArtifactV1:async()=>{},
+   repositoryCargoNetworkV1:()=>({}),buildComponentClosureV1:async(_w:unknown,_s:unknown,options:{emitterPin:unknown})=>{expect(_s).toBe(selection);expect(options.emitterPin).toBe(pdf?pin:undefined);record("components");return{failed:[]};},publishPreparedFontArtifactV1:async()=>{},
    publishPreparedPlaygroundActivationV1:async()=>record("activate"),
-   withPreparedComponentDemandV1:(_invocation:unknown,_cut:unknown,_control:unknown,_proof:unknown,_plugins:unknown,body:Function)=>body({}),
+   withPreparedComponentDemandV1:(_invocation:unknown,_cut:unknown,_control:unknown,_proof:unknown,plugins:unknown,body:Function)=>{expect(plugins).toEqual([...selection]);return body({});},
    withOwnedPlaygroundOverlayChildV1:async(_invocation:unknown,_cut:unknown,actual:unknown)=>{expect(actual).toBe(overlay);record("browser");return {value:{status:0,signal:null}};}
  };
  const run=new Function(...Object.keys(ports),code)(...Object.values(ports));

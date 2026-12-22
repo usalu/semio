@@ -1,7 +1,7 @@
 {
   "title": "Get XLSX Plugin Working End to End",
   "emoji": "📕",
-  "status": "closed",
+  "status": "open",
   "description": "Get xlsx plugin working end to end. Treat the goal completely end to end: libraries, laws, hub descriptors and editor catalog, wasm components, and the live browser journey (en, de) with the openpyxl oracle. Continue from ALIGN-XLSX-UI-WITH-THE-SEMIO-WINDOW-MODEL (2026/12/06), which stalled on 2026-12-09 with the add-worksheet stall (receiving:adaptive-not-admitted) and catalog reruns open.",
   "summary": "Verified the real Office XLSX component in Chromium across Base, Strict and Transitional in English and German. Both final eight-stage journeys passed with worksheet edits, array recalculation, Source Apply and Discard, export, reopen and exact editor/viewer actor retirement. The 16,384-string workbook passed paged Source, safe oversized-Apply refusal with draft preservation, grid edit, save and reopen. Openpyxl and Calamine independently checked saved data and array formulas. Native archive, command decoder and intrinsic ownership laws passed. Used verified local native publication because the managed fleet receipt cut was incomplete, as tracked by g1-m11-331. Standalone test limitations and exact run evidence are in verification.md. Removed all ticket-generated files.",
   "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-STDIO/RUNNING-XLSX",
@@ -1383,6 +1383,17 @@
           "path": "🌎️hub/🏗️bootstrap/🛣️routes/📦️packages/🦀️rust/Cargo.toml"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-21 18:42:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "2026-12-21: Re-verify XLSX plugin end to end on the current tree and close the gaps left on 2026-12-20: standalone Hub native editor catalog suites (editor_catalog, editor_catalog_stdio_office) never run to completion; inline interaction reservation law outside the native framework run; standalone mounted-owner Rust test blocked by workspace/package membership resolution; managed Cargo Rust-store receipt helper (withAdmittedCargoStoreReceiptPathV1) missing so managed publication falls back to native route (blocker g1-m11-331). Rerun XLSX Rust laws, TS tests, wasm build and en/de browser matrix with openpyxl oracle.",
+      "llm": "opus-5-5",
+      "effort": "medium"
     }
   ]
 }

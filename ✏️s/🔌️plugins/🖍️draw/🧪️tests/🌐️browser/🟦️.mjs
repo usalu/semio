@@ -216,8 +216,11 @@ try {
   await inspectionPanel.locator(`[id*="/drawing-inspector."]`).first().waitFor({ state: "visible", timeout: 15000 });
   const cataloguePanel = await openPanel("framework.panel.catalogue", labels.catalogue);
   await cataloguePanel.getByText(labels.path, { exact: true }).first().waitFor({ state: "visible", timeout: 15000 });
-  const kinds = await cataloguePanel.locator('[id^="panel:framework.panel.catalogue/"][role="treeitem"]').count();
-  assert.equal(kinds, fixture.catalogueLayerKinds, "The Catalogue lists exactly the draggable layer kinds");
+  const kindSelector = '[id^="panel:framework.panel.catalogue/"][role="treeitem"]';
+  await page.waitForFunction(({ selector, count }) =>
+    (document.getElementById("framework.panelTab.framework.panel.catalogue")?.querySelectorAll(selector).length ?? 0) >= count,
+  { selector: kindSelector, count: fixture.catalogueLayerKinds }, { timeout: 15000 });
+  assert.equal(await cataloguePanel.locator(kindSelector).count(), fixture.catalogueLayerKinds, "The Catalogue lists exactly the draggable layer kinds");
   await openPanel("framework.panel.artifact", labels.artifact);
   await note("boot");
   await picker.click({ timeout: 15000 });

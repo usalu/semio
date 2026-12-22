@@ -64,10 +64,19 @@ use ::dsl;
 
 /// 🔤️ Parse semicolon-delimited native VDI 3805 text into a typed catalogue.
 pub fn parse_native_text(text: &str, limits: SecurityLimits) -> Result<ManufacturerCatalog, NormError> {
+    fn bounded_fields(line: &str, max_bytes: usize) -> impl Iterator<Item = Result<&str, NormError>> {
+        line.split(';').map(move |field| {
+            if field.len() > max_bytes {
+                return Err(NormError::InvalidValue { field: "field_length".into(), reason: "field exceeds limit".into() });
+            }
+            Ok(field)
+        })
+    }
+
     limits.validate_text(text)?;
     let mut lines = text.lines().filter(|l| !l.trim().is_empty());
     let header_line = lines.next().ok_or(NormError::IncompleteInput { field: "header".into() })?;
-    let header_fields: Vec<&str> = header_line.split(';').collect();
+    let header_fields = bounded_fields(header_line, limits.max_field_length).collect::<Result<Vec<_>, _>>()?;
     let (header_version, manufacturer, bsn_raw, created, charset, record_count_raw) = if header_fields.first() == Some(&"010") {
         if header_fields.len() < 6 {
             return Err(NormError::IncompleteInput { field: "header_fields".into() });
@@ -88,13 +97,9 @@ pub fn parse_native_text(text: &str, limits: SecurityLimits) -> Result<Manufactu
         if actual_records as usize >= limits.max_records {
             return Err(NormError::InvalidValue { field: "records".into(), reason: "too many records".into() });
         }
-        let fields: Vec<String> = line.split(';').map(|s| s.to_string()).collect();
-        if fields.is_empty() {
-            continue;
-        }
-        if fields[0].len() > limits.max_field_length {
-            return Err(NormError::InvalidValue { field: "field_length".into(), reason: "field exceeds limit".into() });
-        }
+        let fields = bounded_fields(line, limits.max_field_length)
+            .map(|field| field.map(str::to_owned))
+            .collect::<Result<Vec<_>, _>>()?;
         actual_records += 1;
         let family = RecordFamilyId(fields[0].clone());
         let record = NativeRecord { family: family.clone(), fields: fields.clone(), extensions: ExtensionBag::default() };

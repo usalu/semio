@@ -118,3 +118,27 @@ fn encoding_physical_receipt_keeps_the_complete_original_receiving_owner(){
  let receipt=OriginalReceivingPrimary::from_decoded_fields(None,None,None,error("workRefusal",ValueRefusalKind::WorkLimit),error("workOverrun",ValueRefusalKind::WorkLimit),None,None,None,error("receiptRefusal",ValueRefusalKind::Canceled),error("receiptCompletion",ValueRefusalKind::Canceled),Default::default());let pointer=receipt.receipt_completion().unwrap().message.as_ptr();let effect=NativeEncodeEffectFailure{physical_receipt:Some(receipt),..Default::default()};let failure=NativeSnapshotFailure::from_encode_effect(effect,RetainedCloneProgress::default());assert_eq!(failure.message(),"original work refusal");assert_eq!(failure.encode_effect().unwrap().physical_receipt.as_ref().unwrap().receipt_completion().unwrap().message.as_ptr(),pointer);
  let mut observer=|_|true;let mut native=semio_framework_value::NativeEncodeControl::new(1<<20,&mut observer);let wire=failure.to_value_controlled(&mut native).unwrap();assert_eq!(serde_json::to_value(&wire).unwrap(),fixture);drop(native);let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1024,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096};let decoded=receive_wire(wire);assert_eq!(decoded,failure);close(decoded,grant,100000);close(failure,grant,100000);
 }
+
+#[test]
+fn receiving_effect_cause_round_trips_every_owner(){
+ use semio_framework_value_native_owned::native_decoding::{NativeReceivingEffectFailure,NativeReceivingFailure};
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/receiving-effects.json")).unwrap();
+ let messages=fixture["messages"].as_array().unwrap();
+ let error=|i:usize|ValueError::new(ValueRefusalKind::InvalidValue,messages[i].as_str().unwrap().to_owned());
+ let grant=semio_framework_value::RetainedCloneGrant{maximum_items:65536,maximum_copy_bytes:1048576,maximum_capacity_bytes:1048576,maximum_release_bytes:1048576,maximum_depth:4096};
+ for row in fixture["cases"].as_array().unwrap(){
+  let parent=||OriginalReceivingPrimary::from(error(3));
+  let source=match row["type"].as_str().unwrap(){
+   "valueEffect"=>NativeReceivingFailure::ValueEffect(NativeReceivingEffectFailure{child:Some(error(0)),producer_refusal:Some(error(1)),work_refusal:Some(error(2)),receiving:parent()}),
+   "receivingEffect"=>NativeReceivingFailure::ReceivingEffect(NativeReceivingEffectFailure{child:Some(error(0).into()),producer_refusal:Some(error(1)),work_refusal:Some(error(2)),receiving:parent()}),
+   "retirementEffect"=>NativeReceivingFailure::RetirementEffect(NativeReceivingEffectFailure{child:Some(error(0).into()),producer_refusal:Some(error(1)),work_refusal:Some(error(2)),receiving:parent()}),
+   _=>unreachable!(),
+  };
+  let original=NativeSnapshotFailure::from(source);
+  let mut observer=|_|true;let mut encoder=semio_framework_value::NativeEncodeControl::new(1<<20,&mut observer);let wire=original.to_value_controlled(&mut encoder).unwrap();drop(encoder);
+  let json=serde_json::to_value(&wire).unwrap();let cause=&json["cause"];assert_eq!(cause["type"],row["type"]);
+  let mut child=cause;for key in row["childPath"].as_array().unwrap(){child=&child[key.as_str().unwrap()];}
+  assert_eq!(child["message"],messages[0]);assert_eq!(cause["producerRefusal"]["message"],messages[1]);assert_eq!(cause["workRefusal"]["message"],messages[2]);assert_eq!(cause["receiving"]["primary"]["message"],messages[3]);
+  let decoded=receive_wire(wire);assert_eq!(decoded,original);close(decoded,grant,100000);close(original,grant,100000);
+ }
+}

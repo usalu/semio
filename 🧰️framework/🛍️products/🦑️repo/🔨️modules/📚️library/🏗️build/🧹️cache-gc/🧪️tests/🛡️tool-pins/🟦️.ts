@@ -25,8 +25,8 @@ test("optional Cargo receipts remain protected but do not determine readiness",(
  expect(cacheGcPinsMissingV1(image)).toEqual([]);
 });
 
-const readiness=(state:{missing:string[];registry:boolean;repairs:number;repairFixes:boolean;repairThrows?:boolean},lines:string[])=>({
- missing:()=>state.missing,verifyRegistry:async()=>state.registry,
+const readiness=(state:{missingBefore?:string[];missing:string[];registry:boolean;repairs:number;repairFixes:boolean;repairThrows?:boolean},lines:string[])=>({
+ missingBefore:state.missingBefore??[],missing:()=>state.missing,verifyRegistry:async()=>state.registry,
  repair:async()=>{state.repairs++;if(state.repairThrows)throw new Error("offline");if(state.repairFixes){state.missing=[];state.registry=true;}},
  write:(line:string)=>{lines.push(line);}
 });
@@ -50,6 +50,18 @@ test("a repair that cannot fix the tools reports why and returns not ready",asyn
  const lines:string[]=[],state={missing:["cargo/home/bin"],registry:true,repairs:0,repairFixes:false,repairThrows:true};
  expect(await verifyToolsAfterGcV1(readiness(state,lines))).toBe(false);
  expect(lines.at(-1)).toContain("offline");
+});
+
+test("tools that were never provisioned are reported and left alone, never provisioned by a collection",async()=>{
+ const absent=["cargo/home/bin","cargo/home/.global-cache"],state={missingBefore:absent,missing:[...absent],registry:false,repairs:0,repairFixes:true},lines:string[]=[];
+ expect(await verifyToolsAfterGcV1(readiness(state,lines))).toBe(true);
+ expect(state.repairs).toBe(0);expect(lines.at(-1)).toContain("never provisions");expect(lines.at(-1)).toContain("Cargo-Home");
+});
+
+test("a pin the collection removed beyond the absent ones is still repaired",async()=>{
+ const state={missingBefore:["cargo/home/.global-cache"],missing:["cargo/home/.global-cache","cargo/home/bin"],registry:true,repairs:0,repairFixes:true},lines:string[]=[];
+ expect(await verifyToolsAfterGcV1(readiness(state,lines))).toBe(true);
+ expect(state.repairs).toBe(1);
 });
 
 const lock=()=>{

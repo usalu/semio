@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "id": "worksheet-number-and-count",
+      "sheets": [
+        {
+          "name": "North",
+          "cells": {
+            "A1": "=SHEET()",
+            "A2": "=SHEETS()",
+            "A3": "=SHEET(\"south\")",
+            "A4": "=SHEET(West!A99)",
+            "A5": "=SHEETS(North:West!A99)",
+            "A6": "=SHEET(\"Absent\")",
+            "A7": "=SHEETS(\"North\")"
+          }
+        },
+        {
+          "name": "South",
+          "cells": {
+            "A1": "=SHEET()",
+            "A2": "=SHEETS(West!B10)"
+          }
+        },
+        {
+          "name": "West",
+          "cells": {
+            "A1": "=SHEET(North!Z10)",
+            "A2": "=SHEET()"
+          }
+        }
+      ],
+      "expected": {
+        "North!A1": 1,
+        "North!A2": 3,
+        "North!A3": 2,
+        "North!A4": 3,
+        "North!A5": 3,
+        "North!A6": {
+          "error": "#N/A"
+        },
+        "North!A7": {
+          "error": "#REF!"
+        },
+        "South!A1": 2,
+        "South!A2": 1,
+        "West!A1": 1,
+        "West!A2": 3
+      }
+    }
+  ]
+}

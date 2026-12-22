@@ -32,7 +32,7 @@ export const casSliceShardStepBytesV1=(need:number,shards:number):number=>need>0
 
 /** ✂️ Collects the host store in short slices from a persisted cursor: up to `sliceConcurrency` batches of `sliceShards` shards run side by side (a pass is bound by waiting for the disk, not by the processor), each one a bounded collection that frees the unreferenced and expired objects, oldest first, up to its share of the bytes the pass has to free, and the cursor is written after every batch, so a slice that is cancelled (the sidecar restarts every few minutes while the tree is edited) loses one batch and the next slice goes on where it stopped. A slice ends after `sliceMilliseconds`, when the pass has freed what it planned or when a whole pass freed nothing (then the next slice waits `sliceCooldownMs`). It never takes a held entry of a unit cache: that stays with the full collection. No full walk, no long lock: a batch takes the lock only while it runs.
  * @see ../🧹️collector/🟦️.ts */
-export async function collectCasSlicesV1(options:Readonly<{root:string;policy?:CasPolicyV1;partition?:CasPartitionV1;signal?:AbortSignal;now?():number;collect?:typeof collectCasV1}>):Promise<CasCollectionV1>{
+export async function collectCasSlicesV1(options:Readonly<{usedBytes?:number;root:string;policy?:CasPolicyV1;partition?:CasPartitionV1;signal?:AbortSignal;now?():number;collect?:typeof collectCasV1}>):Promise<CasCollectionV1>{
  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,collect=options.collect??collectCasV1,began=now();
  let shards:string[];try{shards=(await readdir(join(options.root,"v1","o"))).sort();}catch{shards=[];}
  const result=(status:CasCollectionV1["status"],partial:boolean,scanned:number,evicted:number,freedBytes:number,busy:number,skipped:number,byReason:Record<CasReasonV1,number>):CasCollectionV1=>Object.freeze({status,partial,dryRun:false,scanned,evicted,freedBytes,busy,skipped,totals:zero,byReason,...options.partition?{partition:Object.freeze({partition:options.partition.partition,totalBytes:options.partition.totalBytes,usedFraction:0,needBytes:casPartitionNeedBytesV1(options.partition,policy)})}:{}});
@@ -40,7 +40,7 @@ export async function collectCasSlicesV1(options:Readonly<{root:string;policy?:C
  if(shards.length===0)return result("idle",false,0,0,0,0,0,byReason);
  let state=await readCasSliceStateV1(options.root);
  if(state.lastPassFreedBytes===0&&began-state.lastPassAtMs<policy.sliceCooldownMs&&began>=state.lastPassAtMs)return result("idle",false,0,0,0,0,0,byReason);
- const hint=await readCasUsageHintV1(options.root);let used:number|undefined=state.estimateBytes!==null&&(hint===undefined||hint.freedBytes===undefined&&state.estimateAtMs>=hint.atMs)?state.estimateBytes:hint?.bytes;
+ const hint=await readCasUsageHintV1(options.root);let used:number|undefined=state.estimateBytes!==null&&(hint===undefined||hint.freedBytes===undefined&&state.estimateAtMs>=hint.atMs)?state.estimateBytes:hint?.bytes;if(options.usedBytes!==undefined&&Number.isFinite(options.usedBytes)&&(used===undefined||options.usedBytes>used))used=options.usedBytes;
  const partitionNeed=options.partition===undefined?0:casPartitionNeedBytesV1(options.partition,policy);
  const lanes=Math.max(1,Math.floor(policy.sliceConcurrency)),size=policy.sliceShards,completed=new Map<number,number>();
  let claimed=state.cursor>=shards.length?0:state.cursor,finished=claimed,stop=false,writing:Promise<void>=Promise.resolve();

@@ -83,6 +83,31 @@ test("without a relay the client goes direct at once, and again when the relay v
  direct.close();
 });
 
+test("concurrent requests fall back when a relay disappears before connecting",async()=>{
+ const vector=vectors.relayUnavailable;
+ const code=`
+ import {cacheRelaySocketPathV1,createRelayFetchV1} from ${JSON.stringify(import.meta.resolve("../🟦️.ts"))};
+ const vector=JSON.parse(process.argv.at(-1)),path=cacheRelaySocketPathV1("unbound-relay-test-"+process.pid);
+ let direct=0,unhandled=0;
+ process.on("uncaughtException",error=>{
+  if(++unhandled===1)console.error(error);
+  if(unhandled>8)process.exit(3);
+ });
+ const fetch=createRelayFetchV1({path,clientSockets:vector.clientSockets,exists:()=>true,direct:async()=>{
+  ++direct;
+  return new Response("direct");
+ }});
+ const deadline=setTimeout(()=>process.exit(4),3000);
+ await Promise.all(Array.from({length:vector.requests},()=>fetch("http://127.0.0.1:9/item")));
+ await new Promise(resolve=>setTimeout(resolve,100));
+ clearTimeout(deadline);
+ console.log(JSON.stringify({direct,unhandled}));`;
+ const processResult=Bun.spawn([process.execPath,"--eval",code,JSON.stringify(vector)],{stdout:"pipe",stderr:"pipe"});
+ const [status,output,errors]=await Promise.all([processResult.exited,processResult.stdout.text(),processResult.stderr.text()]);
+ expect({status,errors}).toEqual({status:0,errors:""});
+ expect(JSON.parse(output)).toEqual(vector.expect);
+});
+
 test("a successor takes the socket over and the relay binds again when its file vanished",async()=>{
  const path=join(directory,"c.sock"),first=await startCacheRelayV1({path,upstreams:()=>[base]}),second=await startCacheRelayV1({path,upstreams:()=>[base]});
  const through=createRelayFetchV1({path,direct:createKeepAliveFetchV1()});

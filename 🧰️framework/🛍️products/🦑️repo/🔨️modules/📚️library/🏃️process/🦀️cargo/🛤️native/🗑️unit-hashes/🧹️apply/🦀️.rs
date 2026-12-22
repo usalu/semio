@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 fn rule(name: &str) -> &'static Value { &super::policy()["apply"][name] }
-fn number(name: &str) -> u64 { rule(name).as_u64().expect("apply policy number") }
-fn word(name: &str) -> &'static str { rule(name).as_str().expect("apply policy word") }
+fn number(name: &str) -> u64 { rule(name).as_u64().unwrap_or_else(|| panic!("apply policy number {name}")) }
+fn word(name: &str) -> &'static str { rule(name).as_str().unwrap_or_else(|| panic!("apply policy word {name}")) }
 
 fn modified_ms(path: &Path) -> Option<u64> { Some(std::fs::metadata(path).ok()?.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64) }
 

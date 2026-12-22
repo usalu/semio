@@ -1,0 +1,25 @@
+{
+ "maximumAttestationAgeSeconds": 60,
+ "order": ["covers", "unknown", "behind"],
+ "maximumRows": 6,
+ "messages": {
+  "en": {
+   "covers": "{origin}: its replica cut covers this machine's cut ({age} s old)",
+   "behind": "{origin}: its replica is behind this machine in {rows} ({age} s old); it would hold the job for up to {wait} s and then refuse it with replica-behind",
+   "stale": "{origin}: its attestation is {age} s old, more than {maximum} s, so its replica position is not known",
+   "none": "{origin}: it publishes no attested replica cut",
+   "unneeded": "{origin}: this machine has no replica cut to compare",
+   "row": "{origin} {need} > {have}",
+   "absent": "-"
+  },
+  "de": {
+   "covers": "{origin}: sein Replikastand deckt den Stand dieser Maschine ab ({age} s alt)",
+   "behind": "{origin}: sein Replikat liegt hinter dieser Maschine in {rows} ({age} s alt); er würde die Arbeit bis zu {wait} s festhalten und sie dann mit replica-behind ablehnen",
+   "stale": "{origin}: seine Bescheinigung ist {age} s alt, mehr als {maximum} s, sein Replikastand ist deshalb unbekannt",
+   "none": "{origin}: er veröffentlicht keinen bescheinigten Replikastand",
+   "unneeded": "{origin}: diese Maschine hat keinen Replikastand zum Vergleichen",
+   "row": "{origin} {need} > {have}",
+   "absent": "-"
+  }
+ }
+}

@@ -6,9 +6,9 @@ import { meshAssetTransportUrl } from "@semio-tech/framework/assets/mesh";
 import { MESH_DELIVERY_CATALOG } from "@semio-tech/framework/assets/mesh";
 
 /** 🖼️ Renders preview and exported shots through one asset transport boundary. */
-export async function renderIconRequest(request: IconRenderRequest, signal?: AbortSignal) {
+export async function renderIconRequest(request: IconRenderRequest, signal?: AbortSignal, progress?: Parameters<typeof iconRenderPort.render>[2]) {
   signal?.throwIfAborted();
   const errors = validateJsonSchemaSubset(schema, request);
   if (errors.length) throw new Error("Icon render request does not match the export schema");
-  return iconRenderPort.render({ ...request, assetUrl: publishedPageUrl(meshAssetTransportUrl(request.assetUrl, MESH_DELIVERY_CATALOG)) }, signal);
+  return iconRenderPort.render({ ...request, assetUrl: publishedPageUrl(meshAssetTransportUrl(request.assetUrl, MESH_DELIVERY_CATALOG)) }, signal, progress);
 }

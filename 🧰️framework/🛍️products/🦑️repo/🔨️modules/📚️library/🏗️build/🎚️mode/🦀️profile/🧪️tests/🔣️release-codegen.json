@@ -68,5 +68,20 @@
       "selected": false
     }
   ],
-  "mapPackage": "semio-hub-gis-gismap-editor"
+  "mapPackage": "semio-hub-gis-gismap-editor",
+  "hubReleasePackages": [
+    "semio-hub",
+    "semio-hub-gis-gismap-editor",
+    "semio-hub-gis-gismap-viewer",
+    "semio-hub-vcs",
+    "semio-plugin-actor-input-decoder",
+    "semio-plugin-actor-input-wire",
+    "semio-s-artifact-stdio-binary-editor",
+    "semio-s-artifact-stdio-binary-io-registry",
+    "semio-s-artifact-stdio-semio-brep-member",
+    "semio-s-artifact-stdio-semio-graph-member",
+    "semio-s-artifact-stdio-semio-model-member",
+    "semio-s-artifact-stdio-semio-presentation-member",
+    "semio-s-artifact-stdio-txt-tests"
+  ]
 }

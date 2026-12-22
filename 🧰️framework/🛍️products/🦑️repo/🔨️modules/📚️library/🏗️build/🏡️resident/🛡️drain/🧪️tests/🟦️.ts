@@ -3,8 +3,7 @@
 import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{spawn,spawnSync}from"node:child_process";
-import{existsSync,mkdtempSync,readFileSync,rmSync}from"node:fs";
-import{tmpdir}from"node:os";
+import{existsSync,readFileSync}from"node:fs";
 import{dirname,join}from"node:path";
 import{createInterface}from"node:readline";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
@@ -182,21 +181,26 @@ test("a younger generation waits for a busy older one, reports it stuck and neve
 
 test("`repo service host stop` refuses while a client uses the service, unless forced, and names the clients in both languages",async()=>{
  const{runHostCommandV1}=await live("🏡️resident/⌨️command/🌐️host/🟨️.mjs");
- const directory=mkdtempSync(join(tmpdir(),"drain-"));
- try{
-  const run=async(args:string[])=>{
-   const out:string[]=[],err:string[]=[],kills:[number,string][]=[];
-   const code=await runHostCommandV1({services:()=>[{pid:4242,clients:["lane-1@11"]}],kill:(pid:number,signal:string)=>{kills.push([pid,signal]);},aliveService:()=>false,args,languages:["en","de"],implementation:"a".repeat(64),runForeground:()=>0,command:[],environment:{...process.env,TMPDIR:directory,XDG_RUNTIME_DIR:directory},platform:"linux",cwd:directory,stdout:{write:(text:string)=>out.push(text)},stderr:{write:(text:string)=>err.push(text)},launchctl:()=>({status:0,stdout:""})});
-   return{code,kills,err:err.join(""),out:out.join("")};
-  };
-  const refused=await run(["stop"]);
-  expect(refused.kills).toEqual([]);
-  expect(refused.code).toBe(1);
-  expect(refused.err).toContain("lane-1@11");
-  expect(refused.err).toContain("--force");
-  expect(refused.err).toContain("Graphdienst");
-  expect((await run(["stop","--force"])).kills).toEqual([[4242,"SIGTERM"]]);
- }finally{rmSync(directory,{recursive:true,force:true});}
+ const run=async(args:string[])=>{
+  const err:string[]=[],kills:[number,string][]=[];
+  const code=await runHostCommandV1({
+   args,languages:["en","de"],implementation:"a".repeat(64),platform:"linux",cwd:"/drain-fixture",
+   environment:{XDG_RUNTIME_DIR:"/drain-fixture"},requestStatus:async()=>undefined,
+   services:()=>[{pid:4242,clients:["lane-1@11"]}],aliveService:()=>false,
+   kill:(pid:number,signal:string)=>{kills.push([pid,signal]);},
+   stdout:{write:()=>{}},stderr:{write:(message:string)=>err.push(message)},
+  });
+  return{code,kills,err:err.join("")};
+ };
+ const refused=await run(["stop"]);
+ expect(refused.kills).toEqual([]);
+ expect(refused.code).toBe(1);
+ expect(refused.err).toContain("lane-1@11");
+ expect(refused.err).toContain("--force");
+ expect(refused.err).toContain("Graphdienst");
+ const forced=await run(["stop","--force"]);
+ expect(forced.code).toBe(0);
+ expect(forced.kills).toEqual([[4242,"SIGTERM"]]);
 });
 
 test("the client that started a booting service gives it up only when no other client is attached",()=>{

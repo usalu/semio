@@ -25,6 +25,9 @@
     }
   },
   "definitions": {
+    "PublishedOrFresh": {
+      "const": {"admission":"exclusive","existing":"owned","missing":"fresh"}
+    },
     "Protocol": {
       "const": {
         "arrivalDigits": 10,

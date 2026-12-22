@@ -1,23 +1,16 @@
-import {isAbsolute} from "node:path";
-import {boundedLinesV1} from "../../../../../📥️capture/📄️lines/🟦️.ts";
-import receipt from "../🧬️schema/🔣️.json" with {type:"json"};
-import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import type {Readable} from "node:stream";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
-const policy=schema.definitions.Protocol.const,limits=receipt.definitions.Receipt.properties.executables;
+const maximumLineBytes=schema.definitions.Protocol.const.maximumInputBytes;
+const maximumExecutables=schema.definitions.Receipt.properties.executables.maxItems;
+const maximumDiagnostics=200,maximumDiagnosticBytes=65536;
 
-/** 📥️ Captures bounded Cargo records while both caller-owned pipes are drained. */
-export async function captureSchedulerOutputV1(stdout:AsyncIterable<Buffer>,stderr:AsyncIterable<Buffer>):Promise<Readonly<{executables:ReadonlyMap<string,string>;diagnostics:string;executableLimitExceeded:boolean}>>{
- const executables=new Map<string,string>(),diagnostics:string[]=[];let characters=0,executableLimitExceeded=false;
- const diagnostic=(line:string)=>{if(diagnostics.length>=policy.maximumDiagnosticLines||characters>=policy.maximumDiagnosticCharacters)return;const value=line.slice(0,policy.maximumDiagnosticCharacters-characters);diagnostics.push(value);characters+=value.length+1;};
- const lines=async function*(input:AsyncIterable<Buffer>){let last=-1;for await(const part of input){if(part.length)last=part[part.length-1]!;yield part;}if(last!==-1&&last!==10)yield Buffer.from("\n");};
- const readOut=async()=>{for await(const line of boundedLinesV1(lines(stdout),policy)){
-  let value:unknown;try{value=JSON.parse(line);}catch{diagnostic(line);continue;}
-  if(!value||typeof value!=="object")continue;const row=value as {reason?:unknown;target?:{name?:unknown};executable?:unknown};
-  if(row.reason!=="compiler-artifact"||row.executable===null||row.executable===undefined)continue;
-  const name=row.target?.name,path=row.executable;
-  if(typeof name!=="string"||name.length<1||name.length>limits.items.properties.name.maxLength||typeof path!=="string"||path.length<1||path.length>limits.items.properties.path.maxLength||!isAbsolute(path)||name.includes("\0")||path.includes("\0")){executableLimitExceeded=true;continue;}
-  const prior=executables.get(name);if(prior!==undefined&&prior!==path||prior===undefined&&executables.size>=limits.maxItems){executableLimitExceeded=true;continue;}executables.set(name,path);
- }};
- const readErr=async()=>{for await(const line of boundedLinesV1(lines(stderr),policy))diagnostic(line);};
- await Promise.all([readOut(),readErr()]);return {executables,diagnostics:diagnostics.join("\n"),executableLimitExceeded};
+/** 📥️ Captures Cargo's executable records and bounded diagnostics without weakening later receipt checks. */
+export async function captureSchedulerOutputV1(stdout:Readable,stderr:Readable):Promise<Readonly<{executables:Map<string,string>;diagnostics:string;executableLimitExceeded:boolean}>>{
+ const executables=new Map<string,string>(),diagnostics:string[]=[];let diagnosticBytes=0,executableLimitExceeded=false;
+ const diagnostic=(line:string)=>{if(diagnostics.length>=maximumDiagnostics||diagnosticBytes>=maximumDiagnosticBytes)return;const bytes=Buffer.from(line);const selected=bytes.subarray(0,maximumDiagnosticBytes-diagnosticBytes);diagnostics.push(selected.toString("utf8"));diagnosticBytes+=selected.length;};
+ const record=(line:string)=>{let value:unknown;try{value=JSON.parse(line);}catch{diagnostic(line);return;}if(typeof value!=="object"||value===null)return;const row=value as {reason?:unknown;executable?:unknown;target?:{name?:unknown}};if(row.reason!=="compiler-artifact"||typeof row.executable!=="string")return;const name=row.target?.name;if(typeof name!=="string"||!name||!row.executable){executableLimitExceeded=true;return;}if(!executables.has(name)&&executables.size>=maximumExecutables){executableLimitExceeded=true;return;}if(executables.has(name)&&executables.get(name)!==row.executable){executableLimitExceeded=true;return;}executables.set(name,row.executable);};
+ const consume=async(stream:Readable,accept:(line:string)=>void)=>{let pending=Buffer.alloc(0);for await(const chunk of stream){const bytes=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);let start=0;for(let i=0;i<bytes.length;i++)if(bytes[i]===10){const part=bytes.subarray(start,i);if(pending.length+part.length>maximumLineBytes)throw Error("Scheduler output line exceeds its bound");const line=Buffer.concat([pending,part]).toString("utf8").replace(/\r$/u,"");accept(line);pending=Buffer.alloc(0);start=i+1;}const part=bytes.subarray(start);if(pending.length+part.length>maximumLineBytes)throw Error("Scheduler output line exceeds its bound");pending=Buffer.concat([pending,part]);}if(pending.length)accept(pending.toString("utf8"));};
+ await Promise.all([consume(stdout,record),consume(stderr,diagnostic)]);
+ return{executables,diagnostics:diagnostics.join("\n"),executableLimitExceeded};
 }

@@ -75,7 +75,7 @@ pub fn xlsx_native_edit_encoded_size(command: &semio_s_artifact_stdio_contract::
 /// 🧺 Quotes maximum Store rows before a native XLSX edit can discover affected Store rows.
 pub fn xlsx_native_edit_work_items(tool_id: &str) -> usize {
     use store::os_store::one_item::{ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS};
-    if matches!(tool_id, "create-array-formula" | "rename-worksheet" | "move-worksheet" | "remove-worksheet") {
+    if matches!(tool_id, "set-cell" | "create-array-formula" | "rename-worksheet" | "move-worksheet" | "remove-worksheet") {
         ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS
     } else {
         ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS

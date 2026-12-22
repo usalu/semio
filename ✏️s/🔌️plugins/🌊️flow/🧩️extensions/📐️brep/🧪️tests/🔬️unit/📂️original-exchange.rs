@@ -215,6 +215,13 @@ fn original_step_exchange_roundtrips_box_prism_and_orthogonal_topology_and_cance
         let before = handles();
         let data = exchange("brep.io.exportStep", export_input(source));
         let authored = read_text(&data, "step").unwrap();
+        let prefix = fixture["lengthUnitPrefix"].as_str().unwrap();
+        assert!(authored.contains(&format!("SI_UNIT({prefix},.METRE.)")));
+        let mut oracle = std::process::Command::new("repo").args(["tools", "exec", "--light", "python", "--", "-I", "-c", include_str!("../../../../../🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/units-oracle.py"), prefix]).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
+        std::io::Write::write_all(&mut oracle.stdin.take().unwrap(), authored.as_bytes()).unwrap();
+        let checked = oracle.wait_with_output().unwrap();
+        assert!(checked.status.success());
+        assert_eq!(checked.stdout, b"ok\n");
         for (entity, field) in [("VERTEX_POINT", "vertices"), ("EDGE_CURVE", "edges"), ("ADVANCED_FACE", "faces")] {
             let marker = format!(" = {entity}(");
             assert_eq!(authored.lines().filter(|line| line.contains(&marker)).count(), row[field].as_u64().unwrap() as usize);

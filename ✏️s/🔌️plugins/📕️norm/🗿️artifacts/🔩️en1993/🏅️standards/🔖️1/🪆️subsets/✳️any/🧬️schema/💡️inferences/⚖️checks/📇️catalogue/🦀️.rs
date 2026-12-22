@@ -57,6 +57,9 @@ pub static ENTRIES: &[Entry] = &[
     Entry { id: "C93-31", part: "EN 1993-1-9", clause: "8 / Table 8.1", en: "Fatigue of plain members and mechanically fastened joints", de: "Ermüdung ungeschweißter Bauteile und mechanischer Verbindungen", inputs: &["detail81_detail", "detail81_basis", "detail81_steel", "detail81_diameter", "detail81_end_parallel", "detail81_edge_transverse", "detail81_pitch_parallel", "detail81_pitch_transverse", "detail81_reversal", "detail81_threads", "detail81_bolt_type", "detail81_bolt_grade", "detail81_first_moment", "detail81_inertia", "detail81_thickness", "detail81_shear_force", "detail81_frequent_force", "detail81_range", "detail81_frequent", "fy", "gamma_ff", "gamma_mf"], eval: evaluators::plain_and_fastened_fatigue },
     Entry { id: "C93-32", part: "EN 1993-1-9:2005", clause: "3(2), 3(3), 3(7)", en: "Fatigue assessment method and maintenance basis", de: "Ermüdungsnachweiskonzept und Instandhaltungsgrundlagen", inputs: &["fatigue_method", "fatigue_rapid_failure", "fatigue_lifetime_maintenance", "fatigue_tolerance_basis", "fatigue_maintenance_record"], eval: evaluators::fatigue_method::evaluate },
     Entry { id: "C93-33", part: "EN 1993-1-8:2005", clause: "3.10.3 / Table 3.8", en: "Single-angle one-leg net-section resistance", de: "Nettoquerschnittswiderstand eines einseitig angeschlossenen Winkels", inputs: &["angle_one_leg_basis", "angle_one_leg_source", "angle_one_leg_count", "angle_one_leg_d0", "angle_one_leg_pitch", "angle_one_leg_edge", "angle_one_leg_thickness", "angle_one_leg_net_area", "angle_one_leg_fu", "angle_one_leg_gamma", "angle_one_leg_demand"], eval: evaluators::angle_one_leg },
+    Entry { id: "C93-34", part: "EN 1993-1-2:2005", clause: "4.3.2", en: "Homogeneous plate thermal field (calculation only)", de: "Temperaturfeld einer homogenen Platte (nur Berechnung)", inputs: &["thermal_width", "thermal_height", "thermal_density", "thermal_capacity", "thermal_conductivity", "thermal_initial", "thermal_duration", "thermal_left", "thermal_right", "thermal_bottom", "thermal_top", "thermal_x", "thermal_y"], eval: evaluators::thermal_plate_case },
+    Entry { id: "C93-35", part: "EN 1993-1-2:2005", clause: "3.2.1, 3.4.1.1, 4.3.3", en: "Uniformly heated bar with axial restraint", de: "Gleichmäßig erwärmter Stab mit axialer Lagerfeder", inputs: &["restrained_temperature", "restrained_rate", "restrained_length", "restrained_area", "restrained_spring", "restrained_e20", "restrained_fy20", "restrained_source"], eval: evaluators::restrained_fire_bar_case },
+    Entry { id: "C93-36", part: "EN 1993-1-2:2005", clause: "3.2.1, 3.4.1.1, 4.2.5.1, 4.3.3", en: "Transient heating of an axially restrained bar", de: "Instationäre Erwärmung eines Stabs mit axialer Lagerfeder", inputs: &["flux_bar_net", "flux_bar_section", "flux_bar_duration", "flux_bar_length", "flux_bar_area", "flux_bar_spring", "flux_bar_e20", "flux_bar_fy20", "flux_bar_source"], eval: evaluators::transient_restrained_bar_case },
 ];
 
 fn case_entry(e: &'static Entry) -> CaseEntry {
@@ -67,6 +70,46 @@ fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase, outcome: Outcome
     let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), LocalizedCopy::new(&case.label_en, &case.label_de));
     let clause = ClauseId::new(e.part, e.clause.split('.').next().unwrap_or(e.clause), e.clause);
     let base = |key: &str, en: String, de: String| CheckResult::assess(format!("en1993.{}.{key}.{}", e.id.to_ascii_lowercase(), case.id), e.part, clause.clone(), subject.clone(), LocalizedCopy::new(en, de)).annex(annex);
+    if e.id == "C93-35" {
+        return match outcome {
+            Ok(rows) => rows.into_iter().map(|row| base(row.key, row.en.into(), row.de.into())
+                .informative(Quantity::new(row.kind, row.demand)).explanation(LocalizedCopy::new(
+                    "Uniform steel temperature and uniaxial compression in equilibrium with the entered axial spring. The model covers the monotonic material response. Fire resistance and stability require separate verification.",
+                    "Gleichmäßige Stahltemperatur und einachsiger Druck im Gleichgewicht mit der eingegebenen axialen Feder. Das Modell erfasst das monotone Werkstoffverhalten. Feuerwiderstand und Stabilität sind gesondert nachzuweisen.",
+                )).build()).collect(),
+            Err(_) => vec![base("input", e.en.into(), e.de.into()).status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis)
+                .explanation(LocalizedCopy::new(
+                    "Enter a documented uniformly heated prismatic carbon-steel bar and restraint with a heating rate from 2 to 50 K/min and valid material and geometry inputs.",
+                    "Einen nachgewiesenen, gleichmäßig erwärmten prismatischen Stab aus unlegiertem Stahl mit Lagerfeder, einer Aufheizrate von 2 bis 50 K/min und gültigen Werkstoff- und Geometriedaten angeben.",
+                )).build()],
+        };
+    }
+    if e.id == "C93-36" {
+        return match outcome {
+            Ok(rows) => rows.into_iter().map(|row| base(row.key, row.en.into(), row.de.into())
+                .informative(Quantity::new(row.kind, row.demand)).explanation(LocalizedCopy::new(
+                    "The fully exposed convex carbon-steel section heats uniformly under the prescribed constant net flux. Axial equilibrium uses the ascending material curve independently at each sample, every five seconds and at the end. Fire resistance and stability require separate verification.",
+                    "Der vollständig beflammte konvexe Querschnitt aus unlegiertem Stahl erwärmt sich bei vorgegebenem konstantem Netto-Wärmestrom gleichmäßig. Das axiale Gleichgewicht wird alle fünf Sekunden und am Ende unabhängig mit dem ansteigenden Ast der Werkstoffkurve berechnet. Feuerwiderstand und Stabilität sind gesondert nachzuweisen.",
+                )).build()).collect(),
+            Err(_) => vec![base("input", e.en.into(), e.de.into()).status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis)
+                .explanation(LocalizedCopy::new(
+                    "Enter a documented fully exposed convex section, constant inward net flux, design section factor of at least 10 per metre, and valid carbon-steel and restraint inputs. Heating must stay within 2–50 K/min and below 1200 °C.",
+                    "Einen nachgewiesenen vollständig beflammten konvexen Querschnitt, einen konstanten einwärts gerichteten Netto-Wärmestrom, einen Bemessungsprofilfaktor von mindestens 10 je Meter und gültige Stahl- und Lagerdaten angeben. Die Aufheizrate muss zwischen 2 und 50 K/min und die Temperatur unter 1200 °C liegen.",
+                )).build()],
+        };
+    }
+    if e.id == "C93-34" {
+        return match outcome {
+            Ok(rows) => rows.into_iter().map(|row| base(row.key, e.en.into(), e.de.into())
+                .status(semio_s_plugin_norm_compliance::CheckStatus::Info)
+                .explanation(LocalizedCopy::new(
+                    format!("Calculated temperature {:.2} K at the entered position using a 40 × 8 constant-property grid and prescribed face fluxes. Thermal calculation only; no fire resistance or advanced structural verification is established.", row.demand),
+                    format!("Berechnete Temperatur {:.2} K an der eingegebenen Position für ein 40 × 8-Raster mit konstanten Stoffwerten und vorgegebenen Randwärmeströmen. Nur thermische Berechnung; kein Feuerwiderstand und kein erweiterter Tragwerksnachweis.", row.demand),
+                )).build()).collect(),
+            Err(_) => vec![base("input", e.en.into(), e.de.into()).status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis)
+                .explanation(LocalizedCopy::new("Enter finite physical inputs within the bounded thermal calculation budget.", "Endliche physikalische Eingaben innerhalb der begrenzten thermischen Berechnung angeben.")).build()],
+        };
+    }
     match outcome {
         Err(reason) if e.id == "C93-33" => vec![base("input", e.en.into(), e.de.into()).status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis).explanation(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
         Err(reason) => vec![base("input", e.en.into(), e.de.into()).not_applicable(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
@@ -97,6 +140,7 @@ impl CaseCatalogue for En1993Cases {
 
     fn new_document_case(entry: &CaseEntry, id: &str) -> DesignCase {
         let mut case = design_case::seed::<Self>(entry, id);
+        if matches!(entry.id, "C93-34" | "C93-35" | "C93-36") { case.values = design_case::CaseValues::default(); }
         if entry.id == "C93-33" { case.values = design_case::CaseValues::default().with_text("angle_one_leg_basis", "unconfirmed"); }
         if entry.id == "C93-32" {
             case.values = design_case::CaseValues::default().with_text("fatigue_method", "unknown");
@@ -123,5 +167,13 @@ pub fn catalogue_demo_cases() -> Vec<CaseRow> {
 }
 
 #[cfg(test)]
+#[path = "🧪️tests/thermal-plate.rs"]
+mod thermal_plate_tests;
+
+#[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/restrained-fire-bar.rs"]
+mod restrained_fire_bar_tests;

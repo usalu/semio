@@ -1,0 +1,35 @@
+{
+  "now": 1000000,
+  "cases": [
+    {
+      "name": "a",
+      "file": true,
+      "mtime": 399999,
+      "expected": "eligible"
+    },
+    {
+      "name": "b",
+      "file": true,
+      "mtime": 400000,
+      "expected": "eligible"
+    },
+    {
+      "name": "c",
+      "file": true,
+      "mtime": 400001,
+      "expected": "protected"
+    },
+    {
+      "name": "x.tmp",
+      "file": true,
+      "mtime": 1,
+      "expected": "temporary"
+    },
+    {
+      "name": "not-file",
+      "file": false,
+      "mtime": 1,
+      "expected": "excluded"
+    }
+  ]
+}

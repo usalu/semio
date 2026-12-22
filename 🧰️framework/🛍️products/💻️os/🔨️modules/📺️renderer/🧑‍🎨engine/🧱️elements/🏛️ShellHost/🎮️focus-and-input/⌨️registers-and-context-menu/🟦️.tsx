@@ -325,7 +325,7 @@ export function useBrowserActorViewAndContextMenu({ resolvedTargetViewState, pen
       }
       spaceArtifactCreationOwnersRef.current.clear();
       for (const [runtimeKey, entry] of openDocumentSessionsRef.current) closeDocumentRef.current(runtimeKey, entry.clientInstanceId);
-      for (const retained of browserActorUiByRuntimeKeyRef.current.values()) retained.actions.close("browser-actor-action: Shell unmounted");
+      for (const retained of browserActorUiByRuntimeKeyRef.current.values()) { retained.actions.close("browser-actor-action: Shell unmounted"); retained.queries.close(); }
       browserActorUiByRuntimeKeyRef.current.clear();
       worker?.terminate();
       backboneWorkerRef.current = null;

@@ -140,6 +140,7 @@
     "./browser-bundle/action-handoff": "./🌐️browser-bundle/🎯️action-handoff/🟦️.ts",
     "./browser-bundle/action-handoff/requests": "./🌐️browser-bundle/🎯️action-handoff/📮️requests/🟦️.ts",
     "./browser-bundle/action-handoff/publication": "./🌐️browser-bundle/🎯️action-handoff/📤️publication/🟦️.ts",
+    "./browser-bundle/document-query": "./🌐️browser-bundle/🔍️document-query/🟦️.ts",
     "./browser-bundle/patch-handoff": "./🌐️browser-bundle/🩹️patch-handoff/🟦️.ts",
     "./browser-bundle/child/schema": "./🌐️browser-bundle/🧵️child/🧬️schema/🟦️.ts",
     "./inference/opening": "./💡️inference/🚪️opening/🟦️.ts",

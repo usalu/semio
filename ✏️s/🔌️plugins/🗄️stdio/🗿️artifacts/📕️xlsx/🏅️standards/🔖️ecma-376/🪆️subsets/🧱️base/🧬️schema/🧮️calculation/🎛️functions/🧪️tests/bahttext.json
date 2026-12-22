@@ -1,0 +1,207 @@
+[
+  {
+    "formula": "BAHTTEXT(0)",
+    "oracleFormula": "_xlfn.BAHTTEXT(0)",
+    "result": "ศูนย์บาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(0.001)",
+    "oracleFormula": "_xlfn.BAHTTEXT(0.001)",
+    "result": "ศูนย์บาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(-0.001)",
+    "oracleFormula": "_xlfn.BAHTTEXT(-0.001)",
+    "result": "ศูนย์บาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(0.5)",
+    "oracleFormula": "_xlfn.BAHTTEXT(0.5)",
+    "result": "ห้าสิบสตางค์"
+  },
+  {
+    "formula": "BAHTTEXT(-0.5)",
+    "oracleFormula": "_xlfn.BAHTTEXT(-0.5)",
+    "result": "ลบห้าสิบสตางค์"
+  },
+  {
+    "formula": "BAHTTEXT(0.01)",
+    "oracleFormula": "_xlfn.BAHTTEXT(0.01)",
+    "result": "หนึ่งสตางค์"
+  },
+  {
+    "formula": "BAHTTEXT(0.11)",
+    "oracleFormula": "_xlfn.BAHTTEXT(0.11)",
+    "result": "สิบเอ็ดสตางค์"
+  },
+  {
+    "formula": "BAHTTEXT(0.21)",
+    "oracleFormula": "_xlfn.BAHTTEXT(0.21)",
+    "result": "ยี่สิบเอ็ดสตางค์"
+  },
+  {
+    "formula": "BAHTTEXT(-0.01)",
+    "oracleFormula": "_xlfn.BAHTTEXT(-0.01)",
+    "result": "ลบหนึ่งสตางค์"
+  },
+  {
+    "formula": "BAHTTEXT(1)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1)",
+    "result": "หนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(10)",
+    "oracleFormula": "_xlfn.BAHTTEXT(10)",
+    "result": "สิบบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(11)",
+    "oracleFormula": "_xlfn.BAHTTEXT(11)",
+    "result": "สิบเอ็ดบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(21)",
+    "oracleFormula": "_xlfn.BAHTTEXT(21)",
+    "result": "ยี่สิบเอ็ดบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(101)",
+    "oracleFormula": "_xlfn.BAHTTEXT(101)",
+    "result": "หนึ่งร้อยหนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(201)",
+    "oracleFormula": "_xlfn.BAHTTEXT(201)",
+    "result": "สองร้อยหนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1001)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1001)",
+    "result": "หนึ่งพันหนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1101)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1101)",
+    "result": "หนึ่งพันหนึ่งร้อยหนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1000000)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1000000)",
+    "result": "หนึ่งล้านบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1000001)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1000001)",
+    "result": "หนึ่งล้านหนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1000101)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1000101)",
+    "result": "หนึ่งล้านหนึ่งร้อยหนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1001001)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1001001)",
+    "result": "หนึ่งล้านหนึ่งพันหนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1234)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1234)",
+    "result": "หนึ่งพันสองร้อยสามสิบสี่บาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(-1234.565)",
+    "oracleFormula": "_xlfn.BAHTTEXT(-1234.565)",
+    "result": "ลบหนึ่งพันสองร้อยสามสิบสี่บาทห้าสิบเจ็ดสตางค์"
+  },
+  {
+    "formula": "BAHTTEXT(2.675)",
+    "oracleFormula": "_xlfn.BAHTTEXT(2.675)",
+    "result": "สองบาทหกสิบแปดสตางค์"
+  },
+  {
+    "formula": "BAHTTEXT(2.665)",
+    "oracleFormula": "_xlfn.BAHTTEXT(2.665)",
+    "result": "สองบาทหกสิบเจ็ดสตางค์"
+  },
+  {
+    "formula": "BAHTTEXT(0.995)",
+    "oracleFormula": "_xlfn.BAHTTEXT(0.995)",
+    "result": "หนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(922.995)",
+    "oracleFormula": "_xlfn.BAHTTEXT(922.995)",
+    "result": "เก้าร้อยยี่สิบสามบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(2445.495)",
+    "oracleFormula": "_xlfn.BAHTTEXT(2445.495)",
+    "result": "สองพันสี่ร้อยสี่สิบห้าบาทห้าสิบสตางค์"
+  },
+  {
+    "formula": "BAHTTEXT(9999.995)",
+    "oracleFormula": "_xlfn.BAHTTEXT(9999.995)",
+    "result": "หนึ่งหมื่นบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1000000000000)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1000000000000)",
+    "result": "หนึ่งล้านล้านบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1000000000001)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1000000000001)",
+    "result": "หนึ่งล้านล้านหนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1000001000000)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1000001000000)",
+    "result": "หนึ่งล้านหนึ่งล้านบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1000001000001)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1000001000001)",
+    "result": "หนึ่งล้านหนึ่งล้านหนึ่งบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1E15)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1E15)",
+    "result": "หนึ่งพันล้านล้านบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1E17)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1E17)",
+    "result": "หนึ่งแสนล้านล้านบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1E19)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1E19)",
+    "result": "สิบล้านล้านล้านบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1E22)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1E22)",
+    "result": "หนึ่งหมื่นล้านล้านล้านบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(1E50)",
+    "oracleFormula": "_xlfn.BAHTTEXT(1E50)",
+    "result": "หนึ่งร้อยล้านล้านล้านล้านล้านล้านล้านล้านบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(\"x\")",
+    "oracleFormula": "_xlfn.BAHTTEXT(\"x\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "BAHTTEXT(\"3\")",
+    "oracleFormula": "_xlfn.BAHTTEXT(\"3\")",
+    "result": "สามบาทถ้วน"
+  },
+  {
+    "formula": "BAHTTEXT(TRUE)",
+    "oracleFormula": "_xlfn.BAHTTEXT(TRUE)",
+    "result": "หนึ่งบาทถ้วน"
+  }
+]

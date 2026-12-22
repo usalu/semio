@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "instancePresent": false,
+      "grant": true,
+      "lookup": "refused",
+      "construct": false,
+      "ownerPresent": false,
+      "settled": false,
+      "advance": false
+    },
+    {
+      "instancePresent": true,
+      "grant": false,
+      "lookup": "borrow",
+      "construct": false,
+      "ownerPresent": false,
+      "settled": false,
+      "advance": false
+    },
+    {
+      "instancePresent": true,
+      "grant": true,
+      "lookup": "borrow",
+      "construct": true,
+      "ownerPresent": false,
+      "settled": false,
+      "advance": true
+    },
+    {
+      "instancePresent": false,
+      "grant": true,
+      "lookup": "skipped",
+      "construct": false,
+      "ownerPresent": true,
+      "settled": false,
+      "advance": false
+    },
+    {
+      "ownerPresent": true,
+      "instancePresent": false,
+      "grant": true,
+      "lookup": "skipped",
+      "construct": false,
+      "settled": true,
+      "advance": true
+    }
+  ]
+}

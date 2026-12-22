@@ -1,0 +1,42 @@
+[
+  {
+    "name": "duplicates",
+    "rows": [
+      {
+        "kind": "adopted",
+        "charge": 1024
+      },
+      {
+        "kind": "adopted",
+        "charge": 1536
+      }
+    ],
+    "total": 1536
+  },
+  {
+    "name": "separate",
+    "rows": [
+      {
+        "kind": "adopted",
+        "charge": 1024
+      },
+      {
+        "kind": "ordinary",
+        "charge": 2048
+      },
+      {
+        "kind": "newer",
+        "charge": 512
+      },
+      {
+        "kind": "malformed",
+        "charge": 256
+      },
+      {
+        "kind": "invalidmarker",
+        "charge": 128
+      }
+    ],
+    "total": 3968
+  }
+]

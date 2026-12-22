@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"name":"issued original","workspace":"/checkout","valid":true,"accepted":true},{"name":"foreign checkout","workspace":"/foreign","valid":true,"accepted":false},{"name":"unissued caller","workspace":"/checkout","valid":false,"accepted":false}]}

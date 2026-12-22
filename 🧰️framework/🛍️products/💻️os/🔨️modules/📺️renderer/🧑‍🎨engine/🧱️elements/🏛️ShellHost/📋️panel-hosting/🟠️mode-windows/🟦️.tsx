@@ -27,6 +27,7 @@ import { WindowFaultStatus } from "../../🎚️shell-model/🟦️.tsx";
 import { windowHostEventHandlersV1 } from "../../📨️window-invocation/🟦️.ts";
 import { PENDING_WINDOW_UI_NODE, withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
 import type { useBrandState } from "../🔶️brand/🟦️.tsx";
+import { browserXlsxDraftQuery, mountedXlsxDraftQuery } from "./draft-query.ts";
 
 /** 🟡 Builds modeWindows of usePanelHosting. */
 export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null }) {
@@ -74,6 +75,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
         const browserActorStore = spawnedActorUi === undefined ? undefined : spawnedActorUi.windows.get(guestId) ?? builtNodeStoreFor(`browser-actor-pending:${windowId}`, PENDING_WINDOW_UI_NODE);
         const actorState = browserActorStore?.getState();
         const bodyStore = browserActorStore ?? (Object.hasOwn(spawnedWindowActivityByWindowId, windowId) ? builtNodeStoreCacheRef.current.storeOf(`spawned:${windowId}`) : null);
+        const queryDraft = bodyStore ? browserActorStore === undefined ? mountedXlsxDraftQuery(bodyStore, guestId, currentLocalDocumentOwner, spawnedMediaHandle, spawned.instanceId, spawnedApp.controllerId) : browserXlsxDraftQuery(bodyStore, guestId, currentLocalDocumentOwner, spawnedActorUi, spawnedApp.controllerId) : undefined;
         return {
           id: windowId,
           iconId: windowIconsById[windowId] ?? windowKind.iconId ?? "app-window",
@@ -99,7 +101,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                 <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(spawnedApp, windowKind)}>
                 <WindowInstanceIdContext.Provider value={windowId}>
                   <ShellFaultBoundary boundaryId={`window-${windowId}`} fallbackLabel={shellLabel("ui.common.renderError")}>
-                    {bodyStore ? <TreeWindowContext.Provider value={windowTreeContext(windowId)}><MediaTransportOwnerScope owner={browserActorStore === undefined ? spawnedMediaOwner(windowId) : null}><InterpretedUiNode windowId={windowId} guestWindowId={guestId} windowUtilityId={activeUtilityByWindowId[windowId]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : (intent) => currentDocumentRuntimeKey !== null && spawnedActorUi !== undefined ? onBrowserActorIntent(currentDocumentRuntimeKey, spawnedActorUi, guestId, intent) : undefined} /></MediaTransportOwnerScope></TreeWindowContext.Provider> : spawnedWindowFault ? <WindowFaultStatus fault={spawnedWindowFault} /> : <WindowBodySkeleton />}
+                    {bodyStore ? <TreeWindowContext.Provider value={windowTreeContext(windowId)}><MediaTransportOwnerScope owner={browserActorStore === undefined ? spawnedMediaOwner(windowId) : null}><InterpretedUiNode windowId={windowId} guestWindowId={guestId} windowUtilityId={activeUtilityByWindowId[windowId]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : (intent) => currentDocumentRuntimeKey !== null && spawnedActorUi !== undefined ? onBrowserActorIntent(currentDocumentRuntimeKey, spawnedActorUi, guestId, intent) : undefined} /></MediaTransportOwnerScope></TreeWindowContext.Provider> : spawnedWindowFault ? <WindowFaultStatus fault={spawnedWindowFault} /> : <WindowBodySkeleton />}
                   </ShellFaultBoundary>
                 </WindowInstanceIdContext.Provider>
                 </Canvas2dCameraSyncContext.Provider>
@@ -116,6 +118,8 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
       currentDocumentRuntimeKey === null ? undefined : onBrowserActorIntent(currentDocumentRuntimeKey, browserActorUi, windowId, intent);
     const baseWindows = session.app.windowKinds.map((kind) => {
       const browserActorStore = browserActorUi === undefined ? undefined : browserActorUi.windows.get(kind.id) ?? builtNodeStoreFor(`browser-actor-pending:${kind.id}`, PENDING_WINDOW_UI_NODE);
+      const bodyStore = browserActorStore ?? windowUiByWindowId[kind.id]?.store ?? builtNodeStoreFor(`window-pending:${kind.id}`, PENDING_WINDOW_UI_NODE);
+      const queryDraft = browserActorStore === undefined ? mountedXlsxDraftQuery(bodyStore, kind.id, currentLocalDocumentOwner, primaryMediaHandle, session.instanceId, session.app.controllerId) : browserXlsxDraftQuery(bodyStore, kind.id, currentLocalDocumentOwner, browserActorUi, session.app.controllerId);
       const utilities = resolveUtilityNodes(session.app, kind, activeUtilityByWindowId[kind.id], kind.id, appLabelsOverlay, uiTerminology, uiLocale, utilityGenerationFor(kind.id));
       const chrome = windowMeasuresChrome(windowMeasuresByWindowId[kind.id] ?? kind.options.measures, activeUtilityByWindowId[kind.id] ?? undefined, kind.id, ownedAction(kind.id));
       const resolvedEngagement = resolveWindowEngagement(kind, kind.id, windowEngagementsByWindowId);
@@ -146,7 +150,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                 <ShellFaultBoundary boundaryId={`window-${kind.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                   {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
                   <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
-                  <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} localDocumentOwner={currentLocalDocumentOwner} store={browserActorStore ?? windowUiByWindowId[kind.id]?.store ?? builtNodeStoreFor(`window-pending:${kind.id}`, PENDING_WINDOW_UI_NODE)} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
+                  <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
                   </TreeWindowContext.Provider>
                 </ShellFaultBoundary>
               </WindowInstanceIdContext.Provider>
@@ -162,6 +166,8 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
       const kind = session.app.windowKinds.find((entry) => entry.id === instance.windowKindId);
       if (!kind) return [];
       const browserActorStore = browserActorUi === undefined ? undefined : browserActorUi.windows.get(instance.id) ?? builtNodeStoreFor(`browser-actor-pending:${instance.id}`, PENDING_WINDOW_UI_NODE);
+      const bodyStore = browserActorStore ?? windowUiByWindowId[instance.id]?.store ?? builtNodeStoreFor(`window-pending:${instance.id}`, PENDING_WINDOW_UI_NODE);
+      const queryDraft = browserActorStore === undefined ? mountedXlsxDraftQuery(bodyStore, instance.id, currentLocalDocumentOwner, primaryMediaHandle, session.instanceId, session.app.controllerId) : browserXlsxDraftQuery(bodyStore, instance.id, currentLocalDocumentOwner, browserActorUi, session.app.controllerId);
       const utilities = resolveUtilityNodes(session.app, kind, activeUtilityByWindowId[instance.id], instance.id, appLabelsOverlay, uiTerminology, uiLocale, utilityGenerationFor(instance.id));
       const chrome = windowMeasuresChrome(windowMeasuresByWindowId[instance.id] ?? kind.options.measures, activeUtilityByWindowId[instance.id] ?? undefined, instance.id, ownedAction(instance.id));
       const resolvedEngagement = resolveWindowEngagement(kind, instance.id, windowEngagementsByWindowId);
@@ -201,7 +207,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                   <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
                     {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
                     <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
-                      <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={browserActorStore ?? windowUiByWindowId[instance.id]?.store ?? builtNodeStoreFor(`window-pending:${instance.id}`, PENDING_WINDOW_UI_NODE)} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
+                      <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
                     </TreeWindowContext.Provider>
                   </ShellFaultBoundary>
                 </WindowInstanceIdContext.Provider>

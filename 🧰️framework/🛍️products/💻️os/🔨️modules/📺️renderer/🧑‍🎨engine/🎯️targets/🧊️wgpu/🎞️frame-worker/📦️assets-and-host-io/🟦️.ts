@@ -2,17 +2,19 @@ import { ASSET_RESPONSE_BYTE_CAPACITY, ASSET_RESPONSE_PAGE_BYTES, ASSET_SEAL_ATT
 import { macrotask, monitoredSuspension, ownedStep, post } from "../⏱️steps-and-reporting/🟦️.ts";
 import { assertBrowserAssetResponseContinuation } from "../🧩️asset-cancellation/🟦️.ts";
 import { publishedPageUrl } from "@semio-tech/assets/published-page";
-import { meshAssetTransportUrl } from "@semio-tech/assets/mesh";
+import { meshWorkerTransportUrlV1 } from "./🥽️delivery.ts";
 import { MESH_DELIVERY_CATALOG } from "@semio-tech/assets/mesh/catalog";
 import { concatenateReferenceImageSource, decodeReferenceImage, referenceImageBitmapForStage, referenceImageSourceDigest, referenceImageSourceDimensions, referenceImageTargetSize, streamReferenceImageBitmapRows } from "../../🖼️reference-image-decode/🟦️.ts";
 import { requestPageImageDecode } from "../🖼️page-image-decode/🟦️.ts";
 import { BrowserAssetTransportFailure, browserAssetFailureDisposition, browserAssetHttpStatusRetryable, browserAssetNetworkStep, retryBrowserAssetResponse, waitForBrowserAssetRetry } from "../🧩️asset-failure/🟦️.ts";
 import { fault } from "../🧯️close-and-fault/🟦️.ts";
+import { inlineDataInfo, inlineDataPages, type InlineSource } from "./🧬️inline-data/🟦️.ts";
 import type { BrowserFrameUiMessage } from "../../🚚️browser-frame-transport/📋️contract/🟦️.ts";
 
 type AssetRequest = {
   readonly available: boolean;
   readonly url?: string;
+  readonly inline?: boolean;
   readonly referenceImage?: boolean;
   readonly transportRetry?: boolean;
   readonly responseByteCapacity?: number;
@@ -72,6 +74,36 @@ async function streamAssetResponse(url: string, referenceImage: boolean, signal:
   return referenceChunks;
 }
 
+async function streamInlineAsset(referenceImage: boolean, responseCurrent: () => void): Promise<Uint8Array<ArrayBuffer>[]> {
+  const source: InlineSource = {
+    length: ownedStep("inline-source-length", () => runtime!.inlineAssetSourceLength()),
+    read: (offset, length) => ownedStep("inline-source-page", () => runtime!.inlineAssetSourcePage(offset, length)),
+  };
+  let info;
+  try { info = inlineDataInfo(source, ASSET_RESPONSE_BYTE_CAPACITY); }
+  catch { throw new BrowserAssetTransportFailure("inline asset source was invalid or exceeded credits", false); }
+  let reserved = false;
+  for (let attempt = 0; attempt < ASSET_SEAL_ATTEMPTS && !reserved; attempt++) {
+    responseCurrent();
+    reserved = ownedStep("asset-response-reserve", () => runtime!.reserveAssetResponse(info.outputBytes));
+    if (!reserved) await macrotask();
+  }
+  if (!reserved) throw new Error("asset-reserve-busy: the renderer never freed its interaction state for the response credits");
+  const pages = inlineDataPages(source, info, ASSET_RESPONSE_PAGE_BYTES);
+  const referenceChunks: Uint8Array<ArrayBuffer>[] = [];
+  for (;;) {
+    responseCurrent();
+    let page;
+    try { page = pages.next(); }
+    catch { throw new BrowserAssetTransportFailure("inline asset source contained invalid base64", false); }
+    if (page.done) break;
+    ownedStep("asset-page", () => runtime!.pushAssetResponsePage(page.value));
+    if (referenceImage) referenceChunks.push(Uint8Array.from(page.value));
+    await macrotask();
+  }
+  return referenceChunks;
+}
+
 async function pumpAsset(): Promise<void> {
   let activeRequest: AssetRequest | undefined;
   let responseController: AbortController | undefined;
@@ -86,10 +118,9 @@ async function pumpAsset(): Promise<void> {
     responseController = new AbortController();
     setAssetAbort(responseController);
     const responseCurrent = (): void => assertBrowserAssetResponseContinuation(responseController!, () => ownedStep("asset-response-current", () => runtime!.assetResponseCurrent()));
-    const url = publishedPageUrl(meshAssetTransportUrl(request.url, MESH_DELIVERY_CATALOG));
     const signal = responseController.signal;
-    const referenceChunks = await retryBrowserAssetResponse(
-      () => streamAssetResponse(url, request.referenceImage === true, signal, responseCurrent),
+    const referenceChunks = request.inline ? await streamInlineAsset(request.referenceImage === true, responseCurrent) : await retryBrowserAssetResponse(
+      () => streamAssetResponse(publishedPageUrl(meshWorkerTransportUrlV1(request.url!, MESH_DELIVERY_CATALOG)), request.referenceImage === true, signal, responseCurrent),
       request.transportRetry ? async delayMs => {
         const attempts = ASSET_RESPONSE_BYTE_CAPACITY / ASSET_RESPONSE_PAGE_BYTES + ASSET_SEAL_ATTEMPTS;
         for (let attempt = 0; attempt < attempts; attempt++) {

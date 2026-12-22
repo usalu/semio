@@ -1,0 +1,42 @@
+[
+  {
+    "formula": "VALUETOTEXT(TRUE,0)",
+    "expected": "TRUE",
+    "oracle": "IF(TRUE,\"TRUE\",\"FALSE\")"
+  },
+  {
+    "formula": "VALUETOTEXT(TRUE,1)",
+    "expected": "TRUE",
+    "oracle": "IF(TRUE,\"TRUE\",\"FALSE\")"
+  },
+  {
+    "formula": "VALUETOTEXT(1234.01234,0)",
+    "expected": "1234.01234",
+    "oracle": "TEXT(1234.01234,\"0.00000\")"
+  },
+  {
+    "formula": "VALUETOTEXT(\"Hello\",0)",
+    "expected": "Hello",
+    "oracle": "\"Hello\""
+  },
+  {
+    "formula": "VALUETOTEXT(\"Hello\",1)",
+    "expected": "\"Hello\"",
+    "oracle": "CHAR(34)&\"Hello\"&CHAR(34)"
+  },
+  {
+    "formula": "VALUETOTEXT(\"He said \"\"Hi\"\"\",1)",
+    "expected": "\"He said \"\"Hi\"\"\"",
+    "oracle": "CHAR(34)&SUBSTITUTE(\"He said \"\"Hi\"\"\",CHAR(34),CHAR(34)&CHAR(34))&CHAR(34)"
+  },
+  {
+    "formula": "VALUETOTEXT(#VALUE!,1)",
+    "expected": "#VALUE!",
+    "oracle": "IF(ISERROR(1/0),\"#VALUE!\",\"no\")"
+  },
+  {
+    "formula": "VALUETOTEXT(\"\",1)",
+    "expected": "\"\"",
+    "oracle": "CHAR(34)&CHAR(34)"
+  }
+]

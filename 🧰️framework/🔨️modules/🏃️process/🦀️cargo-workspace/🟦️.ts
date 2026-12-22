@@ -1,3 +1,4 @@
+import {resolve} from "node:path";
 import { SCRIPT_PROVIDERS_ENV, defineScriptProviderV1, loadScriptProviderSyncV1, loadScriptProviderV1 } from "../🔌️providers/🟦️.ts";
 import type { ResourceLeaseControl } from "../🔒️leases/🟦️.ts";
 import type { CargoLockOutcomeV1 } from "./🔒️lock/🟦️.ts";
@@ -57,11 +58,14 @@ export function registerCargoLockEnsurerV1(ensurer: (request: CargoLockEnsureReq
 export async function ensureCargoLockCurrentV1(request: CargoLockEnsureRequestV1): Promise<CargoLockOutcomeV1 | "absent"> { return lockEnsurer ? lockEnsurer(request) : "absent"; }
 
 /** 🕸️ One Cargo invocation closed to the crates it selects: `arguments` names the generated manifest in any vector of the same selection (`undefined` when that vector must stay whole), `value`, `text` and `stream` bring what Cargo printed back to checkout paths. */
-export type CargoClosedPlanningV1 = Readonly<{ notice: string; arguments(args: readonly string[]): string[] | undefined; text(text: string): string; value<T>(value: T): T; stream(source: NodeJS.ReadableStream): NodeJS.ReadableStream }>;
+export type CargoClosedPlanningV1 = Readonly<{ notice: string; source(path: string): string | undefined; arguments(args: readonly string[]): string[] | undefined; text(text: string): string; value<T>(value: T): T; stream(source: NodeJS.ReadableStream): NodeJS.ReadableStream }>;
 /** 🔭️ Names the invocation to close: the checkout root, the directory Cargo runs in, its compile arguments and environment. */
 export type CargoClosePlanningRequestV1 = Readonly<{ root: string; cwd: string; args: readonly string[]; environment: Readonly<Record<string, string | undefined>>; signal?: AbortSignal }>;
 let closePlanner: ((request: CargoClosePlanningRequestV1) => CargoClosedPlanningV1 | undefined) | undefined;
 /** 🧰️ Registers the closed-workspace planner; the repository layer registers itself when it loads, so the planning of a build needs no import of it. */
 export function registerCargoClosePlannerV1(planner: (request: CargoClosePlanningRequestV1) => CargoClosedPlanningV1 | undefined): void { closePlanner = planner; }
 /** 🧩️ Closes the invocation to the path-dependency closure of its selection, or `undefined` when the whole workspace must run (no repository layer loaded, the selection is not closable, the lock is stale). */
-export function closeCargoPlanningV1(request: CargoClosePlanningRequestV1): CargoClosedPlanningV1 | undefined { return closePlanner?.(request); }
+const issuedClosingsV1 = new WeakMap<CargoClosedPlanningV1,Readonly<{root:string;cwd:string}>>();
+export function closeCargoPlanningV1(request: CargoClosePlanningRequestV1): CargoClosedPlanningV1 | undefined { const closing=closePlanner?.(request); if(closing)issuedClosingsV1.set(closing,Object.freeze({root:resolve(request.root),cwd:resolve(request.cwd)})); return closing; }
+/** 🔐️ Requires the actual issued closure of this checkout and invocation directory. */
+export function requireCargoClosedPlanningV1(closing:CargoClosedPlanningV1,cwd:string):CargoClosedPlanningV1 { const issued=issuedClosingsV1.get(closing); if(!issued||issued.cwd!==resolve(cwd)||issued.root!==resolve(cwd))throw Error("Original Cargo closure for this invocation required"); return closing; }

@@ -24,7 +24,7 @@ const AFTER: &str = include_str!("../../../../../🧪️tests/🧫️fixtures/�
 
 /// 🧮️ The declared workbook: a total formula at `B4` over `expr`, and an empty cell at `B5` below it.
 fn declared_workbook(expr: &str) -> XlsxWorkbook {
-    XlsxWorkbook {
+    XlsxWorkbook { date_1904: false,
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 4, col: 1, value: XlsxCellValue::Formula { expr: expr.into(), cached: None } }, XlsxCell { row: 5, col: 1, value: XlsxCellValue::Empty }] }],
         shared_strings: vec![],
     }

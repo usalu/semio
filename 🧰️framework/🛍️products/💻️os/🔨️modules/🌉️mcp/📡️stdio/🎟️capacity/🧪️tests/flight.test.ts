@@ -20,7 +20,7 @@ test("neutral preparation identities agree with SQLite and retry changed inputs"
   await runMcpPreparationFlightV1(identity,async(_key,work,signal)=>{scheduled++;await work(signal);},async()=>{calls++;},new AbortController().signal,()=>{});
   expect(calls,row.name).toBe(row.runs);
   expect(Boolean((equal.get(row.first,row.next) as {equal:number}).equal)).toBe(row.first===row.next);
-  expect(scheduled).toBe(row.runs);
+  expect(scheduled,row.name).toBe(row.scheduled);
  }
 });
 
@@ -93,17 +93,13 @@ test("separate launchers share scheduler work and a cancelled follower leaves th
   const successor=start("successor","cancel-leader");await wait("successor","joined",successor);mark("leader","cancel");
   await wait("leader","error",leader);await wait("successor","leader",successor);mark("successor","release");await wait("successor","ok",successor);
   const known=start("known","known-fingerprint");await wait("known","leader",known);
-  const unverified=start("unverified","unverified");
-  expect(await wait("unverified",["queued","leader"],unverified)).toBe("queued");
-  const secondUnverified=start("second-unverified","unverified");
-  expect(await wait("second-unverified",["queued","joined","leader"],secondUnverified)).toBe("queued");
-  expect(existsSync(join(root,"unverified.leader"))).toBe(false);
-  mark("known","release");await wait("known","ok",known);
-  await wait("unverified","leader",unverified);
-  expect(existsSync(join(root,"second-unverified.leader"))).toBe(false);
-  mark("unverified","release");await wait("unverified","ok",unverified);
-  await wait("second-unverified","leader",secondUnverified);
-  mark("second-unverified","release");await wait("second-unverified","ok",secondUnverified);
+  const unverified=start("unverified","unverified");await wait("unverified","leader",unverified);
+  const secondUnverified=start("second-unverified","unverified");await wait("second-unverified","leader",secondUnverified);
+  expect(existsSync(join(root,"known.ok"))).toBe(false);
+  expect(existsSync(join(root,"unverified.joined"))).toBe(false);
+  expect(existsSync(join(root,"second-unverified.joined"))).toBe(false);
+  for(const id of ["known","unverified","second-unverified"])mark(id,"release");
+  await Promise.all([["known",known],["unverified",unverified],["second-unverified",secondUnverified]].map(([id,child])=>wait(id as string,"ok",child as ReturnType<typeof Bun.spawn>)));
   expect(readFileSync(join(root,"leaders"),"utf8").trim().split("\n").slice(-3)).toEqual(["known","unverified","second-unverified"]);
  }finally{for(const child of children)if(child.exitCode===null)child.kill();await Promise.all(children.map(child=>child.exited));rmSync(root,{recursive:true,force:true});}
 },30000);

@@ -23,6 +23,8 @@ pub mod change_load_case_horiz_variable;
 pub mod change_load_case_moment_permanent;
 #[path = "../🏛️change-load-case-moment-variable/🦀️.rs"]
 pub mod change_load_case_moment_variable;
+#[path = "../🏛️change-load-case-precautions/🦀️.rs"]
+pub mod change_load_case_precautions;
 //#endregion 🪢️Mounts
 
 //#region 🔖️Group
@@ -45,5 +47,6 @@ pub enum LoadCaseMutation {
     ChangeLoadCaseHorizVariable(change_load_case_horiz_variable::ChangeLoadCaseHorizVariable),
     ChangeLoadCaseMomentPermanent(change_load_case_moment_permanent::ChangeLoadCaseMomentPermanent),
     ChangeLoadCaseMomentVariable(change_load_case_moment_variable::ChangeLoadCaseMomentVariable),
+    ChangeLoadCasePrecautions(change_load_case_precautions::ChangeLoadCasePrecautions),
 }
 //#endregion 🔖️Group

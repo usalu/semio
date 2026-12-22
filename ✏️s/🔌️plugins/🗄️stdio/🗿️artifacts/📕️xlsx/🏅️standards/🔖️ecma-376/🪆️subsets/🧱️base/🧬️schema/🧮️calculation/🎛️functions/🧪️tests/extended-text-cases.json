@@ -1,0 +1,58 @@
+[
+  {
+    "formula": "_xlfn.TEXTJOIN(\", \",TRUE,\"a\",\"\",5,\"b\")",
+    "result": "a, 5, b"
+  },
+  {
+    "formula": "_xlfn.TEXTJOIN(\"|\",FALSE,A1:A4)",
+    "result": "2|x|4|"
+  },
+  {
+    "formula": "_xlfn.TEXTJOIN(\"|\",TRUE,A1:A4)",
+    "result": "2|x|4"
+  },
+  {
+    "formula": "_xlfn.TEXTJOIN(\"\",TRUE,\"A\",\"B\")",
+    "result": "AB"
+  },
+  {
+    "formula": "_xlfn.TEXTBEFORE(\"a/b/c\",\"/\",-1)",
+    "result": "a/b"
+  },
+  {
+    "formula": "_xlfn.TEXTAFTER(\"a/b/c\",\"/\",2)",
+    "result": "c"
+  },
+  {
+    "formula": "_xlfn.TEXTAFTER(\"aa-END-BB\",\"end\",1,1)",
+    "result": "-BB"
+  },
+  {
+    "formula": "_xlfn.TEXTBEFORE(\"abc\",\"\",1)",
+    "result": ""
+  },
+  {
+    "formula": "_xlfn.TEXTAFTER(\"abc\",\"\",-1)",
+    "result": ""
+  },
+  {
+    "formula": "_xlfn.TEXTBEFORE(\"abc\",\"/\",1,0,1)",
+    "result": "abc"
+  },
+  {
+    "formula": "_xlfn.TEXTAFTER(\"abc\",\"/\",1,0,0,\"missing\")",
+    "result": "missing"
+  },
+  {
+    "formula": "_xlfn.TEXTBEFORE(\"abc\",\"/\",1,0,0,42)",
+    "result": 42
+  },
+  {
+    "formula": "_xlfn.TEXTAFTER(\"abc\",\"/\")",
+    "result": "#N/A"
+  },
+  {
+    "formula": "_xlfn.TEXTBEFORE(\"abc\",\"/\",0)",
+    "result": "#VALUE!"
+  }
+]

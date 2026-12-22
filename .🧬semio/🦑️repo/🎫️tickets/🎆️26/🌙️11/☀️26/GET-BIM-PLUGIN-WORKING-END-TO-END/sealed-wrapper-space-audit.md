@@ -1,0 +1,5 @@
+# Sealed wrapper space
+
+The active compiler refers to `u/sealed/67ce280321c1036b`; preserve it and all other held/current copies. A bounded `du` found individual generations around 12.4–12.6 MiB allocated, without proving unique physical blocks. The unit-cache seal owner policy keeps the newest four, retains every generation for 86,400,000 ms and preserves live leases younger than 172,800,000 ms. A read-only directory timestamp inventory found no digest directory older than 24 hours, so zero bytes are eligible under the age condition at that observation, independent of leases or pointer checks.
+
+The private `collectV1` is invoked from `publishV1` while `sealModulesV1` seals an actual module set; retirement requires native-storage root capability. `sealedUnitCacheV1` is the production sealing entry, not a standalone storage collector, and touches/captures wrapper state. No independent public owner command that runs only that collector under an issued physical capability was established. Do not invoke it as a speculative cleanup or remove directories directly. No storage or process was changed.

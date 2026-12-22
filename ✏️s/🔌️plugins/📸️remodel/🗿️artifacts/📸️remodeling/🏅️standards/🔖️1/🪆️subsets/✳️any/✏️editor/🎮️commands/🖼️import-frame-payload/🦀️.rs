@@ -62,12 +62,12 @@ fn append_frames(scene: &RemodelingSnapshot, stream_id: &str, name: &str, assets
 }
 
 /// 🖼️ The frames one picked file contributes — a still is one, a video its in-process sampled ones — and the notices of
-/// a video that could not be read; an undecodable file contributes none.
+/// a video that could not be read or lost frames; an undecodable file contributes none.
 fn file_frames(payload: &ImportFramePayload, scene: &RemodelingSnapshot, view: Option<&semio_plugin::ViewModel>) -> (Vec<ImageAsset>, Vec<Effect>) {
     match payload_from_data_url(&payload.payload) {
         Some((mime, bytes)) if mime.starts_with("video/") => match import_video_bytes_payload::sample_video(&bytes, scene) {
-            Ok((sampled, _)) => (sampled.into_iter().map(|frame| frame.asset).collect(), Vec::new()),
-            Err(message) => (Vec::new(), vec![Effect::Notify { message }]),
+            Ok(video) => (video.frames.into_iter().map(|frame| frame.asset).collect(), import_video_bytes_payload::skipped_notice(video.undecodable, video.total, &payload.name, view)),
+            Err(refusal) => (Vec::new(), import_video_bytes_payload::refusal_notice(&refusal, &payload.name, view)),
         },
         Some((mime, bytes)) => {
             let Ok(image) = decode_still_image(&mime, &bytes) else { return (Vec::new(), invalid_file_notice(payload, view)) };
@@ -81,11 +81,11 @@ fn file_frames(payload: &ImportFramePayload, scene: &RemodelingSnapshot, view: O
 
 /// 📥️ One picked file through the picking window's tool state `window`: the emission and the window's next partition. A
 /// single picked video is the in-process video import (its own video stream, provenance included).
-pub fn handle_in_window(payload: &ImportFramePayload, doc: &ArtifactView<'_, RemodelingSnapshot>, cfg: &ConfigView<'_, NoConfig>, window: &RemodelingWindowTransient, view: Option<&semio_plugin::ViewModel>) -> Result<(Emit<RemodelingMutation, NoConfigMutation>, RemodelingWindowTransient), Fault> {
+pub fn handle_in_window(payload: &ImportFramePayload, doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>, window: &RemodelingWindowTransient, view: Option<&semio_plugin::ViewModel>) -> Result<(Emit<RemodelingMutation, NoConfigMutation>, RemodelingWindowTransient), Fault> {
     let scene = doc.snapshot;
     let total = payload.total.max(1);
     if total == 1 && payload_from_data_url(&payload.payload).is_some_and(|(mime, _)| mime.starts_with("video/")) {
-        let emit = import_video_bytes_payload::handle(&import_video_bytes_payload::ImportVideoBytesPayload { payload: payload.payload.clone(), name: payload.name.clone() }, doc, cfg)?;
+        let emit = import_video_bytes_payload::handle_viewed(&import_video_bytes_payload::ImportVideoBytesPayload { payload: payload.payload.clone(), name: payload.name.clone() }, doc, view)?;
         return Ok((emit, window.clone()));
     }
     let started = match (payload.index, total) {

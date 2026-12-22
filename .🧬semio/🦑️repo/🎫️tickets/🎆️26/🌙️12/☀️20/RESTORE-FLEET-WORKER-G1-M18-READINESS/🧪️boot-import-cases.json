@@ -1,0 +1,51 @@
+[
+  {
+    "source": "import{x}from \"./a.js\";",
+    "expected": [
+      {
+        "path": "./a.js",
+        "static": true
+      }
+    ]
+  },
+  {
+    "source": "export{x}from \"../b.js\";",
+    "expected": [
+      {
+        "path": "../b.js",
+        "static": true
+      }
+    ]
+  },
+  {
+    "source": "export*from \"./c.js\";",
+    "expected": [
+      {
+        "path": "./c.js",
+        "static": true
+      }
+    ]
+  },
+  {
+    "source": "import \"./side.mjs\";",
+    "expected": [
+      {
+        "path": "./side.mjs",
+        "static": true
+      }
+    ]
+  },
+  {
+    "source": "import(\"./lazy.js\");",
+    "expected": [
+      {
+        "path": "./lazy.js",
+        "static": false
+      }
+    ]
+  },
+  {
+    "source": "import type {X} from \"./types.ts\";",
+    "expected": []
+  }
+]

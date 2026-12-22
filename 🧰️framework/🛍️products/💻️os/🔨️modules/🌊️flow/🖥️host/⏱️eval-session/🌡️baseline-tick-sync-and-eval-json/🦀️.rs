@@ -31,6 +31,7 @@ impl FlowEvalSession {
     /// pending [`FlowEvalSession::invalidate_for_flow_extension_registry`]
     /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
     pub fn capture_baseline_from(&mut self,host:&FlowHost,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
+        self.state.scene_eval_paired=false;
         let grant=effect.grant();
         if !host.baseline_publication_terminal_is_empty(){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original host baseline publication must complete before capture"))}
         if self.state.baseline_geometry_pending{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original geometry membership must finish before another baseline capture"))}
@@ -134,6 +135,7 @@ impl FlowEvalSession {
         turn_started_us: Option<u64>,
         project: impl FnOnce(&mut std::collections::HashMap<String, neural_engine::Dictionary>),
     ) -> (bool, bool) {
+        self.state.scene_eval_paired=false;
         self.tick_cold_preview_with_seeds(host, turn_started_us, true, project)
     }
 
@@ -159,6 +161,7 @@ impl FlowEvalSession {
         }
         let previous_fallback = previous.as_ref().map_or("", |text| text.as_str());
         let changed = self.repaint(host, remaining.is_empty(), keep_convergence, Some(previous_fallback));
+        self.state.scene_eval_paired=remaining.is_empty()&&keep_convergence&&self.state.previous_snapshot.is_some()&&self.state.previous_channels.is_some();
         if let Some(previous) = previous { retire_session_collection_cold(SessionCollectionOwner::SourceLease(previous)); }
         self.tick_scheduled = !remaining.is_empty();
         (self.tick_scheduled, changed)
@@ -224,6 +227,7 @@ impl FlowEvalSession {
         }
         self.status_json = build_flow_status_json(host, remaining);
         self.repaint(host, converged, keep_convergence, None);
+        self.state.scene_eval_paired=converged&&keep_convergence&&self.state.previous_snapshot.is_some()&&self.state.previous_channels.is_some();
         self.tick_scheduled = !converged;
         Ok((Some(!converged), progress))
     }
@@ -258,6 +262,25 @@ impl FlowEvalSession {
 
     pub fn eval_json(&self) -> &str {
         self.eval_json.as_ref().map_or("", |text| text.as_str())
+    }
+
+    /// 🪞️ Emits display-only channels paired with the exact current evaluation source.
+    /// @see ../../📤️publication/🖼️display/🧬️scene-evaluation/🔣️.json
+    pub fn scene_eval_json_for_snapshot(&self, source:&dyn FlowSnapshotSource, infos:&HistoryFoldIndex<String,OperatorInfo>)->Option<String>{
+        if self.closing{return None}
+        let generation=flow_extension_registry_generation();
+        let tree=FlowHost::project_tree(source,infos);let seeds=FlowHost::project_seeds(source);
+        let matches=self.state.scene_eval_paired&&self.state.flow_extension_generation==generation&&self.state.previous_snapshot.as_deref().is_some_and(|baseline|baseline.tree_source()==&tree&&baseline.seed_source().len()==seeds.len()&&seeds.iter().all(|(key,value)|baseline.seed_source().get(key)==Some(value)));
+        let projected=FlowHost::scene_evaluation_source_from(&tree,&seeds);
+        tree.retire_cold();seeds.retire_cold();
+        let channels=if matches{semio_framework_pack_json::parse(self.eval_json(),semio_framework_pack_json::JsonMemberPolicy::Reject).ok().filter(|value|value.as_object().is_some()).unwrap_or(semio_framework_pack_json::Value::Null)}else{semio_framework_pack_json::Value::Null};
+        if generation!=flow_extension_registry_generation(){return None}
+        Some(semio_framework_pack_json::to_string(&semio_framework_pack_json::object([
+            ("version".into(),semio_framework_pack_json::Value::Number(1.into())),
+            ("channels".into(),channels),
+            ("source".into(),projected),
+            ("generation".into(),semio_framework_pack_json::Value::String(generation.to_string())),
+        ])))
     }
 
     /// 📏️ Quotes the shared typed channels from an installed converged baseline.
@@ -341,6 +364,7 @@ impl FlowEvalSession {
 
     /// 📤️ Advances the original live evaluation lease while preserving progress and preview owners.
     pub fn publish_eval_json(&mut self,eval_json:&mut Option<SharedOwner<String>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
+        self.state.scene_eval_paired=false;
         let incoming=eval_json.as_ref().ok_or_else(||ValueError::invariant("original live evaluation lease is absent"))?;
         if self.state.eval_json.as_ref().is_some_and(|current|current.identity()==incoming.identity()){let alias=eval_json.take().expect("checked live evaluation lease");return match alias.retire_shared_alias(){Ok(())=>Ok(Some(Default::default())),Err(alias)=>{*eval_json=Some(alias);Err(ValueError::invariant("original unchanged evaluation lease is not a counted alias"))}}}
         self.state.retirement.preflight(effect.grant())?;

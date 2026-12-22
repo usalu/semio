@@ -1,0 +1,147 @@
+{
+  "grammar": [
+    {
+      "formula": "{1,2;3,4}",
+      "valid": true,
+      "rows": 2,
+      "cols": 2
+    },
+    {
+      "formula": "{-1,+2.5;TRUE,\"x\"}",
+      "valid": true,
+      "rows": 2,
+      "cols": 2
+    },
+    {
+      "formula": "{\"a,b\",\"x;z\";#N/A,FALSE}",
+      "valid": true,
+      "rows": 2,
+      "cols": 2
+    },
+    {
+      "formula": "{1,2;3}",
+      "valid": false
+    },
+    {
+      "formula": "{1,,2}",
+      "valid": false
+    },
+    {
+      "formula": "{}",
+      "valid": false
+    },
+    {
+      "formula": "{1+1,2}",
+      "valid": false
+    },
+    {
+      "formula": "{A1,2}",
+      "valid": false
+    },
+    {
+      "formula": "{{1},2}",
+      "valid": false
+    }
+  ],
+  "scalar": {
+    "cases": [
+      {
+        "id": "array-scalar-aggregates",
+        "sheets": [
+          {
+            "name": "S",
+            "cells": {
+              "A1": "=SUM({1,2;3,4})",
+              "A2": "=AVERAGE({1,2;3,4})",
+              "A3": "=COUNT({1,2;3,4})",
+              "A4": "=COUNTA({1,\"2\",TRUE})",
+              "A5": "=PRODUCT({2,3;4,5})",
+              "A6": "=SUM({1,\"2\",TRUE})",
+              "A7": "=COUNT({1,\"2\",TRUE})",
+              "A8": "=SUM({1,#N/A})",
+              "A9": "=MEDIAN({1,2;3,4})"
+            }
+          }
+        ],
+        "expected": {
+          "S!A1": 10,
+          "S!A2": 2.5,
+          "S!A3": 4,
+          "S!A4": 3,
+          "S!A5": 120,
+          "S!A6": 1,
+          "S!A7": 1,
+          "S!A8": {
+            "error": "#N/A"
+          },
+          "S!A9": 2.5
+        }
+      }
+    ]
+  },
+  "arrays": [
+    {
+      "formula": "{1,2;3,4}",
+      "result": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ]
+    },
+    {
+      "formula": "TRANSPOSE({1,2;3,4})",
+      "result": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          4
+        ]
+      ]
+    },
+    {
+      "formula": "HSTACK({1;2},{3;4})",
+      "result": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          4
+        ]
+      ]
+    },
+    {
+      "formula": "FILTER({1,2;3,4},{FALSE;TRUE})",
+      "result": [
+        [
+          3,
+          4
+        ]
+      ]
+    },
+    {
+      "formula": "{1,\"x\";TRUE,#N/A}",
+      "result": [
+        [
+          1,
+          "x"
+        ],
+        [
+          true,
+          {
+            "error": "#N/A"
+          }
+        ]
+      ]
+    }
+  ]
+}

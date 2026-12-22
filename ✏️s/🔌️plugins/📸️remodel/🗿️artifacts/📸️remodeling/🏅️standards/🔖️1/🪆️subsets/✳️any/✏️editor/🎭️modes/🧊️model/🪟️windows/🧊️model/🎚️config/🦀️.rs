@@ -1,8 +1,10 @@
 //! 🎚️ Persisted local configuration for one exact Remodeling Model window.
 
+use semio_framework_value::{NativeDecodeControl, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value_derive::{FromValue, ToValue};
+use store::os_store::codec_registry::native_snapshot::{OriginalArtifactPackReceiving, OriginalSnapshotRecordReceiving};
 
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_dsl_record_derive::DslReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct RemodelingLayerVisibility {
@@ -17,7 +19,7 @@ impl Default for RemodelingLayerVisibility {
     fn default() -> Self { Self { mesh: true, dense: true, sparse: true, cameras: true, gcps: true } }
 }
 
-#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
 #[dsl(layout = "lines")]
 #[artifact(id = "s.remodel.remodeling.modelwindowconfig", extension = "remodelingmodelwindowcfg")]
@@ -160,6 +162,23 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Remod
 
 }
 
+impl OriginalArtifactPackReceiving for RemodelingModelWindowConfig {
+    type Receiving = OriginalSnapshotRecordReceiving<Self>;
+
+    fn original_pack_birth_demand() -> RetirementDemand {
+        RetirementDemand { copy_bytes: std::mem::size_of::<Self::Receiving>(), depth: 1, ..Default::default() }
+    }
+
+    fn admit_original_pack(
+        source: &[u8],
+        limits: protocol::PackLimits,
+        native: &NativeDecodeControl<'_>,
+        grant: RetainedCloneGrant,
+    ) -> Result<Option<(Self::Receiving, RetainedCloneProgress)>, ValueError> {
+        Self::Receiving::admit(source, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), limits, native, grant)
+    }
+}
+
 impl store::ConfigRecord for RemodelingModelWindowConfig {}
 impl protocol::OpText for RemodelingModelWindowConfigMutation {
     fn print_op(&self) -> String { semio_framework_pack_json::to_json_string(self) }
@@ -171,7 +190,36 @@ impl protocol::OpBinary for RemodelingModelWindowConfigMutation {
         let value = protocol::os_pack::pack_rt::decode_wire_value(bytes).map_err(|error| protocol::ProtocolError::Malformed { what: "window config operation", offset: 0, detail: error.to_string() })?; semio_framework_value::FromValue::from_value(value).map_err(|error: semio_framework_value::ValueError| protocol::ProtocolError::Malformed { what: "window config operation", offset: 0, detail: error.to_string() })
     }
 }
-semio_os_kernel::original_pack_value_operation_receiving!(RemodelingModelWindowConfigMutation);
+semio_os_kernel::original_pack_value_operation_receiving!(RemodelingModelWindowConfigMutation, raw);
+
+impl RemodelingModelWindowConfigMutation {
+    fn target_segment(&self, index: usize) -> Result<&'static [u8], ValueError> {
+        if index != 0 {
+            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Window target segment is absent"));
+        }
+        Ok(match self {
+            Self::SetCamera { .. } => b"camera",
+            Self::SetLayers { .. } => b"layers",
+        })
+    }
+}
+
+impl store::os_store::ArtifactOperationTargets for RemodelingModelWindowConfigMutation {
+    fn len(&self) -> usize { 1 }
+
+    fn segment_len(&self, index: usize) -> Result<usize, ValueError> {
+        Ok(self.target_segment(index)?.len())
+    }
+
+    fn read_segment(&self, index: usize, offset: usize, output: &mut [u8]) -> Result<usize, ValueError> {
+        let source = self.target_segment(index)?.get(offset..).ok_or_else(|| {
+            ValueError::literal(ValueRefusalKind::InvalidValue, "Window target offset is outside its source")
+        })?;
+        let count = source.len().min(output.len());
+        output[..count].copy_from_slice(&source[..count]);
+        Ok(count)
+    }
+}
 
 impl semio_plugin::app::WindowConfigApplyMutation<RemodelingModelWindowConfig> for RemodelingModelWindowConfigMutation {
     fn exchange(self, post: &mut RemodelingModelWindowConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {
@@ -206,7 +254,7 @@ impl semio_plugin::WindowConfigOwner for RemodelingModelWindowConfigOwner {
     }
 
     fn native_operation_wire() -> store::os_store::ArtifactOperationWire<Self::Mutation> {
-        store::os_store::original_edit::with_original_edit_message(store::os_store::ArtifactOperationWire::canonical().with_original_receiving().with_original_target(|operation| Some(operation)))
+        store::os_store::original_edit::with_original_edit_message(store::os_store::ArtifactOperationWire::canonical().with_original_wire_value_receiving().with_original_target(|operation| Some(operation)))
     }
 
     fn store_disposer_birth() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { semio_plugin::bounded_window_config_store_disposer_birth::<Self>() }

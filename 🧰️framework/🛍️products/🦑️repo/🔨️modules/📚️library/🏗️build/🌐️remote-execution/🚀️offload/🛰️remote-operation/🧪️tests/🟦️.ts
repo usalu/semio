@@ -36,6 +36,8 @@ import operationsSchema from "../../../../⚙️operations/🧬️schema/🔣️
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import preparationGrants from "./snapshot-preparation-grants.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
+import progressFixture from "./📈️progress.json" with {type:"json"};
+import {nativeBuildDiagnosticLinesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📣️diagnostics/🟦️.ts";
 import nativeSourceVectors from "./native-source-vectors.json" with {type:"json"};
 import nativeSourceLinkVectors from "./native-source-link-vectors.json" with {type:"json"};
 import {admitNativeSourceEvidenceV1,verifyNativeSourceOutcomeV1} from "../🧾️native-source/🟦️.ts";
@@ -134,14 +136,25 @@ test("every fault has an English and a German text with the same placeholders, t
  expect(remoteBudgetV1(row,{seconds:60,memoryMegabytes:9999999}).memoryMegabytes).toBe(REMOTE_OPERATION_POLICY_V1.budget.maximumMemoryMegabytes);
 });
 
+test("remote progress keeps byte diagnostics out of item counts across chunks",()=>{
+ const validator=new Ajv({strict:false});expect(validator.validate({definitions:schema.definitions,$ref:"#/definitions/ProgressFixture"},progressFixture),JSON.stringify(validator.errors)).toBe(true);
+ const produced=nativeBuildDiagnosticLinesV1("provenanceReading",{work:2,bytes:2,totalBytes:4845540},{SEMIO_LANGUAGE:"en"})[0]!;
+ expect(progressFixture.samples[2]!.chunk+progressFixture.samples[3]!.chunk).toBe(produced+"\n");
+ let clock=0,carry="",expected:{done:number;total:number}|undefined;const progress=createRemoteProgressV1(()=>clock),db=new Database(":memory:");
+ try{
+  const oracle=db.query<{done:number|null;total:number|null},[string]>(`select case when ?1 like 'Checking (%' then cast(substr(?1,11,instr(?1,'/')-11) as integer) when ?1 like 'owners %' then cast(substr(?1,8,instr(?1,' of ')-8) as integer) end done, case when ?1 like 'Checking (%' then cast(substr(?1,instr(?1,'/')+1) as integer) when ?1 like 'owners %' then cast(substr(?1,instr(?1,' of ')+4) as integer) end total`);
+  for(const row of progressFixture.samples){clock=row.at;carry+=row.chunk;if(carry.endsWith("\n")){const found=oracle.get(carry)!;if(found.done!==null&&found.total!==null)expected={done:found.done,total:found.total};carry="";}const observed=progress.push(row.chunk);expect(observed).toMatchObject(expected!);expect(expected).toEqual({done:row.done,total:row.total});expect(observed?.ratePerMinute!==null).toBe(row.rateKnown);}
+ }finally{db.close();}
+});
+
 test("progress takes the last count, derives rate and eta from the injected clock, and is printed in both languages; the command line is parsed against the catalogue",()=>{
  let clock=0;const follower=createRemoteProgressV1(()=>clock);
- expect(follower.push("starting")).toBeUndefined();
- expect(follower.push("owners 100 of 5054")).toEqual({done:100,total:5054,ratePerMinute:null,etaSeconds:null});
+ expect(follower.push("starting\n")).toBeUndefined();
+ expect(follower.push("owners 100 of 5054\n")).toEqual({done:100,total:5054,ratePerMinute:null,etaSeconds:null});
  clock=60000;
- const latest=follower.push("a 200 of 5054\nowners 400 von 5054")!;
+ const latest=follower.push("a 200 of 5054\nowners 400 von 5054\n")!;
  expect(latest.ratePerMinute).toBe(300);expect(latest.etaSeconds).toBe(Math.ceil(4654/300*60));
- expect(follower.push("400 of 100")).toEqual(latest);
+ expect(follower.push("400 of 100\n")).toEqual(latest);
  expect(remoteProgressLineV1("en","graph","m1",latest)).toContain("400 of 5054, 300 per minute, about 16 min left");
  expect(remoteProgressLineV1("de","graph","m1",latest)).toContain("400 von 5054, 300 pro Minute, noch etwa 16 min");
  expect(remoteRunArgumentsV1(["run","--on","g1-m04","tools","setup","all"])).toMatchObject({id:"tools setup",target:{kind:"worker",name:"g1-m04"},arguments:{targets:["all"]}});

@@ -1,0 +1,22 @@
+{
+  "startedMs": 1234,
+  "cargoWorkspace": "/workspace",
+  "rows": [
+    {
+      "path": "/a",
+      "digest": "one"
+    },
+    {
+      "path": "/b",
+      "digest": "two"
+    },
+    {
+      "path": "/a",
+      "digest": "other"
+    },
+    {
+      "path": "/b",
+      "digest": "two"
+    }
+  ]
+}

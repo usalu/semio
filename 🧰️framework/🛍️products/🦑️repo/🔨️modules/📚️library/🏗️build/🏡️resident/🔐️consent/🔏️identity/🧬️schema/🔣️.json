@@ -23,6 +23,7 @@
      "keychain": "semio-signing.keychain-db",
      "password": "keychain.pass",
      "state": "identity.json",
+          "stateMaximumBytes": 4096,
      "certificate": "certificate.pem",
      "lock": "lock",
      "lockStaleMilliseconds": 120000,

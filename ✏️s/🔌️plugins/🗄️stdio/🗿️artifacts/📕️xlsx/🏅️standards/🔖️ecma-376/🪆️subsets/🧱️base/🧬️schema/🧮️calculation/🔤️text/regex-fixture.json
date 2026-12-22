@@ -1,0 +1,77 @@
+{
+  "oracle": "Python re ASCII shared subset",
+  "cases": [
+    {
+      "function": "REGEXTEST",
+      "text": "alfalfa",
+      "pattern": "[aeiou]",
+      "replacement": null,
+      "case_insensitive": false,
+      "expected": true
+    },
+    {
+      "function": "REGEXTEST",
+      "text": "alfalfa",
+      "pattern": "[0-9]",
+      "replacement": null,
+      "case_insensitive": false,
+      "expected": false
+    },
+    {
+      "function": "REGEXTEST",
+      "text": "Email ABC",
+      "pattern": "[a-z]+",
+      "replacement": null,
+      "case_insensitive": true,
+      "expected": true
+    },
+    {
+      "function": "REGEXEXTRACT",
+      "text": "item 123 and 55",
+      "pattern": "[0-9]+",
+      "replacement": null,
+      "case_insensitive": false,
+      "expected": "123"
+    },
+    {
+      "function": "REGEXEXTRACT",
+      "text": "aaab",
+      "pattern": "a*b",
+      "replacement": null,
+      "case_insensitive": false,
+      "expected": "aaab"
+    },
+    {
+      "function": "REGEXEXTRACT",
+      "text": "abbbc",
+      "pattern": "ab?bbc",
+      "replacement": null,
+      "case_insensitive": false,
+      "expected": "abbbc"
+    },
+    {
+      "function": "REGEXREPLACE",
+      "text": "Sonia Rees(378) 555-4195",
+      "pattern": "[0-9]+-",
+      "replacement": "***-",
+      "case_insensitive": false,
+      "expected": "Sonia Rees(378) ***-4195"
+    },
+    {
+      "function": "REGEXREPLACE",
+      "text": "cat bat cat",
+      "pattern": "cat",
+      "replacement": "dog",
+      "case_insensitive": false,
+      "expected": "dog bat dog"
+    },
+    {
+      "function": "REGEXREPLACE",
+      "text": "ABC abc",
+      "pattern": "abc",
+      "replacement": "x",
+      "case_insensitive": true,
+      "expected": "x x"
+    }
+  ]
+}

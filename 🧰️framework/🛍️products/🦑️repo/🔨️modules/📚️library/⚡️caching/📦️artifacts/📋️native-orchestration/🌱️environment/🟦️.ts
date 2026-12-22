@@ -17,7 +17,7 @@ export function ownerEnvironmentV1(cwd: string, policies: readonly ("process" | 
 
 
 /** 🏠️ Projects the already-issued native owner's checkout into its child environment. */
-export function nativeOwnerWorkspaceEnvironmentV1(authority:import("../📥️invocation/🟦️.ts").NativeOwnerCapabilities,workspace:string,environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{
+export function nativeOwnerWorkspaceEnvironmentV1(authority:import("../📥️invocation/🟦️.ts").NativeOwnerCapabilities|import("../📥️invocation/🟦️.ts").NativeOrchestrationCallerV1,workspace:string,environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{
  if(!sameCallerCheckoutV1(authority,workspace))throw refuseCachingV1("invalid","artifacts.original-native-caller-workspace-required");
  return {...environment,SEMIO_WORKSPACE_ROOT:workspace};
 }

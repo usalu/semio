@@ -1,0 +1,5 @@
+# Browser restart lane
+
+The public pool sample `20261221T010011933Z-14111-75w0vx` reported lane `p848bd1` as `claimed: false`, `held: true`, and `retained: true`. Its metadata sample `20261221T010130706Z-16761-vzerx4` records `holdUntilMs=1797815893985` (2026-12-21 01:18:13.985 UTC), crate `semio-hub-wfc-component`, and the same agent session as the terminal earlier browser run. The component owner calls `holdLaneV1` in its unsuccessful completion cleanup. This is a timed restart hold, not an observed live lane claim.
+
+`repo cargo --help` exposes `--hold` for a current command, released by its stdin closing, but no command to relinquish an older restart hold by lane. `repo cache gc --help` explicitly protects held and recent entries, and has no lane selector. No supported targeted release was established. Leave the metadata and lane untouched; expiry does not itself guarantee immediate eligibility, because other protections can still apply. The active Browser and MCP lanes remain untouched.

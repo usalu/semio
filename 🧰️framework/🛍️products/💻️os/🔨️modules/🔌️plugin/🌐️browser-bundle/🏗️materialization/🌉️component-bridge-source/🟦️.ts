@@ -208,22 +208,27 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
   const heldOutput = new Map();
   const succession = new OriginalStockSuccession(originalSource, reactor, originalReturn, heldOutput);
   let sourceTail = Promise.resolve();
-  const exclusive = (run, cleanup = false) => {
-    const work = sourceTail.then(async () => {
-      const guestFault = hostShim.__guestFault();
-      if (guestFault !== undefined) throw guestFault;
-      const refusal = nativeRefusalError(originalSource.nativeRefusal, refusalDetail);
-      if (refusal !== undefined) throw refusal;
-      if (contextReady) await succession.advance();
-      if (cleanup) originalSource.spendReserve(); else originalSource.requireStock(succession.refusal);
-      return run();
-    });
+  const prepareExclusive = async (cleanup) => {
+    const guestFault = hostShim.__guestFault();
+    if (guestFault !== undefined) throw guestFault;
+    const refusal = nativeRefusalError(originalSource.nativeRefusal, refusalDetail);
+    if (refusal !== undefined) throw refusal;
+    if (contextReady) await succession.advance();
+    if (cleanup) originalSource.spendReserve(); else originalSource.requireStock(succession.refusal);
+  };
+  const enqueueSource = (run) => {
+    const work = sourceTail.then(run);
     sourceTail = work.then(() => {}, () => {});
     return work;
   };
+  const exclusive = (run, cleanup = false) => enqueueSource(async () => {
+    await prepareExclusive(cleanup);
+    return run();
+  });
   let contextReady = false;
   let jobsStarted = false;
-  const fundedJob = (budget, run, cleanup = false) => exclusive(() => originalSourceJob(originalSource, (receipt) => originalReturn.receipt(receipt), originalJobWallUs(budget), run, cleanup), cleanup);
+  const runFundedJob = (budget, run, cleanup = false) => originalSourceJob(originalSource, (receipt) => originalReturn.receipt(receipt), originalJobWallUs(budget), run, cleanup);
+  const fundedJob = (budget, run, cleanup = false) => exclusive(() => runFundedJob(budget, run, cleanup), cleanup);
   async function admitWire(value) {
     const turn = originalSource.issue();
     let call;
@@ -265,11 +270,13 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
   return {
     originalSource,
     isTerminalPollError: (error) => typeof error === "object" && error !== null && terminalPollErrors.has(error),
-    closeOriginal: async () => {
+    closeOriginal: () => enqueueSource(async () => {
       if (originalSource.outstanding || originalSource.nativeRefusal !== undefined || originalSource.producerRefusal !== undefined || originalSource.receiptRefusal !== undefined) throw new Error("original-turn.original-return-pending");
-      if (jobsStarted) await fundedJob(undefined, (funds) => funds.close(jobs), true);
+      if (jobsStarted) { await prepareExclusive(true); await runFundedJob(undefined, (funds) => funds.close(jobs), true); }
       let previousCloseWasEmpty = false;
+      let closeTurns = 0;
       for (;;) {
+        if (++closeTurns % 32 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
         const tenure = originalSource.tenure;
         if (contextReady) await succession.advance();
         if (originalSource.tenure !== tenure) previousCloseWasEmpty = false;
@@ -287,7 +294,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
         if (call.blocked || (emptyClose && previousCloseWasEmpty)) return { operation: originalSource.operation, generation: originalSource.generation, sourceClosed: false };
         previousCloseWasEmpty = emptyClose;
       }
-    },
+    }),
     poll: (events, commandPage, coldPairPage, budget) => exclusive(async () => {
       await admitContext();
       if (events.length > 1) throw new Error("actor-poll.event-count: a reactor turn admits at most one event");
@@ -346,4 +353,4 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
   };
 }
 `;
-}
+}

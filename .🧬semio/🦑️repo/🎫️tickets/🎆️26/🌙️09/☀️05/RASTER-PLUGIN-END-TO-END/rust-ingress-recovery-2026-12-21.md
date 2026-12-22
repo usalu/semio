@@ -1,0 +1,5 @@
+# Managed Rust Test Ingress Audit
+
+The newest visible native fleet publication at inspection was /Volumes/semio-store/v1/native/darwin-aarch64/001797815836409-257454841c05cf00/repo. Its 81,383,936 bytes and SHA-256 257454841c05cf00cf40efe56b3964391a4694713a2ce7f982513970d11315ae match native.json; manifest sourceDigest is a645ae1561a50edb8a950629613f6f6242e8a5e98429a76bd20d720fdc942733. Its test-rust help worked, but neither proves current live contract admission. Earlier candidate invocations were refused stale-binary-contract. No native test was launched.
+
+The owned command after current authenticated promotion is repo test-rust --no-merge semio_s_artifact_raster_raster_model::io::binary::snapshot::paged::tests::raster_paged_snapshot_preserves_image_and_retires_each_frontier. The filter follows the current schema taxonomy mount and paged test module. The ongoing repo-mcp:install may publish a current tool, but completion and actual ingress must be observed; no alternative authorized ingress bypass was established.

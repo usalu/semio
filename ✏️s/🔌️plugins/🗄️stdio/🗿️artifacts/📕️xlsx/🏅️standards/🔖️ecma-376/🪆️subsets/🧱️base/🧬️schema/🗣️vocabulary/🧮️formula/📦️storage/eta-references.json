@@ -1,0 +1,22 @@
+[
+  [
+    "GROUPBY(A2:A8,B2:B8,SUM,0,0)",
+    "_xlfn.GROUPBY(A2:A8,B2:B8,_xleta.SUM,0,0)"
+  ],
+  [
+    "GROUPBY(A2#,B2#,average,0,0)",
+    "_xlfn.GROUPBY(_xlfn.ANCHORARRAY(A2),_xlfn.ANCHORARRAY(B2),_xleta.average,0,0)"
+  ],
+  [
+    "IF(TRUE,\"GROUPBY(A1,A2,SUM)\",SUM(A1:A5))",
+    "IF(TRUE,\"GROUPBY(A1,A2,SUM)\",SUM(A1:A5))"
+  ],
+  [
+    "GROUPBY(A2:A8,B2:B8,Payroll,0,0)",
+    "_xlfn.GROUPBY(A2:A8,B2:B8,Payroll,0,0)"
+  ],
+  [
+    "PIVOTBY(A2:A8,B2:B8,C2:C8,SUM,0,0,,0)",
+    "_xlfn.PIVOTBY(A2:A8,B2:B8,C2:C8,_xleta.SUM,0,0,,0)"
+  ]
+]

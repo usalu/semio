@@ -1,0 +1,8 @@
+[
+  {"phase":"done","ownedGeneration":7,"ownedRevision":11,"generation":7,"revision":11,"ready":true},
+  {"phase":"done","ownedGeneration":7,"ownedRevision":11,"generation":8,"revision":11,"ready":false},
+  {"phase":"done","ownedGeneration":7,"ownedRevision":11,"generation":7,"revision":12,"ready":false},
+  {"phase":"done","ownedGeneration":null,"ownedRevision":11,"generation":7,"revision":11,"ready":false},
+  {"phase":"handoff","ownedGeneration":7,"ownedRevision":11,"generation":7,"revision":11,"ready":false},
+  {"phase":"discard","ownedGeneration":7,"ownedRevision":11,"generation":7,"revision":11,"ready":false}
+]

@@ -173,6 +173,14 @@ pub fn framed() -> ModelSnapshot {
     model
 }
 
+/// 🪟️ A curtain wall with authored void, window and door openings.
+pub fn curtain_openings() -> ModelSnapshot {
+    let mut model = framed();
+    let rows: BTreeMap<String, Opening> = from_json_str(include_str!("curtain-openings.json"), JsonMemberPolicy::Reject).expect("the curtain openings decode");
+    for (id, opening) in rows { model.openings.cold_insert(id, opening); }
+    model
+}
+
 /// 🏘️ The house with two zones, two area schemes and finished spaces: the living room in the day zone, the bedroom in the night zone.
 pub fn zoned() -> ModelSnapshot {
     let mut model = house();

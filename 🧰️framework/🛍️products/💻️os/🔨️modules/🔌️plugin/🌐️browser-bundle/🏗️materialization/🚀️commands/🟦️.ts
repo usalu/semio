@@ -7,7 +7,7 @@ import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1,type R
 import { admitTranspileReceiptV1, verifyPublishedCoresV1, type TranspileObservationV1, type TranspileReceiptV1 } from "../🧾️transpile-receipt/🟦️.ts";
 import { stageKeyDigestV1, type StageFileV1, type StageKeyV1, type StageResultV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
 import type { StageMemoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
-import { stripWasmDebugSectionsV1, wasmTranspileInputIdentityV1 } from "../🪶️strip-debug/🟦️.ts";
+import { wasmTranspileInputIdentityV1, withDebugStrippedTranspileInputV1 } from "../🪶️strip-debug/🟦️.ts";
 import { stripCoreMetadataV1 } from "../🪶️strip-debug/🧵️core/🟦️.ts";
 import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, withRepositoryArtifactGroupV1, withRepositoryArtifactGroupTaskV1, readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts,sameCallerCheckoutV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {withArtifactDescriptorSlotV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🟦️.ts";
@@ -262,12 +262,10 @@ export function transpileStageRemoteV1(work: ComponentModuleWorkV1, binary: stri
     const port = await stageOffloadV1(work), base = componentBaseV1(work.target);
     if (port === undefined || !SHA256_V1.test(native)) return false;
     mkdirSync(work.work, { recursive: true });
-    const scratch = mkdtempSync(join(work.work, ".transpile-remote-")), component = join(scratch, `${base}.nodebug.wasm`);
-    try {
-      writeFileSync(component, stripWasmDebugSectionsV1(readFileSync(work.deliverable.wasm)));
-      const outcome = await port.offload.offloadCommandV1({ tool: { name: "native-transpile", digest: native, file: binary }, arguments: nativeTranspileArgsV1(`@root/in/${base}.nodebug.wasm`, "@root/out/transpiled", base, PLUGIN_COMPONENT_IMPORT_MAPS_V1), inputs: new Map([[`in/${base}.nodebug.wasm`, component]]), outputs: new Map(), directories: new Map([["out/transpiled", directory]]), root: port.root, environment: port.environment, label: `transpile ${base}`, key: null, signal });
-      if (outcome.kind !== "done") return false;
-    } finally { rmSync(scratch, { recursive: true, force: true }); }
+    const input = `in/${base}.nodebug.wasm`;
+    const outcome = await withDebugStrippedTranspileInputV1(work.deliverable.wasm, work.work, component =>
+      port.offload.offloadCommandV1({ tool: { name: "native-transpile", digest: native, file: binary }, arguments: nativeTranspileArgsV1(`@root/${input}`, "@root/out/transpiled", base, PLUGIN_COMPONENT_IMPORT_MAPS_V1), inputs: new Map([[input, component]]), outputs: new Map(), directories: new Map([["out/transpiled", directory]]), root: port.root, environment: port.environment, label: `transpile ${base}`, key: null, signal }));
+    if (outcome.kind !== "done") return false;
     rewriteJcoAsyncResultLiftingAt(join(directory, `${base}.js`));
     rewriteJcoComponentFactoryAt(join(directory, `${base}.js`));
     return true;

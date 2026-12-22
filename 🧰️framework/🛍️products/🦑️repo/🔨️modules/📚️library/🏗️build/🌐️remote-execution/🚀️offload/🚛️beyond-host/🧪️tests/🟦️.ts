@@ -1,6 +1,10 @@
 /** 🚛️ Contract: a unit beyond the host of its requester waits at most the schema's claim deadline (seconds) for a larger machine to claim it, reports its wait in English and German, honours cancellation and then answers `beyond-host-local` so the caller compiles it alone under the memory warden; it never waits passively for a machine that does not take it.
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import headroom from "./headroom.json";
+import headroomSchema from "./headroom.schema.json";
+import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadTextV1} from "../../📐️policy/🟦️.ts";
 import {awaitBeyondHostV1,expectedLocalWaitMillisecondsV1,type BeyondHostAttemptV1} from "../🟦️.ts";
 import cases from "./🔣️.json";
@@ -107,4 +111,30 @@ test("every case of the language-agnostic fixture answers as written, inside the
   if("minimumTries" in row)expect(tries,row.name).toBeGreaterThanOrEqual(row.minimumTries as number);
   expect(time.now(),row.name).toBeLessThanOrEqual(extra.localWaitMilliseconds===undefined?cases.claimMilliseconds:(row as {maximumWindow?:number}).maximumWindow??cases.claimMaximumMilliseconds);
  }
+});
+
+
+test("broker headroom and physical memory both bound the local wait",()=>{
+ const db=new Database(":memory:");expect(validateJsonSchemaSubset(headroomSchema,headroom)).toEqual([]);expect((db.query("SELECT json_valid(?1) AS valid").get(JSON.stringify(headroom)) as {valid:number}).valid).toBe(1);
+ try{for(const row of headroom){const oracle=db.query("SELECT CASE WHEN ?1=1 OR ?2=0 THEN 600000 ELSE 0 END AS result").get(row.brokerWait===null?null:Number(row.brokerWait),Number(row.physicalEnough)) as {result:number};expect(oracle.result).toBe(row.expected);expect(expectedLocalWaitMillisecondsV1({peakMegabytes:6144,availableBytes:row.physicalEnough?9663676416:5976850432,totalBytes:17179869184,marginBasisPoints:1500,drainMilliseconds:600000,brokerWait:row.brokerWait??undefined})).toBe(row.expected);}}finally{db.close();}
+});
+
+test("asynchronous broker wait is refreshed after a claim timeout and ends when headroom returns",async()=>{
+ const time=clock();let tries=0,probes=0;
+ const answer=await awaitBeyondHostV1<Row>({crate:"c",now:time.now,sleep:time.sleep,localWaitMilliseconds:async()=>++probes===1?600000:0,attempt:async remaining=>{tries++;time.advance(remaining);return local("queue-timeout");},queue:async()=>undefined,report:()=>undefined});
+ expect(answer).toMatchObject({reason:"beyond-host-local"});expect(tries).toBe(2);expect(probes).toBeGreaterThanOrEqual(2);expect(time.now()).toBeLessThanOrEqual(600000);
+});
+
+
+test("cancellation interrupts a pending headroom observation",async()=>{
+ const controller=new AbortController();let begin!:()=>void;const started=new Promise<void>(resolve=>{begin=resolve;});
+ const result=awaitBeyondHostV1<Row>({crate:"c",signal:controller.signal,localWaitMilliseconds:()=>{begin();return new Promise<number>(()=>{});},attempt:async()=>local("queue-timeout"),queue:async()=>undefined,report:()=>undefined});
+ await started;controller.abort();expect(await result).toEqual({kind:"local",reason:"cancelled",detail:""});
+});
+
+
+test("a broker-blocked unit retries remote despite physically free memory",async()=>{
+ const time=clock();let tries=0;
+ const answer=await awaitBeyondHostV1<Row>({crate:"c",now:time.now,sleep:time.sleep,localWaitMilliseconds:async()=>expectedLocalWaitMillisecondsV1({peakMegabytes:6144,availableBytes:9663676416,totalBytes:17179869184,marginBasisPoints:1500,drainMilliseconds:600000,brokerWait:true}),attempt:async remaining=>{tries++;if(tries===1){time.advance(remaining);return local("queue-timeout");}return {kind:"done"};},queue:async()=>undefined,report:()=>undefined});
+ expect(answer).toEqual({kind:"done"});expect(tries).toBe(2);expect(time.now()).toBeGreaterThan(20000);expect(time.now()).toBeLessThan(600000);
 });

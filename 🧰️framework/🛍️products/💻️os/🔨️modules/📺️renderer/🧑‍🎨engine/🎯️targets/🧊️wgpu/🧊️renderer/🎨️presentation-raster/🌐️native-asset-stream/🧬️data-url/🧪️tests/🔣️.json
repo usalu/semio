@@ -1,0 +1,23 @@
+{
+  "valid": [
+    {
+      "uri": "data:model/gltf-binary;base64,Z2xURg==",
+      "hex": "676c5446"
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AAECAwQF",
+      "hex": "000102030405"
+    },
+    {
+      "uri": "data:model/gltf-binary;base64,/w==",
+      "hex": "ff"
+    }
+  ],
+  "invalid": [
+    "data:model/gltf-binary;base64,AA=A",
+    "data:model/gltf-binary;base64,Zh==",
+    "data:model/gltf-binary;base64,AA",
+    "data:model/gltf-binary,hello",
+    "data:model/gltf-binary;base64,AA==AAAA"
+  ]
+}

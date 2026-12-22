@@ -1,0 +1,102 @@
+[
+  {
+    "formula": "DISC(DATE(2021,1,1),DATE(2021,7,1),95,100,0)",
+    "result": 0.1
+  },
+  {
+    "formula": "DISC(DATE(2020,1,1),DATE(2020,7,1),95,100,1)",
+    "result": 0.10054945054945055
+  },
+  {
+    "formula": "DISC(DATE(2020,1,1),DATE(2020,7,1),95,100,2)",
+    "result": 0.0989010989010989
+  },
+  {
+    "formula": "DISC(DATE(2020,1,1),DATE(2020,7,1),95,100,3)",
+    "result": 0.10027472527472528
+  },
+  {
+    "formula": "DISC(DATE(2020,1,1),DATE(2020,7,1),95,100,4)",
+    "result": 0.1
+  },
+  {
+    "formula": "INTRATE(DATE(2021,1,1),DATE(2021,7,1),95,100,0)",
+    "result": 0.10526315789473684
+  },
+  {
+    "formula": "INTRATE(DATE(2021,1,1),DATE(2021,7,1),95,100,3)",
+    "result": 0.10613550450712415
+  },
+  {
+    "formula": "YIELDDISC(DATE(2021,1,1),DATE(2021,7,1),95,100,0)",
+    "result": 0.10526315789473684
+  },
+  {
+    "formula": "YIELDDISC(DATE(2021,1,1),DATE(2021,7,1),105,100,4)",
+    "result": -0.09523809523809523
+  },
+  {
+    "formula": "PRICEDISC(DATE(2008,2,16),DATE(2008,3,1),0.0525,100,2)",
+    "result": 99.79583333333333
+  },
+  {
+    "formula": "PRICEDISC(DATE(2021,1,1),DATE(2021,7,1),0.1,100)",
+    "result": 95
+  },
+  {
+    "formula": "RECEIVED(DATE(2008,2,15),DATE(2008,5,15),1000000,0.0575,2)",
+    "result": 1014584.6544071021
+  },
+  {
+    "formula": "RECEIVED(DATE(2021,1,1),DATE(2021,7,1),95,0.1,4)",
+    "result": 100
+  },
+  {
+    "formula": "RECEIVED(DATE(2021,1,1),DATE(2021,7,1),95,2,4)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "PRICEDISC(2,1,0.1,100)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "DISC(1,2,0,100)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "YIELDDISC(1,2,95,100,5)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "INTRATE(-1,2,95,100)",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "TBILLPRICE(DATE(2008,3,31),DATE(2008,6,1),0.0914)",
+    "result": 98.42588888888889
+  },
+  {
+    "formula": "TBILLYIELD(DATE(2008,3,31),DATE(2008,6,1),98.45)",
+    "result": 0.09141696292534233
+  },
+  {
+    "formula": "TBILLEQ(DATE(2008,3,31),DATE(2008,6,1),0.0914)",
+    "result": 0.09415149356594302
+  },
+  {
+    "formula": "TBILLPRICE(DATE(2020,1,1),DATE(2021,1,1),0.05)",
+    "result": 94.91666666666667
+  },
+  {
+    "formula": "TBILLYIELD(10,9,95)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "TBILLPRICE(1,370,0.1)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "TBILLEQ(DATE(2021,1,1),DATE(2021,12,31),0.04)",
+    "result": 0.04182872851629032
+  }
+]

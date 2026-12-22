@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 255,
+  "maxItems": 255,
+  "items": {
+    "type": "object",
+    "required": [
+      "byte",
+      "unicode",
+      "defined"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "byte": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 255
+      },
+      "unicode": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65535
+      },
+      "defined": {
+        "type": "boolean"
+      }
+    }
+  }
+}

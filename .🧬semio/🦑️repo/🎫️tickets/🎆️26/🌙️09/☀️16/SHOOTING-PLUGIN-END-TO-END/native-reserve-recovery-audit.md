@@ -1,0 +1,5 @@
+# Native reserve recovery audit
+
+The 1997/2048 MiB error is the runtime NativeBuildReserveShortfallV1 path in component-pass/🟦️.ts:1165-1172. It sets laneDevice only if runtimeLaneShortfallDeviceV1 can attribute the refusal to the single short compiler lane before stage writers or replay effects, on a warm generation, with sufficient host space and no other short mount. Any stat or measurement exception is caught and leaves laneDevice undefined.
+
+The enclosing driver-stages/🟦️.ts:331-335 calls retryNativeBuildLaneStorageV1, which requires an attributed device equal to the current lane and a true lane.recoverStorage result. The terminal message contains neither that field nor the recovery return, so this log cannot prove which condition failed. Source admission unit 746 is a read/admission progress record, not proof that stage effects began. The outer retryComponentBuildStorageV1 only catches NativeBuildStorageShortfallV1, and its recoverBacking port is explicitly false in driver-stages/🟦️.ts:448; it does not recover the observed reserve error. No mount, cleanup, source edit, or build was performed in this audit.

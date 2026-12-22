@@ -1,0 +1,7 @@
+# GIS catalog receipt recovery
+
+Smoke run 20261221T042913794Z-7099-9ccuh6 used `--catalog` but supplied no owning `--catalog-target`. The MCP server can serve discovery from that publication, but its model request correctly rejects a receipt that no longer describes current source. Without a declared catalog target it has no authority to refresh the selected publisher. No receipt or source validation was bypassed.
+
+The repository owner registry selects `@semio-tech/s-dev-composition:generate` for `✏️s/🧑‍💻dev/🧩️catalog/🤖️generated`. The smoke accepts an explicit `--catalog-target=@semio-tech/s-dev-composition:generate` option and passes it with the selected catalog to `repo dev mcp stdio os`. The existing exact-provider check dispatches an issued playground `catalog` stage directly, and `ensurePlaygroundCatalogV1` invokes the real generator if the receipt is stale; the normal model admission re-observes the full selected catalog and current receipt. An unmatched provider falls back to generic staging and is not represented as a successful direct stage.
+
+The added smoke option rejects missing catalog, invalid and duplicate targets. Focused Node smoke tests passed 9/9 in 20261221T043336913Z-15197-ummj5n; existing exact-provider and stale-refresh tests passed 13/13 in 20261221T043351176Z-15723-vai9s0. The independent coordinator owns the actual new smoke and observes generation; no receipt regeneration or end-to-end success is claimed here.

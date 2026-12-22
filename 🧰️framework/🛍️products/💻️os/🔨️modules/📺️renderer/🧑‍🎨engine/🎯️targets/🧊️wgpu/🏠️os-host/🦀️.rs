@@ -787,18 +787,36 @@ impl OsHost {
     }
 
     pub fn advance_component_surface_close(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        use semio_renderer_wgpu_host_base::{log_debug_diagnostic, log_debug_diagnostic_once_per_transition, runtime_diagnostics_enabled};
+
         if self.component_surface_close.is_none() {
             if self.presenter.has_pending_presentation() {
+                if runtime_diagnostics_enabled() && component_surface_close_pending() {
+                    log_debug_diagnostic_once_per_transition("component-close-presentation", true, "[TRACE] component close waiting for presentation");
+                }
                 return Ok(false);
             }
-            if component_surface_close_pending() && self.frame_build.has_live_session() {
-                let _ = self.frame_build.retire_for_component_surface_close_step(cx)?;
-                return Ok(true);
+            if component_surface_close_pending() {
+                log_debug_diagnostic_once_per_transition("component-close-presentation", false, "[TRACE] component close can proceed past presentation");
+                if !self.frame_build.original_event_terminal_is_empty() {
+                    log_debug_diagnostic_once_per_transition("component-close-frame", true, "[TRACE] component close retiring the active frame");
+                    let _ = self.frame_build.retire_for_component_surface_close_step(cx)?;
+                    return Ok(true);
+                }
             }
             self.component_surface_close = take_component_surface_close_request().map(ComponentSurfaceCloseOwner::new);
+            if self.component_surface_close.is_some() {
+                log_debug_diagnostic_once_per_transition("component-close-frame", false, "[TRACE] component close claimed by host");
+            }
         }
         let Some(owner) = self.component_surface_close.as_mut() else { return Ok(false) };
-        if !owner.close_step(&self.runtime, &mut self.presenter, cx)? {
+        let phase = owner.phase;
+        let faulted = owner.faulted;
+        let complete = owner.close_step(&self.runtime, &mut self.presenter, cx)?;
+        if runtime_diagnostics_enabled() && (owner.phase != phase || faulted != owner.faulted) {
+            log_debug_diagnostic(&format!("[TRACE] component close {:?} to {:?} faulted={} world_fault={:?}", phase, owner.phase, owner.faulted, owner.world_fault));
+        }
+        if !complete {
             return Ok(true);
         }
         if !owner.terminal_is_empty() {
@@ -808,6 +826,7 @@ impl OsHost {
         if !publish_component_surface_close_terminal(token) {
             return Ok(true);
         }
+        log_debug_diagnostic("[TRACE] component close terminal published");
         self.component_surface_close = None;
         Ok(false)
     }

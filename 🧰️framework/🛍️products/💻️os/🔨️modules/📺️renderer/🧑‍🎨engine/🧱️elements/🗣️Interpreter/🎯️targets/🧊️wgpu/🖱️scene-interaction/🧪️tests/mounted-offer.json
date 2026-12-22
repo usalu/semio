@@ -1,0 +1,44 @@
+[
+  {
+    "host": "screen",
+    "layer": "image",
+    "uriBytes": 64,
+    "supported": true
+  },
+  {
+    "host": "screen",
+    "layer": "",
+    "uriBytes": 64,
+    "supported": false
+  },
+  {
+    "host": "",
+    "layer": "image",
+    "uriBytes": 64,
+    "supported": false
+  },
+  {
+    "host": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+    "layer": "iiiiiiiiiiiiiiii",
+    "uriBytes": 2097152,
+    "supported": true
+  },
+  {
+    "host": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+    "layer": "iiiiiiiiiiiiiiiii",
+    "uriBytes": 64,
+    "supported": false
+  },
+  {
+    "host": "screen",
+    "layer": "image",
+    "uriBytes": 2097153,
+    "supported": false
+  },
+  {
+    "host": "screen",
+    "layer": "image",
+    "uriBytes": 0,
+    "supported": false
+  }
+]

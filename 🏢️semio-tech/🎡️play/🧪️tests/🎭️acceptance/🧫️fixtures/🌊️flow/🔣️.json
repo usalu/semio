@@ -4,8 +4,8 @@
   "insertion": { "operator": "math.subtract", "xFraction": 0.18, "yFraction": 0.68 },
   "connection": { "from": "slider", "fromPort": "number", "toPorts": ["a", "b"], "status": "ok" },
   "locales": {
-    "en-US": { "connectPorts": "Connect ports", "sourceNode": "Source node", "sourcePort": "Source output", "targetNode": "Target node", "targetPort": "Target input", "connect": "Connect" },
-    "de-DE": { "connectPorts": "Anschlüsse verbinden", "sourceNode": "Quellknoten", "sourcePort": "Quellausgang", "targetNode": "Zielknoten", "targetPort": "Zieleingang", "connect": "Verbinden" }
+    "en-US": { "connectPorts": "Connect ports", "sourceNode": "Source node", "sourcePort": "Source output", "targetNode": "Target node", "targetPort": "Target input", "connect": "Connect", "exportDocument": "Export Document", "importDocument": "Import Document", "opened": "Opened “{file}” as a new document." },
+    "de-DE": { "connectPorts": "Anschlüsse verbinden", "sourceNode": "Quellknoten", "sourcePort": "Quellausgang", "targetNode": "Zielknoten", "targetPort": "Zieleingang", "connect": "Verbinden", "exportDocument": "Dokument exportieren", "importDocument": "Dokument importieren", "opened": "„{file}“ als neues Dokument geöffnet." }
   },
   "slider": { "id": "slider", "label": "Number", "initial": 3, "edited": 10, "key": "End" },
   "inspection": { "tab": "framework.panel.inspection", "row": "Number (slider)", "focusKey": "ArrowDown", "selectKey": " ", "clearKey": "Escape" },
@@ -14,6 +14,7 @@
     { "from": "slider", "fromPort": "number", "to": "add", "toPort": "a" },
     { "from": "add", "fromPort": "sum", "to": "preview" }
   ],
+  "archive": { "extension": ".semio-archive", "exportCommand": "editor.exportArtifactDocument", "importCommand": "editor.importArtifactDocument" },
   "undo": "ControlOrMeta+z",
   "redo": "ControlOrMeta+Shift+z"
 }

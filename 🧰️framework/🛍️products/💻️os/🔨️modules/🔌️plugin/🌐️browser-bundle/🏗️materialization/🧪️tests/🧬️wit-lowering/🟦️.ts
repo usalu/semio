@@ -1,5 +1,7 @@
 /** 🧬️ The browser host lowers every reactor and jobs call exactly as the owned WIT declares it; the WIT itself, read through independent JCO types, is the oracle. */
 import { test, expect } from "bun:test";
+import { loadTurnBootstrapCompositionFixture } from "@semio-tech/framework-actor/testing/fixtures";
+import { KernelOriginalBootstrapStock, originalBootstrapStockFromWire } from "@semio-tech/framework-actor/retained-turn/bootstrap";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -162,8 +164,8 @@ test("the generated component bridge calls the reactor and jobs exports with exa
     const wires = calls.filter(([, name]) => name === "admitActorInput").map(decodedWire);
     expect(wires).toEqual([
       { operation: "poll", events: [], shape: { maxEffects: u(1), maxPatchBytes: u(2), maxFrames: u(3) } },
-      { operation: "start-job", source: { job: u(7), kind: "semio.kind", input: [u(9)], checkpoint: null } },
-      { operation: "restore", state: [u(4), u(5)] },
+      { operation: "start-job", source: { job: u(7), kind: "semio.kind", input: new Uint8Array([9]), checkpoint: null } },
+      { operation: "restore", state: new Uint8Array([4, 5]) },
       { operation: "pack-schema-hash", artifactSchema: "cad" },
     ]);
   } finally {
@@ -361,3 +363,56 @@ export const job: JobBudget = new OriginalJobFunds(1n, 0n, 1n).crossing();
     rmSync(directory, { recursive: true, force: true });
   }
 }, 30_000);
+
+test("yields paid close turns without reentrancy or losing receipts", async () => {
+  const { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { pathToFileURL } = await import("node:url");
+  const { Database } = await import("bun:sqlite");
+  const law = JSON.parse(readFileSync(new URL("./🧫️close-fairness.json", import.meta.url), "utf8"));
+  const base = process.env.SEMIO_TEST_ARTIFACT_DIR;
+  if (!base) throw Error("SEMIO_TEST_ARTIFACT_DIR is required for generated bridge evidence");
+  mkdirSync(base, { recursive: true });
+  const directory = mkdtempSync(join(base, "close-fairness-"));
+  const stock = new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(await loadTurnBootstrapCompositionFixture()));
+  const original = stock.admit(), received: number[] = [], work: number[] = [], held: unknown[] = [];
+  try {
+    writeFileSync(join(directory, "bridge.js"), pluginComponentBridgeSource("fixture_component"));
+    writeFileSync(join(directory, "🟨️.js"), hostShimSource());
+    writeFileSync(join(directory, "fixture_component.js"), guestFactorySource(`
+      let staged; let closeCalls = 0;
+      const receipt = () => ({ input: staged.input, spent: { copiedItems: 0n, copiedBytes: 0n, retainedCapacityBytes: 0n, releasedBytes: 0n }, workUnitsSpent: 0n });
+      export const reactor = {
+        channelVersion: async () => ${APP_CHANNEL_VERSION}, stageActorContextBudget: b => { staged = b; },
+        admitActorContext: async () => ({ ...receipt(), ready: true }), admitActorInput: async () => ({ ...receipt(), ready: true, disposition: "admitted" }),
+        poll: async () => { globalThis.__fairPolls = (globalThis.__fairPolls ?? 0) + 1; throw Object.assign(Error("semantic"), { payload: { ...receipt(), failure: { tag: "semantic" } } }); },
+        closeActorContext: async () => { closeCalls++; globalThis.__fairCloseCalls = closeCalls; return { ...receipt(), workUnitsSpent: closeCalls <= ${law.closeTurns} ? 1n : 0n, complete: closeCalls > ${law.closeTurns}, blocked: false }; },
+      };
+    `));
+    const bridge = await import(pathToFileURL(join(directory, "bridge.js")).href);
+    const api = await bridge.createActorApi("close-fairness", 1n, original, () => BigInt(Math.floor(performance.now() * 1000)), {
+      receipt(r: Parameters<typeof stock.receive>[1]) { received.push(Number(r.input.epoch)); work.push(Number(r.workUnitsSpent)); stock.receive(original, r); },
+      hold(r: unknown) { held.push(r); stock.hold(original, r); }, succeed: async () => stock.succeed(original),
+    }, noCoreModule);
+    let failure: unknown;
+    try { await api.poll([], undefined, undefined, { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 }); } catch (error) { failure = error; }
+    expect(api.isTerminalPollError(failure)).toBe(true);
+    let timer = false, atTimer = 0;
+    setTimeout(() => { timer = true; atTimer = Number((globalThis as Record<string, unknown>).__fairCloseCalls); }, 0);
+    const closing = api.closeOriginal();
+    const queued = api.poll([], undefined, undefined, { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 }).then(() => undefined, () => undefined);
+    const closed = await closing; await queued;
+    expect(closed.sourceClosed).toBe(law.expectedSourceClosed); expect(timer).toBe(true); expect(atTimer).toBeGreaterThan(0); expect(atTimer).toBeLessThan(law.closeTurns);
+    expect((globalThis as Record<string, unknown>).__fairPolls).toBe(1); expect((globalThis as Record<string, unknown>).__fairCloseCalls).toBe(law.closeTurns + 1);
+    expect(held).toEqual([]); expect(work.reduce((a, b) => a + b, 0)).toBe(law.expectedWork + 1); expect(new Set(received).size).toBe(received.length); expect(received).toEqual([...received].sort((a, b) => a - b));
+    const db = new Database(":memory:"); try { expect((db.query("select ?1 + 1 as calls").get(law.closeTurns) as { calls: number }).calls).toBe(law.closeTurns + 1); } finally { db.close(); }
+  } finally { delete (globalThis as Record<string, unknown>).__fairPolls; delete (globalThis as Record<string, unknown>).__fairCloseCalls; rmSync(directory, { recursive: true, force: true }); }
+});
+
+
+test("blocked close remains pending and retry returns the same source",async()=>{
+ const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("SEMIO_TEST_ARTIFACT_DIR required");mkdirSync(base,{recursive:true});const dir=mkdtempSync(join(base,"close-retry-"));const fixture=JSON.parse(readFileSync(new URL("./🧫️close-fairness.json",import.meta.url),"utf8"));writeFileSync(join(dir,"bridge.js"),pluginComponentBridgeSource("fixture_component"));writeFileSync(join(dir,"🟨️.js"),hostShimSource());
+ writeFileSync(join(dir,"fixture_component.js"),guestFactorySource(`let staged;let calls=0;const receipt=()=>({input:staged.input,spent:{copiedItems:0n,copiedBytes:0n,retainedCapacityBytes:0n,releasedBytes:0n},workUnitsSpent:0n});export const reactor={channelVersion:async()=>${APP_CHANNEL_VERSION},stageActorContextBudget:b=>{staged=b},admitActorContext:async()=>({...receipt(),ready:true}),admitActorInput:async()=>({...receipt(),ready:true,disposition:"admitted"}),poll:async()=>{throw Object.assign(Error("semantic"),{payload:{...receipt(),failure:{tag:"semantic"}}})},closeActorContext:async()=>{calls++;return {...receipt(),complete:calls>1,blocked:calls===1 && ${fixture.retry.blockedFirst}}}};`));
+ const stock=new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(await loadTurnBootstrapCompositionFixture()));const original=stock.admit(),received:number[]=[],held:unknown[]=[];const bridge=await import(pathToFileURL(join(dir,"bridge.js")).href+"?"+Date.now());const api=await bridge.createActorApi("retry",1n,original,()=>BigInt(Math.floor(performance.now()*1000)),{receipt(r:any){received.push(Number(r.input.epoch));stock.receive(original,r)},hold(r:unknown){held.push(r);stock.hold(original,r)},succeed:async()=>stock.succeed(original)},noCoreModule);
+ try{await api.poll([],undefined,undefined,{maxEffects:1,maxPatchBytes:1,maxFrames:1})}catch{} const pending=await api.closeOriginal(),closed=await api.closeOriginal();expect(pending.sourceClosed).toBe(fixture.retry.firstSourceClosed);expect(closed.sourceClosed).toBe(fixture.retry.secondSourceClosed);expect(closed.operation).toBe(pending.operation);expect(closed.generation).toBe(pending.generation);expect(held).toEqual([]);expect(new Set(received).size).toBe(received.length);rmSync(dir,{recursive:true,force:true});
+});

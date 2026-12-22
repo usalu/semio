@@ -124,22 +124,24 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
   const registerHostCancellation=(instanceId:number,actorId:string):(()=>void)=>{if(requireActorId(instanceId)!==actorId)throw Error("host-effect.foreign-actor");hostCancellations.get(instanceId)?.unregister();const registration={actorId,unregister:()=>{}};registration.unregister=registerCancellationOwner(instanceId,bytes=>{const token=decodeHostCancel(bytes);if(!token||token.receiver!==instanceId||hostCancellations.get(instanceId)!==registration)return false;try{const owner=hostOwner(instanceId);if(owner.actorId!==actorId)return false;signalFor(owner,token).abort();return true;}catch{return false;}});hostCancellations.set(instanceId,registration);return()=>{if(hostCancellations.get(instanceId)===registration)retireHostDocumentEffects(instanceId);else registration.unregister();};};
   const adoptHostDocumentEffect=(instanceId:number,operation:bigint,generation:bigint,sequence:number,attempt:number):void=>{const owner=hostOwner(instanceId);owner.ledger.adopt(hostEffectKey({receiver:instanceId,operation,generation,sequence,attempt}));};
   const hostDocumentCancellationSignal=(instanceId:number,operation:bigint,generation:bigint,sequence:number,attempt:number):AbortSignal=>signalFor(hostOwner(instanceId),{receiver:instanceId,operation,generation,sequence,attempt}).signal;
-  /** 💼️ In-flight `spawn-job` drives, keyed `actorId#job`. A guest re-emitting the same `job` id
+  /** 💼️ In-flight `spawn-job` drives, keyed by actor activation and job. A guest re-emitting the same `job` id
    * (a replayed turn, a checkpoint restore) must never open a second `start-job` for one owner. */
+  type JobActivation = ReturnType<typeof shardClient.captureActorActivation>;
+  const jobKey = (activation:JobActivation,job:bigint):string => `${activation.actorId}#${activation.activationGeneration}#${job}`;
   const drivingJobs = new Set<string>();
   const finishedReservedJobs = new Set<string>();
   /** 🏃️ The jobs the guest still owns: admitted by `start-job` and not yet terminal, in the actor's own ingress order. */
   const runningJobs = new Set<string>();
-  const publishOpeningTurn = (instanceId: number, settled: WireTurnResult): void => {
+  const publishOpeningTurn = (instanceId: number, settled: WireTurnResult, activation:JobActivation): void => {
     const frames: Uint8Array[] = [], leftover: WireVariant[] = [];
-    for (const effect of routeHostEffects(instanceId, settled.effects, undefined, "opening")) { const frame = shellFrameBytes(effect, instanceId); if (frame) frames.push(frame); else leftover.push(effect); }
+    for (const effect of routeHostEffects(instanceId, settled.effects, undefined, "opening", activation)) { const frame = shellFrameBytes(effect, instanceId); if (frame) frames.push(frame); else leftover.push(effect); }
     if (leftover.length) { const pending = [...(pendingTurnEffects.get(instanceId) ?? []), ...leftover]; if (pending.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error("actor-timer.opening-effect-capacity"); pendingTurnEffects.set(instanceId, pending); }
     if (frames.length) turnOutcomes.push({ instanceId, frames });
   };
   /** 📬️ Returns a background turn's effects to its completion, invocation or standing subscriber; a `reserved` job whose completion turn answers a fault instead of `OperationCompleted` settles that job's operation with the fault (its operation id IS its job id), so its waiter never hangs until the settle watchdog. */
-  const publishBackgroundTurn = (instanceId: number, effects: readonly WireVariant[], port: EffectDocumentPort | undefined, route: "timer" | "job-completion", invocation: boolean, reserved?: bigint): void => {
+  const publishBackgroundTurn = (instanceId: number, effects: readonly WireVariant[], port: EffectDocumentPort | undefined, route: "timer" | "job-completion" | "document-query", invocation: boolean, activation:JobActivation, reserved?: bigint): void => {
     const frames: Uint8Array[] = [], leftover: WireVariant[] = [];
-    for (const effect of routeHostEffects(instanceId, effects, port, route)) {
+    for (const effect of routeHostEffects(instanceId, effects, port, route, activation)) {
       const frame = shellFrameBytes(effect, instanceId);
       if (frame) frames.push(frame);
       else leftover.push(effect);
@@ -168,7 +170,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
       const port = documentBindings.get(instanceId)?.port.acquireTurn();
       try {
         const settled = await withTypedOperationCall(actorId, `timer#${instanceId}`, async call => settlePluginTurn(actorId, await submitTurn(actorId, [{ kind: "timer", payload: { id } }], { activation }), "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), true, activation, call));
-        publishBackgroundTurn(instanceId, settled.effects, port ?? undefined, "timer", false);
+        publishBackgroundTurn(instanceId, settled.effects, port ?? undefined, "timer", false, activation);
         if (wireTurnStatusTag(settled.status) === "more-work") void turns.drainTypedOperations(instanceId);
       } finally { port?.release(); }
     });
@@ -176,22 +178,23 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
   };
   /** 🛑️ Cancels a job only while the guest owns it, as `ShardLoop::pump` does with its `running_jobs`: a terminal reached ahead
    * of the cancel in the actor's ingress order already released the job, and the guest refuses a cancel without an owner. */
-  const cancelOwnedJob = (actorId: string, job: bigint): Promise<boolean> => serializeCommandIngressForActor(actorId, async () => {
-    const key = `${actorId}#${job}`;
+  const cancelOwnedJob = (activation:JobActivation, job: bigint): Promise<boolean> => serializeCommandIngressForActor(activation.actorId, async () => {
+    const key = jobKey(activation,job);
     if (!runningJobs.has(key)) return false;
-    await shardClient.cancelJob(actorId, job);
+    await shardClient.cancelJob(activation, job);
     runningJobs.delete(key);
     return true;
   });
-  const cancelSpawnedJob = (instanceId: number, actorId: string, job: bigint): void => {
-    void cancelOwnedJob(actorId, job).catch(error => turnOutcomes.push({ instanceId, error }));
+  const cancelSpawnedJob = (instanceId: number, activation:JobActivation, job: bigint): void => {
+    void cancelOwnedJob(activation, job).catch(error => turnOutcomes.push({ instanceId, error }));
   };
   /** 🧹️ A drive that ends before its job's terminal (its instance closed, or a step failed) cancels the job it still owns:
    * an orphaned guest job is never stepped, closed or released again, so the actor never quiesces and its stock is never renewed
    * (`🎭️actor/🎟️retained-turn` `OriginalStockSuccession`). */
-  const releaseSpawnedJob = (instanceId: number, actorId: string, job: bigint): void => {
-    if (state.disposing) runningJobs.delete(`${actorId}#${job}`);
-    else cancelSpawnedJob(instanceId, actorId, job);
+  const releaseSpawnedJob = (instanceId: number, activation:JobActivation, job: bigint): void => {
+    if (state.disposing) { runningJobs.delete(jobKey(activation,job)); return; }
+    try { activation.assertActive(); } catch { runningJobs.delete(jobKey(activation,job)); return; }
+    cancelSpawnedJob(instanceId, activation, job);
   };
   const pendingReservedJobDrives: Promise<void>[] = [];
   const flushReservedJobDrives = async (): Promise<void> => {
@@ -216,23 +219,22 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
    * finished. `job-progress` is deliberately NOT delivered per slice: the guest ignores its payload
    * (`⚛️reactor/🔄️turn/🦀️.rs:317` only marks the surface dirty) and one whole actor turn per slice
    * would cost more than the repaint is worth. */
-  const deliverJobCompletionTurn = async (instanceId: number, actorId: string, job: bigint, outcome: ShardJobStep, port: EffectDocumentPort | undefined, invocation: boolean, reserved = false): Promise<void> => {
+  const deliverJobCompletionTurn = async (instanceId: number, actorId: string, activation:JobActivation, job: bigint, outcome: ShardJobStep, port: EffectDocumentPort | undefined, invocation: boolean, reserved = false): Promise<void> => {
     if (outcome.status === "running") throw new Error("plugin.job-completion-not-terminal");
     const val = Array.from(outcome.value);
     const payload = { job, outcome: outcome.status === "done" ? { tag: "ok", val } : { tag: "fault", val } };
-    const activation = shardClient.captureActorActivation(actorId);
     const settled = await withTypedOperationCall(actorId, `job-completion#${instanceId}`, async (call) => {
       activation.assertActive();
       noteGuestIngressV1(instanceId);
       return settlePluginTurn(actorId, await submitTurn(actorId, [{ kind: "job-completed", payload }], { lane: "Background", activation }), "Background", new Set(), (turn) => acceptUiPatches(instanceId, turn), true, activation, call);
     });
-    publishBackgroundTurn(instanceId, settled.effects, port, "job-completion", invocation, reserved ? job : undefined);
+    publishBackgroundTurn(instanceId, settled.effects, port, "job-completion", invocation, activation, reserved ? job : undefined);
     if (wireTurnStatusTag(settled.status) === "more-work") hostContinuations.schedule(() => void turns.drainTypedOperations(instanceId), 0, `operation-wake#${instanceId}`);
   };
-  const deliverJobCompletion = async (instanceId: number, actorId: string, job: bigint, outcome: ShardJobStep): Promise<void> => {
+  const deliverJobCompletion = async (instanceId: number, actorId: string, activation:JobActivation, job: bigint, outcome: ShardJobStep): Promise<void> => {
     await serializeCommandIngressForActor(actorId, async () => {
       const turn = documentBindings.get(instanceId)?.port.acquireTurn();
-      try { await deliverJobCompletionTurn(instanceId, actorId, job, outcome, turn ?? undefined, false); }
+      try { await deliverJobCompletionTurn(instanceId, actorId, activation, job, outcome, turn ?? undefined, false); }
       finally { turn?.release(); }
     });
     await flushReservedJobDrives();
@@ -255,11 +257,11 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
    * measured 2026-09-10 as `unreachable` → `shard 0 lost` → `actor-activation.revoked` on every later
    * call. A host may not decide a plan is over; only its owner may. */
 
-  const driveSpawnedJob = async (instanceId: number, actorId: string, job: bigint, kind: string, input: Uint8Array): Promise<void> => {
-    const key = `${actorId}#${job}`;
+  const driveSpawnedJob = async (instanceId: number, actorId: string, activation:JobActivation, job: bigint, kind: string, input: Uint8Array): Promise<void> => {
+    const key = jobKey(activation,job);
     if (drivingJobs.has(key)) return;
     drivingJobs.add(key);
-    const live = (): boolean => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.get(instanceId) === actorId;
+    const live = (): boolean => { if(state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId)return false; try{activation.assertActive();return true;}catch{return false;} };
     const ledgerEntry = beginSpawnedJobV1({
       key,
       pluginId,
@@ -268,12 +270,12 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
       job,
       kind,
       startedAtMs: Date.now(),
-      cancel: () => cancelSpawnedJob(instanceId, actorId, job),
+      cancel: () => cancelSpawnedJob(instanceId, activation, job),
     });
     try {
       beginIsolatedJobDrive();
       await serializeCommandIngressForActor(actorId, async () => {
-        await shardClient.startJob(actorId, job, kind, input);
+        await shardClient.startJob(activation, job, kind, input);
         runningJobs.add(key);
       });
       let step = 0;
@@ -286,7 +288,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
           settleSpawnedJobLaneWait(key, admittedMs - requestedMs);
           let last: ShardJobStep | undefined;
           for (let i = 0; i < batch; i += 1) {
-            last = await shardClient.stepJob(actorId, job, jobStepBudget);
+            last = await shardClient.stepJob(activation, job, jobStepBudget);
             step += 1;
             if (last.status === "running" && last.progress && last.progress.byteLength > 0) progressed.value = true;
             if (last.status !== "running") {
@@ -299,7 +301,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
         }, ISOLATED_JOB_STEP_LANE);
         if (outcome.status !== "running") {
           if (live()) {
-            await deliverJobCompletion(instanceId, actorId, job, outcome);
+            await deliverJobCompletion(instanceId, actorId, activation, job, outcome);
             if (live()) publishSpawnedJobTerminal(instanceId, key);
           }
           return;
@@ -312,14 +314,14 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
     } catch (error) {
       turnOutcomes.push({ instanceId, error });
       try {
-        if (live() && await cancelOwnedJob(actorId, job) && live()) await deliverJobCompletion(instanceId, actorId, job, { status: "failed", value: new TextEncoder().encode("plugin.job-drive-failed") });
+        if (live() && await cancelOwnedJob(activation, job) && live()) await deliverJobCompletion(instanceId, actorId, activation, job, { status: "failed", value: new TextEncoder().encode("plugin.job-drive-failed") });
       } catch (failure) {
         turnOutcomes.push({ instanceId, error: failure });
       }
     } finally {
       ledgerEntry.end();
       endIsolatedJobDrive();
-      releaseSpawnedJob(instanceId, actorId, job);
+      releaseSpawnedJob(instanceId, activation, job);
       drivingJobs.delete(key);
       nextJobProgressRefreshMs.delete(key);
     }
@@ -327,49 +329,49 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
 
   /** 💼️ Drives a reserved job under its owning command ingress through terminal handoff so
    * subsequent commands observe its commit and completion in actor order. */
-  const commitReservedToolJobWhileSerialized = async (instanceId: number, actorId: string, job: bigint, kind: string, input: Uint8Array, port: EffectDocumentPort | undefined, invocation: boolean): Promise<void> => {
-    const key = `${actorId}#${job}`;
+  const commitReservedToolJobWhileSerialized = async (instanceId: number, actorId: string, activation:JobActivation, job: bigint, kind: string, input: Uint8Array, port: EffectDocumentPort | undefined, invocation: boolean): Promise<void> => {
+    const key = jobKey(activation,job);
     if (drivingJobs.has(key) || finishedReservedJobs.has(key)) return;
-    const live = (): boolean => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.get(instanceId) === actorId;
+    const live = (): boolean => { if(state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId)return false; try{activation.assertActive();return true;}catch{return false;} };
     if (!live()) return;
     drivingJobs.add(key);
     try {
       beginIsolatedJobDrive();
-      await shardClient.startJob(actorId, job, kind, input);
+      await shardClient.startJob(activation, job, kind, input);
       runningJobs.add(key);
       while (live()) {
         const batch = isolatedJobStepsPerSerializedAdmission(PLUGIN_JOB_STEPS_PER_YIELD);
         for (let i = 0; i < batch && live(); i += 1) {
           await drainIngressBoundaryRunsV1(actorId);
-          const outcome = await shardClient.stepJob(actorId, job, jobStepBudget);
+          const outcome = await shardClient.stepJob(activation, job, jobStepBudget);
           if (outcome.status === "running") continue;
           runningJobs.delete(key);
           finishedReservedJobs.add(key);
-          if (live()) await deliverJobCompletionTurn(instanceId, actorId, job, outcome, port, invocation, true);
+          if (live()) await deliverJobCompletionTurn(instanceId, actorId, activation, job, outcome, port, invocation, true);
           return;
         }
         await yieldPluginUiContinuation();
       }
     } finally {
       endIsolatedJobDrive();
-      releaseSpawnedJob(instanceId, actorId, job);
+      releaseSpawnedJob(instanceId, activation, job);
       drivingJobs.delete(key);
     }
   };
-  const commitReservedToolSpawnsWhileSerialized = async (instanceId: number, actorId: string, effects: readonly WireVariant[], port: EffectDocumentPort | undefined): Promise<void> => {
+  const commitReservedToolSpawnsWhileSerialized = async (instanceId: number, actorId: string, effects: readonly WireVariant[], port: EffectDocumentPort | undefined, activation:JobActivation): Promise<void> => {
     for (const effect of effects) {
       if (effect.tag !== "spawn-job") continue;
       const value = effect.val as { job?: unknown; kind?: unknown; input?: unknown } | undefined;
       if (typeof value?.job !== "bigint" || value.kind !== FRAMEWORK_RESERVED_JOB_KIND) continue;
-      await commitReservedToolJobWhileSerialized(instanceId, actorId, value.job, value.kind, coerceWireBytes(value.input), port, true);
+      await commitReservedToolJobWhileSerialized(instanceId, actorId, activation, value.job, value.kind, coerceWireBytes(value.input), port, true);
     }
   };
 
-  const driveReservedToolJob = async (instanceId: number, actorId: string, job: bigint, kind: string, input: Uint8Array): Promise<void> => {
+  const driveReservedToolJob = async (instanceId: number, actorId: string, activation:JobActivation, job: bigint, kind: string, input: Uint8Array): Promise<void> => {
     try {
       await serializeCommandIngressForActor(actorId, async () => {
         const turn = documentBindings.get(instanceId)?.port.acquireTurn();
-        try { await commitReservedToolJobWhileSerialized(instanceId, actorId, job, kind, input, turn ?? undefined, false); }
+        try { await commitReservedToolJobWhileSerialized(instanceId, actorId, activation, job, kind, input, turn ?? undefined, false); }
         finally { turn?.release(); }
       });
     } catch (error) {
@@ -381,7 +383,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
    * `send-message`s go to the document port, `spawn-job`/`cancel-job` go to {@link driveSpawnedJob}
    * (they are host WORK, never a `requestedEffects` entry for `applyHostEffects` to branch on), and
    * everything else is returned for the caller's own shell-frame/leftover split. */
-  const routeHostEffects = (instanceId: number, effects: readonly WireVariant[], port: EffectDocumentPort | undefined, route = "other"): WireVariant[] => effects.filter(effect => {
+  const routeHostEffects = (instanceId: number, effects: readonly WireVariant[], port: EffectDocumentPort | undefined, route = "other", activation?:JobActivation): WireVariant[] => effects.filter(effect => {
     if(effect.tag==="load-operation-document"){
       const observed=wireHostEffect(effect),token=observed.operationOrigin;if(!token||token.receiver!==instanceId)throw Error("host-effect.foreign-receiver");
       const friendly=wireEffectToFriendly(effect);if(friendly===null)throw Error("host-effect.unsupported");const owner=hostOwner(instanceId);if(owner.ledger.claim(hostEffectKey(token)))scope.unsolicitedHostEffects.publish(instanceId,[friendly]);return false;
@@ -390,11 +392,13 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
       const value = effect.val as { job?: unknown; kind?: unknown; input?: unknown } | undefined;
       if (typeof value?.job !== "bigint" || typeof value.kind !== "string") throw new Error("plugin.spawn-job-authority-invalid");
       const actorId = requireActorId(instanceId);
-      if (drivingJobs.has(`${actorId}#${value.job}`) || finishedReservedJobs.has(`${actorId}#${value.job}`)) return false;
+      if(!activation || activation.actorId!==actorId)throw new Error("plugin.spawn-job-authority-invalid");
+      activation.assertActive();
+      if (drivingJobs.has(jobKey(activation,value.job)) || finishedReservedJobs.has(jobKey(activation,value.job))) return false;
       const input = coerceWireBytes(value.input);
       const drive = value.kind === FRAMEWORK_RESERVED_JOB_KIND
-        ? driveReservedToolJob(instanceId, actorId, value.job, value.kind, input)
-        : driveSpawnedJob(instanceId, actorId, value.job, value.kind, input);
+        ? driveReservedToolJob(instanceId, actorId, activation, value.job, value.kind, input)
+        : driveSpawnedJob(instanceId, actorId, activation, value.job, value.kind, input);
       if (value.kind === FRAMEWORK_RESERVED_JOB_KIND) pendingReservedJobDrives.push(drive);
       else void drive;
       return false;
@@ -402,7 +406,9 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
     if (effect.tag === "cancel-job") {
       const value = effect.val as { job?: unknown } | undefined;
       if (typeof value?.job !== "bigint") throw new Error("plugin.cancel-job-authority-invalid");
-      cancelSpawnedJob(instanceId, requireActorId(instanceId), value.job);
+      if(!activation || activation.actorId!==requireActorId(instanceId))throw new Error("plugin.cancel-job-authority-invalid");
+      activation.assertActive();
+      cancelSpawnedJob(instanceId, activation, value.job);
       return false;
     }
     const value = effect.val as { target?: WireVariant; payload?: unknown } | undefined;
@@ -437,7 +443,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
         for(const turn of observed)await call.accept(turn.effects);
         const pages=observed.flatMap(turn=>turn.effects.flatMap(effect=>{const page=typedOperationResult(effect);return page?.lane===TYPED_OPERATION_LANE_HOST_CANCEL&&hostReceiptMatchesV1(bytes,page.payload)?[page]:[]}));
         const effects=consumeTypedOperationEffects(observed.flatMap(turn=>turn.effects),call),documentTurn=documentBindings.get(instanceId)?.port.acquireTurn();
-        try{jobs.publishBackgroundTurn(instanceId,effects,documentTurn??undefined,"job-completion",false);}finally{documentTurn?.release();}
+        try{jobs.publishBackgroundTurn(instanceId,effects,documentTurn??undefined,"job-completion",false,owner.activation);}finally{documentTurn?.release();}
         owner.activation.assertActive();if(receiptAckPending){owner.ledger.settle(key);matched=true;receiptAckPending=false;}
         const receiptAck=!matched?pages[0]?.acknowledgement:undefined;
         next=[...accepted.acknowledgements,...observed.flatMap(typedOperationAcknowledgements),...receiptAck?[receiptAck]:[]];receiptAckPending=receiptAck!==undefined;
@@ -593,7 +599,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
         if (exportTiming) exportTiming.settling = performance.now();
         const settled = await settleAcknowledgedPluginTurns(actorId, results, acknowledgements, (turn) => acceptUiPatches(instanceId, turn), activation, call);
         importSignal?.throwIfAborted();
-        await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? undefined);
+        await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? undefined, activation);
         if (exportTiming) exportTiming.settled = performance.now();
         return settled;
       }), inspected.lane, dispatch?.order, cancelsRunningOperation(inspected.actionId)), cancelsRunningOperation(inspected.actionId) ? false : inspected.adoptsTypedOperation);
@@ -601,7 +607,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       activation.assertActive();
       const outFrames: Uint8Array[] = [];
       const leftover: WireVariant[] = [...(pendingTurnEffects.get(instanceId) ?? [])];
-      for (const effect of routeHostEffects(instanceId, result.effects, documentTurn.port ?? undefined, "command")) {
+      for (const effect of routeHostEffects(instanceId, result.effects, documentTurn.port ?? undefined, "command", activation)) {
         const frame = shellFrameBytes(effect, instanceId);
         if (frame) outFrames.push(frame);
         else leftover.push(effect);
@@ -669,7 +675,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           );
           const frames: Uint8Array[] = [];
           const leftover = pendingCompletionEffects.get(instanceId) ?? [];
-          for (const effect of routeHostEffects(instanceId, settled.effects, documentPort)) {
+          for (const effect of routeHostEffects(instanceId, settled.effects, documentPort, "other", activation)) {
             const frame = shellFrameBytes(effect, instanceId);
             if (frame) frames.push(frame);
             else leftover.push(effect);
@@ -720,10 +726,10 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       const acks = acknowledgements;
       acknowledgements = [];
       const settled = await settleAcknowledgedPluginTurns(actorId, turns, acks, (turn) => acceptUiPatches(instanceId, turn), activation, call);
-      await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn ?? undefined);
+      await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn ?? undefined, activation);
       const frames: Uint8Array[] = [];
       const pending: WireVariant[] = [...pendingTurnEffects.get(instanceId) ?? []];
-      for (const effect of routeHostEffects(instanceId, settled.effects, documentTurn ?? undefined)) {
+      for (const effect of routeHostEffects(instanceId, settled.effects, documentTurn ?? undefined, "other", activation)) {
         const frame = shellFrameBytes(effect, instanceId);
         if (frame) frames.push(frame);
         else pending.push(effect);

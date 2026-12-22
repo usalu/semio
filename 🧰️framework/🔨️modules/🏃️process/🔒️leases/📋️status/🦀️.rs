@@ -41,6 +41,8 @@ pub struct Snapshot {
     pub entries: Vec<Value>,
     pub tickets: Vec<Ticket>,
     pub violations: Vec<Value>,
+    /// 🚧️ Fresh records whose writer version this binary cannot interpret; they are reported, never read.
+    pub incompatible: Vec<Value>,
     pub history: HashMap<String, Vec<f64>>,
     pub requests: HashMap<u64, Value>,
     pub agents: HashMap<String, String>,
@@ -292,7 +294,9 @@ pub fn report(snapshot: &Snapshot, policy: &Value, cancelled: &dyn Fn()->bool) -
     for (rows,field) in [(&mut holders,"heldSeconds"),(&mut waiters,"waitedSeconds")] {
         rows.sort_by_key(|row| (std::cmp::Reverse(number(&row[field])),number(&row["pid"])));
     }
-    (!cancelled()).then(|| json!({"version":1,"directory":snapshot.directory,"atMs":snapshot.now,"holders":holders,"waiters":waiters,"waitFor":edges,"cycles":cycles,"violations":snapshot.violations}))
+    let mut report = json!({"version":1,"directory":snapshot.directory,"atMs":snapshot.now,"holders":holders,"waiters":waiters,"waitFor":edges,"cycles":cycles,"violations":snapshot.violations});
+    if !snapshot.incompatible.is_empty() { report["incompatible"] = json!(snapshot.incompatible); }
+    (!cancelled()).then_some(report)
 }
 
 #[path = "📡️worker/🦀️.rs"]

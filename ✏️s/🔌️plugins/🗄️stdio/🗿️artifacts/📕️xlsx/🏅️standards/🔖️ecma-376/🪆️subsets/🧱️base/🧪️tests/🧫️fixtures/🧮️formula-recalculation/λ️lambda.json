@@ -1,0 +1,62 @@
+{
+  "cases": [
+    {
+      "id": "lambda-evaluation",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "=LAMBDA(x,x+1)(2)",
+            "A2": "=LAMBDA(x,y,x*y)(3,4)",
+            "A3": "=LAMBDA(42)()",
+            "A4": "=LET(n,10,LAMBDA(x,x+n)(5))",
+            "A5": "=LAMBDA(x,LAMBDA(y,x+y)(3))(4)",
+            "A6": "=LET(f,LAMBDA(x,x*2),f(5))",
+            "A7": "=LET(n,3,f,LAMBDA(x,x+n),LET(n,8,f(2)))",
+            "A8": "=LAMBDA(x,x+1)",
+            "A9": "=LAMBDA(x,x+1)(1,2)",
+            "A10": "=LAMBDA(x,y,x+y)(2)",
+            "A11": "=LAMBDA(x,x,x+1)(2,3)",
+            "A12": "=LAMBDA(x,1/x)(0)",
+            "A13": "=LAMBDA(x,LAMBDA(y,x+y))(2)(3)",
+            "A14": "=LAMBDA(x,y,ISOMITTED(y))(1,)",
+            "A15": "=LAMBDA(x,y,ISOMITTED(y))(1,0)",
+            "A16": "=LAMBDA(x,y,IF(ISOMITTED(y),x,x+y))(3,)",
+            "A17": "=LAMBDA(x,y,IF(ISOMITTED(y),x,x+y))(3,4)",
+            "A18": "=LAMBDA(r,c,r*c)(2,3)"
+          }
+        }
+      ],
+      "expected": {
+        "S!A1": 3,
+        "S!A2": 12,
+        "S!A3": 42,
+        "S!A4": 15,
+        "S!A5": 7,
+        "S!A6": 10,
+        "S!A7": 5,
+        "S!A8": {
+          "error": "#CALC!"
+        },
+        "S!A9": {
+          "error": "#VALUE!"
+        },
+        "S!A10": {
+          "error": "#VALUE!"
+        },
+        "S!A11": {
+          "error": "#VALUE!"
+        },
+        "S!A12": {
+          "error": "#DIV/0!"
+        },
+        "S!A13": 5,
+        "S!A14": true,
+        "S!A15": false,
+        "S!A16": 3,
+        "S!A17": 7,
+        "S!A18": 6
+      }
+    }
+  ]
+}

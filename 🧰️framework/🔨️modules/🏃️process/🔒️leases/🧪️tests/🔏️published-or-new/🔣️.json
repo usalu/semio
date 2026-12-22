@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "id": "fresh",
+      "expected": true
+    },
+    {
+      "id": "valid",
+      "expected": true
+    },
+    {
+      "id": "empty",
+      "expected": false
+    },
+    {
+      "id": "foreign",
+      "expected": false
+    },
+    {
+      "id": "symlink",
+      "expected": false
+    },
+    {
+      "id": "no-admission",
+      "expected": false
+    }
+  ],
+  "openFaults": [
+    {
+      "id": "unchanged",
+      "exists": false
+    },
+    {
+      "id": "replaced",
+      "exists": true
+    },
+    {
+      "id": "written",
+      "exists": true
+    },
+    {
+      "id": "sidecar",
+      "exists": true
+    }
+  ]
+}

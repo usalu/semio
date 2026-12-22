@@ -12,8 +12,7 @@ pub mod document_socket;
 #[path = "../📌️check-in/🦀️.rs"]
 pub mod check_in;
 
-#[path = "../🛠️admin/🦀️.rs"]
-pub mod admin;
+pub use semio_hub_admin_routes as admin;
 
 #[path = "../🌱️artifact-creation/📨️routes/🦀️.rs"]
 pub mod artifact_creation;
@@ -24,8 +23,6 @@ pub mod inference;
 #[path = "../🧩️assets/🦀️.rs"]
 pub mod assets;
 
-#[path = "../🪞️pair-blobs/📨️routes/🦀️.rs"]
-pub mod pair_blobs;
 
 
 #[cfg(test)]

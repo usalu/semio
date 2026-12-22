@@ -1,4 +1,4 @@
-import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,statSync} from "node:fs";
+import {closeSync,constants,existsSync,fstatSync,lstatSync,openSync,readFileSync,readdirSync,realpathSync,statSync} from "node:fs";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {parseDepInfoV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadCrateTypesOfV1,offloadLinkArgumentV1,offloadLinkLibraryRefusalV1,offloadSystemDirectoryV1,offloadWasmLinkArgumentV1,type OffloadReasonV1} from "../📐️policy/🟦️.ts";
@@ -60,15 +60,18 @@ export const withoutTemplatesV1=(text:string):string=>withoutV1(text,TEMPLATES);
 /** 🧪️ The text without `#[cfg(test)]` modules and functions: they are not compiled unless the unit is a test harness. A block that does not close stays. */
 export const withoutTestBlocksV1=(text:string):string=>withoutV1(text.replace(TEST_DECLARATIONS,""),TEST_BLOCKS);
 
+/** 📄️ Reads only a regular source file without blocking on a named pipe. */
+export function readRegularSourceV1(path:string):string|undefined{let fd:number|undefined;try{fd=openSync(path,constants.O_RDONLY|(constants.O_NONBLOCK??0));return fstatSync(fd).isFile()?readFileSync(fd,"utf8"):undefined;}catch{return undefined;}finally{if(fd!==undefined)closeSync(fd);}}
+
 /** 🔗️ Every file that rustc reads for the root source, found without compiling: the files of `mod name;` declarations (`name.rs` or `name/mod.rs` below the directory the declaring file owns), the targets of `#[path = "..."]` and of the `path = "..."` of a `#[cfg_attr(..., path = "...")]` (their children live beside them) and the literal paths of `include!` and of any `include_<name>!` (`include_str!`, `include_bytes!`, `include_wgsl!`, `include_spirv!`, `include_glsl!`, including a `macro_rules!` of that shape), as a plain `"..."`, a raw `r#*"..."#*`, or `concat!(env!("CARGO_MANIFEST_DIR"), "...")` (the last relative to the manifest), the `path` of a `bindgen!` or `generate!` WIT binding macro and the `witx` of a `from_witx!` or `wasmtime_integration!` one (files or directories of files, relative to the manifest; the directory of a file whose `use` declarations name its siblings travels with it), transitively through Rust files, existing files only, bounded; `undefined` beyond the bound. Only `.rs` targets are queued. The module layout of this repository keeps the code of a crate in the module directory above its manifest and includes it from a one-line shim, so a directory walk would ship whole module trees (tests, generators, other crates) for a few source files. */
-export function reachedFilesV1(entry:string,read:(path:string)=>string|undefined=path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}},maximumFiles:number=512,manifest?:string,options:Readonly<{tests?:boolean;data?:Set<string>}>={}):readonly string[]|undefined{
+export function reachedFilesV1(entry:string,read:(path:string)=>string|undefined=readRegularSourceV1,maximumFiles:number=512,manifest?:string,options:Readonly<{tests?:boolean;data?:Set<string>}>={}):readonly string[]|undefined{
  const seen=new Set<string>([entry]),queue:{file:string;children:string;outer:readonly string[]}[]=[{file:entry,children:dirname(entry),outer:[]}],found:string[]=[];
- const dataOnly=new Set<string>();
- const take=(target:string,children:string,outer:readonly string[],code:boolean=true):void=>{if(seen.has(target)){if(code&&dataOnly.delete(target)&&target.endsWith(".rs"))queue.push({file:target,children,outer});return;}if(!existsSync(target))return;seen.add(target);if(statSync(target).isDirectory()){for(const name of readdirSync(target).sort())if(seen.size<=maximumFiles)take(join(target,name),children,outer,false);return;}found.push(target);if(!code)dataOnly.add(target);if(target.endsWith(".rs")){if(code||options.data===undefined)queue.push({file:target,children,outer});}else if(target.endsWith(".witx"))for(const name of readdirSync(dirname(target)).sort())take(join(dirname(target),name),children,outer,code);};
+ const dataOnly=new Set<string>();let invalid=false;
+ const take=(target:string,children:string,outer:readonly string[],code:boolean=true):void=>{if(seen.has(target)){if(code&&dataOnly.delete(target)&&target.endsWith(".rs"))queue.push({file:target,children,outer});return;}if(!existsSync(target))return;seen.add(target);const kind=statSync(target);if(kind.isDirectory()){for(const name of readdirSync(target).sort())if(seen.size<=maximumFiles)take(join(target,name),children,outer,false);return;}if(!kind.isFile()){invalid=true;return;}found.push(target);if(!code)dataOnly.add(target);if(target.endsWith(".rs")){if(code||options.data===undefined)queue.push({file:target,children,outer});}else if(target.endsWith(".witx"))for(const name of readdirSync(dirname(target)).sort())take(join(dirname(target),name),children,outer,code);};
  while(queue.length>0){
-  if(seen.size>maximumFiles)return undefined;
+  if(invalid||seen.size>maximumFiles)return undefined;
   const {file,children,outer}=queue.shift()!,raw=read(file),text=raw!==undefined&&options.tests===false?withoutTestBlocksV1(raw):raw,owned=[children,...outer];
-  if(text===undefined)continue;
+  if(text===undefined)return undefined;
   for(const match of text.matchAll(INCLUDES)){
    if(match[6]!==undefined){if(manifest!==undefined){const target=resolve(manifest,"."+(match[6].startsWith("/")?"":"/")+match[6]);take(target,dirname(target),owned,!/^include_/u.test(match[0]));}continue;}
    const literal=match[1]??match[2]??match[4]??match[5];if(literal===undefined)continue;
@@ -81,11 +84,12 @@ export function reachedFilesV1(entry:string,read:(path:string)=>string|undefined
    for(const home of homes){const flat=join(home,match[1]!+".rs"),nested=join(home,match[1]!,"mod.rs");if(existsSync(flat)){take(flat,join(home,match[1]!),owned);break;}if(existsSync(nested)){take(nested,join(home,match[1]!),owned);break;}}
   }
  }
+ if(invalid)return undefined;
  if(options.data)for(const path of dataOnly)options.data.add(path);
  return found;
 }
 /** 🪜️ How many directories above `shipped` a textual path of the reached sources climbs before it descends again (`#[path = "../../../module/lib.rs"]` of a shim climbs out of the module directory and back into it by name); the virtual root keeps that many real directory names so that such a path resolves on the other machine, where rustc reads the text, not the real file system. */
-export function climbAboveV1(entry:string,reached:readonly string[],shipped:string,manifest?:string,read:(path:string)=>string|undefined=path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}}):number{
+export function climbAboveV1(entry:string,reached:readonly string[],shipped:string,manifest?:string,read:(path:string)=>string|undefined=readRegularSourceV1):number{
  let climb=0;
  const measure=(base:string,literal:string):void=>{let depth=relative(shipped,base).split(sep).filter(part=>part!=="").length;for(const part of literal.split("/")){if(part===".."){depth--;climb=Math.max(climb,-depth);}else if(part!==""&&part!==".")depth++;}};
  for(const file of [entry,...reached]){
@@ -100,7 +104,7 @@ const DERIVES=/(?<![A-Za-z0-9_])derive\s*\(([^()]*)\)/gu,WORKSPACE_DERIVES=/(?<!
 /** 🔖️ The workspace file that the mutation derive names itself in, the exact workspace-relative locator of its generated authority projection (`MUTATION_AUTHORITY_LOCATOR` of `🔖️mutation-source-authority`, checked against that source by a test). */
 export const MUTATION_AUTHORITY_LOCATOR_V1="🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔣️mutation-authority.json";
 /** 🔖️ The files of `files` that apply the mutation derive (`#[derive(MutationLeaf)]`, `#[derive(Mutations)]`, also inside a `cfg_attr`): the derive finds its workspace by the `📋️build-owners.json` and `📋️project.json` markers above each of them and reads the generated authority projection, the schema index, the leaf descriptors and the schema documents by workspace-relative locators; its output names only workspace-relative paths and the digest of the authority, so another root gives the same bytes. Empty when no file applies it. */
-export function workspaceDeriveFilesV1(files:Iterable<string>,read:(path:string)=>string|undefined=path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}}):readonly string[]{
+export function workspaceDeriveFilesV1(files:Iterable<string>,read:(path:string)=>string|undefined=readRegularSourceV1):readonly string[]{
  const found:string[]=[];
  for(const file of files){
   const text=file.endsWith(".rs")?read(file):undefined;
@@ -132,7 +136,7 @@ const carriable=(name:string,value:string):boolean=>/^[A-Za-z_][A-Za-z0-9_]{0,25
 const decline=(declined:OffloadReasonV1,detail:string):OffloadDeclineV1=>({declined,detail});
 const SEMIO_READS=/\b(?:option_)?env!\s*\(\s*"(SEMIO_[A-Za-z0-9_]*)"/gu;
 /** 🔎️ The first `SEMIO_*` variable that the shipped sources read at compile time (`env!` or `option_env!`) and that the requester has set: the worker never receives a `SEMIO_*` name, so such a unit would compile differently there; it stays here instead of diverging silently. `undefined` when no shipped source reads a set one. */
-export function semioEnvironmentReadV1(files:Iterable<string>,environment:Environment,read:(path:string)=>string|undefined=path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}}):string|undefined{
+export function semioEnvironmentReadV1(files:Iterable<string>,environment:Environment,read:(path:string)=>string|undefined=readRegularSourceV1):string|undefined{
  for(const file of files){
   if(!file.endsWith(".rs"))continue;
   const text=read(file);
@@ -144,7 +148,7 @@ export function semioEnvironmentReadV1(files:Iterable<string>,environment:Enviro
 
 const READ_NAMES=/\b(?:option_)?env!\s*\(\s*"([A-Za-z_][A-Za-z0-9_]{0,255})"/gu,CARRIED_NAMES=new Set(["OUT_DIR","RUST_MIN_STACK","SDKROOT","MACOSX_DEPLOYMENT_TARGET","IPHONEOS_DEPLOYMENT_TARGET","RUSTC_BOOTSTRAP"]),CARRIED_PREFIXES=["CARGO_","RUSTC_","DEP_"];
 /** 🌱️ The environment names a compilation can read: the names of `env!` and `option_env!` in the shipped Rust sources, those Cargo and the compiler hand every unit (`CARGO_*`, `RUSTC_*`, `OUT_DIR`, the SDK and deployment targets). Every other variable of the requester (`NATIVE_PLAY_OUT`, `__CARGO_TEST_ROOT`, a shell's own) is nothing the unit reads, so it neither travels nor blocks the offload. */
-export function environmentReadNamesV1(files:Iterable<string>,read:(path:string)=>string|undefined=path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}}):ReadonlySet<string>{
+export function environmentReadNamesV1(files:Iterable<string>,read:(path:string)=>string|undefined=readRegularSourceV1):ReadonlySet<string>{
  const names=new Set<string>();
  for(const file of files){
   if(!file.endsWith(".rs"))continue;

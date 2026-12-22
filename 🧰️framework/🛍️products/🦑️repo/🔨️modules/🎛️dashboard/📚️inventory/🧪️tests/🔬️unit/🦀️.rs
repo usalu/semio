@@ -36,7 +36,7 @@ fn known_projection_rechecks_the_configured_catalog() {
     let command = format!("playground:{variant}");
     assert!(registry_at_with_catalog(&root, &snapshot, Some(&isolated)).find(&command).is_some());
     std::fs::remove_file(file).unwrap();
-    let job = start_projected_at(root.clone(), snapshot, false, |registry, _| Some(registry));
+    let job = start_projected_at(root.clone(), snapshot, false, None, |registry, _| Some(registry));
     let Update::Ready(first, phase) = job.receiver.recv_timeout(Duration::from_secs(8)).unwrap() else { panic!("missing known projection") };
     assert_eq!(phase, Phase::Known.key());
     assert!(first.find(vector["independent"].as_str().unwrap()).is_some());
@@ -228,7 +228,7 @@ fn unchanged_catalogue_keeps_the_projection_across_discovery() {
         }
         let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let observed = count.clone();
-        let job = start_projected_at(root.clone(),snapshot,false,move |registry,_| {
+        let job = start_projected_at(root.clone(),snapshot,false,None,move |registry,_| {
             observed.fetch_add(1,Ordering::Relaxed);
             Some(registry)
         });
@@ -323,5 +323,27 @@ fn a_task_label_tells_whether_it_starts_from_the_published_graph() {
     assert!(starts_from_published_graph(&build), "finite targets may reuse the graph");
     assert!(!starts_from_published_graph(&dev), "continuous targets build their own graph");
     assert!(!starts_from_published_graph("unheard of"));
+    fs_remove(&root);
+}
+
+#[test]
+fn workspace_editor_publication_becomes_dev_entries() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../../../🧱️invocation-catalog/🧪️tests/🔬️unit/workspace-playgrounds.json")).unwrap();
+    let root = materialise("workspace-editors");
+    let provider = contract["providers"][0]["sourcePath"].as_str().unwrap();
+    write(&root, provider, "");
+    write(&root, &provider.replace("🟦️.ts", "🔣️.json"), &contract["publication"].to_string());
+    write(&root, "📋️build-owners.json", &serde_json::json!({"version":1,"owners":[],"catalogProviders":contract["providers"]}).to_string());
+    let rows = contract["variants"].as_array().unwrap().iter().map(|variant| serde_json::json!({
+        "variant":variant,"pluginId":variant,"ports":{"react":6060,"wgpu":6160}
+    })).collect::<Vec<_>>();
+    let output = contract["publication"]["outputRoot"].as_str().unwrap();
+    write(&root, &format!("{output}/🚀️playgrounds.json"), &serde_json::to_string(&rows).unwrap());
+    let actual = seed(&root);
+    let mut entries = actual.entries().iter().filter(|entry| entry.verb == "dev" && entry.id.starts_with("playground:")).map(|entry| entry.id.as_str()).collect::<Vec<_>>();
+    entries.sort_unstable();
+    let mut expected = contract["variants"].as_array().unwrap().iter().map(|variant| format!("playground:{}", variant.as_str().unwrap())).collect::<Vec<_>>();
+    expected.sort_unstable();
+    assert_eq!(entries, expected);
     fs_remove(&root);
 }

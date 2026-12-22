@@ -1,0 +1,7 @@
+[
+  {"kind":"error","value":"admission failed","rendered":"Error: admission failed"},
+  {"kind":"error","value":"","rendered":"Error"},
+  {"kind":"string","value":"denied","rendered":"denied"},
+  {"kind":"number","value":17,"rendered":"17"},
+  {"kind":"null","value":null,"rendered":"null"}
+]

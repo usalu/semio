@@ -190,3 +190,64 @@ fn a_native_guest_open_keeps_the_frame_loop_painting_and_is_cancellable() {
     assert!(frames.opening > 1 && frames.opening_longest < std::time::Duration::from_millis(500), "every frame stayed short while the guest opened: {frames:?}");
     assert_eq!(shell.sync.sync_channel.as_ref().map(|channel| channel.document_id.as_str()), Some("native-guest-open-painted"));
 }
+
+/// 📂️ A real staged CAD guest saves its archive and reattaches it through the native shell frame pump.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+#[ignore = "needs a staged native CAD runtime and an owned test output directory"]
+fn a_staged_cad_folder_saves_and_reattaches_through_frame_pumps() {
+    let registration: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🧪️tests/🧫️fixtures/🎮️playground-registration/🔣️.json")).unwrap();
+    let plugin_id = registration["pluginId"].as_str().unwrap();
+    let app_id = registration["app"].as_str().unwrap();
+    let artifact = app_id.strip_suffix("#editor").expect("authored editor app");
+    assert_eq!((registration["variant"].as_str(), plugin_id), (Some("cad"), "cad"));
+    let modules = std::path::PathBuf::from(live_env("SEMIO_PLUGIN_MODULES"));
+    assert_eq!(live_env("SEMIO_PLUGIN"), "cad");
+    let directory = std::path::PathBuf::from(live_env("SEMIO_TEST_ARTIFACT_DIR")).join(format!("wgpu-cad-folder-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).expect("owned folder fixture");
+    let document = format!("wgpu-cad-saved-{}", std::process::id());
+    let fresh_document = format!("wgpu-cad-fresh-{}", std::process::id());
+    let mount = |document_id: &str| {
+        let plugins = drive(semio_renderer_wgpu_program_bridge::load_wasm_plugins("cad", &modules)).expect("staged CAD runtime");
+        assert!(plugins.iter().any(|entry| entry.plugin_id == plugin_id));
+        let mut shell = ShellState::new(plugins, "cad".into(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        shell_command(&mut shell, "os.open-artifact", &[("artifactRef", artifact), ("pluginId", plugin_id), ("appId", app_id), ("documentId", document_id), ("schema", "cad.scene")]);
+        settle_document_opening(&mut shell);
+        assert!(shell.opening.document_opening.is_none(), "CAD open must settle");
+        assert_eq!(shell.chrome.error, None);
+        assert_eq!(shell.sync.sync_channel.as_ref().map(|channel| channel.document_id.as_str()), Some(document_id));
+        shell
+    };
+    let mut source = mount(&document);
+    assert_eq!(source.docs.sync_program_identity().map(|identity| identity.document_id), Some(document.clone()), "the saved archive belongs to the mounted original");
+    let before_history = applied_edits(&mut source);
+    let (edit, _) = author_edit(&mut source, "addNode");
+    assert_eq!(edit, Ok(()), "the real CAD addNode action settles");
+    let source_history = applied_edits(&mut source);
+    assert_eq!(applied_count(&source_history, "addNode"), applied_count(&before_history, "addNode") + 1, "the saved archive contains an authored CAD edit");
+    let source_session = source.docs.session.as_ref().expect("mounted CAD source");
+    assert_eq!((source_session.plugin_id.as_str(), source_session.app.id.as_str(), source_session.app.io.artifact_schema.as_str()), (plugin_id, app_id, "cad.scene"));
+    let source_program = source.plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id).unwrap().clone();
+    let saved = drive(source_program.read_app_document_archive(source_session.instance_id)).expect("real CAD archive");
+    let bytes = protocol::encode_document_archive_bytes(&saved).expect("canonical archive bytes");
+    let storage = store_sync::sync::FolderEventLogStorage::new(directory.clone());
+    drive(storage.write_archive(&document, "cad.scene", &bytes)).expect("persist CAD archive");
+    drop(source);
+    let mut reopened = mount(&fresh_document);
+    assert_eq!(reopened.docs.sync_program_identity().map(|identity| identity.document_id), Some(fresh_document.clone()), "the fresh mounted CAD identity differs before restore");
+    let program = reopened.plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id).unwrap().clone();
+    let path = directory.to_str().expect("fixture folder is valid UTF-8");
+    drive(ActionsCtx::of(&mut reopened).attach_sync_backbone_as(format!("folder://{path}"), Some(document.clone()))).expect("start prepared folder restore");
+    assert!(reopened.opening.document_opening.as_ref().is_some_and(|opening| opening.prepared.is_some()), "the real attach retains its preparation");
+    let frames = settle_document_opening(&mut reopened);
+    assert!(frames.opening > 0, "real frames must advance the folder open");
+    assert!(reopened.opening.document_opening.is_none(), "folder open must settle");
+    assert_eq!(reopened.chrome.error, None);
+    assert_eq!(reopened.docs.sync_program_identity().map(|identity| identity.document_id), Some(document.clone()));
+    assert_eq!(reopened.sync.sync_channel.as_ref().map(|channel| channel.document_id.as_str()), Some(document.as_str()));
+    let session = reopened.docs.session.as_ref().expect("restored CAD session");
+    let restored = drive(program.read_app_document_archive(session.instance_id)).expect("restored real CAD archive");
+    assert_eq!(restored, saved, "the restored parent and all members are the saved original archive");
+    assert_eq!(applied_edits(&mut reopened), source_history, "the restored guest history matches its saved source");
+    assert!(reopened.history.local_folder_bindings.as_ref().is_some_and(|bindings| bindings.bindings.iter().any(|binding| binding.document_id == document && binding.plugin_id == plugin_id && binding.app_id == app_id)), "the exact CAD folder binding is remembered");
+}

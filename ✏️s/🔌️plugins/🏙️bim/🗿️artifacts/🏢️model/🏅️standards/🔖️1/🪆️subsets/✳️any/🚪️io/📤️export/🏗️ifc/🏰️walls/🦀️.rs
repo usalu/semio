@@ -226,13 +226,9 @@ pub fn filling_tail(x: &Export<'_>, kind: &OpeningKind, height: f64, width: f64)
     tail
 }
 
-fn opening(x: &mut Export<'_>, id: &str, row: &Opening, hosts: &BTreeMap<String, Host>) {
+fn opening(x: &mut Export<'_>, id: &str, row: &Opening, host: &Host, storey: &str) {
     let model = x.model;
     let size = resolve_size(model, row);
-    let (Some(host), Some(wall_row)) = (hosts.get(&row.host), model.walls.get(&row.host)) else {
-        x.skip("opening", id, "its host is not a written wall");
-        return;
-    };
     if !size.type_found || size.width <= 0.0 || size.height <= 0.0 {
         x.skip("opening", id, "its type is missing or its size is not positive");
         return;
@@ -283,7 +279,7 @@ fn opening(x: &mut Export<'_>, id: &str, row: &Opening, hosts: &BTreeMap<String,
     let tail = filling_tail(x, &row.kind, size.height, size.width);
     let fill = x.product(entity, id, &row.name, fill_place, shape, tail);
     x.ifc.rooted("IFCRELFILLSELEMENT", id, "", "", vec![rf(void), rf(fill)]);
-    x.contain(&wall_row.storey, id, fill);
+    x.contain(storey, id, fill);
     if let Some(object) = x.links.types.get(&type_key).copied() {
         x.links.typed.entry(object).or_default().push(fill);
     }
@@ -319,8 +315,37 @@ pub fn emit(x: &mut Export<'_>) {
         if model.curtain_walls.contains_key(&row.host) {
             continue;
         }
-        opening(x, id, row, &hosts);
+        if let (Some(host), Some(wall)) = (hosts.get(&row.host), model.walls.get(&row.host)) {
+            opening(x, id, row, host, &wall.storey);
+        } else {
+            x.skip("opening", id, "its host is not a written wall");
+        }
     }
 }
 
 
+
+/// 🪟️ Writes authored openings after their curtain wall has been written.
+pub fn emit_curtain_openings(x: &mut Export<'_>, id: &str, placement: u64) {
+    let model = x.model;
+    let Some(curtain) = model.curtain_walls.get(id) else { return };
+    let (Some(storey), Some(layout)) = (x.storeys.get(&curtain.storey).copied(), x.inferred.curtain_layout.get(id)) else {
+        for (opening_id, _) in model.openings.iter().filter(|(_, row)| row.host == id) {
+            x.skip("opening", opening_id, "its curtain host layout is not inferred");
+        }
+        return;
+    };
+    for (opening_id, row) in model.openings.iter().filter(|(_, row)| row.host == id) {
+        let Some(frame) = x.inferred.opening_frames.get(opening_id) else {
+            x.skip("opening", opening_id, "its host frame is not inferred");
+            continue;
+        };
+        let thickness = frame.face_front + frame.face_back;
+        if !thickness.is_finite() || thickness <= 0.0 {
+            x.skip("opening", opening_id, "its host thickness is not positive");
+            continue;
+        }
+        let host = Host { placement, segment: segment_of(&curtain.axis), standard: false, base_z: layout.base_z - storey.elevation, centre_y: 0.0, thickness, elevation: storey.elevation, lifted: true };
+        opening(x, opening_id, row, &host, &curtain.storey);
+    }
+}

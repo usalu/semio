@@ -36,7 +36,8 @@ pub struct EngineParams {
     pub tsdf_truncation: f64,
     pub mesh: semio_s_artifact_remodel_remodeling_mesh::editor::remodeling::engine::mesh::MeshParams,
     pub texture_enabled: bool,
-    pub motion_enabled: bool,
+    /// 🏃️ The motion stage's settings; absent skips the stage.
+    pub motion: Option<MotionConfig>,
     pub geo_enabled: bool,
     pub geo_cell_size: f64,
 }
@@ -62,7 +63,7 @@ impl Default for EngineParams {
             tsdf_truncation: 0.15,
             mesh: semio_s_artifact_remodel_remodeling_mesh::editor::remodeling::engine::mesh::MeshParams::default(),
             texture_enabled: true,
-            motion_enabled: false,
+            motion: None,
             geo_enabled: false,
             geo_cell_size: 0.5,
         }
@@ -88,6 +89,7 @@ pub enum EngineStage {
     MatchingFeatures,
     EstimatingPoses,
     BundleAdjusting,
+    TrackingMotion,
     DenseStereo,
     FusingVolume,
     ExtractingSurface,
@@ -129,16 +131,21 @@ pub enum EngineObservation {
     DepthMapEstimated { view: usize, samples: usize },
     DenseCloudFused { points: usize },
     MeshExtracted { vertices: usize, triangles: usize },
+    /// 🎞️ The motion stage finished a frame with `tracks` points alive in it.
+    MotionFrameTracked { frame: usize, tracks: usize },
+    /// 🛤️ The motion stage classified its tracks.
+    MotionTracksClassified { tracks: usize, moving: usize },
 }
 
-/// 🔢️ Ordinal of a non-terminal stage in the fixed 9-stage pipeline, for [`ReconstructionEngine::progress`].
+/// 🔢️ Ordinal of a non-terminal stage in the fixed pipeline, for [`ReconstructionEngine::progress`]. The optional
+/// motion stage shares bundle adjustment's ordinal, so the coarse progress of a run without it is unaffected.
 pub(super) fn stage_ordinal(stage: EngineStage) -> usize {
     match stage {
         EngineStage::Idle => 0,
         EngineStage::ExtractingFeatures => 1,
         EngineStage::MatchingFeatures => 2,
         EngineStage::EstimatingPoses => 3,
-        EngineStage::BundleAdjusting => 4,
+        EngineStage::BundleAdjusting | EngineStage::TrackingMotion => 4,
         EngineStage::DenseStereo => 5,
         EngineStage::FusingVolume => 6,
         EngineStage::ExtractingSurface => 7,

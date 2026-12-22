@@ -21,6 +21,7 @@ def main():
         if key in skip:
             continue
         schemas = c.load_schemas(root)
+        clearing = c.sentinels(root)
         for meta in c.meta_files(root):
             text = open(meta, encoding="utf-8").read()
             consts, uses = c.parse_meta(text)
@@ -31,7 +32,7 @@ def main():
                 if not enums or any(e["enum"] != enums[0]["enum"] for e in enums):
                     print(f"[{key}] {name}: kept (no single schema enum for {paths[:3]})")
                     continue
-                rows, fallback = c.expected_rows(enums[0], consts[name])
+                rows, fallback = c.expected_rows(enums[0], consts[name], clearing.get(c.field_of(paths[0])))
                 if fallback:
                     print(f"[{key}] {name}: tokens without any label {fallback}")
                 body = "\n" + c.render(rows, literal) + "\n"

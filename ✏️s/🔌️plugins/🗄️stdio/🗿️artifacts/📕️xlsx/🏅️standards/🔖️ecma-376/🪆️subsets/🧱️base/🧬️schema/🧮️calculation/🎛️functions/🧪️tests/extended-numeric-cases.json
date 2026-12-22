@@ -1,0 +1,162 @@
+[
+  {
+    "formula": "ACOS(0.5)",
+    "result": 1.0471975511965976
+  },
+  {
+    "formula": "ASIN(0.5)",
+    "result": 0.5235987755982988
+  },
+  {
+    "formula": "ATAN(1)",
+    "result": 0.7853981633974483
+  },
+  {
+    "formula": "ATAN2(-1,1)",
+    "result": 2.356194490192345
+  },
+  {
+    "formula": "ATAN2(0,0)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "ACOSH(2)",
+    "result": 1.3169578969248166
+  },
+  {
+    "formula": "ASINH(1)",
+    "result": 0.881373587019543
+  },
+  {
+    "formula": "ATANH(0.5)",
+    "result": 0.5493061443340549
+  },
+  {
+    "formula": "COSH(1)",
+    "result": 1.5430806348152437
+  },
+  {
+    "formula": "SINH(1)",
+    "result": 1.1752011936438014
+  },
+  {
+    "formula": "TANH(2)",
+    "result": 0.9640275800758169
+  },
+  {
+    "formula": "ACOS(2)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "ATANH(1)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "DEGREES(PI())",
+    "result": 180
+  },
+  {
+    "formula": "RADIANS(180)",
+    "result": 3.141592653589793
+  },
+  {
+    "formula": "SQRTPI(2)",
+    "result": 2.5066282746310002
+  },
+  {
+    "formula": "SEC(0)",
+    "result": 1
+  },
+  {
+    "formula": "CSC(1)",
+    "result": 1.1883951057781212
+  },
+  {
+    "formula": "COT(1)",
+    "result": 0.6420926159343308
+  },
+  {
+    "formula": "CSC(0)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "SECH(1)",
+    "result": 0.6480542736638855
+  },
+  {
+    "formula": "CSCH(1)",
+    "result": 0.8509181282393216
+  },
+  {
+    "formula": "COTH(1)",
+    "result": 1.3130352854993315
+  },
+  {
+    "formula": "FACT(5.9)",
+    "result": 120
+  },
+  {
+    "formula": "FACT(171)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "FACTDOUBLE(7)",
+    "result": 105
+  },
+  {
+    "formula": "COMBIN(10,3)",
+    "result": 120
+  },
+  {
+    "formula": "COMBINA(4,3)",
+    "result": 20
+  },
+  {
+    "formula": "PERMUT(5,3)",
+    "result": 60
+  },
+  {
+    "formula": "PERMUTATIONA(5,3)",
+    "result": 125
+  },
+  {
+    "formula": "EVEN(-1.1)",
+    "result": -2
+  },
+  {
+    "formula": "ODD(-2)",
+    "result": -3
+  },
+  {
+    "formula": "ODD(0)",
+    "result": 1
+  },
+  {
+    "formula": "CEILING.MATH(-7.2,2)",
+    "result": -6
+  },
+  {
+    "formula": "CEILING.MATH(-7.2,2,1)",
+    "result": -8
+  },
+  {
+    "formula": "FLOOR.MATH(-7.2,2)",
+    "result": -8
+  },
+  {
+    "formula": "FLOOR.MATH(-7.2,2,1)",
+    "result": -6
+  },
+  {
+    "formula": "FLOOR.PRECISE(-5.4,-2)",
+    "result": -6
+  },
+  {
+    "formula": "CEILING.PRECISE(-5.4,-2)",
+    "result": -4
+  },
+  {
+    "formula": "CEILING.PRECISE(0.3,0.1)",
+    "result": 0.3
+  }
+]

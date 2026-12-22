@@ -41,6 +41,7 @@ semio-s-artifact-remodel-remodeling-write = { workspace = true }
 semio-os-store-test-support = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-plugin-reactor-app = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/📦️packages/🦀️rust" }
 semio-s-artifact-remodel-remodeling-reconstruct = { workspace = true }
+semio-s-artifact-remodel-remodeling-video = { workspace = true }
 semio-s-artifact-stdio-jpg-test-oracle = { path = "../../../../../🗄️stdio/🗿️artifacts/📸️jpg/🔮️oracles/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 base64_codec = { workspace = true }

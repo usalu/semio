@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "mathCase": "add",
+  "cases": [
+    { "id": "same-scene", "scene": "same", "seed": "same", "generation": "same", "accepted": true, "preview": 5, "baseline": false },
+    { "id": "changed-scene", "scene": "different", "seed": "same", "generation": "same", "accepted": false, "preview": null, "baseline": false },
+    { "id": "changed-seed", "scene": "same", "seed": "different", "generation": "same", "accepted": false, "preview": null, "baseline": false },
+    { "id": "changed-generation", "scene": "same", "seed": "same", "generation": "different", "accepted": false, "preview": null, "baseline": false }
+  ]
+}

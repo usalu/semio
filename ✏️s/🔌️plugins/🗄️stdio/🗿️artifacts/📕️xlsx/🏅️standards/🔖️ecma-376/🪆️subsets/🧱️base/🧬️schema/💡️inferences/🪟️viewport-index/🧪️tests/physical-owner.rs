@@ -17,7 +17,7 @@ fn authority_of(source:&Arc<XlsxSnapshot>,sheet:&str)->XlsxWorksheetAuthority{
 }
 fn workbook()->Arc<XlsxSnapshot>{workbook_of(&["Sheet1"])}
 fn workbook_of(names:&[&str])->Arc<XlsxSnapshot>{
- let law:serde_json::Value=serde_json::from_str(include_str!("physical.json")).unwrap();let mut snapshot=build_minimal_xlsx(XlsxWorkbook{sheets:names.iter().map(|name|XlsxSheet{name:(*name).into(),cells:Vec::new()}).collect(),shared_strings:Vec::new()});
+ let law:serde_json::Value=serde_json::from_str(include_str!("physical.json")).unwrap();let mut snapshot=build_minimal_xlsx(XlsxWorkbook{ date_1904: false,sheets:names.iter().map(|name|XlsxSheet{name:(*name).into(),cells:Vec::new()}).collect(),shared_strings:Vec::new()});
  let sheet=snapshot.xml_parts.iter_mut().find(|part|part.path.ends_with("worksheets/sheet1.xml")).unwrap();let XmlNode::Element{children,..}=sheet.document.root.as_mut().unwrap()else{panic!("worksheet root")};let XmlNode::Element{children:rows,..}=children.iter_mut().find(|node|matches!(node,XmlNode::Element{name,..} if name=="sheetData")).unwrap()else{panic!("sheetData")};rows.clear();
  for row in law["rows"].as_array().unwrap(){let attrs=row["r"].as_u64().map(|n|vec![XmlAttr{name:"r".into(),value:n.to_string()}]).unwrap_or_default();let cells=row["cells"].as_array().unwrap().iter().map(|cell|XmlNode::Element{name:"c".into(),attrs:cell["r"].as_str().map(|r|vec![XmlAttr{name:"r".into(),value:r.into()}]).unwrap_or_default(),children:Vec::new()}).collect();rows.push(XmlNode::Element{name:"row".into(),attrs,children:cells});}Arc::new(snapshot)
 }

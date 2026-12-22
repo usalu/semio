@@ -1,5 +1,7 @@
-import {existsSync,readdirSync,readFileSync,statSync} from "node:fs";
+import {existsSync,opendirSync,readFileSync,statSync} from "node:fs";
 import {dirname,join} from "node:path";
+import {readPhysicalRecordSyncV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📋️record/🟦️.ts";
+import wardenSchema from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json" with {type:"json"};
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import learnedPeaksSchema from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json" with {type:"json"};
@@ -32,7 +34,7 @@ export function telemetryPeaksV1(rows:Iterable<Readonly<{key:string;peakRssBytes
 
 /** 🛡️ The peaks the host wardens reported as ceiling alarms (`lastAlarms` of their `memory.json`) that are not older than the policy bound: `megabytes` of the alarm is the peak, `ceiling.unit` names `<crate>|<target>`.
  * @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts (`readHostWardenStateV1`) */
-export function wardenPeaksV1(states:readonly unknown[],nowMs:number):readonly PreflightPeakV1[]{
+export function wardenPeaksV1(states:Iterable<unknown>,nowMs:number):readonly PreflightPeakV1[]{
  const best=new Map<string,PreflightPeakV1>(),policy=MEMORY_PREFLIGHT_POLICY_V1;
  for(const state of states){
   const alarms=state!==null&&typeof state==="object"?(state as {lastAlarms?:unknown}).lastAlarms:undefined;
@@ -135,14 +137,26 @@ export async function collectMemoryPreflightV1(input:Readonly<{lockPath?:string;
  const nowMs=input.nowMs??Date.now(),policy=MEMORY_PREFLIGHT_POLICY_V1;
  let telemetry:readonly Readonly<{key:string;peakRssBytes:number}>[]=[];
  try{telemetry=readTelemetryRowsV1(input.historyPath,policy.maximumTelemetryBytes);}catch{}
- const states:unknown[]=[];
- try{states.push(input.wardenState());}catch{}
  const store=input.environment["SEMIO_FLEET_STORE_ROOT"];
+ const localState=(()=>{try{return input.wardenState();}catch{return undefined;}})();
  if(store)await storeGateV1.settle(store);
- if(store&&storeGateV1.open(store)){try{const base=join(store,"v1","origins");for(const origin of readdirSync(base)){try{const file=join(base,origin,"memory.json");if(statSync(file).size<=policy.maximumTelemetryBytes)states.push(JSON.parse(readFileSync(file,"utf8")));}catch{}}}catch{}}
+ function* states():IterableIterator<unknown>{
+  yield localState;
+  if(!store||!storeGateV1.open(store))return;
+  const base=join(store,"v1","origins"),maximum=wardenSchema.definitions.StatePublicationPolicy.const.maximumBytes;
+  try{
+   const origins=opendirSync(base);
+   try{
+    for(let origin=origins.readSync();origin!==null;origin=origins.readSync()){
+     const text=readPhysicalRecordSyncV1(join(base,origin.name,"memory.json"),maximum);
+     if(text!==undefined)try{yield JSON.parse(text);}catch{}
+    }
+   }finally{origins.closeSync();}
+  }catch{}
+ }
  let scope:ReadonlySet<string>|undefined;
  try{if(input.lockPath!==undefined&&input.roots!==undefined&&input.roots.length>0&&existsSync(input.lockPath)&&statSync(input.lockPath).size<=policy.maximumLockBytes)scope=lockClosureV1(readFileSync(input.lockPath,"utf8"),input.roots);}catch{}
- const local=input.localHost(),peaks=mergePreflightPeaksV1(telemetryPeaksV1(telemetry,input.mode),wardenPeaksV1(states,nowMs),carvingPeaksV1(input.policy)),rows=planMemoryPreflightV1({peaks,policy:input.policy,local,fleet:input.fleetHosts(),...scope===undefined?{}:{scope}});
+ const local=input.localHost(),peaks=mergePreflightPeaksV1(telemetryPeaksV1(telemetry,input.mode),wardenPeaksV1(states(),nowMs),carvingPeaksV1(input.policy)),rows=planMemoryPreflightV1({peaks,policy:input.policy,local,fleet:input.fleetHosts(),...scope===undefined?{}:{scope}});
  return memoryPreflightLinesV1(rows,input.language,{totalMegabytes:local.totalMegabytes,holdableMegabytes:hostHoldableMegabytesV1(local)});
 }
 

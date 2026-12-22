@@ -28,14 +28,14 @@ const start = (args: string[]) => {
 type Registry = { holders: Array<{ resource: string; class: string; pid: number }> };
 const mib = 1024 * 1024;
 const predictedAndReserve = 6640 * mib;
-const preparationFloor = 4352 * mib;
 let lastReport = -Infinity;
 let sawHeldLane = false;
+let clearSince: number | undefined;
 for (;;) {
   cancellation.signal.throwIfAborted();
   const [volume, root, parent] = await Promise.all([statfs(mount), stat(mount), stat(dirname(mount))]);
-  const free = root.dev !== parent.dev ? volume.bavail * volume.bsize : 0;
-  if (free >= predictedAndReserve) break;
+  const mounted = root.dev !== parent.dev;
+  const free = mounted ? volume.bavail * volume.bsize : 0;
   const query = Bun.spawn(["repo", "leases", "status", "--all", "--json"], { stdout: "pipe", stderr: "ignore" });
   active.add(query);
   void query.exited.then(() => active.delete(query));
@@ -46,8 +46,10 @@ for (;;) {
   ));
   const held = cargo.some(holder => holder.resource.includes(join(laneRoot, waitingLane)));
   sawHeldLane ||= held;
-  if (registry.length && sawHeldLane && !cargo.length && free >= preparationFloor) {
-    console.log("The held compiler lane was released. The managed build may reclaim it.");
+  const clear = registry.length > 0 && mounted && !cargo.length && (free >= predictedAndReserve || sawHeldLane);
+  clearSince = clear ? clearSince ?? Date.now() : undefined;
+  if (clearSince !== undefined && Date.now() - clearSince >= 60000) {
+    console.log("No compiler holds the mount. Continuing to managed storage admission.");
     break;
   }
   if (Date.now() - lastReport >= 60000) {
@@ -67,5 +69,9 @@ const native = watch("watch-cad-native.ts", join(".cache", "f", "runs", runId, "
 const regression = watch("watch-cad-bytes.ts", runId);
 const browser = await journey.exited;
 console.log(`CAD browser acceptance exited ${browser}`);
-const verdicts = await Promise.all([serve.exited, picker.exited, native.exited, regression.exited]);
-process.exitCode = browser || verdicts.find(code => code !== 0) || 0;
+const pickerVerdict = await picker.exited;
+console.log(`CAD browser picker exited ${pickerVerdict}`);
+const stopServing = serve.exitCode === null && serve.signalCode === null;
+if (stopServing) serve.kill("SIGTERM");
+const [serveVerdict, nativeVerdict, regressionVerdict] = await Promise.all([serve.exited, native.exited, regression.exited]);
+process.exitCode = browser || pickerVerdict || nativeVerdict || regressionVerdict || (stopServing ? 0 : serveVerdict);

@@ -104,7 +104,7 @@ export async function prepareDependencies(kind: string, workspace: string, invoc
   else if (kind === "wasm" || kind === "trunk" || kind === "browser-wasm") {
     const bindgen = wasmBindgenVersion(readFileSync(join(workspace, "Cargo.lock"), "utf8"));
     requireWasmBindgenLocksV1(workspace);
-    if (kind === "wasm") await tool("wasm-pack", ["wasm-pack"], toolPinValueV1("wasm-pack"));
+    if (kind === "wasm" || kind === "browser-wasm") await tool("wasm-pack", ["wasm-pack"], toolPinValueV1("wasm-pack"));
     else if(kind === "trunk")await tool("trunk", ["trunk"], toolPinValueV1("trunk"));
     await tool("wasm-bindgen-cli", ["wasm-bindgen"], bindgen);
     await target(kind === "wasm" ? "wasm32-wasip2" : "wasm32-unknown-unknown");

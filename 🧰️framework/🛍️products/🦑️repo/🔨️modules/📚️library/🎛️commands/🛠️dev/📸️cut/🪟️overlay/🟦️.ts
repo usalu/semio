@@ -1,6 +1,7 @@
 import {constants} from "node:fs";
 import {chmod,cp,lstat,readdir,realpath,readlink,unlink} from "node:fs/promises";
-import {isAbsolute,join,relative,resolve,sep} from "node:path";
+import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
+import {materializeDependencySourcesV1,type MaterializationSourceV1} from "../🔗️dependencies/📦️materialize/🟦️.ts";
 import {requireIssuedResourceControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
@@ -14,7 +15,7 @@ import {repositoryCachePartitionRelativePathV1,repositoryCachePartitionRootDataV
 import { refuseDevV1 } from "../../📖️texts/🟦️.ts";
 
 /** 🪞️ Copies one checked cut and binds its workspace packages inside the caller-owned destination; the cut stays read-only while every overlay file is made owner-writable (executables stay executable) so recipes can write their declared generated outputs. */
-export async function materializePlaygroundSourceOverlayV1(workspace:string,source:string,digest:string,output:string,control:ResourceLeaseControl,inventory?:LandBindingMutationV1[]):Promise<void>{
+export async function materializePlaygroundSourceOverlayV1(workspace:string,source:string,digest:string,output:string,control:ResourceLeaseControl,inventory?:LandBindingMutationV1[],sources?:readonly MaterializationSourceV1[],mode:"source"|"dedupe"|"full"="full"):Promise<Awaited<ReturnType<typeof materializeDependencySourcesV1>>|undefined>{
  requireIssuedResourceControlV1(control);checkResourceLeaseControl(control);
  const policy=schema.definitions.Policy.const,proof=await requireCheckoutSnapshotRootV1(source,workspace);
  if(proof.digest!==digest||resolve(source)===resolve(output))throw refuseDevV1("invalid","cut.exact-separate-playground-source-cut-required");
@@ -24,7 +25,7 @@ export async function materializePlaygroundSourceOverlayV1(workspace:string,sour
  const copyProgress=playgroundOverlayProgressV1(control,"playground:overlay-copy",policy.progressIntervalMilliseconds);
  await copyProgress("start");
  await cp(source,output,{recursive:true,dereference:false,verbatimSymlinks:true,force:false,errorOnExist:true,mode:constants.COPYFILE_FICLONE,filter:async(from,to)=>{
-  checkResourceLeaseControl(control);if(resolve(from)===machineState)return false;if(to.length>policy.maximumPathCharacters)throw refuseDevV1("invalid","cut.playground-overlay-path-exceeds-256-characters",{detail:JSON.stringify({root:output.slice(0,1024),path:relative(output,to).slice(0,1024),length:to.length,maximum:policy.maximumPathCharacters})});
+  checkResourceLeaseControl(control);if(resolve(from)===join(resolve(source),".cache")||resolve(from)===machineState)return false;if(to.length>policy.maximumPathCharacters)throw refuseDevV1("invalid","cut.playground-overlay-path-exceeds-256-characters",{detail:JSON.stringify({root:output.slice(0,1024),path:relative(output,to).slice(0,1024),length:to.length,maximum:policy.maximumPathCharacters})});
   if(++copied%policy.progressEvery===0){await copyProgress("progress");await control.yieldContinuation();}
   return true;
  }});
@@ -44,5 +45,6 @@ export async function materializePlaygroundSourceOverlayV1(workspace:string,sour
   }
  };
  await walk(output);checkResourceLeaseControl(control);
- requireBoundedWorkspaceBindingPathsV1(workspace,output,control.signal);landBindDependenciesV1(workspace,output,undefined,"",undefined,inventory);landBindNestedDependenciesV1(workspace,output,undefined,undefined,undefined,inventory);requirePinnedWorkspaceBindingsV1(workspace,output);checkResourceLeaseControl(control);
+ const materialized=sources===undefined?undefined:await materializeDependencySourcesV1(sources,workspace,output,join(dirname(output),"d"),()=>checkResourceLeaseControl(control),mode);
+ requireBoundedWorkspaceBindingPathsV1(workspace,output,control.signal);landBindDependenciesV1(workspace,output,undefined,"",undefined,inventory,materialized?.relocations);landBindNestedDependenciesV1(workspace,output,undefined,undefined,undefined,inventory,materialized?.relocations);requirePinnedWorkspaceBindingsV1(workspace,output,materialized===undefined?undefined:join(dirname(output),"d"));checkResourceLeaseControl(control);return materialized;
 }

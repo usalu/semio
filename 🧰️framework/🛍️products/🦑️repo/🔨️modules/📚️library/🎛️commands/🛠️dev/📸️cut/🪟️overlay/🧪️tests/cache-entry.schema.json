@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "selectedState",
+      "cacheCopied",
+      "nestedCopied"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "selectedState": {
+        "type": "boolean"
+      },
+      "cacheCopied": {
+        "const": false
+      },
+      "nestedCopied": {
+        "const": true
+      }
+    }
+  }
+}

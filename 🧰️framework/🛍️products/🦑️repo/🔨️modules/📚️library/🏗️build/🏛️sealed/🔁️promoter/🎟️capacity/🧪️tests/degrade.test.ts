@@ -1,3 +1,5 @@
+import{Database}from"bun:sqlite";
+import growthCases from "./phased-growth-progress.json" with {type:"json"};
 import{afterAll,expect,test}from"bun:test";
 import{mkdtempSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
@@ -141,4 +143,31 @@ test("the segmented reservation is right-sized from the segmented peaks the mach
  expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(880);
  await teach(2600);
  expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(1024);
+});
+
+test.each(growthCases)("phased tooling growth preserves its funded queue only on scoped progress %#",async row=>{
+ const db=new Database(":memory:");
+ const oracle=db.query("select (?1 and ?2 >= ?3) as settles").get(Number(row.scoped),row.spareGain,rules.progressSpareMegabytes) as {settles:number};
+ db.close();
+ expect(Boolean(oracle.settles)).toBe(row.settles);
+ const scopedRules={...rules,deferAfterMilliseconds:180,progressWindowMilliseconds:100,deferMaximumMilliseconds:400};
+ let observe!:(facts:{queued:number;active:number;spareMegabytes:number})=>void;
+ let upgrades=0,reservations=0,ended=false;
+ const task=withSealedPromotionCapacityV1({},()=>{},undefined,async(_admitted,_stop,due)=>{await due();ended=true;},{
+  rules:scopedRules,phased:true,progressiveGrowth:row.scoped,
+  check:()=>256,read:()=>undefined,size:()=>size(2048),declare:()=>true,
+  reserve:input=>{reservations++;observe=input.onWait!;return reachable([],()=>true)(input) as never;},
+  upgrade:async signal=>{
+   upgrades++;
+   observe({queued:5,active:8,spareMegabytes:234});
+   await new Promise<void>((resolve,reject)=>{
+    const timers=[setTimeout(()=>observe({queued:5,active:8,spareMegabytes:234+row.spareGain}),130),setTimeout(resolve,220)];
+    (signal as AbortSignal).addEventListener("abort",()=>{for(const timer of timers)clearTimeout(timer);reject((signal as AbortSignal).reason);},{once:true});
+   });
+   return "upgraded";
+  },
+ });
+ if(row.settles)await task;
+ else await expect(task).rejects.toMatchObject({code:"SEMIO_PUBLICATION_DEFERRED"});
+ expect({reservations,upgrades,ended}).toEqual({reservations:1,upgrades:1,ended:row.settles});
 });

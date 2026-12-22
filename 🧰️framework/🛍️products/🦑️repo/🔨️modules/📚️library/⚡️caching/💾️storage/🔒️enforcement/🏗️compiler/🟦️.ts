@@ -1,4 +1,5 @@
 import {repositoryCompilerDeadlinePolicyV1} from "./⏱️deadline/🟦️.ts";
+import {agentSessionAddressV1,currentAgentSessionV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {DARWIN_COMPILER_LANE_HINT_V1,DARWIN_RUST_COMPILER_SUBSTRATE_V1,requireDarwinRustCompilerSubstrateV1} from "./🍎️substrate/🟦️.ts";
 import {profilePhaseV1} from "../../../../🏗️build/⏱️profile/🟨️.mjs";
 import {CARGO_TOOL_IDS_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
@@ -10,7 +11,7 @@ import {awaitProductLaneFreeV1} from "../../../🦀️cargo/🗃️unit-cache/�
 import type {PoolReportV1} from "../../../🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts";
 import type{NativeArtifactCachePolicyV1,NativeArtifactCacheVolumeV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/💾️cache/🟦️.ts";
 import{recoverCompactCompilerHeadroomV1,relieveUnitCacheHeadroomV1,relieveUnitCacheRootV1}from"./📏️capacity/♻️recovery/🟦️.ts";
-import{withCompilerImageAdmissionV1,withCompilerWorkspaceLifetimeV1,withCompilerWorkspaceBorrowV1,requireCompilerWorkspaceBorrowCustodyV1}from"./📏️capacity/🟦️.ts";
+import{withCompilerImageAdmissionV1,withCompilerReliefImageV1,withCompilerWorkspaceLifetimeV1,withCompilerWorkspaceBorrowV1,requireCompilerWorkspaceBorrowCustodyV1}from"./📏️capacity/🟦️.ts";
 import{repositoryCompilerLayoutV1,repositoryCompilerHostV1}from"./📍️layout/🟦️.ts";
 import{callerMachineRootV1,callerMachineWorkspaceV1,readNativeCallerAuthorityV1}from"../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {receiveScriptProcessInvocation,withRequestedIssuedResourceControlV1,withRenewableIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -42,6 +43,7 @@ import {withCompilerLaneViewV1,withCompilerProductViewV1,type CompilerLaneReques
 import {compilerProductKeyV1,compilerProductToolchainDigestV1} from "./🎯️product/🟦️.ts";
 import {refuseCachingV1} from "../../../📖️texts/🟦️.ts";
 import {compilerCloseEchoesFailureV1} from "./🪞️echo/🟦️.ts";
+import {componentOriginIdentityV1} from "../../../🦀️cargo/🗃️unit-cache/🧵️lane/🧱️component/🧭️origin/🟦️.ts";
 
 /** 🏪️ Retains one charged shared compiler working set rather than minting a new allocation per invocation. */
 export interface RepositoryCompilerStoreV1 {readonly control:ResourceLeaseControl;readonly root:string;readonly buildDirectory:string;readonly captureDirectory:string;readonly storage:NativeStorageReservationV1;readonly sourceBoundary:CargoSourceBoundaryPolicyV1;readonly environment:Readonly<Record<string,string|undefined>>;readonly toolchain:RepositoryRustToolchainV1;readonly registerRecipeTarget?:(target:string)=>boolean}
@@ -58,10 +60,12 @@ export async function repositoryCompilerReservationV1(image:NativeImageStorageV1
 }
 
 /** 🗜️ Holds the actual persistent backing and original store charge through every compiler output publication. */
-async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(store:Omit<RepositoryCompilerStoreV1,"toolchain">,control:ResourceLeaseControl)=>Promise<T>,original:ScriptInvocation,producer:boolean):Promise<T>{
+async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(store:Omit<RepositoryCompilerStoreV1,"toolchain">,control:ResourceLeaseControl)=>Promise<T>,original:ScriptInvocation,producer:boolean,laneSource?:string):Promise<T>{
  requireIssuedResourceControlInvocationV1(control,original);mode=readBuildMode(mode);const declaration=repositoryStrictStorageV1(host);
- const mounted=process.platform===DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform?await import("./🍎️substrate/📍️layout/⚓️active.ts"):undefined;
+ const {issuedCompilerPlacementV1}=await import("./📍️placement/🟦️.ts"),placement=await issuedCompilerPlacementV1(workspace,original);
+ const mounted=placement==="registered"&&process.platform===DARWIN_RUST_COMPILER_SUBSTRATE_V1.platform?await import("./🍎️substrate/📍️layout/⚓️active.ts"):undefined;
  const adopted=await mounted?.repositoryRegisteredDarwinCompilerPlacementV1(host,control)??(mounted&&await(async()=>{await(await import("./🍎️substrate/🌱️birth/🛠️setup.ts")).ensureDarwinCompilerLaneV1(original,control);return mounted.repositoryRegisteredDarwinCompilerPlacementV1(host,control);})());
+ const waitingRun=()=>{const session=currentAgentSessionV1({environment});return Object.freeze({owner:Object.freeze({session:agentSessionAddressV1(session),agent:session.agent.id}),...laneSource===undefined?{}:{origin:componentOriginIdentityV1(laneSource).digest}});};
  const refuseCase=():Error=>{process.stderr.write(DARWIN_COMPILER_LANE_HINT_V1.en+" / "+DARWIN_COMPILER_LANE_HINT_V1.de+"\n");return Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);};
  type SelectedCompilerImageV1=Readonly<{root:string;maximumPhysicalBytes:number;recheck:()=>Promise<void>;image:NativeImageStorageV1;control:ResourceLeaseControl}>;
  const retained=(image:NativeImageStorageV1,actual:ResourceLeaseControl):SelectedCompilerImageV1=>({root:image.root,maximumPhysicalBytes:image.maximumPhysicalBytes,recheck:()=>image.recheck(actual),image,control:actual});
@@ -91,7 +95,7 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
  const policy={version:1 as const,root:opened.root,leaseDirectory:declaration.leaseDirectory,capacityBytes:opened.maximumPhysicalBytes,maximumWorkspaceBytes:declaration.maximumWorkspaceBytes,maximumArtifactBytes:declaration.maximumArtifactBytes};
  return withRequestedIssuedResourceControlV1(ownedControl,0,async reservationControl=>{const storage=await profilePhaseV1("cargo.compiler.reservation",()=>repositoryCompilerReservationV1(opened,policy,mode,reservationControl,admittedCaseMode)),{buildDirectory,captureDirectory,temporaryDirectory:temporary,homeDirectory:home,targetDirectory}=repositoryCompilerLayoutV1(opened.root,mode);await profilePhaseV1("cargo.compiler.directories",async()=>{for(const path of[buildDirectory,captureDirectory,temporary,home]){requireNativeStoragePathV1(opened.root,path);await storage.recheck();mkdirSync(path,{recursive:true});}});
  const admittedEnvironment=await profilePhaseV1("cargo.compiler.launch-environment",()=>repositoryCompilerLaunchEnvironmentV1(storage,reservationControl,environment));return profilePhaseV1("cargo.compiler.native-scope",()=>withRepositoryNativeCompilerV1(storage,reservationControl,admittedEnvironment,async nativeEnvironment=>profilePhaseV1("cargo.compiler.native-body",async()=>{const store=Object.freeze({control:reservationControl,root:opened.root,buildDirectory,captureDirectory,storage,sourceBoundary:repositoryCargoArtifactSourceBoundaryV1(),environment:Object.freeze({...nativeEnvironment,CARGO_HOME:home,CARGO_TARGET_DIR:targetDirectory,CARGO_BUILD_BUILD_DIR:buildDirectory,SEMIO_UNIT_CACHE_ROOT:unitCacheRootV1(opened.root),...wrapperEnvironment(unitCacheRootV1(opened.root)),TMPDIR:temporary,TMP:temporary,TEMP:temporary,SEMIO_TEST_ARTIFACT_DIR:captureDirectory})});
- const owner:CompilerStoreOwner={partition:opened,policy,storage,control:reservationControl,invocation:original,workspace,host,mode,live:true};compilerStoreOwners.set(store,owner);try{return await profilePhaseV1("cargo.compiler.workspace-scope",()=>withCompilerWorkspaceLifetimeV1(storage,reservationControl,actualControl=>profilePhaseV1("cargo.compiler.workspace-body",()=>body(store,actualControl)),actualControl=>recoverCompactCompilerHeadroomV1(host,mode,original,actualControl,storage),(demandBytes,signal)=>relieveUnitCacheHeadroomV1(storage,demandBytes,undefined,{...signal===undefined?{}:{signal}}),!producer));}finally{owner.live=false;}})));});
+ const owner:CompilerStoreOwner={partition:opened,policy,storage,control:reservationControl,invocation:original,workspace,host,mode,live:true};compilerStoreOwners.set(store,owner);try{return await profilePhaseV1("cargo.compiler.workspace-scope",()=>withCompilerWorkspaceLifetimeV1(storage,reservationControl,actualControl=>profilePhaseV1("cargo.compiler.workspace-body",()=>body(store,actualControl)),actualControl=>recoverCompactCompilerHeadroomV1(host,mode,original,actualControl,storage),(demandBytes,signal)=>relieveUnitCacheHeadroomV1(storage,demandBytes,undefined,{wanted:waitingRun(),...signal===undefined?{}:{signal}}),!producer));}finally{owner.live=false;}})));});
  };
  if(!producer)return withImage(consume);
  let relievedAt=-Infinity;
@@ -99,8 +103,8 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
  return withCompilerImageAdmissionV1({root,maximumPhysicalBytes},
   imageControl,declaration.maximumWorkspaceBytes,withImage,consume,undefined,async(missingBytes,signal)=>{
    if(Date.now()-relievedAt<60000)return;relievedAt=Date.now();
-   const relieve=()=>relieveUnitCacheRootV1({imageRoot:root,capacityBytes:maximumPhysicalBytes,maximumWorkspaceBytes:declaration.maximumWorkspaceBytes,demandBytes:missingBytes},undefined,{...signal===undefined?{}:{signal}});
-   return adopted?withImage(relieve):relieve();
+   const relieve=()=>relieveUnitCacheRootV1({imageRoot:root,capacityBytes:maximumPhysicalBytes,maximumWorkspaceBytes:declaration.maximumWorkspaceBytes,demandBytes:missingBytes},undefined,{wanted:waitingRun(),...signal===undefined?{}:{signal}});
+   return withCompilerReliefImageV1(root,withImage,relieve);
   });
  });
 }
@@ -121,13 +125,13 @@ export function withRepositoryCargoToolchainV1<T>(workspace:string,control:Resou
  });
 }
 
-/** 🛠️ Retains the exact Source compiler generation on tools8 beside Rust16 through every Original child settlement. */
-export function withRepositoryCompilerStoreV1<T>(workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(store:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>Promise<T>,releaseWorkUnits?:number,producer=false,productionScope?:"production"):Promise<T>{checkResourceLeaseControl(control);if(productionScope&&!producer)throw Error("Actual compiler producer required for production deadline");
+/** 🛠️ Retains the exact Source compiler generation on tools8 beside Rust16 through every Original child settlement. `laneSource` is the physical source root the caller will build in a component lane for (its origin, see `componentOriginIdentityV1`): a run that waits for image space holds only the idle lanes of that origin, and with none only the origin-less lanes of `repo cargo`. */
+export function withRepositoryCompilerStoreV1<T>(workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(store:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>Promise<T>,releaseWorkUnits?:number,producer=false,productionScope?:"production",laneSource?:string):Promise<T>{checkResourceLeaseControl(control);if(productionScope&&!producer)throw Error("Actual compiler producer required for production deadline");
  const retained=retainedCompilerStores.getStore()?.get(retainedCompilerKeyV1(workspace,mode));
  if(retained?.live){let reusable=true;try{requireIssuedResourceControlInvocationV1(control,retained.invocation);}catch{reusable=false;}
   if(reusable){requireIssuedResourceControlRefinementV1(retained.control,control);return withRequestedIssuedResourceControlV1(control,0,async actual=>{await retained.store.storage.recheck();const value=await body(retained.store,actual);await retained.store.storage.recheck();return value;},control.signal);}}
  return withRepositoryCargoToolchainV1(workspace,control,environment,async({host,original,tools,generation,control:toolchainControl,environment:projected})=>{
-  await ensureRepositoryWindowsCompilerV1(host,tools,toolchainControl,environment,null);return withRepositoryWindowsCompilerV1(host,tools,toolchainControl,environment,projected,null,scope=>withRepositoryCompilerStoreOwnedV1(host,workspace,mode,toolchainControl,scope?.environment??projected,async(store,actualControl)=>{await profilePhaseV1("cargo.compiler.generation-recheck",()=>generation.recheck());const complete=Object.freeze({...store,toolchain:generation}),owner=compilerStoreOwners.get(store);if(!owner?.live)throw refuseCachingV1("stale","compiler.retained-store-required");compilerStoreOwners.set(complete,owner);const result=await body(complete,actualControl);await profilePhaseV1("cargo.compiler.generation-recheck",()=>generation.recheck());return result;},original,producer));
+  await ensureRepositoryWindowsCompilerV1(host,tools,toolchainControl,environment,null);return withRepositoryWindowsCompilerV1(host,tools,toolchainControl,environment,projected,null,scope=>withRepositoryCompilerStoreOwnedV1(host,workspace,mode,toolchainControl,scope?.environment??projected,async(store,actualControl)=>{await profilePhaseV1("cargo.compiler.generation-recheck",()=>generation.recheck());const complete=Object.freeze({...store,toolchain:generation}),owner=compilerStoreOwners.get(store);if(!owner?.live)throw refuseCachingV1("stale","compiler.retained-store-required");compilerStoreOwners.set(complete,owner);const result=await body(complete,actualControl);await profilePhaseV1("cargo.compiler.generation-recheck",()=>generation.recheck());return result;},original,producer,laneSource));
  },releaseWorkUnits,productionScope);
 }
 

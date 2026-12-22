@@ -1,0 +1,5 @@
+# Hub Reuse Audit
+
+Ordinary catalog phases use `catalogGenerationIdV1(selection)` under the host data root. A reuse requires matching source-closure, lockfile, toolchain, font, descriptor, Bun lock, specification, codec and dependency identities, plus host binary and actual staged-file/compiler witnesses. Successful settlement removes the phase work and receipts. Retained materialization includes a fresh nonce in its resume key, preventing a separate retained launch from sharing its phase receipt scope.
+
+The explicit-package ordinary dev Hub uses a private sink data root; development state is selected only when no packages are specified. The snapshot-source route also prohibits development state. `withBuiltLocalHubHostV1` invokes the admitted Cargo producer and requires a completed observation matched to the published host executable before lending it; a standalone preexisting executable is insufficient. No matching current release catalog or resumable phases were established. Prototype component evidence does not establish a release package. No builds or services were started.

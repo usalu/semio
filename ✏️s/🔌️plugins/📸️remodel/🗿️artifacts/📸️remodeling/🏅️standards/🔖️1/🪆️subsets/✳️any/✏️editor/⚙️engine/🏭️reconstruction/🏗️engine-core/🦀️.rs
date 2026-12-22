@@ -45,6 +45,8 @@ pub struct ReconstructionEngine {
     pub(super) ba_substep: usize,
     pub reconstruction: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::Reconstruction>,
     pub observations: Vec<(usize, usize, [f64; 2])>,
+    pub(super) motion_preparation: Option<remodeling_motion::MotionPreparation>,
+    pub(super) motion_tracks: Vec<MotionTrack>,
     pub dense_camera_indices: Vec<usize>,
 
     pub stage_cursor: usize,
@@ -105,6 +107,8 @@ impl ReconstructionEngine {
             ba_substep: 0,
             reconstruction: None,
             observations: Vec::new(),
+            motion_preparation: None,
+            motion_tracks: Vec::new(),
             dense_camera_indices: Vec::new(),
             stage_cursor: 0,
             depth_maps: Vec::new(),
@@ -155,6 +159,10 @@ impl ReconstructionEngine {
             EngineStage::ExtractingFeatures => (count(self.cursor), Some(count(self.frames.len()))),
             EngineStage::MatchingFeatures if self.match_pairs_ready => (count(self.pair_cursor), Some(count(self.match_pairs.len()))),
             EngineStage::EstimatingPoses => (count(self.pose_cursor.min(self.registration_order.len())), Some(count(self.registration_order.len()))),
+            EngineStage::TrackingMotion => self.motion_preparation.as_ref().map_or((0, None), |preparation| {
+                let (completed, total) = preparation.progress(self.frames.len());
+                (completed, Some(total))
+            }),
             EngineStage::DenseStereo | EngineStage::FusingVolume => (count(self.stage_cursor.min(self.dense_camera_indices.len())), Some(count(self.dense_camera_indices.len()))),
             _ => (0, None),
         }
@@ -279,6 +287,11 @@ impl ReconstructionEngine {
                 },
                 EngineStage::BundleAdjusting => {
                     if !self.step_bundle_adjusting() && self.step_finalize_reconstruction() {
+                        self.stage = if self.params.motion.is_some() { EngineStage::TrackingMotion } else { EngineStage::DenseStereo };
+                    }
+                }
+                EngineStage::TrackingMotion => {
+                    if !self.step_tracking_motion() {
                         self.stage = EngineStage::DenseStereo;
                     }
                 }

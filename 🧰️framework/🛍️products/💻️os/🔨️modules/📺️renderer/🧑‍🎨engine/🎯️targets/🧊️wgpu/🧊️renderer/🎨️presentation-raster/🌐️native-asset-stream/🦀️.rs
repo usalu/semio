@@ -2,6 +2,10 @@
 use super::*;
 
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "🧬️data-url/🦀️.rs"]
+mod data_url;
+
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "🧭️tile-proxy-url/🦀️.rs"]
 mod tile_proxy_url;
 
@@ -23,6 +27,22 @@ fn native_renderer_asset_path(url: &str) -> Result<RendererIoPath<'_>, String> {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub async fn stream_native_renderer_asset<R: MailboxRuntime>(mailbox: &RuntimeMailbox<R>, fetch: &mut RendererAssetFetchOwner) -> Result<(), NativeAssetStreamFailure> {
+    let inline = fetch.owner().inline_source().cloned();
+    if inline.is_some() || fetch.url().starts_with("data:") {
+        let url = inline.as_ref().map(|source| std::str::from_utf8(source.bytes()).expect("retained source is UTF-8")).unwrap_or_else(|| fetch.url());
+        let mut cursor = data_url::DataUrlCursor::new(url, WORLD_ASSET_RESPONSE_BYTE_CAPACITY, WORLD_ASSET_RESPONSE_PAGE_BYTES)
+            .map_err(|detail| NativeAssetStreamFailure::Unavailable { detail: detail.into(), retryable: false })?;
+        loop {
+            if mailbox.renderer_asset_cancelled(fetch) { return Err(NativeAssetStreamFailure::Cancelled); }
+            let url = inline.as_ref().map(|source| std::str::from_utf8(source.bytes()).expect("retained source is UTF-8")).unwrap_or_else(|| fetch.url());
+            let next = cursor.next(url).map_err(|detail| NativeAssetStreamFailure::Unavailable { detail: detail.into(), retryable: false })?;
+            let Some(bytes) = next else { break };
+            let page = WorldAssetResponsePage::try_from_owned(bytes).map_err(|_| "native data URL page exceeded fixed credits")?;
+            fetch.owner_mut().push_page(page).map_err(|_| "native data URL response exceeded its reserved credits")?;
+            semio_framework_async::yield_once().await;
+        }
+        return Ok(());
+    }
     let proxy_url = match fetch.kind() {
         WorldAssetRequestKind::MapTile { .. } => tile_proxy_url::native_map_tile_proxy_url(fetch.url(), std::env::var("SEMIO_ASSET_BASE_URL").ok().as_deref()),
         _ => None,

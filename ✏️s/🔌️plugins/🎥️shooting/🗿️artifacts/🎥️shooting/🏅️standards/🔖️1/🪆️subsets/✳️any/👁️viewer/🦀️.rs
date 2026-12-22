@@ -48,6 +48,8 @@ impl protocol::OpBinary for ShootingViewCommand {
 #[derive(Default, Clone, Copy)]
 pub struct ShootingViewer;
 
+type ShootingViewerDocumentPreparation = store::ColdMutationApplyFactory<ShootingSnapshot, crate::standards::v1::subsets::any::schema::mutations::ShootingMutation>;
+
 impl ArtifactViewer for ShootingViewer {
     type Snapshot = ShootingSnapshot;
     type Mutation = crate::standards::v1::subsets::any::schema::mutations::ShootingMutation;
@@ -65,6 +67,25 @@ impl ArtifactViewer for ShootingViewer {
     fn reference_birth()->Option<fn()->Result<ShootingSnapshot,semio_plugin::Fault>>{Some(||{
         Ok(crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot())
     })}
+
+    fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
+        store::os_store::document_store_owners::bounded_artifact_store_owners_shared_semantic_source_demands::<Self::Snapshot, Self::Mutation, ShootingViewerDocumentPreparation>(
+            semio_plugin::__value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 },
+            0,
+        )
+    }
+
+    fn build_document_store_owners(grant: semio_plugin::__value::retained_clone::RetainedCloneGrant) -> Option<Result<
+        (store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, semio_plugin::__value::retained_clone::RetainedCloneProgress),
+        store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>,
+    >> {
+        Some(store::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation(
+            grant,
+            semio_plugin::__value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 },
+            0,
+            ShootingViewerDocumentPreparation::default,
+        ))
+    }
 
     /// 👁️ Structurally read-only: the sole `ShootingViewCommand::Noop` variant never carries a config
     /// change, so this always returns the empty `ViewEmit` — no config mutation, no effect, no dirty

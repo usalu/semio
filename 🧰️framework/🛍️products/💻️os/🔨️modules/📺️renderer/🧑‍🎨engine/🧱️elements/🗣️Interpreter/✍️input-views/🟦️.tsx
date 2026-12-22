@@ -11,6 +11,14 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject
 } from "../../⚛️react-port/🟦️.ts";
+import catalog from "../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/🎛️functions/🔣️.json";
+import { formulaCompletion } from "./formula-completion";
+import { formulaSignature, signatureLabel } from "./formula-signature";
+import signatures from "../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/🎛️functions/signatures.json";
+import signatureLabels from "../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/🎛️functions/signature-labels.json";
+
+const formulaNames = Object.keys(catalog);
+
 import { INPUT_COMMIT_CAPACITY_V1, inputCommitLaneV1 } from "../🎯️commit-lane/🟦️.ts";
 import { inputCommitReceiptMatchesPublicationV1, type InputOutcomeV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import {
@@ -55,6 +63,7 @@ import { controlDomId } from "../🪪️stable-dom-ids/🟦️.ts";
 import { dispatchControlTrigger as dispatchTrigger, type UiControlCompletion, type UiControlContext } from "../🎛️control-port/🟦️.ts";
 import { blurCommitsV1, restoreFocusAfterCommitV1 } from "../../🎯️focus-return/🟦️.ts";
 import { selectOptionDomId } from "../🎛️control-port/label-target.ts";
+import { DraftPreviewLane } from "../🔍️draft-preview/🟦️.ts";
 
 //#region 🔖️UiInterpreter
 //#region ComponentRenderers
@@ -227,6 +236,9 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const published = factor != null && value.trim() !== "" && Number.isFinite(storedNumber) ? shownText(storedNumber) : textForPublication(value);
   const [refusal, setRefusal] = useState<{ readonly message: string | null } | null>(null);
   const [focused, setFocused] = useState(false);
+  const [completionCaret, setCompletionCaret] = useState(0);
+  const [completionIndex, setCompletionIndex] = useState(0);
+  const [completionDismissed, setCompletionDismissed] = useState(false);
   const lane = useContinuousTriggerLane(context, record);
   /** 🚧️ The stored number a typed text means, or the refusal it earns: unreadable text, or a value crossing a hard bound (the
    * field's `limits`, else its inclusive `min`/`max`) — a refused value is never dispatched and the draft is kept. */
@@ -261,6 +273,28 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       ? inputCommitLaneV1(context.localDocumentOwner).submit({ read, send, active, expected: draftPublication(raw), subscribe: (listener) => { const publication = context.controls.subscribe(listener); const lifecycle = subscribeActive(listener); return () => { publication(); lifecycle(); }; } })
       : send();
   }, draftPublication, context.localDocumentOwner ?? context.controls.identity);
+  const [preview, setPreview] = useState<{ owner: object; target: string; revision: string; draft: string; value: string } | null>(null);
+  const previewQuery = useRef((text: string, signal: AbortSignal): Promise<string | undefined> => Promise.resolve(undefined));
+  previewQuery.current = (text, signal) => {
+    const current = resolve();
+    return current && context.controls.queryDraft ? context.controls.queryDraft(current, text, signal) : Promise.resolve(undefined);
+  };
+  const previewLane = useRef<DraftPreviewLane<string | undefined> | null>(null);
+  if (!previewLane.current) previewLane.current = new DraftPreviewLane((request, signal) => previewQuery.current(request.draft, signal));
+  const previewOwner = context.localDocumentOwner ?? context.controls.identity;
+  const previewRevision = component.publicationRevision ?? null;
+  useEffect(() => {
+    const lane = previewLane.current!;
+    setPreview(null);
+    if (focused && (component.completion === "xlsx-formula-en" || component.completion === "xlsx-formula-de") && context.controls.queryDraft && previewRevision !== null && draft !== published && draft.startsWith("=")) {
+      const request = { owner: previewOwner, target: draftScope, revision: previewRevision, draft };
+      lane.request(request, value => {
+        const current = resolve();
+        if (value !== undefined && current && !context.controls.disabled(current) && current.component.type === "input" && current.component.publicationRevision === request.revision) setPreview({ ...request, value });
+      });
+    } else lane.cancel();
+    return () => lane.cancel();
+  }, [focused, component.completion, context.controls.queryDraft, previewOwner, draftScope, previewRevision, draft, published]);
   const continuous = (component.kind === "number" || component.kind === "color") && !commitOnBlur;
   const picker = continuous && component.kind === "color";
   const pickerRef = usePickerRelease(picker, lane);
@@ -325,6 +359,31 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     if (event.key === "Enter") { event.preventDefault(); lane.commit(); return; }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); lane.abort("blur"); }
   };
+  const provider = component.completion;
+  const completion = focused && !completionDismissed && (provider === "xlsx-formula-en" || provider === "xlsx-formula-de") ? formulaCompletion(draft, completionCaret, formulaNames) : null;
+  const signature = focused && (provider === "xlsx-formula-en" || provider === "xlsx-formula-de") ? formulaSignature(draft, completionCaret, signatures) : null;
+  const selectedCompletion = completion?.candidates[Math.min(completionIndex, completion.candidates.length - 1)];
+  const completionListId = `${controlDomId(context, record)}-completion`;
+  const acceptCompletion = (field: HTMLInputElement, name: string) => {
+    if (!completion) return;
+    const suffix = draft.slice(completion.end);
+    const insert = name + (suffix.startsWith("(") ? "" : "(");
+    const next = draft.slice(0, completion.start) + insert + suffix;
+    const position = completion.start + insert.length + (suffix.startsWith("(") ? 1 : 0);
+    setDraft(next); setCompletionCaret(position); setCompletionDismissed(true);
+    requestAnimationFrame(() => { field.focus(); field.setSelectionRange(position, position); });
+  };
+  const completionKey = (event: ReactKeyboardEvent<HTMLInputElement>): boolean => {
+    if (!completion || event.nativeEvent.isComposing) return false;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault(); event.stopPropagation();
+      setCompletionIndex((index) => (index + (event.key === "ArrowDown" ? 1 : completion.candidates.length - 1)) % completion.candidates.length);
+      return true;
+    }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setCompletionDismissed(true); return true; }
+    if ((event.key === "Enter" || event.key === "Tab") && selectedCompletion) { event.preventDefault(); event.stopPropagation(); acceptCompletion(event.currentTarget, selectedCompletion); return true; }
+    return false;
+  };
   const draftConflictId = `${controlDomId(context, record)}-draft-conflict`;
   const idlePresentation = !focused && (!commitOnBlur || draft === published) ? component.presentation : null;
   const recovery = draftConflict ? <>
@@ -367,6 +426,11 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     <Input
       id={controlDomId(context, record)}
       data-ui-node-id={record.id} data-ui-node-key={record.key} data-draft-dirty={commitOnBlur && draft !== published ? "true" : undefined}
+      role={provider ? "combobox" : undefined}
+      aria-autocomplete={provider ? "list" : undefined}
+      aria-expanded={provider ? !!completion : undefined}
+      aria-controls={completion ? completionListId : undefined}
+      aria-activedescendant={completion ? `${completionListId}-${Math.min(completionIndex, completion.candidates.length - 1)}` : undefined}
       aria-label={record.accessibility.label ?? undefined}
       aria-labelledby={context.field?.label}
       aria-required={context.field?.required || undefined}
@@ -378,27 +442,35 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       className="h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"
       value={component.kind === "file" ? undefined : idlePresentation ?? (component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published)}
       placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
-      onFocus={() => setFocused(true)}
+      onFocus={(event) => { setFocused(true); setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
+      onSelect={(event) => { setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
       min={shown(component.min)}
       max={shown(component.max)}
       step={shown(component.step) ?? (component.kind === "number" && component.precision != null ? 10 ** -component.precision : undefined)}
       accept={component.kind === "file" ? (component.accept ?? undefined) : undefined}
-      onChange={commitOnBlur && component.kind !== "file" ? (event) => setDraft(event.target.value) : pressNumber ? () => undefined : (event) => commitValue(component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value)}
+      onChange={commitOnBlur && component.kind !== "file" ? (event) => { setDraft(event.target.value); setCompletionCaret(event.target.selectionStart ?? 0); setCompletionIndex(0); setCompletionDismissed(false); } : pressNumber ? () => undefined : (event) => commitValue(component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value)}
       onInput={pressNumber ? (event) => commitValue(event.currentTarget.value) : undefined}
-      onKeyDown={(event) => { if (lawKey(event)) return; if (commitOnBlur) draftKey(event); else if (pressNumber) pressKey(event); }}
+      onKeyDown={(event) => { if (completionKey(event)) return; if (lawKey(event)) return; if (commitOnBlur) draftKey(event); else if (pressNumber) pressKey(event); }}
       onBlur={(event) => { setFocused(false); if (commitOnBlur) { const text = component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } else if (continuous) lane.commit(); }}
     />
   );
   const field = (
-    <>
+    <span className="relative flex w-full min-w-0">
       {input}
+      {completion ? <ul id={completionListId} role="listbox" aria-label={provider === "xlsx-formula-de" ? "Funktionsvorschläge" : "Function suggestions"} className="absolute left-0 top-full z-50 max-h-48 overflow-auto bg-background text-foreground shadow-md">
+        {completion.candidates.map((name, index) => <li id={`${completionListId}-${index}`} key={name} role="option" aria-selected={index === Math.min(completionIndex, completion.candidates.length - 1)} className={index === Math.min(completionIndex, completion.candidates.length - 1) ? "bg-accent" : undefined} onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); const field = document.getElementById(controlDomId(context, record)); if (field instanceof HTMLInputElement) acceptCompletion(field, name); }}>{name}</li>)}
+      </ul> : null}
+      {signature ? <div role="status" aria-live="polite" aria-label={provider === "xlsx-formula-de" ? "Funktionsargumente" : "Function arguments"} className="absolute left-0 top-full z-40 bg-background text-foreground shadow-md">
+        {signature.name}( {signature.parameters.map((parameter, index) => <span key={index}>{index > 0 ? ", " : ""}{index === Math.min(signature.argument, signature.parameters.length - 1) ? <strong aria-current="true">{provider === "xlsx-formula-de" ? signatureLabel(parameter, signatureLabels) : parameter}<span className="sr-only">{provider === "xlsx-formula-de" ? " (aktives Argument)" : " (active argument)"}</span></strong> : provider === "xlsx-formula-de" ? signatureLabel(parameter, signatureLabels) : parameter}</span>)} )
+      </div> : null}
       {recovery}
+      {preview && preview.owner === previewOwner && preview.target === draftScope && preview.revision === previewRevision && preview.draft === draft ? <span role="status" aria-live="polite">{component.completion === "xlsx-formula-de" ? "Vorschau" : "Preview"}: {preview.value}</span> : null}
       {refusal?.message ? (
         <span id={refusalId} role="alert" data-slot="input-refusal" className="text-destructive block w-full text-xs leading-tight">
           {refusal.message}
         </span>
       ) : null}
-    </>
+    </span>
   );
   return picker ? <span ref={pickerRef} className="contents">{field}</span> : field;
 }

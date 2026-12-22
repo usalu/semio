@@ -39,6 +39,36 @@
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 
+    /// 🎟️ Inline selections release their operation slot: more selections than live output slots leave no reservation behind and the following chrome command still lands.
+    #[semio_framework_async_macros::async_test]
+    async fn inline_interaction_selections_release_every_operation_reservation() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+        let law: Value = serde_json::from_str(include_str!("🔣️inline-reservation.json")).expect("inline reservation law");
+        let count = |key: &str| law[key].as_u64().expect(key) as usize;
+        let followup = law["followupCommand"].as_str().expect("followupCommand");
+        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+
+        let mut app = interaction_app_under_test(mounted_policy, &mut identity).await;
+        assert!(count("interactions") > app.tools.typed_operation_reservations.len(), "the law must outnumber the live output slots");
+        for interaction in 0..count("interactions") {
+            reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "item-1")), &mut identity, cx).await;
+            let held = app.tools.typed_operation_reservations.iter().flatten().count();
+            assert!(held <= count("maxReservationsAfterEach"), "selection {interaction} kept {held} reservations");
+        }
+        reserved_action(&mut app, NOTE_SHELL_COMMAND_ACTION_ID, Some(&dv(json!({ "commandId": followup, "label": followup }))), &mut identity, cx).await;
+        let history = app.render_ctx().test_history().await;
+        assert!(history.commands.iter().any(|entry| entry.action_id == followup), "the following command is admitted and noted");
+        close_reserved_app(&mut app, mounted_policy,cx);
+
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
     /// 🧪 W-G3 §8.21 — `interactionSelect` leftover `Invocation.output` carries InteractionView selected ids + lock.
     #[semio_framework_async_macros::async_test]
     async fn interaction_select_job_completion_publishes_interaction_view_on_leftover() {

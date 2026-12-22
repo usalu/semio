@@ -47,6 +47,50 @@ fn mesh_gpu_retirement_preserves_acknowledged_versions() {
 }
 
 
+
+#[test]
+fn mesh_gpu_pressure_retires_one_confirmed_source_before_reuse() {
+    use crate::kernel_3d_scene::{mesh3d_begin_close, mesh3d_try_terminal_is_empty};
+    use semio_ui_scene_mesh::testkit::{close_mesh, mesh_test_attempt, test_box_mesh};
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/🕸️mesh-cache-pressure/🔣️.json")).unwrap();
+    let live = test_box_mesh();
+    let retired = test_box_mesh();
+    mesh_test_attempt(|| mesh3d_begin_close(retired)).unwrap();
+    while !close_mesh(retired).unwrap() {}
+    assert!(mesh_test_attempt(|| mesh3d_try_terminal_is_empty(retired)).unwrap());
+    assert!(!mesh_test_attempt(|| mesh3d_try_terminal_is_empty(live)).unwrap());
+
+    for case in fixture["cases"].as_array().unwrap() {
+        let retired_slots: Vec<usize> = serde_json::from_value(case["retiredSlots"].clone()).unwrap();
+        let expected: Option<usize> = serde_json::from_value(case["reclaimedSlot"].clone()).unwrap();
+        let key = MeshGpuKey::new("mesh").unwrap();
+        let mut table = MeshGpuTable::default();
+        for index in 0..MESH_GPU_TABLE_CAPACITY {
+            let source = if retired_slots.contains(&index) { retired } else { live };
+            table.meshes.insert(MeshGpuEntry {
+                key,
+                version: index as u64,
+                value: GpuMeshBuffers { vertex_buffer: None, index_buffer: None, index_count: 0, source },
+            }).ok().unwrap();
+        }
+        table.begin_retirement(MeshGpuRetirementSelector::RetiredSource).unwrap();
+        assert!(!table.upload_terminal_is_empty());
+        while !table.finish_pressure_retirement_step() {
+            assert!(table.pressure_retirement_active());
+            assert!(!table.upload_terminal_is_empty());
+        }
+        assert!(table.upload_terminal_is_empty());
+        assert_eq!(table.meshes.is_full(), expected.is_none());
+        for (index, slot) in table.meshes.slots.iter().enumerate() {
+            assert_eq!(slot.is_none(), expected == Some(index), "{}", case["name"]);
+        }
+    }
+
+    mesh_test_attempt(|| mesh3d_begin_close(live)).unwrap();
+    while !close_mesh(live).unwrap() {}
+}
+
 #[test]
 fn world_mesh_instance_packs_policy_and_standard_material_into_one_fixed_stride() {
     let gpu = super::World3dGpuInstance::from_instance([0.0; 16], [1.0; 4], true, 0.2, 0.63, 0.27, true);

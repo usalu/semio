@@ -5,6 +5,7 @@ import { createWriteStream } from "node:fs";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, resolve, win32 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { closedCargoWorkspaceSourceV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 
 export function argumentsV1(args) {
   const values = { sources: [], sourcePins: new Map(), scenarios: [], worldFormats: false, houseSheetsBcf: false };
@@ -112,10 +113,12 @@ export function provenanceInputsV1(native, sourceRoot, paths) {
     for (const index of unit.inputs) {
       const [path, kind, sha] = native.inputs[index];
       if ((native.strings[kind] ?? kind) !== "file") continue;
-      const absolute = (native.strings[path] ?? path).replaceAll("\\", "/");
+      const observed = native.strings[path] ?? path;
+      const absolute = observed.replaceAll("\\", "/");
       const root = sourceRoot.replaceAll("\\", "/");
       const suffix = absolute.split(/\/s\/bim-[^/]+\//u)[1] ?? (absolute.startsWith(root + "/") ? absolute.slice(root.length + 1) : "");
-      hashes.get(suffix)?.add(sha);
+      const authored = suffix.startsWith(".cache/w/") ? closedCargoWorkspaceSourceV1(observed, sourceRoot) : suffix;
+      hashes.get(authored)?.add(sha);
     }
   }
   for (const [path, candidates] of hashes) assert.equal(candidates.size, 1, `No unique WASM compiler input for ${path}`);

@@ -1,3 +1,5 @@
+import { driveInboundRequest, wireRespondAnswer, type WireVariant } from "@semio-tech/framework/actor/wire-turn";
+import type { BrowserDocumentQueryRequest } from "@semio-tech/framework/browser-bundle/document-query";
 import type { ReservationSession } from "../🗃️state/🟦️.ts";
 import type { ReservationHub } from "../🧩️hub/🟦️.ts";
 import { createShardCommandIngressPages } from "@semio-tech/framework-actor/shard-client";
@@ -56,6 +58,43 @@ export class ReservationActionDispatch {
       }
     }
     throw new Error("mounted-download-turn-stalled");
+  }
+
+  /** 🔎️ Runs one read-only query on the exact painted document actor. */
+  async queryDocument(request: BrowserDocumentQueryRequest, signal: AbortSignal): Promise<string | undefined> {
+    if (signal.aborted) return undefined;
+    await this.awaitUiQuiescence();
+    return await this.hub.lanes.enqueueTurn(async () => {
+      if (signal.aborted) return undefined;
+      const fields = this.session.lease.fields();
+      const owner = request.owner;
+      const child = this.session.child;
+      const current = () => {
+        this.hub.backbone.assertDocumentOwnerCurrent();
+        if (this.session.closed || this.session.child !== child || child === null || owner.spaceId !== fields.scope.spaceId || owner.documentId !== fields.scope.documentId || owner.verifiedSurfaceId !== fields.surface.surfaceId || owner.activationGeneration !== this.session.generation.toString() || owner.surfaceRevision !== this.session.renderedSurfaceRevisions.get(owner.surfaceKey)) throw new Error("document-query-owner-mismatch");
+      };
+      current();
+      if (child === null || documentCatchingUpV1({ bound: this.session.documentBinding !== null, backboneReady: this.session.documentBackboneReady, bootstrap: this.session.artifact.artifactBootstrap !== null, rebootstrap: this.session.artifact.artifactRebootstrapRequired, tail: this.session.artifact.requiredTailFrontier !== null, coldApplied: this.session.coldApplied !== null, coldTransfer: this.session.coldTransfer !== null })) return undefined;
+      const req = (1n << 63n) | BigInt(request.sequence);
+      const answer = await driveInboundRequest({
+        req, capability: request.capability, payload: new TextEncoder().encode(request.payload), originInstanceId: 0, origin: { tag: "plugin-instance", val: 0 },
+        submit: async events => {
+          current();
+          const captured: WireVariant[] = [];
+          const raw = await this.hub.lanes.invokePoll(child, events.map(event => ({ tag: event.kind, val: event.payload })) as never, null, current);
+          const settled = await this.hub.patches.reconcileUiPatches(raw, child, current, null, undefined, undefined, effect => {
+            const wire = effect as unknown as WireVariant;
+            if (wireRespondAnswer(wire).respond.req !== req) return false;
+            captured.push(structuredClone(wire)); return true;
+          });
+          current();
+          return { effects: captured, status: { tag: settled.moreWork ? "more-work" : "idle" } };
+        },
+      });
+      current();
+      if (signal.aborted || answer.status !== "answered" || !("ok" in answer.result) || answer.result.ok.byteLength > 2048) return undefined;
+      return new TextDecoder("utf-8", { fatal: true }).decode(answer.result.ok);
+    });
   }
 
   /** 🎯️ Applies one authenticated action in issue order: the turn lane is the FIFO (L5 — an early input queues, it is

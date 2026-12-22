@@ -66,10 +66,13 @@ export interface ShootingDrawing {
   fillOpacity: number;
   visibleLines: boolean;
   hiddenLines: boolean;
+  outlineLines: boolean;
   visibleColor: string;
   hiddenColor: string;
+  outlineColor: string;
   visibleWidth: number;
   hiddenWidth: number;
+  outlineWidth: number;
   lineEasing: number;
   mergeLines: boolean;
 }

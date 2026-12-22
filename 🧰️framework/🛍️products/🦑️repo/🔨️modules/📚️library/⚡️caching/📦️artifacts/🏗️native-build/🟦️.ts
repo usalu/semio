@@ -15,7 +15,7 @@ import type {CargoDependencyNetworkV1} from "../../../🏃️process/🦀️carg
 import { requestedCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {readFileSync,realpathSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import {isArtifactCompilerFullV1,retryArtifactCompilerFullV1,retryProducedArtifactV1,runContainedArtifactAttemptV1} from "./💽️recovery/🟦️.ts";
+import {isArtifactCompilerFullV1,retryArtifactCompilerFullV1,retryProducedArtifactV1,retryRetainedArtifactV1,runContainedArtifactAttemptV1} from "./💽️recovery/🟦️.ts";
 import {collectAfterOutOfSpaceV1,unitCacheRootV1} from "../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
 import {checkResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { join, relative, resolve, dirname, sep, isAbsolute } from "node:path";
@@ -91,6 +91,7 @@ export function descriptorEmitterLaneManifestV1(workspace:string,source:string,m
  return mapped;
 }
 
+const retainedDescriptorRetryV1=(options:RepositoryCargoArtifactOptionsV1,purpose:"inspect"|"produce"):boolean=>purpose==="produce"&&options.producer==="descriptor-emitter"&&options.descriptorLaneCut!==undefined&&options.observationOutput===undefined;
 /** 🦀️ Composes selected repository preparation with the neutral compiler capture port; a production that failed only on units that waited too long for compiler admission runs again by the policy of `repo cargo`. */
 export function withRepositoryCargoArtifactPlanV1<T>(manifest: string, args: string[], root: string, options: RepositoryCargoArtifactOptionsV1, purpose:"inspect"|"produce", body:(plan:CargoArtifactPlanV1,control:ResourceLeaseControl)=>Promise<T>): Promise<T> {
   return retryProducedArtifactV1(purpose,()=>purpose==="produce"?runContainedArtifactAttemptV1(options.control,child=>withRepositoryCargoArtifactPlanOnceV1(manifest,args,root,{...options,control:child},purpose,body)):withRepositoryCargoArtifactPlanOnceV1(manifest,args,root,options,purpose,body),{check:()=>checkResourceLeaseControl(options.control),signal:options.control.signal});
@@ -127,7 +128,7 @@ async function withRepositoryCargoArtifactPlanOnceV1<T>(manifest: string, args: 
     lanePath=descriptorEmitterLaneManifestV1(root,source,path,options.descriptorLaneOrdinary,options.invocation,options.control,requireOrdinaryDescriptorLaneV1);
   }
   if(options.artifactLaneOrdinary!==undefined){
-    if(options.producer!=="artifact"||options.liveSourceOrigin!==undefined||options.descriptorLaneCut!==undefined||options.descriptorLaneOrdinary!==undefined||options.releaseSourceCut!==undefined||options.artifactSourceCut!==undefined)throw refuseCachingV1("invalid","artifacts.exact-held-artifact-lane-required");
+    if(options.producer!=="artifact"||options.descriptorLaneCut!==undefined||options.descriptorLaneOrdinary!==undefined||options.releaseSourceCut!==undefined||options.artifactSourceCut!==undefined)throw refuseCachingV1("invalid","artifacts.exact-held-artifact-lane-required");
     const {requireOrdinaryDescriptorLaneV1}=await import("./📸️ordinary-lane/🟦️.ts");
     if(resolve(requireOrdinaryDescriptorLaneV1(options.invocation,options.artifactLaneOrdinary,options.control).sourceRoot)!==source||source===resolve(root))throw refuseCachingV1("invalid","artifacts.exact-held-artifact-lane-required");
   }
@@ -174,7 +175,12 @@ async function withRepositoryCargoArtifactPlanOnceV1<T>(manifest: string, args: 
        return result;
       }finally{await observed?.finish();}
     };
-    const result=await(options.observationOutput?compile(store,control):withRepositoryCompilerStoreProductV1(store,control,{manifest:lanePath,command:options.command??"build",producer:options.producer,arguments:args,crates:cargoLaneCratesV1(args,path,source),yieldLane,...heldLane},compile));
+    const result=await(options.observationOutput?compile(store,control):withRepositoryCompilerStoreProductV1(store,control,{manifest:lanePath,command:options.command??"build",producer:options.producer,arguments:args,crates:cargoLaneCratesV1(args,path,source),yieldLane,...heldLane},(view,actual)=>retainedDescriptorRetryV1(options,purpose)?retryRetainedArtifactV1(actual,async child=>{
+      const {requireOwnedPlaygroundSourceCutControlV1}=await import("../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts");
+      requireOwnedPlaygroundSourceCutControlV1(options.invocation,options.descriptorLaneCut,child);
+      await recheckRepositoryCompilerStoreLaneV1(store,view,options.invocation,child);
+      return compile(view,child);
+    }):compile(view,actual)));
     return result;
   }),undefined,purpose==="produce"&&!options.commandPort,purpose==="produce"&&!options.commandPort?"production":undefined)),{signal:control.signal,report});
 }

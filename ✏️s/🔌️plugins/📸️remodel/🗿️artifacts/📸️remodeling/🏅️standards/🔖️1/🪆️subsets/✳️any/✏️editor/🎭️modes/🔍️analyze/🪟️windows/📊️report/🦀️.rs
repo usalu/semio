@@ -49,7 +49,7 @@ pub fn definition() -> WindowKindDefinition {
 
 /** 🎚️ Publishes the report dataset for the addressed window's current config. */
 pub fn window_measures(config: &RemodelingReportWindowConfig, labels: &RemodelingLabels) -> Vec<WindowMeasure> {
-    let items = [("frames", labels.report_frames), ("cameras", labels.report_cameras), ("tracks", labels.report_tracks), ("gcps", labels.report_gcps), ("qcStages", labels.report_quality), ("matches", labels.report_matches)];
+    let items = [("frames", labels.report_frames), ("cameras", labels.report_cameras), ("tracks", labels.report_tracks), ("gcps", labels.report_gcps), ("qcStages", labels.report_quality)];
     vec![WindowMeasure::Select { id: "remodeling-measure-report-table".into(), label: Some(labels.report_table.into()), value: config.report_table.clone(), items: items.into_iter().map(|(value, label)| MeasureSelectItem { id: format!("remodeling-measure-report-table-{value}"), value: value.into(), label: label.into() }).collect(), on_change: remodeling_window_action("setReportTable", None) }]
 }
 
@@ -123,7 +123,6 @@ fn report_table_json(scene: &RemodelingSnapshot, table: &str) -> (String, String
                 rows
             }),
         ),
-        "matches" => (vec![column("note", "Note")], vec![row([("note", Value::from("Pairwise match data is reconstruction-runtime scratch, never distilled into durable document state."))])]),
         _ => (
             vec![column("streamId", "Stream"), column("index", "Index"), column("timestampMs", "Timestamp (ms)"), column("assetId", "Asset")],
             scene

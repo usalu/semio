@@ -1,7 +1,7 @@
 //! ♻️ Native `repo reset`: purges the retained graph leaves and tombstones the custody pointer under the original leases; the tool-local state is reset by the retained command that follows.
 //! @see ../🧬️schema/🔣️.json
 
-use semio_framework_repo_cli_launcher_context::{observe_cancellation, self as version};
+use semio_framework_repo_cli_launcher_context::{self as version, observe_cancellation};
 use semio_framework_repo_cache_custody::{write_existing_repository_graph, GraphGenerationWriter, GraphLeaseHold, GraphReservationError, ServingCopy};
 use semio_framework_repo_graph_producer::custody::{Hold, Store};
 use semio_framework_repo_library_build_graph::{project_reset, public_catalogue};

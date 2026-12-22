@@ -363,18 +363,7 @@ pub fn project_server_frame(frame: &mut ServerFrame, document_id: &str) {
         | ServerFrame::Error { .. }
         | ServerFrame::Session { .. }
         | ServerFrame::ArtifactBootstrapChunk { .. }
-        | ServerFrame::ArtifactBootstrapDone { .. }
-        | ServerFrame::OriginalOpened { .. }
-        | ServerFrame::OriginalPage { .. }
-        | ServerFrame::OriginalClosed { .. }
-        | ServerFrame::OriginalMissing { .. }
-        | ServerFrame::OriginalProgress { .. }
-        | ServerFrame::OriginalError { .. }
-        | ServerFrame::OriginalUploadOpened { .. }
-        | ServerFrame::OriginalUploadAccepted { .. }
-        | ServerFrame::OriginalUploadCommitted { .. }
-        | ServerFrame::OriginalUploadClosed { .. }
-        | ServerFrame::OriginalUploadError { .. } => {}
+        | ServerFrame::ArtifactBootstrapDone { .. } => {}
     }
 }
 

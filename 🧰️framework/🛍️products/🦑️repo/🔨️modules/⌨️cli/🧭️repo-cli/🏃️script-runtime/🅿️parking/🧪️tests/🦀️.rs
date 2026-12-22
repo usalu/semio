@@ -1,17 +1,33 @@
 use super::*;
 use std::{cell::{Cell, RefCell}, collections::BTreeSet};
 
-struct Scene { queued: RefCell<Vec<Row>>, parked: RefCell<Vec<Ticket>>, dead: BTreeSet<u64>, abandoned: Cell<bool>, ticks: Cell<u64>, announced: Cell<u64>, drain_after: Cell<Option<u64>> }
+struct Scene { queued: RefCell<Vec<String>>, parked: RefCell<Vec<Ticket>>, dead: BTreeSet<u64>, abandoned: Cell<bool>, ticks: Cell<u64>, announced: Cell<u64>, drain_after: Cell<Option<u64>>, publish: bool, unparked: Cell<u64>, read_failure_after: Option<u64> }
 
 impl Scene {
-    fn new(queued: Vec<Row>) -> Self { Self { queued: RefCell::new(queued), parked: RefCell::new(vec![]), dead: BTreeSet::new(), abandoned: Cell::new(false), ticks: Cell::new(0), announced: Cell::new(0), drain_after: Cell::new(None) } }
+    fn new(queued: Vec<String>) -> Self { Self { queued: RefCell::new(queued), parked: RefCell::new(vec![]), dead: BTreeSet::new(), abandoned: Cell::new(false), ticks: Cell::new(0), announced: Cell::new(0), drain_after: Cell::new(None), publish: true, unparked: Cell::new(0), read_failure_after: None } }
+    fn parked(&self) -> Vec<Ticket> { self.parked.borrow().iter().filter(|ticket| !self.dead.contains(&ticket.pid)).cloned().collect() }
+    fn verdict(&self, ticket: &Ticket, limits: &Limits) -> Verdict {
+        verdict(&self.occupancy(ticket, &never).unwrap(), limits)
+    }
 }
 
 impl Ports for Scene {
-    fn queued(&self) -> Vec<Row> { self.queued.borrow().clone() }
-    fn parked(&self) -> Vec<Ticket> { self.parked.borrow().iter().filter(|ticket| !self.dead.contains(&ticket.pid)).cloned().collect() }
-    fn park(&self, ticket: &Ticket) { self.parked.borrow_mut().push(ticket.clone()); }
-    fn unpark(&self, ticket: &Ticket) { self.parked.borrow_mut().retain(|row| row.pid != ticket.pid); }
+    fn occupancy(&self, me: &Ticket, _: &dyn Fn() -> bool) -> Result<Occupancy, ObservationFailure> {
+        if self.read_failure_after.is_some_and(|after| self.ticks.get() >= after) { return Err(ObservationFailure::Limit); }
+        let mut occupancy = Occupancy::default();
+        for row in self.queued.borrow().iter() { occupancy.queued(Some(row), me); }
+        for ticket in self.parked() { occupancy.parked(&ticket, me); }
+        Ok(occupancy)
+    }
+    fn park(&self, ticket: &Ticket) -> std::io::Result<()> {
+        if !self.publish { return Err(std::io::Error::other("publication refused")); }
+        self.parked.borrow_mut().push(ticket.clone());
+        Ok(())
+    }
+    fn unpark(&self, ticket: &Ticket) {
+        self.unparked.set(self.unparked.get() + 1);
+        self.parked.borrow_mut().retain(|row| row.pid != ticket.pid);
+    }
     fn abandoned(&self) -> bool { self.abandoned.get() }
     fn announce(&self) { self.announced.set(self.announced.get() + 1); }
     fn sleep(&self, _: u64) {
@@ -20,10 +36,28 @@ impl Ports for Scene {
     }
 }
 
-fn row(session: &str) -> Row { Row { session: Some(session.into()) } }
+fn row(session: &str) -> String { session.into() }
 fn limits(spawned: usize, per_session: usize) -> Limits { Limits { spawned, per_session, poll_milliseconds: 1 } }
 fn me(pid: u64, session: &str, arrived: u64) -> Ticket { Ticket { pid, start_ms: 1, session: session.into(), arrived_ms: arrived } }
 fn never() -> bool { false }
+
+#[test]
+fn the_door_requires_publication_before_waiting() {
+    let fixture: Value = serde_json::from_str(include_str!("🔣️publication.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let count = row["queued"].as_u64().unwrap() as usize;
+        let mut scene = Scene::new(vec!["other".to_owned(); count]);
+        scene.publish = row["fault"] == "none";
+        if row["drain"] == true { scene.drain_after.set(Some(1)); }
+        let result = wait(&scene, &limits(1, 8), &me(10, "test", 1), &never);
+        let expected = if row["outcome"] == "go" { Outcome::Go } else { Outcome::PublicationFailed };
+        assert_eq!(result, expected, "{}", row["name"]);
+        assert_eq!(scene.announced.get(), row["announced"].as_u64().unwrap());
+        assert_eq!(scene.ticks.get(), row["sleeps"].as_u64().unwrap());
+        assert_eq!(scene.unparked.get(), row["unparked"].as_u64().unwrap());
+        assert!(scene.parked().is_empty());
+    }
+}
 
 #[test]
 fn a_request_with_room_among_the_spawned_waiters_starts_at_once_and_leaves_no_ticket() {
@@ -46,32 +80,32 @@ fn a_request_past_the_spawned_waiters_parks_costs_a_ticket_and_starts_when_the_q
 #[test]
 fn parked_requests_start_in_arrival_order_and_never_more_than_the_room_allows() {
     let scene = Scene::new(vec![row("b"); 4]);
-    scene.park(&me(20, "c", 5));
-    scene.park(&me(21, "c", 6));
-    let ahead = verdict(&scene.queued(), &scene.parked(), &me(22, "c", 7), &limits(4, 8));
+    scene.park(&me(20, "c", 5)).unwrap();
+    scene.park(&me(21, "c", 6)).unwrap();
+    let ahead = scene.verdict(&me(22, "c", 7), &limits(4, 8));
     assert_eq!(ahead, Verdict::Wait);
     scene.queued.borrow_mut().truncate(2);
-    assert_eq!(verdict(&scene.queued(), &scene.parked(), &me(20, "c", 5), &limits(4, 8)), Verdict::Go, "room for two: the oldest goes");
-    assert_eq!(verdict(&scene.queued(), &scene.parked(), &me(21, "c", 6), &limits(4, 8)), Verdict::Go, "and the next");
-    assert_eq!(verdict(&scene.queued(), &scene.parked(), &me(22, "c", 7), &limits(4, 8)), Verdict::Wait, "but not the third");
+    assert_eq!(scene.verdict(&me(20, "c", 5), &limits(4, 8)), Verdict::Go, "room for two: the oldest goes");
+    assert_eq!(scene.verdict(&me(21, "c", 6), &limits(4, 8)), Verdict::Go, "and the next");
+    assert_eq!(scene.verdict(&me(22, "c", 7), &limits(4, 8)), Verdict::Wait, "but not the third");
 }
 
 #[test]
 fn an_older_ticket_of_a_dead_process_does_not_hold_the_line() {
     let mut scene = Scene::new(vec![row("b"); 4]);
-    scene.park(&me(20, "c", 5));
+    scene.park(&me(20, "c", 5)).unwrap();
     scene.dead.insert(20);
     scene.queued.borrow_mut().truncate(3);
-    assert_eq!(verdict(&scene.queued(), &scene.parked(), &me(22, "c", 7), &limits(4, 8)), Verdict::Go);
+    assert_eq!(scene.verdict(&me(22, "c", 7), &limits(4, 8)), Verdict::Go);
 }
 
 #[test]
 fn a_session_past_its_cap_is_refused_with_the_limit_counting_queued_and_parked_requests() {
     let scene = Scene::new(vec![row("a"), row("a"), row("b")]);
-    scene.park(&me(20, "a", 5));
+    scene.park(&me(20, "a", 5)).unwrap();
     assert_eq!(wait(&scene, &limits(2, 3), &me(30, "a", 9), &never), Outcome::Refused { limit: 3 });
     assert!(scene.parked().iter().all(|ticket| ticket.pid != 30), "a refused request leaves no ticket");
-    assert_ne!(verdict(&scene.queued(), &scene.parked(), &me(31, "z", 9), &limits(2, 3)), Verdict::Refuse { limit: 3 }, "another session is unaffected");
+    assert_ne!(scene.verdict(&me(31, "z", 9), &limits(2, 3)), Verdict::Refuse { limit: 3 }, "another session is unaffected");
 }
 
 #[test]
@@ -88,6 +122,16 @@ fn a_cancelled_request_gives_up_its_ticket() {
     let polls = Cell::new(0);
     let stop = || { polls.set(polls.get() + 1); polls.get() > 2 };
     assert_eq!(wait(&scene, &limits(4, 8), &me(10, "a", 1), &stop), Outcome::Cancelled);
+    assert!(scene.parked().is_empty());
+}
+
+#[test]
+fn an_unreadable_roster_releases_a_previously_published_ticket() {
+    let mut scene = Scene::new(vec![row("b")]);
+    scene.read_failure_after = Some(1);
+    assert_eq!(wait(&scene, &limits(1, 8), &me(10, "a", 1), &never), Outcome::ObservationFailed);
+    assert_eq!(scene.unparked.get(), 1);
+    assert_eq!(scene.announced.get(), 1);
     assert!(scene.parked().is_empty());
 }
 

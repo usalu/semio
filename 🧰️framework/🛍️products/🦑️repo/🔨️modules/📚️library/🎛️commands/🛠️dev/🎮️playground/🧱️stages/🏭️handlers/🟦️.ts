@@ -15,6 +15,8 @@ const requireInvocation = (invocation: ScriptInvocation | undefined, stage: stri
 /** 🏭️ Runs the body of one stage inside the child process that owns it. The bodies are the same functions the launch used to call in process; the playground module is loaded here, in the short-lived child, and never in the long-lived server.
  * @see ../🟦️.ts the client that spawns this child */
 export async function runPlaygroundStageV1(request: StageRequest, invocation?: ScriptInvocation): Promise<Record<string, unknown>> {
+  if(request.sourceCut!==undefined&&request.stage!=="model-passes")throw refuseDevV1("invalid","playground.stage-request-invalid",{stage:request.stage});
+  if(request.sourceSnapshotDigest!==undefined&&request.stage!=="boot-components")throw refuseDevV1("invalid","playground.stage-request-invalid",{stage:request.stage});
   const {playgroundGeneratedScanV1}=await import("../../../📡️scan-feed/🚪️route/🟦️.ts");
   const scan=playgroundGeneratedScanV1(request);
   if(scan==="all"){
@@ -34,18 +36,18 @@ export async function runPlaygroundStageV1(request: StageRequest, invocation?: S
     case "boot-components": {
       const { readDescriptorEmitterPinV1 } = await import("../../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts");
       const emitterPin = at.emitterPin === undefined ? undefined : readDescriptorEmitterPinV1(at.emitterPin);
-      const { componentIds, restaged } = await playground.ensureBootComponents(workspace, requireInvocation(invocation, request.stage), at.variant, at.profile, at.generated, emitterPin, at.freshLane === true, at.strategy);
+      const { componentIds, restaged } = await playground.ensureBootComponents(workspace, requireInvocation(invocation, request.stage), at.variant, at.profile, at.generated, emitterPin, at.freshLane === true, at.strategy, at.sourceSnapshotDigest);
       return { componentIds: [...componentIds], restaged };
     }
     case "model-passes": {
       const { readDescriptorEmitterPinV1 } = await import("../../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts");
       const emitterPin = at.emitterPin === undefined ? undefined : readDescriptorEmitterPinV1(at.emitterPin);
       const passes = (at.passes as readonly { selected: readonly string[]; freshLane: boolean }[]).map(pass => ({ selected: new Set(pass.selected), freshLane: pass.freshLane }));
-      await playground.preparePlaygroundModelPassesV1(workspace, requireInvocation(invocation, request.stage), passes, at.profile, at.facet, at.generated, emitterPin);
+      await playground.preparePlaygroundModelPassesV1(workspace, requireInvocation(invocation, request.stage), passes, at.profile, at.facet, at.generated, emitterPin, at.sourceCut);
       return {};
     }
     case "playground-engines": await playground.ensurePlaygroundEngines(workspace, requireInvocation(invocation, request.stage), at.variant); return {};
-    case "renderer-engines": await playground.ensureRendererEngines(workspace, requireInvocation(invocation, request.stage), at.variant, at.profile, at.deferPuzzle === true); return {};
+    case "renderer-engine": await playground.ensureRendererEngine(workspace, requireInvocation(invocation, request.stage), at.variant, at.profile, at.deferPuzzle, at.engine); return {};
   }
 }
 

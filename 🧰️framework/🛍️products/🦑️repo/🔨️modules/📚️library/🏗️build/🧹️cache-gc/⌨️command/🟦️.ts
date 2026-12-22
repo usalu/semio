@@ -11,6 +11,7 @@ import {join} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
 import {runGlobalOrphanSweepsV1} from "./🧹️orphan-scope/🟦️.ts";
+import {retirePublishedOutputsV1} from "../📤️published-outputs/🟦️.ts";
 import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
 import {formatMachinePlanV1,machineHostReserveV1,machinePolicyV1,parseMachineBytesV1,planMachineBudgetV1,resolveMachineTotalV1,type MachinePolicyV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
@@ -270,11 +271,11 @@ async function cargoIncrementalReclaim(root:string,dryRun:boolean,language:Cache
   requireNativeImagePublicationSettledV1(directory);
   const witness=await captureMountedNativeImagePublicationV1({directory,maximumPhysicalBytes:capacityBytes},()=>checkResourceLeaseControl(phase),phase);
   if(witness.initialState!=="mounted")return absent;
-  return collectMountedCargoImageV1(nativeImageRootV1(directory),capacityBytes,dryRun,language,ports,machine,reclaimBytes);
+  return collectMountedCargoImageV1(nativeImageRootV1(directory),leaseDirectory,capacityBytes,dryRun,language,ports,machine,reclaimBytes);
  }))??absent;
 }
 
-async function collectMountedCargoImageV1(store:string,capacityBytes:number,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,machine:MachinePlanV1|null,reclaimBytes:number):Promise<string>{
+async function collectMountedCargoImageV1(store:string,leaseDirectory:string,capacityBytes:number,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,machine:MachinePlanV1|null,reclaimBytes:number):Promise<string>{
  const{collectRustImageV1,autoReclaimTextV1,RUST_IMAGE_RECLAIM_POLICY_V1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🟦️.ts"),{measureVolumeV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts"),{tryClaimV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts"),{UNIT_CACHE_POLICY_V1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts");
  const measure=()=>measureVolumeV1(store,1),quotaBytes=machine?.stores.find(row=>row.id==="rust")?.evictBytes??0,lines:string[]=[];
  const control=(collector:string):CargoGcControlV1=>{
@@ -290,10 +291,12 @@ async function collectMountedCargoImageV1(store:string,capacityBytes:number,dryR
   return {signal:ports.signal,progress:(_done,_total,stage)=>progress(stage),remove:path=>removeCacheTreeV1(path,{...ports,progress},"deleting")};
  };
  const run=()=>collectRustImageV1(store,{dryRun,language,demandBytes:reclaimBytes,quotaBytes,measure,control,write:line=>{lines.push(line);}});
- if(dryRun){await run();return lines.join("\n");}
+ const retirePublished=async():Promise<void>=>{lines.push(await retirePublishedOutputsV1(store,leaseDirectory,dryRun,language,ports.signal));};
+ if(dryRun){await run();await retirePublished();return lines.join("\n");}
  const claim=tryClaimV1(join(store,"u",UNIT_CACHE_POLICY_V1.layout.locks),RUST_IMAGE_RECLAIM_POLICY_V1.claim);
- if(!claim)return autoReclaimTextV1("joined",{free:(measure().freeBytes/1024**3).toFixed(1)},language);
+ if(!claim){await retirePublished();return [autoReclaimTextV1("joined",{free:(measure().freeBytes/1024**3).toFixed(1)},language),...lines].join("\n");}
  try{await run();}finally{claim.release();}
+ await retirePublished();
  return lines.join("\n");
 }
 
@@ -384,10 +387,12 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
   const{CACHE_GC_TOOL_PINS_V1}=await import("../🛡️tool-pins/🟦️.ts");
   return{CACHE_GC_TOOL_PINS_V1,imageRoot:nativeImageRootV1(repositoryCacheBudgetV1(root).partitions[CACHE_GC_TOOL_PINS_V1.partition as "rust"].directory)};
  };
- const verifyToolsAfterCollection=async():Promise<void>=>{
-  const{cacheGcPinsMissingV1,verifySelectedToolsV1,verifyToolsAfterGcV1}=await import("../🛡️tool-pins/🟦️.ts"),{runToolsVerifyV1,runToolchainsSetupV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts"),{existsSync:present}=await import("node:fs"),pins=await rustPinsV1();
+ const missingPinsV1=async():Promise<readonly string[]>=>{const{cacheGcPinsMissingV1}=await import("../🛡️tool-pins/🟦️.ts"),pins=await rustPinsV1();return cacheGcPinsMissingV1(pins.imageRoot);};
+ const verifyToolsAfterCollection=async(missingBefore:readonly string[]):Promise<void>=>{
+  const{cacheGcPinsMissingV1,verifySelectedToolsV1,verifyToolsAfterGcV1}=await import("../🛡️tool-pins/🟦️.ts"),{runToolsVerifyV1,runToolchainsSetupV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts"),pins=await rustPinsV1();
   const ready=await verifyToolsAfterGcV1({
-   missing:()=>present(pins.imageRoot)?cacheGcPinsMissingV1(pins.imageRoot):[],
+   missingBefore,
+   missing:()=>cacheGcPinsMissingV1(pins.imageRoot),
    verifyRegistry:(names,excluded)=>verifySelectedToolsV1(write=>runToolsVerifyV1(root,phaseControl,names,write,excluded),writeResultLineV1),
    repair:async(names,excluded)=>{await runToolchainsSetupV1(root,invocation,phaseControl,names,excluded,false);},
    write:writeResultLineV1
@@ -421,11 +426,12 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
  const single=collecting?await import("../🛡️tool-pins/🟦️.ts"):undefined;
  const guarded=<T>(run:()=>Promise<T>):Promise<T>=>single===undefined?run():single.withSingleCacheGcV1(root,{write:writeResultLineV1,acquire:(resource,timeoutMs)=>leases.acquireResourceLease({directory,resource,mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs})},run);
  await guarded(async()=>{
+ const missingBefore=collecting?await missingPinsV1():[];
  const code=await runCacheLedgerCommandV1(args,{workspace:root,environment:process.env,write:writeResultLineV1,verify,verifyRemote:async control=>{const command=await import("../../🌐️remote-cache/⌨️command/🟦️.ts"),report=await command.verifyRemoteCacheV1({root,environment:process.env,signal:control.signal,progress:async stage=>{await control.progress(stage);}},{repair:control.repair});return {report,text:language=>command.remoteCacheVerifyTextV1(language,report)};},leaseDirectory:directory},ports).finally(()=>images.settle());
  if(code!==0)process.exitCode=code;
  if(invocation.control.signal.aborted||code===130)return;
  if(wholeGc||dependencyArea){await collectDependencies(args.includes("--dry-run"),false);}
  if(args[0]==="gc")await sweepOrphanState(args.includes("--dry-run"));
-  if(collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only))await verifyToolsAfterCollection();
+  if(collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only))await verifyToolsAfterCollection(missingBefore);
  });
 }

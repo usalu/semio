@@ -1560,7 +1560,7 @@ fn the_isolation_system_is_a_spring_with_displacement_ghosts_and_a_hysteresis_di
     let (scene, report) = scene_of(&document);
     let support = scene.entities.iter().find(|e| e.entity.id == "iso-1").expect("isolation support");
     assert!(matches!(&support.geometry, Geometry::Support(s) if matches!(&s.kind, SupportKind::Spring { stiffness } if stiffness.len() == 6)));
-    let d_cd = kit::computed_of(&report, "en1998.isolation.iso-1.displacement").expect("d_cd");
+    let d_cd = kit::computed_of(&report, "en1998.2.isolation.iso-1.displacement").expect("d_cd");
     for tag in ["plus", "minus"] {
         assert!(scene.entities.iter().any(|e| e.entity.id == format!("iso-1:ghost-{tag}")), "ghost {tag}");
     }
@@ -1569,7 +1569,7 @@ fn the_isolation_system_is_a_spring_with_displacement_ghosts_and_a_hysteresis_di
     let diagram = set.iter().find(|d| d.id == "isolation-loop:iso-1").expect("loop diagram");
     let marker = diagram.markers.iter().find(|m| m.id == "design").expect("design marker");
     near(marker.at.x, d_cd, "the design marker stands at d_cd");
-    assert_eq!(marker.bound_check.as_deref(), Some("en1998.isolation.iso-1.displacement"));
+    assert_eq!(marker.bound_check.as_deref(), Some("en1998.2.isolation.iso-1.displacement"));
     let system = &document.isolation_systems[0];
     let law = schema::isolation::Bilinear { strength_n: system.strength_n, post_yield_n_per_m: system.stiffness_n_per_m, yield_displacement_m: system.yield_displacement_m };
     let Some(Series::Polyline { points, .. }) = diagram.series.iter().find(|s| matches!(s, Series::Polyline { id, .. } if id == "loop")) else { panic!("loop series") };

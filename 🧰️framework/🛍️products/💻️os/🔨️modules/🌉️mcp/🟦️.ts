@@ -1,7 +1,8 @@
 import {createMcpTemporaryOwnerV1} from "./📦️binary/🧹️temporary/🟦️.ts";
+import {publicationAdmissionErrorV1} from "./📡️stdio/🩺️publication-error/🟦️.ts";
 import { MCP_BINARY_NAME, MCP_BINARY_TARGET, MCP_STDIO_BUILD_MODE_V1, mcpBinaryFreshness, requireMcpBinary, resolveMcpBinaryPath, stageMcpBinaryAsync } from "./📦️binary/🟦️.ts";
 import {mcpStagingTargetV1} from "./📦️binary/🎯️staging/🟦️.ts";
-import { createMcpServingCapacityV1 } from "./📡️stdio/🎟️capacity/serving.ts";
+import { createMcpServingCapacityV1, withMcpPreparationCapacityV1 } from "./📡️stdio/🎟️capacity/serving.ts";
 import type { ScriptServiceCapacityV1 } from "../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {type WarmMcpFrame} from "./📡️stdio/🚪️gateway/🟦️.ts";
 export {takeWarmMcpPreludeV1} from "./📡️stdio/🚪️gateway/🟦️.ts";
@@ -243,7 +244,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
  };
  let settleExpected:(expected:boolean)=>void=()=>{};
  const expected=!prepareCheckout&&probe?.usable()?new Promise<boolean>(resolve=>{settleExpected=resolve;}):undefined;
- const prepare=async(progress:(line:string)=>void,signal:AbortSignal,serving:()=>void):Promise<number>=>{
+ const prepare=async(progress:(line:string)=>void,signal:AbortSignal,serving:()=>void,runStage:typeof stage=stage):Promise<number>=>{
   await awaitMcpServiceCapacityV1(invocation,signal);
   if(prepareCheckout){
    checkout=await hold<HeldMcpCheckoutV1>(consume=>prepareCheckout(progress,signal,consume));
@@ -274,14 +275,14 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
     retirePrevious();
     usableServed=true;
     serving();return true;
-   }catch(error){retireNext();progress(`[semio-os-mcp] the published server could not be admitted: ${String(error)}`);return false;}
+   }catch(error){retireNext();progress(`[semio-os-mcp] the published server could not be admitted: ${publicationAdmissionErrorV1(error)}`);return false;}
    finally{retireBinary();}
   });
   await serveUsable();
   settleExpected(usableServed);
   const targets=[...(catalogTarget&&!sourceRoot?[catalogTarget]:[]),...(env.SEMIO_OS_MCP_BIN?[]:[MCP_BINARY_TARGET])];
   let failed=0;
-  for(const[index,target]of targets.entries()){signal.throwIfAborted();const status=await stage(mcpStagingTargetV1(target,mode),progress,signal,checkout);if(target===catalogTarget)catalogGate?.settle(status);failed||=status;signal.throwIfAborted();if(status===0&&(before===undefined||failed!==0||index<targets.length-1))await serveUsable();}
+  for(const[index,target]of targets.entries()){signal.throwIfAborted();const status=await runStage(mcpStagingTargetV1(target,mode),progress,signal,checkout);if(target===catalogTarget)catalogGate?.settle(status);failed||=status;signal.throwIfAborted();if(status===0&&(before===undefined||failed!==0||index<targets.length-1))await serveUsable();}
   if(failed!==0)return failed;
   signal.throwIfAborted();
   let retireFinal=()=>{};
@@ -439,11 +440,12 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   },
   stage:(progress,signal,serving)=>{
    stageSignal=signal;
-   preparing=active(signal,async()=>{
-    const status=await prepare(progress,signal,serving);
+   const build=async(stageTurn:<T>(run:()=>Promise<T>)=>Promise<T>)=>{
+    const status=await prepare(progress,signal,serving,(target,report,activeSignal,checkout)=>stageTurn(()=>stage(target,report,activeSignal,checkout)));
     if(status===0&&!signal.aborted)capacity?.warmReady();
     return status;
-   });
+   };
+   preparing=capacity?withMcpPreparationCapacityV1(capacity,signal,build):build(run=>run());
    void preparing.then(()=>catalogGate?.settle(-1),()=>catalogGate?.settle(-1));
    return preparing;
   },changed:()=>refreshed,args:withMcpHostDriverPolicy(["stdio",...extra]),cwd:repoRoot,env:launchEnv,input:process.stdin,nativeReply,output:process.stdout,onStop:()=>{observation.abort();if(!acquired)stopped.abort(stageSignal?.reason);onStop?.(stageSignal?.reason);}

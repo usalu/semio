@@ -1,213 +1,35 @@
 {
+  "order": ["fixed.dmg", "image.json", "substrate-birth.json", "custody.json", "m", ""],
   "expected": [
-    {
-      "name": "",
-      "kind": "directory",
-      "device": "1",
-      "inode": "1",
-      "mode": 16832,
-      "size": "0"
-    },
-    {
-      "name": "fixed.dmg",
-      "kind": "file",
-      "device": "1",
-      "inode": "2",
-      "mode": 33152,
-      "size": "100"
-    },
-    {
-      "name": "m",
-      "kind": "directory",
-      "device": "1",
-      "inode": "3",
-      "mode": 16704,
-      "size": "0"
-    },
-    {
-      "name": "substrate-birth.json",
-      "kind": "file",
-      "device": "1",
-      "inode": "4",
-      "mode": 33152,
-      "size": "42"
-    },
-    {
-      "name": "image.json",
-      "kind": "file",
-      "device": "1",
-      "inode": "5",
-      "mode": 33152,
-      "size": "128"
-    }
+    {"name": "", "kind": "directory", "device": "1", "inode": "1", "mode": 16832, "size": "0"},
+    {"name": "fixed.dmg", "kind": "file", "device": "1", "inode": "2", "mode": 33152, "size": "100"},
+    {"name": "m", "kind": "directory", "device": "1", "inode": "3", "mode": 16704, "size": "0"},
+    {"name": "substrate-birth.json", "kind": "file", "device": "1", "inode": "4", "mode": 33152, "size": "100"},
+    {"name": "custody.json", "kind": "file", "device": "1", "inode": "5", "mode": 33152, "size": "100"},
+    {"name": "image.json", "kind": "file", "device": "1", "inode": "6", "mode": 33152, "size": "100"}
   ],
   "cases": [
-    {
-      "name": "complete",
-      "remaining": [
-        "",
-        "fixed.dmg",
-        "m",
-        "substrate-birth.json",
-        "image.json"
-      ],
-      "next": "fixed.dmg"
-    },
-    {
-      "name": "backing removed",
-      "remaining": [
-        "",
-        "m",
-        "substrate-birth.json",
-        "image.json"
-      ],
-      "next": "m"
-    },
-    {
-      "name": "mount removed",
-      "remaining": [
-        "",
-        "substrate-birth.json",
-        "image.json"
-      ],
-      "next": "substrate-birth.json"
-    },
-    {
-      "name": "stage removed",
-      "remaining": [
-        "",
-        "image.json"
-      ],
-      "next": "image.json"
-    },
-    {
-      "name": "receipt removed",
-      "remaining": [
-        ""
-      ],
-      "next": ""
-    },
-    {
-      "name": "complete removal",
-      "remaining": [],
-      "next": null
-    },
-    {
-      "name": "early receipt removal",
-      "remaining": [
-        "",
-        "fixed.dmg",
-        "m",
-        "substrate-birth.json"
-      ],
-      "next": "refuse"
-    },
-    {
-      "name": "foreign file",
-      "remaining": [
-        "",
-        "fixed.dmg",
-        "m",
-        "substrate-birth.json",
-        "image.json",
-        "foreign"
-      ],
-      "next": "refuse"
-    },
-    {
-      "name": "changed inode",
-      "remaining": [
-        "",
-        "fixed.dmg",
-        "m",
-        "substrate-birth.json",
-        "image.json"
-      ],
-      "alter": "fixed.dmg",
-      "next": "refuse"
-    },
-    {
-      "name": "unstaged child",
-      "omitStage": true,
-      "remaining": [
-        "",
-        "fixed.dmg",
-        "m",
-        "image.json"
-      ],
-      "next": "fixed.dmg"
-    },
-    {
-      "name": "unstaged after backing",
-      "omitStage": true,
-      "remaining": [
-        "",
-        "m",
-        "image.json"
-      ],
-      "next": "m"
-    },
-    {
-      "name": "unstaged after mount",
-      "omitStage": true,
-      "remaining": [
-        "",
-        "image.json"
-      ],
-      "next": "image.json"
-    },
-    {
-      "name": "consistent device rebound with proof",
-      "remaining": [
-        "",
-        "fixed.dmg",
-        "m",
-        "substrate-birth.json",
-        "image.json"
-      ],
-      "rebound": true,
-      "proof": true,
-      "next": "fixed.dmg"
-    },
-    {
-      "name": "consistent rebound without proof",
-      "remaining": [
-        "",
-        "fixed.dmg",
-        "m",
-        "substrate-birth.json",
-        "image.json"
-      ],
-      "rebound": true,
-      "next": "refuse"
-    },
-    {
-      "name": "inconsistent rebound",
-      "remaining": [
-        "",
-        "fixed.dmg",
-        "m",
-        "substrate-birth.json",
-        "image.json"
-      ],
-      "rebound": true,
-      "split": "m",
-      "proof": true,
-      "next": "refuse"
-    },
-    {
-      "name": "changed inode with rebound",
-      "remaining": [
-        "",
-        "fixed.dmg",
-        "m",
-        "substrate-birth.json",
-        "image.json"
-      ],
-      "rebound": true,
-      "alter": "fixed.dmg",
-      "proof": true,
-      "next": "refuse"
-    }
+    {"name": "complete", "remaining": ["", "fixed.dmg", "m", "substrate-birth.json", "custody.json", "image.json"], "next": "fixed.dmg"},
+    {"name": "backing removed", "remaining": ["", "m", "substrate-birth.json", "custody.json", "image.json"], "next": "image.json"},
+    {"name": "receipt removed", "remaining": ["", "m", "substrate-birth.json", "custody.json"], "next": "substrate-birth.json"},
+    {"name": "stage removed", "remaining": ["", "m", "custody.json"], "next": "custody.json"},
+    {"name": "custody record removed", "remaining": ["", "m"], "next": "m"},
+    {"name": "mount removed", "remaining": [""], "next": ""},
+    {"name": "complete removal", "remaining": [], "next": null},
+    {"name": "early receipt removal", "remaining": ["", "fixed.dmg", "m", "substrate-birth.json", "custody.json"], "next": "refuse"},
+    {"name": "early stage removal", "remaining": ["", "fixed.dmg", "m", "custody.json", "image.json"], "next": "refuse"},
+    {"name": "early custody record removal", "remaining": ["", "fixed.dmg", "m", "substrate-birth.json", "image.json"], "next": "refuse"},
+    {"name": "foreign file", "remaining": ["", "fixed.dmg", "m", "substrate-birth.json", "custody.json", "image.json", "foreign"], "next": "refuse"},
+    {"name": "foreign file after custody record removed", "remaining": ["", "m", "foreign"], "next": "refuse"},
+    {"name": "custody record impostor name", "remaining": ["", "fixed.dmg", "m", "substrate-birth.json", "custody.json", "image.json", "custody.json.bak"], "next": "refuse"},
+    {"name": "changed backing inode", "remaining": ["", "fixed.dmg", "m", "substrate-birth.json", "custody.json", "image.json"], "alter": "fixed.dmg", "next": "refuse"},
+    {"name": "changed custody record inode", "remaining": ["", "fixed.dmg", "m", "substrate-birth.json", "custody.json", "image.json"], "alter": "custody.json", "next": "refuse"},
+    {"name": "split device", "remaining": ["", "fixed.dmg", "m", "substrate-birth.json", "custody.json", "image.json"], "split": "m", "next": "refuse"},
+    {"name": "unstaged with custody record", "omit": ["substrate-birth.json"], "remaining": ["", "fixed.dmg", "m", "custody.json", "image.json"], "next": "fixed.dmg"},
+    {"name": "unstaged after receipt", "omit": ["substrate-birth.json"], "remaining": ["", "m", "custody.json"], "next": "custody.json"},
+    {"name": "unrecorded staged child", "omit": ["custody.json"], "remaining": ["", "fixed.dmg", "m", "substrate-birth.json", "image.json"], "next": "fixed.dmg"},
+    {"name": "unrecorded staged after receipt", "omit": ["custody.json"], "remaining": ["", "m", "substrate-birth.json"], "next": "substrate-birth.json"},
+    {"name": "unrecorded unstaged after receipt", "omit": ["custody.json", "substrate-birth.json"], "remaining": ["", "m"], "next": "m"},
+    {"name": "custody record appeared after capture", "omit": ["custody.json"], "remaining": ["", "fixed.dmg", "m", "substrate-birth.json", "custody.json", "image.json"], "next": "refuse"}
   ]
 }

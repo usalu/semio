@@ -99,20 +99,32 @@ pub fn reset_world3d_brush_mesh_registry() {
     });
 }
 
-/// 🚚️ Folds the guest's two published facts about what it actually holds into the process registry —
-/// a residency that FELL proves a restarted guest (its mesh store is not part of any checkpoint) and
-/// voids every claim, and `meshReuploadUrls` names identities an announcement already sent is waiting
-/// on bytes for. Either way the answer is the same: bump the revision the surfaces announce at, so
-/// every world pane re-announces its resident meshes and, with the claim gone, takes the page path
-/// instead of the id-only one.
+fn set_world3d_brush_mesh_enabled(assets_state: &mut WorldAssetsState, enabled: bool) {
+    if assets_state.brush_mesh_enabled && !enabled {
+        assets_state.brush_mesh_run = None;
+        assets_state.brush_mesh_announced.clear();
+    }
+    assets_state.brush_mesh_enabled = enabled;
+}
+
+/// 🚚️ Synchronizes this surface's brush capability and the guest's mesh residency and re-upload requests.
 pub fn sync_world3d_brush_mesh_feedback(assets_state: &mut WorldAssetsState, interaction_json: Option<&str>) {
-    let Some(interaction_json) = interaction_json else { return };
+    let Some(interaction_json) = interaction_json else {
+        assets_state.brush_mesh_feedback_digest = None;
+        set_world3d_brush_mesh_enabled(assets_state, false);
+        return;
+    };
     let digest = world3d_scene_digest(&[interaction_json]);
     if assets_state.brush_mesh_feedback_digest == Some(digest) {
         return;
     }
     assets_state.brush_mesh_feedback_digest = Some(digest);
-    let Ok(record) = serde_json::from_str::<World3dBrushMeshFeedbackRecord>(interaction_json) else { return };
+    let Ok(record) = serde_json::from_str::<World3dBrushMeshFeedbackRecord>(interaction_json) else {
+        set_world3d_brush_mesh_enabled(assets_state, false);
+        return;
+    };
+    set_world3d_brush_mesh_enabled(assets_state, record.mesh_residency.is_some());
+    if !assets_state.brush_mesh_enabled { return; }
     with_world_brush_mesh_registry(|registry| {
         if let Some(installs) = record.mesh_residency {
             let installs = i64::try_from(installs).unwrap_or(i64::MAX);
@@ -210,6 +222,7 @@ fn world_brush_mesh_args(surface_id: &str, extra: semio_framework::DslValue) -> 
 ///    sibling id carries byte-identical geometry — is announced by `{url, digest}` alone;
 /// 3. anything else opens a page run over the resident lease's own bytes.
 pub fn step_world3d_brush_mesh_announce(session_state: &mut WorldSessionState, scene_state: &mut WorldSceneState, assets_state: &mut WorldAssetsState) -> Option<ActionDescriptor> {
+    if !assets_state.brush_mesh_enabled { return None; }
     if let Some(action) = world_brush_mesh_next_page(session_state, assets_state) {
         return Some(action);
     }
@@ -286,7 +299,7 @@ fn world_brush_mesh_next_page(session_state: &mut WorldSessionState, assets_stat
 /// 🥽️ Whether this surface still owes the guest a `registerBrushMesh` — the per-frame predicate the
 /// renderer's frame gate reads, so a surface mid-run keeps its own frames coming.
 pub fn world3d_brush_mesh_announce_pending(scene_state: &WorldSceneState, assets_state: &WorldAssetsState) -> bool {
-    assets_state.brush_mesh_run.is_some() || scene_state.mesh_source_urls.iter().any(|(mesh_key, url)| scene_state.meshes.contains_key(mesh_key.as_str()) && assets_state.brush_mesh_announced.get(url) != Some(&world_brush_mesh_revision(url)))
+    assets_state.brush_mesh_enabled && (assets_state.brush_mesh_run.is_some() || scene_state.mesh_source_urls.iter().any(|(mesh_key, url)| scene_state.meshes.contains_key(mesh_key.as_str()) && assets_state.brush_mesh_announced.get(url) != Some(&world_brush_mesh_revision(url))))
 }
 //#endregion 🥽️WorldBrushMeshAnnounce
 
@@ -347,7 +360,7 @@ pub fn decode_reference_image_bytes(bytes: &[u8]) -> Option<DecodedReferenceImag
 pub const GUMBALL_PLANE_MESH: &str = "gumball-plane";
 
 pub fn publish_world3d_mesh_lease(interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState, id: String, mesh: Mesh3dLease) -> Result<(), WorldDynamicRejected<Mesh3dLease>> {
-    let version = mesh.generation().rotate_left(17) ^ mesh.revision();
+    let version = mesh.cache_allocation_epoch();
     if scene_state.dynamic_mesh_close.is_some() || scene_state.dynamic_blocked_mesh.is_some() {
         return Err(WorldDynamicRejected { fault: WorldDynamicFault::Closing, id, value: mesh });
     }
@@ -795,6 +808,7 @@ pub fn sync_mesh_pool(scene_state: &mut WorldSceneState, assets_state: &mut Worl
             }
             if let Some(url) = scene_state.mesh_source_urls.remove(&key) {
                 assets_state.pending_glb_urls.remove(&url);
+                assets_state.asset_io.forget_inline_source(&url);
             }
             gpu.evict_mesh(&key);
         }

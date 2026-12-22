@@ -51,6 +51,8 @@ def solve(policy, case):
         if waiter.get("holder") is not None:
             started.append(waiter["id"])
             continue
+        if keeping:
+            continue
         if marked(waiter):
             if need(waiter) > budget_total:
                 continue
@@ -60,8 +62,6 @@ def solve(policy, case):
                 room_budget -= need(waiter)
             else:
                 keeping = True
-            continue
-        if keeping:
             continue
         growth = waiter.get("growthOf")
         free_observed = room_observed + (reservations[growth] if growth else 0)

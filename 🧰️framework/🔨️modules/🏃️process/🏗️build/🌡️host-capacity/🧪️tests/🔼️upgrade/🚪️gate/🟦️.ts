@@ -32,11 +32,11 @@ export async function gate1(){
 }
 
 export async function gate2(){
- const directory=fresh(),big=holdBig(directory),english:string[]=[],german:string[]=[];
+ const directory=fresh(),big=holdBig(directory),english:string[]=[],german:string[]=[],waitFacts:Parameters<NonNullable<HostCapacityOptionsV1["onWait"]>>[0][]=[];
  await sleep(40);
  const full=sized(newHostCapacityIdV1(),9000);
  let outcome:string|undefined,upgradedAt=0,released=0;
- const run=withHostCapacityV1(options(directory,quietOf(full),{upgrade:full,write:line=>english.push(line),environment:{LANG:"en_US.UTF-8"}}),async handle=>{
+ const run=withHostCapacityV1(options(directory,quietOf(full),{upgrade:full,onWait:facts=>waitFacts.push(facts),write:line=>english.push(line),environment:{LANG:"en_US.UTF-8"}}),async handle=>{
   const waiting=requestHostCapacityUpgradeV1(environmentOf(directory,handle),control());
   await sleep(400);
   const status=await grants(directory);
@@ -44,6 +44,7 @@ export async function gate2(){
   const queued=status.waiters.find(row=>row.request.id===handle.id);
   expect(queued?.upgrade).toBe(true);expect(queued!.arrivedAtMs,"keeps the arrival of the run").toBe(status.grants.find(row=>row.id===handle.id)!.arrivedAtMs as number);
   expect(existsSync(hostUpgradePathV1(directory,handle.id))).toBe(true);
+   expect(waitFacts).toContainEqual(expect.objectContaining({reason:"memory",active:1,minimumMegabytes:9000}));
   released=Date.now();big.release();
   outcome=await waiting;upgradedAt=Date.now();
   const after=(await grants(directory)).grants.find(row=>row.id===handle.id)!;

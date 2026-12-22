@@ -5,6 +5,7 @@ import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {join,resolve,sep} from "node:path";
 import {tmpdir} from "node:os";
 import fixture from "./🔣️.json" with {type:"json"};
+import flowRoute from "./flow-route.json" with {type:"json"};
 import {preparedRendererCargoSelectionsV1,preparedRendererRequestV1,preparedRendererRowsV1} from "../📋️contract/🟦️.ts";
 
 test("Vite serves only selected prepared engine packages",async()=>{
@@ -29,6 +30,24 @@ test("prepared React renderer selects exactly the authored engines",()=>{
 test("prepared renderer refuses unissued proof before production",async()=>{
  const {buildPreparedRendererEnginesV1}=await import("../🟦️.ts");
  await expect(buildPreparedRendererEnginesV1(process.cwd(),{} as never,{} as never,{} as never)).rejects.toThrow();
+});
+
+test("the prepared Flow renderer includes its actual evaluator owner", () => {
+ const database = new Database(":memory:");
+ try {
+  const expected = database.query("select value from json_each(?) order by key").all(JSON.stringify(flowRoute.engines)) as {value: string}[];
+  expect(preparedRendererRequestV1(flowRoute.selection)).toBe(true);
+  expect(preparedRendererRequestV1({...flowRoute.selection, profile: "release"})).toBe(false);
+  expect(preparedRendererRowsV1("flow").map(row => row.id)).toEqual(expected.map(row => row.value));
+  const selections = preparedRendererCargoSelectionsV1(process.cwd(), flowRoute.selection);
+  const {manifest, package: name, producer} = flowRoute.evaluator;
+  expect(selections.at(-1)).toEqual({manifest, packages: [name]});
+  expect(preparedRendererRowsV1("flow").at(-1)?.producer).toBe(producer);
+  const document = Bun.TOML.parse(readFileSync(join(process.cwd(), manifest), "utf8")) as {package: {name: string}};
+  expect(document.package.name).toBe(name);
+ } finally {
+  database.close();
+ }
 });
 
 test("renderer destinations agree with cut-qualified Vite inputs",async()=>{

@@ -6,29 +6,128 @@
     "RuntimeLaneShortfall": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["laneDevice", "homeDevice", "hostBytes", "neededBytes", "stageActive", "effectsStarted", "mounts"],
+      "required": [
+        "laneDevice",
+        "homeDevice",
+        "hostBytes",
+        "neededBytes",
+        "stageActive",
+        "effectsStarted",
+        "mounts"
+      ],
       "properties": {
-        "laneDevice": { "type": "string", "minLength": 1 },
-        "homeDevice": { "type": "string", "minLength": 1 },
-        "hostBytes": { "type": "number", "minimum": 0 },
-        "neededBytes": { "type": "number", "exclusiveMinimum": 0 },
-        "stageActive": { "type": "boolean" },
-        "effectsStarted": { "type": "boolean" },
-        "mounts": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["device", "available"], "properties": { "device": { "type": "string", "minLength": 1 }, "available": { "type": "number", "minimum": 0 } } } }
+        "laneDevice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "homeDevice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hostBytes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "neededBytes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stageActive": {
+          "type": "boolean"
+        },
+        "effectsStarted": {
+          "type": "boolean"
+        },
+        "mounts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "device",
+              "available"
+            ],
+            "properties": {
+              "device": {
+                "type": "string",
+                "minLength": 1
+              },
+              "available": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "hostDevice": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "LaneShortfall": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["laneDevice", "homeDevice", "hostBytes", "neededBytes", "started", "serial", "mounts"],
+      "required": [
+        "laneDevice",
+        "homeDevice",
+        "hostBytes",
+        "neededBytes",
+        "started",
+        "serial",
+        "mounts"
+      ],
       "properties": {
-        "laneDevice": { "type": "string", "minLength": 1 },
-        "homeDevice": { "type": "string", "minLength": 1 },
-        "hostBytes": { "type": "number", "minimum": 0 },
-        "neededBytes": { "type": "number", "exclusiveMinimum": 0 },
-        "started": { "type": "integer", "minimum": 0 },
-        "serial": { "type": "boolean" },
-        "mounts": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["device", "available"], "properties": { "device": { "type": "string", "minLength": 1 }, "available": { "type": "number", "minimum": 0 } } } }
+        "laneDevice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "homeDevice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hostDevice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hostBytes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "neededBytes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "started": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "serial": {
+          "type": "boolean"
+        },
+        "mounts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "device",
+              "available"
+            ],
+            "properties": {
+              "device": {
+                "type": "string",
+                "minLength": 1
+              },
+              "available": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
       }
     },
     "Policy": {
@@ -39,7 +138,9 @@
         "ledgerFile": "storage-growth.jsonl",
         "ledgerMinimumRows": 2,
         "ledgerMaximumRows": 16,
-        "ledgerQuantile": 0.9
+        "ledgerQuantile": 0.9,
+        "provisionalWaitMilliseconds": 60000,
+        "staleRunMinimumAgeMilliseconds": 600000
       }
     },
     "Messages": {
@@ -49,7 +150,14 @@
           "unmeasured": ", unmeasured units estimated by kind",
           "credit": "{pass}: {credit} MiB of its predicted {predicted} MiB are already on disk; {remaining} MiB remain",
           "reclaiming": "{pass}: {short} MiB short of its predicted footprint; asking the cache collector to free the incremental sessions no running compiler holds",
-          "refused": "Native build storage refused: {pass} needs {needed} MiB ({predicted} MiB predicted{unmeasured} + {reserve} MiB reserve), {free} MiB remain after {charged} MiB charged to {running} running pass(es) settled, and every unit no remaining pass needs was reclaimed{limit}",
+          "refused": "Native build storage refused: {pass} needs {needed} MiB ({predicted} MiB predicted{unmeasured} + {reserve} MiB reserve), {free} MiB remain after {charged} MiB charged to {running} running pass(es) settled, and every unit no remaining pass needs was reclaimed{tried}{limit}",
+          "retiring": "{pass}: {short} MiB short of its predicted footprint; trimming proven ended component runs outside the current generation",
+          "growing": "{pass}: {short} MiB still short; growing the image while the host disk has room above its watermarks",
+          "retired": "; retired {runs} stale component run(s) freeing {freed} MiB",
+          "retiredNone": "; no stale component run was left to retire",
+          "grown": "; grew the image by {grown} MiB",
+          "growRefused": "; growing the image was refused ({detail})",
+          "growUnavailable": "; no image growth is available for this mount",
           "limit": "; the tightest write mount is {mount} with {free} MiB free"
         },
         "de": {
@@ -57,7 +165,14 @@
           "unmeasured": ", ungemessene Einheiten nach Art geschätzt",
           "credit": "{pass}: {credit} MiB der vorhergesagten {predicted} MiB liegen schon im gemeinsamen Build-Verzeichnis; {remaining} MiB bleiben",
           "reclaiming": "{pass}: {short} MiB fehlen zum vorhergesagten Platzbedarf; der Cache-Sammler gibt die inkrementellen Sitzungen frei, die kein laufender Compiler hält",
-          "refused": "Speicher des Native-Builds abgelehnt: {pass} braucht {needed} MiB ({predicted} MiB vorhergesagt{unmeasured} + {reserve} MiB Reserve), {free} MiB bleiben, nachdem {charged} MiB für {running} laufende Durchgänge abgeschlossen waren und jede Einheit ohne Bedarf eines weiteren Durchgangs freigegeben wurde{limit}",
+          "refused": "Speicher des Native-Builds abgelehnt: {pass} braucht {needed} MiB ({predicted} MiB vorhergesagt{unmeasured} + {reserve} MiB Reserve), {free} MiB bleiben, nachdem {charged} MiB für {running} laufende Durchgänge abgeschlossen waren und jede Einheit ohne Bedarf eines weiteren Durchgangs freigegeben wurde{tried}{limit}",
+          "retiring": "{pass}: {short} MiB fehlen zum vorhergesagten Platzbedarf; nachweislich beendete Komponentenläufe außerhalb der aktuellen Generation werden bereinigt",
+          "growing": "{pass}: {short} MiB fehlen weiterhin; das Image wächst, solange die Host-Platte oberhalb ihrer Wasserzeichen Platz hat",
+          "retired": "; {runs} veraltete Komponentenläufe entfernt, {freed} MiB frei",
+          "retiredNone": "; kein veralteter Komponentenlauf war mehr zu entfernen",
+          "grown": "; das Image um {grown} MiB vergrößert",
+          "growRefused": "; das Vergrößern des Images wurde abgelehnt ({detail})",
+          "growUnavailable": "; für diesen Mount ist kein Image-Wachstum verfügbar",
           "limit": "; der engste Schreib-Mount ist {mount} mit {free} MiB frei"
         }
       }
@@ -91,6 +206,205 @@
         },
         "admitted": {
           "type": "boolean"
+        }
+      }
+    },
+    "RetainedContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lane",
+        "source",
+        "toolchain"
+      ],
+      "properties": {
+        "lane": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "toolchain": {
+          "type": "string"
+        }
+      }
+    },
+    "RetainedFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "size",
+        "modifiedNs"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "modifiedNs": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        }
+      }
+    },
+    "RetainedUnit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "files"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RetainedFile"
+          }
+        }
+      }
+    },
+    "RetainedAttempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lane",
+        "source",
+        "toolchain",
+        "units"
+      ],
+      "properties": {
+        "lane": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "toolchain": {
+          "type": "string"
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RetainedUnit"
+          }
+        }
+      }
+    },
+    "RetainedCreditCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "current",
+        "attempt",
+        "charges",
+        "observed",
+        "expectedBytes"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "current": {
+          "$ref": "#/definitions/RetainedContext"
+        },
+        "attempt": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RetainedAttempt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "charges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "bytes"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "observed": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "size",
+              "modifiedNs"
+            ],
+            "properties": {
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "modifiedNs": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              }
+            }
+          }
+        },
+        "expectedBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "RetainedMergeCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "prior",
+        "next",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prior": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RetainedAttempt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next": {
+          "$ref": "#/definitions/RetainedAttempt"
+        },
+        "expected": {
+          "$ref": "#/definitions/RetainedAttempt"
         }
       }
     },
@@ -139,6 +453,97 @@
         "expected": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "ProvisionalMountedBacking": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "parent",
+        "laneDevice",
+        "rootDevice",
+        "parentDevice",
+        "backingDevice",
+        "backingInode",
+        "rootInode",
+        "parentInode",
+        "laneInode",
+        "minimumFreeBytes",
+        "backingIdentity",
+        "mounts"
+      ],
+      "properties": {
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "laneDevice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rootDevice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parentDevice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "backingDevice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "backingInode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rootInode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parentInode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "laneInode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minimumFreeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "backingIdentity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mounts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "device"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "device": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
         }
       }
     }

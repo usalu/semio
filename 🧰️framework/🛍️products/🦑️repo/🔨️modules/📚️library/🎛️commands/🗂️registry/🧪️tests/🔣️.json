@@ -5,6 +5,7 @@
     "dev",
     "verify",
     "test",
+    "components",
     "bench"
   ],
   "expectedRequires": {
@@ -15,6 +16,7 @@
       "dev",
       "verify",
       "test",
+      "components",
       "bench"
     ],
     "staged": []
@@ -669,6 +671,7 @@
   ],
   "expectedRoutes": {
     "dev": [
+      { "segments": ["process-matrix"], "requires": "dependencies" },
       { "segments": ["hub"], "requires": "dependencies" },
       {
         "segments": [

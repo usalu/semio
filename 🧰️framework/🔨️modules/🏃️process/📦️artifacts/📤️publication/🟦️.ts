@@ -264,13 +264,13 @@ export async function stageExecutableDigestV1(directory:string,owner:string,sour
 }
 
 /** 🧹️ Reclaims content-addressed directories that no process holds: each is claimed with a non-waiting exclusive lease, so a running executable or reader (which holds the shared lease of its directory) keeps its directory and is reported as held; a claimed one is renamed out of its namespace and then deleted. */
-export async function retireArtifactDirectoriesV1(directories:readonly string[],options:Readonly<{leaseDirectory:string;signal:AbortSignal;control?:ResourceLeaseControl}>):Promise<Readonly<{retired:readonly string[];held:readonly string[]}>>{
+export async function retireArtifactDirectoriesV1(directories:readonly string[],options:Readonly<{leaseDirectory:string;signal:AbortSignal;control?:ResourceLeaseControl;admit?:(directory:string)=>Promise<boolean>}>):Promise<Readonly<{retired:readonly string[];held:readonly string[]}>>{
  if(!isAbsolute(options.leaseDirectory))throw refuseProcessV1("invalid","publication.lease-directory-required");const retired:string[]=[],held:string[]=[];
  for(const entry of directories){
   options.signal.throwIfAborted();if(options.control)checkResourceLeaseControl(options.control);const directory=resolve(entry),resource="artifact:"+directory;let lease;
   try{lease=await acquireResourceLease({directory:options.leaseDirectory,resource,mode:"exclusive",signal:options.signal,control:options.control,timeoutMs:0});}catch(error){if(error instanceof Error&&error.message===`Resource lease timed out: ${resource}`){held.push(directory);continue;}throw error;}
   try{
-   if(!existsSync(directory))continue;const gone=`${directory}.retired-${process.pid}-${Date.now().toString(36)}`;
+   if(!existsSync(directory))continue;if(options.admit&&!await options.admit(directory)){held.push(directory);continue;}options.signal.throwIfAborted();if(options.control)checkResourceLeaseControl(options.control);const gone=`${directory}.retired-${process.pid}-${Date.now().toString(36)}`;
    try{renameSync(directory,gone);}catch(error){if(["EPERM","EACCES","EBUSY"].includes((error as NodeJS.ErrnoException).code??"")){held.push(directory);continue;}throw error;}
    rmSync(gone,{recursive:true,force:true});retired.push(directory);
   }finally{lease.release();}

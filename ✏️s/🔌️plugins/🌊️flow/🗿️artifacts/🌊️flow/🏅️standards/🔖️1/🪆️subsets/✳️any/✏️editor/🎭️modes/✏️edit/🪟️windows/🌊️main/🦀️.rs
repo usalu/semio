@@ -96,9 +96,14 @@ pub fn render(snapshot: &FlowSnapshot, config: &FlowMainWindowConfig, session: &
 
 /// 🏞️ Renders the already retained execution source.
 pub fn render_source(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,config:&FlowMainWindowConfig,session:&FlowEvalSession,selection:&[String],locale:semio_plugin::Locale)->UiAssemblyResult<BuiltNode>{
-    let (nodes,edges)=dag_host_snapshot_to_workflow(&flow::FlowHost::project_dag_snapshot(live,&flow::flow_neuron_kind_infos_ref()));
+    let generation=flow::flow_extension_registry_generation();
+    let infos=flow::flow_neuron_kind_infos_ref();
+    let (nodes,edges)=dag_host_snapshot_to_workflow(&flow::FlowHost::project_dag_snapshot(live,&infos));
     let viewport = Viewport2d { x: config.camera.x, y: config.camera.y, zoom: config.camera.zoom };
-    let flow_extras=flow_backed_node_graph_extras(live,&config.lod_mode,config.proximity_distance,config.grid_visible,config.grid_snap_enabled,config.grid_factor,Some(session));
+    let mut flow_extras=flow_backed_node_graph_extras(live,&config.lod_mode,config.proximity_distance,config.grid_visible,config.grid_snap_enabled,config.grid_factor,None);
+    flow_extras.status_json=Some(session.status_json_for_snapshot(live));
+    let current_infos=flow::flow_neuron_kind_infos_ref();
+    flow_extras.eval_json=if generation==flow::flow_extension_registry_generation()&&infos.same_original(&current_infos){session.scene_eval_json_for_snapshot(live,&infos)}else{None};
     let preview_off_json = if config.preview_off_node_ids.is_empty() { None } else { serde_json::to_string(&config.preview_off_node_ids).ok() };
     let scene = NodeGraphScene {
         editable: Some(true),

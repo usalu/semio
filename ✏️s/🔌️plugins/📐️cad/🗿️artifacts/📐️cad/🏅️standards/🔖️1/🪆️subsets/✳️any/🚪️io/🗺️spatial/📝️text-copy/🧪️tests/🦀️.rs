@@ -8,7 +8,7 @@ fn clock() -> Option<u64> { Some(1) }
 
 #[test]
 fn identity_copy_preserves_fixture_text_and_closes_partial_owners() {
-    let value = semio_framework_pack_json::from_json_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let source = value.get("models").unwrap().as_array().unwrap()[0].get("childId").unwrap().as_str().unwrap();
     let grant = RetainedCloneGrant { maximum_items: 1_000_000, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };
     for cutoff in [Some(0), Some(1), None] {

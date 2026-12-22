@@ -1,0 +1,5 @@
+# Grid3D Missing Extern Observation
+
+Run `20261220T182229320Z-11346-5hn5jn` failed in `semio-ui-contract-components` when rustc could not find the `semio_framework_value_derive` dylib in the old `.cache/b/r/m/u/l/pa9a8e/debug/build/.../out` lane. The log announced the derive compile early, but did not expose a direct hit or replay record identifying why the file vanished. After settlement the old lane contained only `.rustc_info.json`, `lane.size`, and empty `z`; its `debug/build` path was absent. The matching path in the current native image was also absent. This post-failure observation does not establish when or why removal occurred.
+
+Current unit-cache source checks complete promised and announced outputs before reporting a unit complete (`✅️complete`), links Cargo names before announcements (`🧭️remap`), and has an exit test for the premature-success missing-extern class (`🏁️exit`). These facts do not show whether the old run used these current guards or which cause applied. A fresh normally admitted run is the supported check. No lane, cache, source or running job was changed.

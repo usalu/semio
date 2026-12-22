@@ -41,7 +41,7 @@ pub use mesh_authority_and_api::{
     mesh3d_allocate_step, mesh3d_begin, mesh3d_begin_capacity_byte_demand, mesh3d_begin_close,
     mesh3d_close_demands, mesh3d_close_step, mesh3d_component_admission_step,
     mesh3d_component_capacity_byte_demand, mesh3d_move_component_references, mesh3d_read_write_u32,
-    mesh3d_read_write_vec3, mesh3d_seal, mesh3d_terminal_is_empty, mesh3d_update_vec3,
+    mesh3d_read_write_vec3, mesh3d_seal, mesh3d_terminal_is_empty, mesh3d_try_terminal_is_empty, mesh3d_update_vec3,
     mesh3d_write_edge, mesh3d_write_u32, mesh3d_write_vec2, mesh3d_write_vec3, mesh3d_write_vec4,
 };
 

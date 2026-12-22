@@ -1,0 +1,1 @@
+[{"reason":"queue-timeout","linked":false,"declined":true},{"reason":"queue-timeout","linked":true,"declined":false},{"reason":"no-idle-machine","linked":true,"declined":false},{"reason":"worker-policy","linked":true,"declined":false},{"reason":"infrastructure","linked":true,"declined":true}]

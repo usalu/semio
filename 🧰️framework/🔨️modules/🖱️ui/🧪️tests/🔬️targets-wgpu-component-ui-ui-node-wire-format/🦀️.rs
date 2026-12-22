@@ -427,7 +427,7 @@ mod ui_node_wire_format_tests {
                 composite_viewport_json: None,
                 lanes: Vec::new(),
             },
-            IconRenderScene { request_json: "{}".into(), footer: None, frame_json: None },
+            IconRenderScene { request_json: "{}".into(), footer: None, frame_json: None, lanes: Vec::new() },
             VirtualFileSystemScene { schema_json: "{}".into(), rows_json: "[]".into(), selected_row_ids_json: None, hovered_row_id: None, empty_message: Some("Empty".into()), drag_drop_enabled: Some(true) },
             TiledMapScene::base("{}".into(), "{}".into()),
             Board2dScene::base("{}".into(), "{}".into(), true),

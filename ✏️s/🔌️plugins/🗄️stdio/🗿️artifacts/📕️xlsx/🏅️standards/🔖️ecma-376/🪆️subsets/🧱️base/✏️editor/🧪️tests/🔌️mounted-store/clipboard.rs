@@ -110,7 +110,7 @@ async fn literal_paste_workload(rows: &str) {
     cells.extend((0..height).flat_map(|row| (0..width).map(move |col| XlsxCell {
         row: first + row, col, value: XlsxCellValue::SharedString((row * width + col) as usize),
     })));
-    let workbook = XlsxWorkbook { sheets: vec![XlsxSheet { name: "Calc".into(), cells }], shared_strings: original };
+    let workbook = XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Calc".into(), cells }], shared_strings: original };
     let mut app = mounted_xlsx().await;
     mounted_load_workbook_with(&mut app, &json!({"sheetCount":1}), |snapshot| *snapshot = build_minimal_xlsx(workbook)).await;
     let before = app.0.snapshot().unwrap();
@@ -167,7 +167,7 @@ async fn mounted_numeric_batch_publishes_all_replacements_and_undoes_as_one_edit
     }).collect();
     let mut app = mounted_xlsx().await;
     mounted_load_workbook_with(&mut app, &json!({"sheetCount":1}), |snapshot| {
-        *snapshot = build_minimal_xlsx(XlsxWorkbook {
+        *snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false,
             sheets: vec![XlsxSheet { name: "Calc".into(), cells: numbers }],
             shared_strings: Vec::new(),
         });

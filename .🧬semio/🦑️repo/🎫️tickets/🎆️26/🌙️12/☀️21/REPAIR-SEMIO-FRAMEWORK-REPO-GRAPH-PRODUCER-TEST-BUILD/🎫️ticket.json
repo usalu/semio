@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Repo Graph Producer Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-repo-graph-producer` (Cargo.toml) no longer compiles its tests check at revision tree-20261221T1200: E0061 this function takes 3 arguments but 2 arguments were supplied (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs:275). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-cli-graph-reset -p semio-framework-repo-graph-producer -p semio-framework-repo-graph-tree-epoch -p semio-framework-repo-graph-pinned-snapshot -p semio-framework-repo-graph-generation-reader -p semio-framework-repo-graph-custody -p semio-framework-repo-graph-registry -p semio-framework-repo-library-build-graph -p semio-framework-repo-build-query-catalogues -p semio-framework-repo-cas-status -p semio-framework-repo-cas-reclaim -p semio-framework-repo-scheduler-command -p semio-framework-repo-scheduler-ticket -p semio-framework-repo-scheduler-tests -p semio-framework-repo-stage-lock -p semio-framework-repo-land-status-command -p semio-framework-repo-land-status -p semio-framework-repo-land-stage-command -p semio-framework-repo-cli-fleet-command -p semio-framework-repo-fleet-worker-report -p semio-framework-repo-fleet-status-reader-replica -p semio-framework-repo-fleet-status-reader-fleet-contract -p semio-framework-repo-fleet-status-reader-fleet -p semio-framework-repo-fleet-status-reader-build-state`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-21 23:18:43",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "`semio-framework-repo-graph-producer` (Cargo.toml) no longer compiles its tests check at revision tree-20261221T1200: E0061 this function takes 3 arguments but 2 arguments were supplied (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs:275). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-cli-graph-reset -p semio-framework-repo-graph-producer -p semio-framework-repo-graph-tree-epoch -p semio-framework-repo-graph-pinned-snapshot -p semio-framework-repo-graph-generation-reader -p semio-framework-repo-graph-custody -p semio-framework-repo-graph-registry -p semio-framework-repo-library-build-graph -p semio-framework-repo-build-query-catalogues -p semio-framework-repo-cas-status -p semio-framework-repo-cas-reclaim -p semio-framework-repo-scheduler-command -p semio-framework-repo-scheduler-ticket -p semio-framework-repo-scheduler-tests -p semio-framework-repo-stage-lock -p semio-framework-repo-land-status-command -p semio-framework-repo-land-status -p semio-framework-repo-land-stage-command -p semio-framework-repo-cli-fleet-command -p semio-framework-repo-fleet-worker-report -p semio-framework-repo-fleet-status-reader-replica -p semio-framework-repo-fleet-status-reader-fleet-contract -p semio-framework-repo-fleet-status-reader-fleet -p semio-framework-repo-fleet-status-reader-build-state`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

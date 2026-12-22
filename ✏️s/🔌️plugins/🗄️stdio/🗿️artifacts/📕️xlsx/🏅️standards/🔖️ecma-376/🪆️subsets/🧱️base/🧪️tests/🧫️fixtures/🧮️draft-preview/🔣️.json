@@ -1,0 +1,415 @@
+{
+  "cases": [
+    {
+      "id": "input",
+      "formula": "A2+2",
+      "expected": 3
+    },
+    {
+      "id": "direct-cycle",
+      "formula": "B2+1",
+      "expected": null
+    },
+    {
+      "id": "indirect-cycle",
+      "formula": "C2+1",
+      "expected": null
+    }
+  ],
+  "literalCases": [
+    {
+      "formula": "=1+2*3",
+      "expected": 7
+    },
+    {
+      "formula": "=SUM(1,2,3)",
+      "expected": 6
+    },
+    {
+      "formula": "=AVERAGE(1,2,3)",
+      "expected": 2
+    },
+    {
+      "formula": "=25%*200",
+      "expected": 50
+    },
+    {
+      "formula": "=1.2e+2+3",
+      "expected": 123
+    },
+    {
+      "formula": "=MIN(4,-2,7)",
+      "expected": -2
+    },
+    {
+      "formula": "=MAX(4,-2,7)",
+      "expected": 7
+    },
+    {
+      "formula": "=PRODUCT(2,3,4)",
+      "expected": 24
+    },
+    {
+      "formula": "=COUNT(2,3,4)",
+      "expected": 3
+    },
+    {
+      "formula": "=ABS(-4)",
+      "expected": 4
+    },
+    {
+      "formula": "=ROUND(2.675,2)",
+      "expected": 2.68
+    },
+    {
+      "formula": "=ROUND(-2.5,0)",
+      "expected": -3
+    },
+    {
+      "formula": "=ROUNDUP(-12.31,1)",
+      "expected": -12.4
+    },
+    {
+      "formula": "=ROUNDDOWN(-12.39,1)",
+      "expected": -12.3
+    },
+    {
+      "formula": "=ROUND(1234,-2)",
+      "expected": 1200
+    },
+    {
+      "formula": "=SQRT(9)",
+      "expected": 3
+    },
+    {
+      "formula": "=POWER(2,3)",
+      "expected": 8
+    },
+    {
+      "formula": "=MOD(-5,3)",
+      "expected": 1
+    },
+    {
+      "formula": "=QUOTIENT(-5,2)",
+      "expected": -2
+    },
+    {
+      "formula": "=SIGN(-4)",
+      "expected": -1
+    },
+    {
+      "formula": "=INT(-1.2)",
+      "expected": -2
+    },
+    {
+      "formula": "=TRUNC(-123.456,2)",
+      "expected": -123.45
+    },
+    {
+      "formula": "=TRUNC(-1.2)",
+      "expected": -1
+    },
+    {
+      "formula": "=PI()",
+      "expected": 3.141592653589793
+    },
+    {
+      "formula": "=EXP(0)",
+      "expected": 1
+    },
+    {
+      "formula": "=LN(1)",
+      "expected": 0
+    },
+    {
+      "formula": "=LOG10(1000)",
+      "expected": 3
+    },
+    {
+      "formula": "=SIN(0)",
+      "expected": 0
+    },
+    {
+      "formula": "=COS(0)",
+      "expected": 1
+    },
+    {
+      "formula": "=TAN(0)",
+      "expected": 0
+    },
+    {
+      "formula": "=ASIN(0)",
+      "expected": 0
+    },
+    {
+      "formula": "=ACOS(1)",
+      "expected": 0
+    },
+    {
+      "formula": "=ATAN(0)",
+      "expected": 0
+    },
+    {
+      "formula": "=SINH(0)",
+      "expected": 0
+    },
+    {
+      "formula": "=COSH(0)",
+      "expected": 1
+    },
+    {
+      "formula": "=TANH(0)",
+      "expected": 0
+    },
+    {
+      "formula": "=LOG(1000)",
+      "expected": 3
+    },
+    {
+      "formula": "=LOG(8,2)",
+      "expected": 3
+    },
+    {
+      "formula": "=DEGREES(PI())",
+      "expected": 180
+    },
+    {
+      "formula": "=RADIANS(180)",
+      "expected": 3.141592653589793
+    },
+    {
+      "formula": "=CEILING.MATH(-3.2,1)",
+      "expected": -3
+    },
+    {
+      "formula": "=CEILING.MATH(-3.2,1,1)",
+      "expected": -4
+    },
+    {
+      "formula": "=FLOOR.MATH(-3.2,1)",
+      "expected": -4
+    },
+    {
+      "formula": "=FLOOR.MATH(-3.2,1,1)",
+      "expected": -3
+    },
+    {
+      "formula": "=CEILING.PRECISE(3.2,2)",
+      "expected": 4
+    },
+    {
+      "formula": "=FLOOR.PRECISE(-3.2,2)",
+      "expected": -4
+    },
+    {
+      "formula": "=ISO.CEILING(3.2,2)",
+      "expected": 4
+    },
+    {
+      "formula": "=CEILING.MATH(3.2,1,1/0)",
+      "expected": 4
+    },
+    {
+      "formula": "=CEILING.MATH(3.2,1,1)",
+      "expected": 4
+    },
+    {
+      "formula": "=ACOSH(1)",
+      "expected": 0
+    },
+    {
+      "formula": "=ASINH(0)",
+      "expected": 0
+    },
+    {
+      "formula": "=ATANH(0)",
+      "expected": 0
+    },
+    {
+      "formula": "=ATAN2(0,-1)",
+      "expected": -1.5707963267948966
+    },
+    {
+      "formula": "=SEC(0)",
+      "expected": 1
+    },
+    {
+      "formula": "=SECH(0)",
+      "expected": 1
+    },
+    {
+      "formula": "=SUMSQ(2,3,4)",
+      "expected": 29
+    },
+    {
+      "formula": "=MEDIAN(1,3,2)",
+      "expected": 2
+    },
+    {
+      "formula": "=MEDIAN(1,2)",
+      "expected": 1.5
+    },
+    {
+      "formula": "=MEDIAN(5,1,7,3)",
+      "expected": 4
+    },
+    {
+      "formula": "=AVERAGEA(1,2,3)",
+      "expected": 2
+    },
+    {
+      "formula": "=MEDIAN(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16)",
+      "expected": 8.5
+    }
+  ],
+  "referenceCases": [
+    {
+      "sheet": "Sheet1",
+      "inputCell": "A1",
+      "input": 4,
+      "targetCell": "B1",
+      "formula": "=A1+2",
+      "expected": 6
+    },
+    {
+      "sheet": "Other",
+      "inputCell": "A1",
+      "input": 4,
+      "targetCell": "B1",
+      "formula": "=A1+2",
+      "expectedStatus": "unsupported"
+    }
+  ],
+  "errorCases": [
+    {
+      "formula": "=1/0+2",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "=1/0+",
+      "expectedStatus": "unsupported"
+    },
+    {
+      "formula": "=SQRT(-1)+2",
+      "expected": "#NUM!"
+    },
+    {
+      "formula": "=MOD(1,0)+2",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "=SQRT(1,2)+2",
+      "expected": "#VALUE!"
+    },
+    {
+      "formula": "=LOG(-1,2)+2",
+      "expected": "#NUM!"
+    },
+    {
+      "formula": "=LOG(2,1)+2",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "=ACOS(2)+2",
+      "expected": "#NUM!"
+    },
+    {
+      "formula": "=CSC(0)+2",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "=MEDIAN()",
+      "expected": "#NUM!"
+    },
+    {
+      "formula": "=SUMSQ()",
+      "expected": "#VALUE!"
+    },
+    {
+      "formula": "=AVERAGEA()",
+      "expected": "#VALUE!"
+    },
+    {
+      "formula": "=MEDIAN(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17)",
+      "expectedStatus": "unsupported"
+    },
+    {
+      "formula": "=ERF()",
+      "expected": "#VALUE!"
+    },
+    {
+      "formula": "=ERF.PRECISE(1,2)",
+      "expected": "#VALUE!"
+    },
+    {
+      "formula": "=ERFC(1,2)",
+      "expected": "#VALUE!"
+    },
+    {
+      "formula": "=GAUSS()",
+      "expected": "#VALUE!"
+    }
+  ],
+  "rangeCases": [
+    {
+      "formula": "=SUM(A1:A5)",
+      "expected": 6
+    },
+    {
+      "formula": "=AVERAGE(A1:A5)",
+      "expected": 3
+    },
+    {
+      "formula": "=MIN(A1:A5)",
+      "expected": 2
+    },
+    {
+      "formula": "=MAX(A1:A5)",
+      "expected": 4
+    },
+    {
+      "formula": "=PRODUCT(A1:A5)",
+      "expected": 8
+    },
+    {
+      "formula": "=COUNT(A1:A5)",
+      "expected": 2
+    },
+    {
+      "formula": "=SUM(A5:A1,1)",
+      "expected": 7
+    },
+    {
+      "formula": "=SUM(A1:A17)",
+      "expectedStatus": "unsupported"
+    },
+    {
+      "formula": "=SUM(A1:B2)",
+      "expectedStatus": "unsupported-self"
+    },
+    {
+      "formula": "=SUM(A1:A16)",
+      "expected": 6
+    },
+    {
+      "formula": "=AVERAGE(A4:A5)",
+      "expectedError": "#DIV/0!"
+    },
+    {
+      "formula": "=COUNT(A4:A5)",
+      "expected": 0
+    },
+    {
+      "formula": "=SUMSQ(A1:A5)",
+      "expected": 20
+    },
+    {
+      "formula": "=MEDIAN(A1:A5)",
+      "expected": 3
+    },
+    {
+      "formula": "=AVERAGEA(A1:A5)",
+      "expected": 3
+    }
+  ]
+}

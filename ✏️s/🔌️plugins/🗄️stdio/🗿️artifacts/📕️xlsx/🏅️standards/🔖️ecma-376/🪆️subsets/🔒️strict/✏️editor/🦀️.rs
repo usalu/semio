@@ -58,6 +58,9 @@ pub use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::s
 pub struct XlsxStrictEditor;
 
 impl ArtifactEditor for XlsxStrictEditor {
+    fn document_query(snapshot: &Self::Snapshot, revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::draft_preview_query(snapshot, revision, capability, payload, output, admit)
+    }
     type Snapshot = XlsxSnapshot;
     type Mutation = XlsxMutation;
     type Config = NoConfig;

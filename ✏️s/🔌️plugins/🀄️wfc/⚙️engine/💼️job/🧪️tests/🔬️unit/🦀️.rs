@@ -810,36 +810,3 @@ fn representative_job_throughput_is_reported() {
     assert!(elapsed < Duration::from_secs(60));
     assert!(job.commit().is_some());
 }
-
-#[test]
-fn zz_probe_fuel_and_admission() {
-    for fuel in [1u64, 2, 8, 64, 1024, 4096] {
-        let mut source = checkerboard(11, 71);
-        let mut driver = TestJobDriver::new(source.operation.operation, source.operation.generation);
-        let bytes = checkpoint(&mut source, &mut driver);
-        let site = HeadlessSite { fuel_per_step: fuel, ..test_headless_site() };
-        let result = WfcJob::from_checkpoint(source.operation, source.model.clone(), source.topology.clone(), source.config, None, Vec::new(), &bytes, semio_framework_job::logical_now_us, site);
-        eprintln!("PROBE-ADM fuel_per_step={fuel} -> {}", match &result { Ok(_) => "ok".to_string(), Err(e) => format!("{e:?}") });
-    }
-    for nodes in [64usize, 512, 4096] {
-        let mut units = 0u64;
-        let mut plain = checkerboard(nodes, 2);
-        while !matches!(plain.advance_one(), SearchPulse::Solved | SearchPulse::Unsatisfiable) { units += 1; }
-        let mut job = checkerboard(nodes, 2);
-        let mut driver = TestJobDriver::new(job.operation.operation, job.operation.generation);
-        let (mut steps, mut yields, mut previews, mut checkpoints, mut done) = (0u64, 0u64, 0u64, 0u64, false);
-        let started = Instant::now();
-        while steps < 3_000_000 && started.elapsed() < Duration::from_secs(90) {
-            steps += 1;
-            match run_step(&mut job, &mut driver, 32) {
-                Seen::Yield => yields += 1,
-                Seen::Preview(_) => previews += 1,
-                Seen::Checkpoint(_) => checkpoints += 1,
-                outcome if outcome.is_terminal() => { done = true; break; }
-                _ => {}
-            }
-            if steps % 500_000 == 0 { eprintln!("PROBE-FUEL nodes={nodes} steps={steps} observations={}", job.metrics().0); }
-        }
-        eprintln!("PROBE-FUEL nodes={nodes} advance_one_units={units} steps={steps} yields={yields} previews={previews} checkpoints={checkpoints} done={done} observations={} elapsed_ms={}", job.metrics().0, started.elapsed().as_millis());
-    }
-}

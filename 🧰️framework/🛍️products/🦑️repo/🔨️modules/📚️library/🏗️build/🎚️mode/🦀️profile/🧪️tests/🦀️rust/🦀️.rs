@@ -58,6 +58,19 @@ fn the_lean_component_decision_follows_the_typescript() {
 }
 
 #[test]
+fn flow_extension_prototypes_follow_the_shared_lean_fixture() {
+    let fixture = Json::parse(include_str!("../🪶️regular-wasi-lean/🔣️.json")).expect("Flow profile fixture");
+    let flow = strings(field(&fixture, "prototypeLeanFlow"));
+    assert_eq!(flow.len(), 9);
+    for name in flow {
+        assert_eq!(uses_lean_component_profile("prototype", &name), Ok(true), "{name}");
+        assert_eq!(artifact_profile_lto("prototype", "wasm32-wasip2", &[name.clone()]), Ok(Json::str("off")), "{name}");
+    }
+    let thin = strings(field(&fixture, "prototypeThin"));
+    assert_eq!(uses_lean_component_profile("prototype", &thin[0]), Ok(false));
+}
+
+#[test]
 fn the_artifact_lto_forecast_follows_the_typescript() {
     for row in rows(&vectors(), "ltos") { expect(row, artifact_profile_lto(&text(row, "mode"), &text(row, "target"), &strings(field(row, "compositions"))), Json::clone); }
 }
@@ -101,7 +114,8 @@ fn one_invocation_carries_the_profile_the_selectors_and_the_build_directory() {
     let args: Vec<String> = ["build", "--locked", "--", "x"].map(str::to_owned).to_vec();
     let got = invocation_arguments(&args, "prototype", &rendered.selectors, None, "/b/build").expect("arguments");
     assert_eq!(&got[..4], ["build", "--locked", "--profile", "prototype"]);
-    assert_eq!(got.iter().filter(|row| *row == "--config").count(), rendered.selectors.len() + 1);
+    assert_eq!(got.iter().filter(|row| row.starts_with("--config=profile.")).count(), rendered.selectors.len());
+    assert_eq!(got.iter().filter(|row| *row == "--config").count(), 1);
     assert_eq!(&got[got.len() - 4..], ["--config".to_owned(), "build.build-dir=\"/b/build\"".to_owned(), "--".to_owned(), "x".to_owned()]);
 }
 
@@ -117,9 +131,23 @@ fn the_session_builds_the_cargo_profile_of_its_mode_with_the_typescript_values()
         let session = session_selectors(&rendered);
         assert_eq!(session, expected, "{row:?}");
         let arguments = append_profile_selectors(&["build".into(), "-p".into(), "dag".into(), "--".into(), "--x".into()], to.trim_end_matches('.').trim_start_matches("profile."), &session).unwrap();
-        assert_eq!(arguments.iter().filter(|argument| *argument == "--config").count(), session.len());
+        assert_eq!(arguments.iter().filter(|argument| argument.starts_with("--config=profile.")).count(), session.len());
         assert_eq!(arguments[arguments.len() - 2..], ["--".to_owned(), "--x".to_owned()]);
         checked += 1;
     }
     assert_eq!(checked, 296);
+}
+
+#[test]
+fn compact_profile_arguments_follow_the_neutral_fixture_and_byte_limit() {
+    let data = Json::parse(include_str!("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🎚️mode/⚙️cargo/🧪️tests/selector-arguments.json")).expect("fixture");
+    for row in data.as_array() {
+        let args = strings(field(row, "args"));
+        let selectors = strings(field(row, "selectors"));
+        assert_eq!(append_profile_selectors(&args, "prototype", &selectors).unwrap(), strings(field(row, "expected")));
+    }
+    let selector = format!("profile.prototype.x=\"{}\"", "x".repeat(4096 - "--config=profile.prototype.x=\"\"".len()));
+    assert_eq!(append_profile_selectors(&[], "prototype", &[selector.clone()]).unwrap()[0].len(), 4096);
+    let too_long = format!("{}x\"", &selector[..selector.len() - 1]);
+    assert!(append_profile_selectors(&[], "prototype", &[too_long]).unwrap_err().contains("bytes per argument"));
 }

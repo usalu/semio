@@ -1,0 +1,31 @@
+{
+  "layers": {
+    "accepted": [
+      "mesh",
+      "dense",
+      "sparse",
+      "cameras",
+      "gcps"
+    ],
+    "rejected": [
+      "",
+      "Mesh",
+      "texture"
+    ]
+  },
+  "tables": {
+    "accepted": [
+      "frames",
+      "cameras",
+      "tracks",
+      "gcps",
+      "qcStages",
+      "matches"
+    ],
+    "rejected": [
+      "",
+      "Frames",
+      "quality"
+    ]
+  }
+}

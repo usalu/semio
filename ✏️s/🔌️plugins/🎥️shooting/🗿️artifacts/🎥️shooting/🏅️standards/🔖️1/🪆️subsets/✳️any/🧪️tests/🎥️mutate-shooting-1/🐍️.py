@@ -390,10 +390,13 @@ _DRAWING_DEFAULTS = {
     "fillOpacity": 1,
     "visibleLines": True,
     "hiddenLines": False,
+    "outlineLines": False,
     "visibleColor": "#000000",
     "hiddenColor": "#808080",
+    "outlineColor": "#000000",
     "visibleWidth": 1,
     "hiddenWidth": 1,
+    "outlineWidth": 2,
     "lineEasing": 0,
     "mergeLines": False,
 }

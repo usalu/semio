@@ -119,6 +119,7 @@ pub fn lines(language:&str,report:&Value)->Vec<String>{
     }
     for row in array(&report["cycles"]){lines.push(say("cycle",&[("members",format!("{} ({})",joined(&row["members"]," → "),text(&row["victim"])))]));}
     for row in array(&report["violations"]){lines.push(say("violation",&[("message",violation(language,row))]));}
+    for row in array(&report["incompatible"]){lines.push(say("incompatible",&[("count",value(row,"count")),("kind",value(row,"kind")),("writer",value(row,"writerVersion")),("supported",value(row,"supportedVersion"))]));}
     if let Some(admission)=report.get("admission") {
         lines.push(say("admissionHeader",&[("spare",value(admission,"headroomMegabytes")),("floor",value(admission,"floorMegabytes")),("grants",array(&admission["grants"]).len().to_string()),("waiters",array(&admission["waiters"]).len().to_string())]));
         for grant in array(&admission["grants"]){lines.push(say("admissionGrant",&[("operation",value(grant,"operation")),("pid",value(grant,"pid")),("jobs",value(grant,"jobs")),("reserved",value(grant,"reservedMegabytes")),("observed",grant["observedMegabytes"].as_i64().map_or_else(||"n/a".into(),|size|size.to_string())),("seconds",value(grant,"heldSeconds"))]));}

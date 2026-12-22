@@ -1,0 +1,7 @@
+# Hub Cargo Lock Drift
+
+The ordinary editor run in playground-ordinary-live-root-library-2005.log reached held Cargo preparation and cargo fetch --locked refused the immutable 09abb overlay's 🌎️hub/Cargo.lock. That overlay was removed by its owner after failure. The captured Hub lock had SHA-256 cb10c9806586ebf642cf9bab71119aeec5362904712f98cffd63c9368d34eac3; the live lock has SHA-256 0eed9b3d9f936042d8f0101b071f5d97e481cd63de6becfe7b4c9118df1c78dc. The Hub workspace manifest itself is identical in both (cf7f81f908f35c97b111e648a68d05d9642c75201c6f488dcae9e538c4649952).
+
+An independent Python tomllib package-by-package comparison, run 20261221T201018609Z-99244-g31y6m, found one differing lock package: semio-s-spatial-kernel-semio-mesh-export 0.1.0. The captured lock omits semio-framework-3d-brep-curve, semio-framework-3d-brep-engine-session-cursors, and semio-framework-3d-brep-representation; the live lock includes them. All three are declared by the actual mesh-export manifest already inside the 09abb cut, explaining a concrete stale-lock mismatch. The current manifest additionally declares a glTF dev-dependency; this static comparison does not establish a full Cargo resolution of the current live lock.
+
+No Cargo lock or source was changed in this investigation. The coordinator is capturing current source under its actual owner; the next real locked Cargo preparation must establish whether the current full lock resolves.

@@ -1,0 +1,9 @@
+# Active p92e181 compiler capacity
+
+No supported production route was found to reclaim superseded unit outputs inside the currently active lane or enlarge its image while that compile holds it. pruneLaneUnitsV1 (unit-cache/🧹️gc/🪦️lane-units/🟦️.ts) returns held for a live or restart-held lane, checks profile compiler locks, requires recorded build evidence, and is called by pruneLaneUnitsBeforeBuildV1 after the lane claim and before enterLaneV1. collectUnitsV1 excludes units held by a compiler, profile or lane. These conditions protect active artifacts; mtime or a superficially older crate variant is not independent proof of safety during Cargo.
+
+The supported collector is repo cache gc --area=unit-cache,cargo-store --reclaim=3GiB --dry-run, followed only by an authorized non-dry run for eligible idle material; the single-flight bridge also uses repo cache gc --area=cargo-unit-hashes --store=<root> --bytes. Neither establishes that space inside the active lane image can be freed, and the previous scoped preview found no candidates. With no other compiler lanes, their removal cannot solve this image floor. Do not remove active files or receipts by hand.
+
+The authenticated growth path growIdleShardForProjectionV1 requires an idle image; it returns false when held and performs planning, host-free/commitment and image custody checks. reportLaneFullV1 records evidence and describes next quiet growth after a full retry, not a way to grow the held image. A physical floor crossing or ENOSPC remains possible; no guarantee is claimed that it will occur or that a quiet retry can obtain additional capacity. Any retry must use the existing exact retained source and lane hold with its normal admission and source/receipt validation.
+
+Read-only inspection only; no storage, leases, process or build was touched.

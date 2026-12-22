@@ -1,4 +1,10 @@
 {
+  "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
   "annex": null,
   "materials": {
     "removed": [],
@@ -263,12 +269,6 @@
     "modified": []
   },
   "fastenedJoints": {
-    "removed": [],
-    "inserted": [],
-    "moved": [],
-    "modified": []
-  },
-  "cases": {
     "removed": [],
     "inserted": [],
     "moved": [],

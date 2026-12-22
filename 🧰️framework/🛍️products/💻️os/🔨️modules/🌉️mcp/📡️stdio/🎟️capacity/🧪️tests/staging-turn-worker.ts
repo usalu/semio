@@ -2,7 +2,7 @@ import {existsSync,writeFileSync} from "node:fs";
 import {basename,dirname,join} from "node:path";
 import {pathToFileURL} from "node:url";
 
-const [modulePath,directory,manifest,mode,markers,id]=process.argv.slice(2);
+const [modulePath,directory,manifest,mode,markers,id,purpose]=process.argv.slice(2);
 if(!modulePath||!directory||!manifest||!mode||!markers||!id)throw Error("Closed fixture arguments required");
 const {mcpStagingAdmissionKeyV1,withMcpBuildCapacityV1}=await import(pathToFileURL(modulePath).href);
 let framework=dirname(modulePath);
@@ -32,7 +32,7 @@ try{
     mark("waiting");const held=await acquire();held.release();mark("nested");return;
    }
    while(!existsSync(join(markers,`${id}.release`))){abort.signal.throwIfAborted();await Bun.sleep(10);}
-  },{gate,environment:{},directory:join(directory,"broker"),exclusiveKey:mcpStagingAdmissionKeyV1(manifest,mode)});
+  },{gate,environment:{},directory:join(directory,"broker"),exclusiveKey:mcpStagingAdmissionKeyV1(manifest,mode,purpose)});
  });
  mark("done");
 }catch(error){

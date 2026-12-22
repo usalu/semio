@@ -1,0 +1,5 @@
+# WIT Close Diagnostic Candidate
+
+`🧪️wit-close-branch.patch` is ticket-only and has not been applied or built. A read-only `repo tools exec --light git -- apply --check` passed against the current source. It logs the WIT close branch gates and operation/generation/epoch at first five and every 1024 calls only while runtime diagnostics are enabled. Existing entry close branch reporting is sampled for all-zero retained counters and Work at most one, including the zero-only case, at first five and every 1000. No payload, authority, grant or outcome is changed.
+
+After controlled promotion and genuine prototype build, run the existing retained managed browser probe `🧪️browser-remodel-guest-probe.ts --editor-unregistered --runtime-diagnostics` using the same authenticated model, stage and Original owner. Require the accounted terminal semantic refusal, sampled `wit-close` ingress bit and, for entry branch, `wit-close-entry` branch, then exact retired/sourceClosed result or explicit bounded failure. Use the existing successful normal close and prior negative trace as controls. Re-run the applicability check immediately before any promotion.

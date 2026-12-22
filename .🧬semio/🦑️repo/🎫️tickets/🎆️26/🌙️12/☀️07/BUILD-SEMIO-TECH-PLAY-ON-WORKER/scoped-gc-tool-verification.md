@@ -17,3 +17,10 @@ The ledger assigns `graph-inference` to the graph image and the selected-image r
 ## Hard Graph bundle
 
 The six selected areas `graph-inference,graph-closures,graph-derived-nodes,graph-stat-index,graph-lock-closures,graph-generations` each declare the Graph owner and Graph partition. The bounded policy now includes all six, with the existing Cargo checks retained. Mixed and unknown areas continue to require full verification. The bundle regression was red in `20261213T183205384Z-10356-wa37r6`; the focused suite passed 13 tests and 62 assertions in `20261213T183216793Z-10540-csblp8`. No real collection, process operation or promotion was performed.
+
+
+## Temporary bundle
+
+The ledger assigns `scratch` and `test-sandbox` to native temporary trees, and `nx-tmp` and `rust-tmp` to scoped Rust temporary directories. The current background image-selection rule does not invoke a whole Rust postpass for that bundle; explicit foreground selection may still do so, so the existing Rust/Cargo pins and tool checks remain. The bounded policy now includes these four exact IDs; mixed and unknown selections retain full verification.
+
+The bundle regression was red in `20261213T212208177Z-74271-1532yp`; the focused suite passed 14 tests and 75 assertions in `20261213T212219922Z-74387-jwq3wq`. No real collection, promotion or process operation was performed.

@@ -2119,16 +2119,25 @@ async fn the_pile_in_the_liquefied_showcase_layer_buckles_over_the_liquefied_len
 async fn the_showcase_isolation_system_settles_a_consistent_equivalent_linear_state() {
     let showcase = En1998Snapshot::full_showcase();
     let report = inferences::evaluate(&showcase);
+    for (trace_id, own, other) in [
+        ("SEI-53", "en1998.1.isolation.iso-office.", "en1998.2.isolation.iso-1."),
+        ("BR-10", "en1998.2.isolation.iso-1.", "en1998.1.isolation.iso-office."),
+    ] {
+        let trace = inferences::spec_trace::TABLE.items.iter().find(|row| row.id == trace_id).unwrap().realisation;
+        let ids = report.checks.iter().filter(|check| trace.matches_check_id(&check.id)).map(|check| check.id.as_str()).collect::<Vec<_>>();
+        assert_eq!(ids.len(), 5, "{trace_id}: {ids:?}");
+        assert!(ids.iter().all(|id| id.starts_with(own) && !id.starts_with(other)), "{trace_id}: {ids:?}");
+    }
     let bridge = showcase.bridges.iter().find(|b| b.id == "br-1").expect("br-1");
     let mass = part_1::entity_seismic_mass_kg(bridge.permanent_gk_n, &bridge.variables, false, bridge.correlated_occupancy);
-    let d = showcase_check(&report, "en1998.isolation.iso-1.displacement").computed.value;
-    let force = showcase_check(&report, "en1998.isolation.iso-1.shear").computed.value;
-    let t_eff = showcase_check(&report, "en1998.isolation.iso-1.maxPeriod").computed.value;
+    let d = showcase_check(&report, "en1998.2.isolation.iso-1.displacement").computed.value;
+    let force = showcase_check(&report, "en1998.2.isolation.iso-1.shear").computed.value;
+    let t_eff = showcase_check(&report, "en1998.2.isolation.iso-1.maxPeriod").computed.value;
     assert!((t_eff - isolation::effective_period_s(mass, force / d)).abs() < 1e-9 * t_eff);
     let system = &showcase.isolation_systems[0];
     let law = isolation::Bilinear { strength_n: system.strength_n, post_yield_n_per_m: system.stiffness_n_per_m, yield_displacement_m: system.yield_displacement_m };
     assert!((law.force_n(d) - force).abs() < 1e-9 * force);
-    assert!((showcase_check(&report, "en1998.isolation.iso-1.damping").computed.value - law.state(d, mass).damping).abs() < 1e-9);
+    assert!((showcase_check(&report, "en1998.2.isolation.iso-1.damping").computed.value - law.state(d, mass).damping).abs() < 1e-9);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -2159,4 +2168,73 @@ async fn spec_rows_and_new_references_match_rust() {
     close("silo_n_ed", part_4::silo_axial_demand_n(mass, 0.6));
     close("silo_f_h", mass * part_1::design_spectrum_horizontal(0.6, 1.25, 0.05, 0.25, 2.0, 1.5, 0.15));
     assert_eq!(pairs.len(), 6);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn frp_retrofit_case_changes_only_its_associated_assessment() {
+    use semio_s_plugin_norm_compliance::design_case::{CaseValues, DesignCase};
+    use semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases;
+    let mut snap = sectioned_assessment();
+    let mut other = snap.assessments[0].clone();
+    other.id = "another-assessment".into();
+    snap.assessments.push(other);
+    let id = snap.assessments[0].id.clone();
+    let base = part_3_state::assessment_shear_capacity(&snap.assessments[0], AnnexChoice::De).unwrap();
+    let added = base.degradation * 864_000.0 / snap.assessments[0].gamma_el;
+    snap.assessments[0].shear_force_demand_n = base.resistance_n + added * 0.5;
+    let entry = semio_s_plugin_norm_compliance::design_case::entry::<En1998Cases>("C98-56").expect("FRP assessment workflow");
+    let case = DesignCase { id: "jacket-1".into(), label_en: "FRP hinge".into(), label_de: "FRP-Gelenk".into(), entry_id: entry.id.into(), values: CaseValues::default()
+        .with_text("frp_assessment_id", &id).with_text("frp_member_ref", "column C1 end A").with_text("frp_source", "survey S1 and design D1")
+        .with_text("cyclic_frp_basis", "confirmed").with_number("cyclic_frp_width", 300.0).with_number("cyclic_frp_height", 500.0)
+        .with_number("cyclic_frp_depth", 450.0).with_number("cyclic_frp_length", 500.0).with_number("cyclic_frp_thickness", 1.2)
+        .with_number("cyclic_frp_ultimate", 2400.0).with_number("cyclic_frp_factor", 1.5) };
+    snap.cases.push((&case).into());
+    let report = inferences::evaluate(&snap);
+    assert_eq!(find(&report, ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::Pass);
+    assert!(!report.checks.iter().any(|check| check.id.contains("another-assessment.retrofit.frp-shear")));
+    let reopened = crate::sqlite_snapshot_tests::roundtrip(&snap);
+    assert_eq!(reopened, snap);
+    let reopened_report = inferences::evaluate(&reopened);
+    assert_eq!(find(&reopened_report, ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::Pass);
+    assert!(!reopened_report.checks.iter().any(|check| check.id.contains("another-assessment.retrofit.frp-shear")));
+    snap = reopened;
+    let mut unconfirmed = case.clone(); unconfirmed.values = unconfirmed.values.with_text("cyclic_frp_basis", "unconfirmed");
+    snap.cases[0] = (&unconfirmed).into();
+    assert_eq!(find(&inferences::evaluate(&snap), ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::UnverifiedBasis);
+    let mut short = case.clone(); short.values = short.values.with_number("cyclic_frp_length", 499.0);
+    snap.cases[0] = (&short).into();
+    assert_eq!(find(&inferences::evaluate(&snap), ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::UnverifiedBasis);
+    let mut mismatch = case.clone(); mismatch.values = mismatch.values.with_number("cyclic_frp_depth", 400.0);
+    snap.cases[0] = (&mismatch).into();
+    assert_eq!(find(&inferences::evaluate(&snap), ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::UnverifiedBasis);
+    let mut no_source = case.clone(); no_source.values = no_source.values.with_text("frp_source", "");
+    snap.cases[0] = (&no_source).into();
+    assert_eq!(find(&inferences::evaluate(&snap), ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::UnverifiedBasis);
+    let mut orphan = case.clone(); orphan.values = orphan.values.with_text("frp_assessment_id", "missing-assessment");
+    snap.cases[0] = (&orphan).into();
+    assert_eq!(find(&inferences::evaluate(&snap), ".retrofit.frp-shear.association.jacket-1.verification").status, CheckStatus::UnverifiedBasis);
+    snap.cases[0] = (&case).into();
+    snap.assessments.push(snap.assessments[0].clone());
+    assert_eq!(find(&inferences::evaluate(&snap), ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::UnverifiedBasis);
+}
+
+
+#[test]
+fn en1998_a1_caps_the_shear_span_in_the_rotation_capacity() {
+    let source = include_str!("../../../🧪️tests/🧫️fixtures/en1998-a1-shear-span-cap.json");
+    let vectors: Vec<serde_json::Value> = serde_json::from_str(source).unwrap();
+    let mut document = En1998Snapshot::full_showcase();
+    let assessment = document.assessments.iter().position(|row| row.id == "as-2").expect("section-backed assessment");
+    let a = &mut document.assessments[assessment];
+    a.chord_rotation_ultimate_rad = 0.0;
+    let member = part_3::RcMember::of(a).expect("section");
+    let k = part_3::AnnexA::from_registry(semio_s_plugin_norm_compliance::AnnexChoice::En);
+    let at_cap = part_3::chord_rotation_ultimate_rad(&part_3::RcMember { l_v: 9.0 * member.h, ..member }, a.gamma_el, &k);
+    assert!(at_cap > 0.0);
+    for row in vectors {
+        let span = row["ratio"].as_f64().unwrap() * member.h;
+        let actual = part_3::chord_rotation_ultimate_rad(&part_3::RcMember { l_v: span, ..member }, a.gamma_el, &k);
+        let expected = at_cap * (row["effective"].as_f64().unwrap() / 9.0).powf(k.u_shear_span);
+        assert!((actual - expected).abs() <= 1.0e-12, "{row}, {actual} vs {expected}");
+    }
 }

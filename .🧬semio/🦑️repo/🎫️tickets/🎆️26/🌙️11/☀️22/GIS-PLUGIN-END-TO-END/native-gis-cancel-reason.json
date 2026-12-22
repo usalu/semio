@@ -1,0 +1,26 @@
+[
+  {
+    "resource": "cargo:artifact-cancel:source-drift",
+    "expected": "source-drift"
+  },
+  {
+    "resource": "cargo:artifact-cancel:control-abort",
+    "expected": "control-abort"
+  },
+  {
+    "resource": "cargo:artifact-cancel:deadline",
+    "expected": "deadline"
+  },
+  {
+    "resource": "cargo:artifact-cancel:capture-failure",
+    "expected": "capture-failure"
+  },
+  {
+    "resource": "cargo:artifact-cancel:secret-token",
+    "expected": null
+  },
+  {
+    "resource": "cargo:running-source-digest-mismatch:secret-token",
+    "expected": null
+  }
+]

@@ -185,22 +185,34 @@ impl<V> RasterOwnedMap<V> {
                 let (previous_key, previous_value) = std::mem::replace(entry, (key, value));
                 Ok(RasterOwnedMapInsert::Replaced(RasterOwnedMapEntry::new(previous_key, previous_value)))
             }
-            Err(position) => {
-                if self.length >= RASTER_OWNED_MAP_CAPACITY {
-                    return Err(RasterOwnedMapRejected { key, value, reason: "raster-map.item-capacity" });
-                }
-                let Some(slot) = self.free_slot() else {
-                    return Err(RasterOwnedMapRejected { key, value, reason: "raster-map.page-not-admitted" });
-                };
-                for index in (position..self.length).rev() {
-                    self.order[index + 1] = self.order[index];
-                }
-                self.pages[slot / RASTER_OWNED_MAP_PAGE_CAPACITY].as_mut().expect("Raster owned map page is admitted").entries[slot % RASTER_OWNED_MAP_PAGE_CAPACITY] = Some((key, value));
-                self.order[position] = slot as u8;
-                self.length += 1;
-                Ok(RasterOwnedMapInsert::Inserted)
-            }
+            Err(position) => self.insert_new_pre_admitted(position, key, value).map(|()| RasterOwnedMapInsert::Inserted),
         }
+    }
+
+    /// 📏️ Reports whether a previously validated ordered append needs an admitted page.
+    pub(crate) fn append_page_required(&self) -> bool {
+        self.free_slot().is_none() && self.length < RASTER_OWNED_MAP_CAPACITY
+    }
+
+    /// 📥️ Appends a key whose strict order after the last entry was checked by the receiving cursor.
+    pub(crate) fn append_prechecked(&mut self, key: String, value: V) -> Result<(), RasterOwnedMapRejected<V>> {
+        self.insert_new_pre_admitted(self.length, key, value)
+    }
+
+    fn insert_new_pre_admitted(&mut self, position: usize, key: String, value: V) -> Result<(), RasterOwnedMapRejected<V>> {
+        if self.length >= RASTER_OWNED_MAP_CAPACITY {
+            return Err(RasterOwnedMapRejected { key, value, reason: "raster-map.item-capacity" });
+        }
+        let Some(slot) = self.free_slot() else {
+            return Err(RasterOwnedMapRejected { key, value, reason: "raster-map.page-not-admitted" });
+        };
+        for index in (position..self.length).rev() {
+            self.order[index + 1] = self.order[index];
+        }
+        self.pages[slot / RASTER_OWNED_MAP_PAGE_CAPACITY].as_mut().expect("Raster owned map page is admitted").entries[slot % RASTER_OWNED_MAP_PAGE_CAPACITY] = Some((key, value));
+        self.order[position] = slot as u8;
+        self.length += 1;
+        Ok(())
     }
 
     pub fn insert(&mut self, key: String, value: V) -> Result<(), RasterOwnedMapRejected<V>> {

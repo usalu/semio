@@ -12,6 +12,7 @@
     "firstCol",
     "lastRow",
     "lastCol",
+    "dynamic",
     "formula"
   ],
   "properties": {
@@ -45,6 +46,10 @@
       "minimum": 0,
       "maximum": 16383,
       "x-semio-ui": {"label": {"en": "Last column", "de": "Letzte Spalte"}}
+    },
+    "dynamic": {
+      "type": "boolean",
+      "x-semio-ui": {"label": {"en": "Dynamic array", "de": "Dynamische Matrix"}, "widget": "hidden"}
     },
     "formula": {
       "type": "string",

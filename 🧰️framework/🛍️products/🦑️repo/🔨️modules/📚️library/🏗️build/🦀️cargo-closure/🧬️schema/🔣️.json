@@ -11,7 +11,7 @@
         "manifest": "Cargo.toml",
         "lock": "Cargo.lock",
         "directory": ".cache/w",
-        "mirror": {"file": ".semio-mirror.json", "schema": "semio.cargo.closed-workspace-mirror/v1"},
+        "mirror": {"file": ".semio-mirror.json", "schema": "semio.cargo.closed-workspace-mirror/v1", "holders": ".semio-holders"},
         "nameCharacters": 10,
         "keep": 16,
         "keepSeconds": 3600,

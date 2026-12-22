@@ -375,12 +375,12 @@ impl Iterator for FrameIter {
         let target = self.selected[self.cursor];
         match &mut self.decoder {
             None => {
+                self.cursor += 1;
                 let image = match remodeling_image::decode_jpeg(&self.samples[target].data) {
                     Ok(i) => i,
                     Err(e) => return Some(Err(e.into())),
                 };
                 let timestamp_ms = self.samples[target].timestamp_ms;
-                self.cursor += 1;
                 Some(Ok(ExtractedFrame { index: target as u32, timestamp_ms, image: resize_to_max_long_edge(image, self.opts.max_long_edge_px) }))
             }
             Some(decoder) => {
@@ -388,7 +388,11 @@ impl Iterator for FrameIter {
                     let idx = self.sample_idx;
                     let decoded = match decoder.decode_sample(&self.samples[idx].data) {
                         Ok(v) => v,
-                        Err(e) => return Some(Err(e.into())),
+                        Err(e) => {
+                            self.sample_idx += 1;
+                            self.cursor += 1;
+                            return Some(Err(e.into()));
+                        }
                     };
                     let Some(image) = decoded else {
                         self.sample_idx += 1;

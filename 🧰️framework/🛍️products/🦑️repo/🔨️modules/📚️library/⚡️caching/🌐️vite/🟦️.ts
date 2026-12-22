@@ -26,7 +26,7 @@ import { parseServiceSession, SERVICE_READY_ENDPOINT, type ServiceSession } from
 import {withViteArtifactInputsV1,withViteCompilerCapacityV1,readViteArtifactInputsV1} from "./📥️inputs/🟦️.ts";
 import {preflightViteArtifactInputsV1,type ViteInputProducerV1} from "./📥️inputs/🔬️census/🟦️.ts";
 import {repositoryViteInputProducePortV1} from "./📥️inputs/🏭️producers/🟦️.ts";
-import {captureViteArtifactInputsV1,type ViteCapturedInputsV1} from "./📥️inputs/📸️capture/🟦️.ts";
+import {captureViteArtifactInputsV1,type ViteCapturedInputsV1,type ViteExpectedArtifactDigestsV1} from "./📥️inputs/📸️capture/🟦️.ts";
 import type {RepositoryArtifactRequestV1} from "../📦️artifacts/👓️reading/🟦️.ts";
 import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 
@@ -96,6 +96,7 @@ export type ViteService = {
   readonly session?: ServiceSession;
   readonly mode?: BuildMode;
   readonly compilerPolicy?: ViteServiceCompilerPolicyV1;
+  readonly expectedArtifactDigests?: ViteExpectedArtifactDigestsV1;
   readonly projectArtifactConfig?: (inputs: Pick<ViteCapturedInputsV1, "rootFor" | "openFile">) => Promise<unknown>;
 };
 
@@ -116,6 +117,7 @@ export async function serveViteCommandV1(options:ViteCommandServiceV1):Promise<v
 export async function serveVite(options: ViteService): Promise<void> {
   requireIssuedResourceControlInvocationV1(options.control,options.invocation);const phase = createRequestedIssuedResourceControlV1(options.control,0,options.signal);
   phase.signal.throwIfAborted();
+  if (options.expectedArtifactDigests?.size && !options.projectArtifactConfig) throw Error("Previously verified Vite artifacts require private projection");
   if (!Number.isInteger(options.port) || options.port < 0 || options.port > 65535) throw new Error("Invalid Vite service port");
   if(options.configLoader!==undefined&&!["runner","native"].includes(options.configLoader))throw Error("Vite service config loader must preserve bounded storage");
   const session = options.session ? parseServiceSession(options.session) : undefined;
@@ -236,7 +238,7 @@ export async function serveVite(options: ViteService): Promise<void> {
   }
   };
   if (!options.projectArtifactConfig) return withViteArtifactInputsV1(inputs, run);
-  const captured = await captureViteArtifactInputsV1({ ...inputs, temporary });
+  const captured = await captureViteArtifactInputsV1({ ...inputs, temporary, ...(options.expectedArtifactDigests ? {expectedArtifactDigests:options.expectedArtifactDigests} : {}) });
   return run(storePhase, captured);
   }));
 }

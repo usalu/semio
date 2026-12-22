@@ -1,0 +1,13 @@
+[
+  {"name":"absent","content":null,"expected":"absent"},
+  {"name":"published record as written by the compiler lane","content":"{\"version\":1,\"custody\":\"published\"}\n","expected":"accepted"},
+  {"name":"published record without newline","content":"{\"version\":1,\"custody\":\"published\"}","expected":"accepted"},
+  {"name":"other custody state","content":"{\"version\":1,\"custody\":\"idle\"}\n","expected":"refused"},
+  {"name":"other version","content":"{\"version\":2,\"custody\":\"published\"}\n","expected":"refused"},
+  {"name":"extra member","content":"{\"version\":1,\"custody\":\"published\",\"note\":\"x\"}\n","expected":"refused"},
+  {"name":"missing member","content":"{\"version\":1}\n","expected":"refused"},
+  {"name":"empty object","content":"{}","expected":"refused"},
+  {"name":"not json","content":"custody","expected":"refused"},
+  {"name":"empty file","content":"","expected":"refused"},
+  {"name":"beyond the declared bound","content":"{\"version\":1,\"custody\":\"published\"}\n                                                                                                                                                                                                                                                                                                  ","expected":"refused"}
+]

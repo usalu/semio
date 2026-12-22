@@ -1,0 +1,171 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BRep authored edge payload",
+  "$defs": {
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "range": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "line": {
+      "type": "object",
+      "required": [
+        "kind",
+        "origin",
+        "direction",
+        "range"
+      ],
+      "properties": {
+        "kind": {
+          "const": "line"
+        },
+        "origin": {
+          "$ref": "#/$defs/point"
+        },
+        "direction": {
+          "$ref": "#/$defs/point"
+        },
+        "range": {
+          "$ref": "#/$defs/range"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ellipse": {
+      "type": "object",
+      "required": [
+        "kind",
+        "center",
+        "majorAxis",
+        "minorAxis",
+        "range"
+      ],
+      "properties": {
+        "kind": {
+          "const": "ellipse"
+        },
+        "center": {
+          "$ref": "#/$defs/point"
+        },
+        "majorAxis": {
+          "$ref": "#/$defs/point"
+        },
+        "minorAxis": {
+          "$ref": "#/$defs/point"
+        },
+        "range": {
+          "$ref": "#/$defs/range"
+        }
+      },
+      "additionalProperties": false
+    },
+    "nurbs": {
+      "type": "object",
+      "required": [
+        "kind",
+        "controlPoints",
+        "weights",
+        "degree",
+        "knots",
+        "range"
+      ],
+      "properties": {
+        "kind": {
+          "const": "nurbs"
+        },
+        "controlPoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          },
+          "minItems": 2,
+          "maxItems": 1024
+        },
+        "weights": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "maxItems": 1024
+        },
+        "degree": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "knots": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 1041
+        },
+        "range": {
+          "$ref": "#/$defs/range"
+        }
+      },
+      "additionalProperties": false
+    },
+    "curve": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/line"
+        },
+        {
+          "$ref": "#/$defs/ellipse"
+        },
+        {
+          "$ref": "#/$defs/nurbs"
+        }
+      ]
+    },
+    "edge": {
+      "type": "object",
+      "required": [
+        "id",
+        "curve"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "curve": {
+          "$ref": "#/$defs/curve"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "required": [
+    "version",
+    "edges"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    }
+  },
+  "additionalProperties": false
+}

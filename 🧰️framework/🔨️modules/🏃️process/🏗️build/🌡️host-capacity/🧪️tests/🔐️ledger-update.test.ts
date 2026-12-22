@@ -102,3 +102,27 @@ test("publishes each ledger row atomically and retires a refused write's tempora
   }
  }finally{db.close();}
 });
+
+import adoptionCases from "./adoption-accounting.json";
+import capacitySchema from "../🧬️schema/🔣️.json";
+
+test("adopted rows charge one reservation for one live process tree",()=>{
+ const db=new Database(":memory:"),now=Date.now();
+ try{for(const scenario of adoptionCases){
+  const directory=prepare(mkdtempSync(join(tmpdir(),"capacity-adoption-"))),boot=hostBootAtV1(directory,now);
+  try{
+   db.exec("drop table if exists claims; create table claims(kind text, charge integer)");
+   for(const [index,item] of scenario.rows.entries()){
+    const id="adoption"+index, row={id,operation:item.kind==="ordinary"?"command":"unadmitted-run",jobs:1,cpu:1,reservedMegabytes:item.charge,admittedAtMs:now,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:boot,priority:"lent",retainReservation:true,...item.kind==="malformed"?{unexpected:true}:{}};
+    writeFileSync(join(directory,"grants",id+".json"),JSON.stringify(row));
+    if(item.kind==="adopted")writeFileSync(join(directory,"grants",id+".format"),JSON.stringify({format:capacitySchema.definitions.Protocol.const.grantFormat}));
+    if(item.kind==="newer"||item.kind==="invalidmarker")writeFileSync(join(directory,"grants",id+".format"),item.kind==="newer"?JSON.stringify({format:9999}):"{");
+    db.query("insert into claims values (?,?)").run(item.kind,item.charge);
+   }
+   const oracle=db.query("select coalesce(max(case when kind = \"adopted\" then charge end),0)+coalesce(sum(case when kind != \"adopted\" then charge else 0 end),0) total from claims").get() as {total:number};
+   expect(oracle.total,scenario.name).toBe(scenario.total);
+   expect(readGrants(directory,now,policy,undefined,undefined,false).reduce((sum,row)=>sum+row.reservedMegabytes,0),scenario.name).toBe(oracle.total);
+   expect(readdirSync(join(directory,"grants")).filter(x=>x.endsWith(".json"))).toHaveLength(scenario.rows.length);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ }}finally{db.close();}
+});

@@ -64,6 +64,11 @@
     "partition": {
      "type": "object",
      "description": "collect-store: the measured partition of the store root, when it could be measured"
+    },
+    "usedBytes": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "collect-store: the store size the guard decides by (the last measurement corrected by freed bytes, plus the bytes admitted since), so that slices judge their need by the same figure as the guard and never think the store is below its cap while writes wait above it"
     }
    }
   },

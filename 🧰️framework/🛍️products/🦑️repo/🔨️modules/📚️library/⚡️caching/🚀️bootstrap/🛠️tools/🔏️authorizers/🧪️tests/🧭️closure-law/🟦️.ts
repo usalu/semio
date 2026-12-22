@@ -46,6 +46,14 @@ test("the workspace-stage cold walks of the graph and authorizer entries reach n
  }
 },400000);
 
+test("the playground asset composition closure excludes React build tooling",async()=>{
+ const owner="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🖼️assets/🧩️composition/🟦️.ts";
+ const source=await captureNxAuthorizerSourcesV1(root,owner,AbortSignal.timeout(180000));
+ const paths=[...nxAuthorizerCapturedBytesV1(source).keys()];
+ expect(paths).toContain(owner);
+ expect(paths.filter(path=>path.split("/").includes("node_modules")||path.includes("/⚛️react/🛠️build-tooling/"))).toEqual([]);
+},210000);
+
 test("the sealed conformance command captures every registered driver",async()=>{
  const owner=library+"🏗️build/📐️conformance/⌨️command/🟦️.ts";
  const source=await captureNxAuthorizerSourcesV1(root,owner,new AbortController().signal,{installed:true});

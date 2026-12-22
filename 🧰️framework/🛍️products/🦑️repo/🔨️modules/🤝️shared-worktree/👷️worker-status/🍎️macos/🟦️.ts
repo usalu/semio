@@ -1,9 +1,10 @@
 import {createHash} from "node:crypto";
-import {closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync} from "node:fs";
-import {dirname, join} from "node:path";
+import {accessSync, constants, closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync} from "node:fs";
+import {dirname, isAbsolute, join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {FLEET_WORKER_HOME_PLACEHOLDER_V1, FLEET_WORKER_USER_PLACEHOLDER_V1, workerPartsV1, type FleetTopologyV1} from "../../🗺️topology/🟦️.ts";
 import {bootWorkerStatusV1, settleWorkerStatusV1, workerStatusAdmissionV1, workerStatusImplementationV1, workerStatusServiceV1} from "../🟨️status.mjs";
+import {isHostExecutableV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🟨️.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sources = (): string[] => readdirSync(here).filter(name => name.endsWith(".swift")).sort().map(name => join(here, name));
@@ -19,6 +20,7 @@ export type WorkerStatusPortsV1 = Readonly<{
   identity: (signal?: AbortSignal) => Promise<WorkerStatusIdentityV1 | undefined>;
   probe?: () => Promise<string>;
   drain: () => Promise<boolean>;
+  hostExecutable?: (path: string) => boolean;
   sign?: (bundle: string) => Promise<Readonly<{state: string; reason?: string}>>;
   sleep: (milliseconds: number, signal?: AbortSignal) => Promise<void>;
 }>;
@@ -152,8 +154,11 @@ const pendingLoad = (ports: WorkerStatusPortsV1) => result(ports, "pending", und
 
 const silent = (trouble: string): Readonly<{en: string; de: string}> => notice(`the new service did not answer: ${trouble}`, `der neue Dienst antwortete nicht: ${trouble}`);
 
-/** 🔍️ The programs the agent may run, most wanted first: the link `/usr/local/bin/repo` that the service definitions name, the launcher of the account and the command of the account. The native dispatcher refuses to run through a link outside its installation (`Managed repository installation required`), so a link that points at it cannot start any service. */
-export const workerStatusProgramsV1 = (home: string): readonly string[] => ["/usr/local/bin/repo", join(home, ".local", "share", "semio", "launcher", "bin", "repo"), join(home, ".local", "bin", "repo")];
+/** 🔗️ The link to the repo program that the service definitions of the topology name (`🗺️topology` `REPO`); the program choice replaces exactly this argument. */
+export const WORKER_STATUS_LINK_V1 = "/usr/local/bin/repo";
+
+/** 🔍️ The programs the agent may run, most wanted first: the link `WORKER_STATUS_LINK_V1` that the service definitions name, the launcher of the account and the command of the account. The native dispatcher refuses to run through a link outside its installation (`Managed repository installation required`), so a link that points at it cannot start any service. */
+export const workerStatusProgramsV1 = (home: string): readonly string[] => [WORKER_STATUS_LINK_V1, join(home, ".local", "share", "semio", "launcher", "bin", "repo"), join(home, ".local", "bin", "repo")];
 
 /** 🧪️ The first of `candidates` that answers `--version` with 0, or the refusal of every one of them. */
 export function pickWorkerStatusProgramV1(run: WorkerStatusPortsV1["run"], candidates: readonly string[]): Readonly<{program: string} | {error: string}> {
@@ -166,8 +171,9 @@ export function pickWorkerStatusProgramV1(run: WorkerStatusPortsV1["run"], candi
   return {error: refusals.join("; ")};
 }
 
-/** 🧵️ The agent definition with `program` as the executable of its `ProgramArguments`. */
-export const withWorkerStatusProgramV1 = (plist: string, program: string): string => plist.replace(/(<key>ProgramArguments<\/key><array><string>)[^<]*(<\/string>)/u, (_, head: string, tail: string) => `${head}${xml(program)}${tail}`);
+/** 🧵️ The agent definition with `program` in place of the first argument of its `ProgramArguments` that is `link`: a host program in front of it (the consent host of `🏡️resident/🔐️consent/🏠️host`) and every other argument stay; without that argument the definition is unchanged.
+ * @see ../🧪️program.json `replace` */
+export const withWorkerStatusProgramV1 = (plist: string, program: string, link: string = WORKER_STATUS_LINK_V1): string => plist.replace(/(<key>ProgramArguments<\/key><array>)(.*?)(<\/array>)/su, (_, head: string, items: string, tail: string) => `${head}${items.replace(`<string>${xml(link)}</string>`, () => `<string>${xml(program)}</string>`)}${tail}`);
 
 const place = (ports: WorkerStatusPortsV1, app: string, plist: string): void => {
   const at = paths(ports), next = `${at.installed}.next`;
@@ -181,7 +187,16 @@ const place = (ports: WorkerStatusPortsV1, app: string, plist: string): void => 
   renameSync(`${at.target}.next`, at.target);
 };
 
+/** 🏠️ Checks the rendered first program is the executable shared fleet host. */
+export function workerStatusHostReadyV1(plist:string,probe:(path:string)=>boolean=path=>{try{accessSync(path,constants.X_OK);return statSync(path).isFile();}catch{return false;}}):boolean{
+ const first=/<key>ProgramArguments<\/key>\s*<array>\s*<string>([^<]*)<\/string>/u.exec(plist)?.[1];
+ if(first===undefined||/&(?!amp;|lt;|gt;|quot;|apos;)/u.test(first))return false;
+ const entities:Readonly<Record<string,string>>={amp:"&",lt:"<",gt:">",quot:"\"",apos:"'"},path=first.replace(/&(amp|lt|gt|quot|apos);/gu,(_,name:string)=>entities[name]!);
+ return isAbsolute(path)&&isHostExecutableV1(path)&&probe(path);
+}
+
 const stageWorkerStatus = async (ports: WorkerStatusPortsV1, rendered: string, language: "en" | "de", signal?: AbortSignal) => {
+  if(!workerStatusHostReadyV1(rendered,ports.hostExecutable))return {failure:notice("The required FleetHost is not executable; run repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/📜️script.ts ensure","Der benötigte FleetHost ist nicht ausführbar; repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/📜️script.ts ensure ausführen")};
   const built = await buildWorkerStatusClientV1(ports, language, signal);
   signal?.throwIfAborted();
   if ("error" in built) return {failure: notice(`The menu bar client could not be built: ${built.error}`, `Der Menüleisten-Client konnte nicht gebaut werden: ${built.error}`)};

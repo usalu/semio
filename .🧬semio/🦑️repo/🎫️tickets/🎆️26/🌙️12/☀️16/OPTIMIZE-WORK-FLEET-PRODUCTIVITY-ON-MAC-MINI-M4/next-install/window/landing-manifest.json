@@ -1,0 +1,2309 @@
+[
+ {
+  "path": "Cargo.lock",
+  "base": "e8728674d0d09f9e4bab7f2c5dfd77982b4b48c853768d6b109cb08f46b3507a",
+  "new": "37068a12fdab61aa23842b0ffb8091b36660a9286f244b216f2f977636b5d4be",
+  "note": "lock step: cargo metadata --offline twice, byte-identical; changes only from our manifests"
+ },
+ {
+  "path": "🧰️framework/Cargo.lock",
+  "base": "4be1c272f253b6c52e66499ea38ef032164860202558a135b127051452551a9d",
+  "new": "352c7a707d6f3b9f1f5c4ebd687c07a217f80590037434c427f432052b5332d8",
+  "note": "lock step: cargo metadata --offline twice, byte-identical; changes only from our manifests"
+ },
+ {
+  "path": "🧰️framework/Cargo.toml",
+  "base": "7a7cb86d6e2b981a91cd24d104785cede5e15cc22f00e0158c3876ac003d7e9d",
+  "new": "56f6ded2f991195928388eed2f0d551f8ff05d57bfff6d854d148c6d0529e58b"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🚪️entry/🟦️.ts",
+  "base": "380f8d5d013272758ba5e02a0886f13c5de5fc120dc456f58b6fd20a7e1943ac",
+  "new": "65f8d11ae1e1cfb57a46e12076304c9b9d2df83c4d42cadce8005d61296df96a"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🚪️entry/🧪️tests/🟦️.ts",
+  "base": "eb90364a633a512fa79f8d7dc3f34640793f4237fdeeb24b7514caf7dd8b9cd5",
+  "new": "c15e7ddcd58597b81c04daef90f20308ecc42493ba86c959320fad96c5792486"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🚪️entry/🧬️schema/🔣️.json",
+  "base": "6b562517dc95c54228588458c29712de8f5d2fae97f0fc044314196c84b0f2e6",
+  "new": "02b734a8ab7ad8bc68b8a48dc6bb09c8d662f5231472cb518a8d5789140dacb0"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/⏸️pause-proof/🐍️.py",
+  "base": "04c9748a5fe8abf32001c07344cee541abc436b89f29581cde9e2567ddd75ef2",
+  "new": "5dc0ec25c7cd5d20b09bac4f3735ab280d84db5dfd1a746f3be913ea9a34c347"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🐍️.py",
+  "base": "2ebb07d3b8936eb0bad814cce970acfcf03defafb5ca223e366b7f0e291458b4",
+  "new": "64129fcf255ec3c8b49abc46941cf5ad76aed58d9d4238fc431378fd09e1e92b"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🧯️out-of-memory-replay/🐍️.py",
+  "base": "a86adba72b0f6312e9e6a12475ebf90c9ddab03801a61414f1340014c3535e69",
+  "new": "83ed4191416ae4bcf2ed628af65a1c09acbe36ff155ee79d03ed6bb590975690"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🪓️memory-safety/🐍️.py",
+  "base": "30576a12f096c1a1054cdecd8d6b9c26cfe1b6c61e48078a399bac8f1709cbbc",
+  "new": "bd923430a182da751cffc33accee2086270d352bf87e9b7723d0d78e9ce7fda6"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🫧️swap-leak/🐍️.py",
+  "base": "109ed1bbda0207864bcab6f6af7b1d96dac3c30ac5e981f8ee5f648654bc2601",
+  "new": "841949c810a14d56b823fadac4d2df6eb1cd8853e07304b4a092d4ab6eee33c4"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌤️followup/🐍️oracle/🐍️.py",
+  "base": "a586d16dd27cebbfeeb729ec630d5409562d0a16b91b0f91844a7a810499b1d6",
+  "new": "e6cdd12ff545898f8ec034a9532f4528cd56f75f2c6a8c5d0327751ef94bccc6"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌱️grow/🐍️oracle/🐍️.py",
+  "base": "4f06519e9bab03fa0075f93891fae1cc5d0e49be81cf52ebf47e5d305411df8d",
+  "new": "6c435e350b0e2948da30429ad70609e283aa856b9a90bd83ab568c3b8ca24642"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌱️upgrade-grow/🐍️oracle/🐍️.py",
+  "base": "4f06519e9bab03fa0075f93891fae1cc5d0e49be81cf52ebf47e5d305411df8d",
+  "new": "6c435e350b0e2948da30429ad70609e283aa856b9a90bd83ab568c3b8ca24642"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📐️estimates/🐍️oracle/🐍️.py",
+  "base": "19c4c200676b3548a30d81f6539e3dbf29aae505d8bc4a719fbcf2fe126a8def",
+  "new": "6a983e6b22d639aa2c3ebadd2fb5ce64e3f0c29cb155d6860c53f779e67b9814"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📐️scaling/🐍️oracle/🐍️.py",
+  "base": "c068d69e547534ea5692ef4f1cb2261163fc93a61bc07d0502969ebe75abe4fa",
+  "new": "41445fbca76a97d74618f4c3fac57912ea2c48ff6cc8116291866cd1a8f1c480"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📐️scaling/🧫️fixtures/🔣️.json",
+  "base": "e0c3fed9a476c5877e27e44f51af3198911f5aea4c76b4ad5d4759a7d14b15bb",
+  "new": "76952cc64696a18926d8a66efe88d7c1ce9cd41de41e33d61acdfb3f5e2ec423"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔁️current-decision/🐍️oracle/🐍️.py",
+  "base": "42c9b114561d5edca967ba2b0484af31a355f7cb350f542d4cad166a6f802572",
+  "new": "3c70337c4c17167bfbccacc194235e914423dba0e282499503270cc6f7907bd2"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔨️rebuild-wait/gen.ts",
+  "base": "652e894f0a63b11991ab3e582dedffec5ad9963b1ab478c612255ae8a9a95ca1",
+  "new": "9625245dbb8ed0c203a6d820cc4613daf1a45831c470191574045801ccc84c9c"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔨️rebuild-wait/🔣️.json",
+  "base": "58c6a95640b254f5b6ed8b53ba4a081e41c21e479d816f06d53477089479c735",
+  "new": "af4d2300d45eaeb05cf0f5cd559247b127d14d99332ae16803bb48f9b5fcb8fa"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔼️upgrade/🐍️oracle/🐍️.py",
+  "base": "f848a28808dcf334c65982c7a4a9529629007c23d54ab23ae9d7b45f27876044",
+  "new": "772366c680a9bc45ae9ad1dd8bfd758bcbb950a0f71cb52cbb3a84957229edb6"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛠️tooling-class/🐍️.py",
+  "base": "0133f104127fd2accb9971c9c1081b30fbce144f7a9986535187c76f624fd6ae",
+  "new": "9cfc8aaf541ba38a5b9d4a6ef581ae83ca91e9f93aeec38e8d40d9aeeea2f5e7"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛠️tooling-class/🟦️.ts",
+  "base": "c4adb395bce5dd120a9a0985388c7fa167861a044033de0087d59174cf56e9a7",
+  "new": "b3cc30eb3997273f45fd21d5a537fd8e1ef777a65508d1731261ad203bdf0b9f"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🤲️lend/🐍️oracle/🐍️.py",
+  "base": "aba00b1cef3c38acebad91ff10c55b37feab51362c367dac8b1da0a4162d0342",
+  "new": "d8b533e1a77154cca5ff83bc6d5dcb71322488ee273dd9201ec8b337c500f76a"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧯️progress/🐍️oracle/🐍️.py",
+  "base": "6040b8feea768ea9ed64341e71eecf1956dfe2644ae92e0c68e315f9b3626ca3",
+  "new": "e828c7b6e12c66636b62c7b737ad2c048eaca29d6b006b46f032c7be6508e8ba"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧳️lent-backfill/🐍️.py",
+  "base": "c0c64312e6a725db0956d64b5771df03e55c39dda3aaf03405c07e4dec11c996",
+  "new": "d77fc62f132735dd75362b264247988772d915c59ca218faa6b15211c7082aea"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️blockers/🐍️oracle/🐍️.py",
+  "base": "5589182c8cc37fea7b90d05e148c845d7fd8dc9b2e2b19ed9dab6166c647e8f0",
+  "new": "ae31ce776961af5d95ff14d0f194dbb7aaf705c3c07eaf6d0da1975a5d9fd358"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪜️phases/🐍️oracle/🐍️.py",
+  "base": "b0b6bcab2e22281ce832acfd00d352bb12494a0a0fe5256959c41e0825edf35e",
+  "new": "7ab1dd08d55340959d98176c433f08f02cc4b78068b5f7749f56d61ee9b0d1af"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🫥️background-class/🐍️.py",
+  "base": "2ed8001295f17af475775f4e5f3cd998fa740ede56d643d12fdcbc9be5913750",
+  "new": "e23592fc53ad8ce180f8dbd71bb5c684483ff07c236af3c7d42ee387976b6bab"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🫥️background-class/🟦️.ts",
+  "base": "47123cf720f7f0f2db1e4304e5ac74a5b74a5e39acb536b6f6fa8d0e45f4537d",
+  "new": "3219434ae5193e7974eb6445c7a86dee916e593e69bf4908e9711c8a99104703"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🫳️holder-lend/🐍️oracle/🐍️.py",
+  "base": "d27ff73f4049795f85352b18617c0ca9a0176c3421cdc850183769ce10e89eca",
+  "new": "cf72472ae5c6c4ef0537d82474d7d4b307d64dfd5c2b22a5a4236cf0838de0a7"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧹️relaunchable-services/🧪️tests/🐍️.py",
+  "base": "d47de201af788725bd14e73b6cf0fbed84895d02228e0719b8f70969e723b981",
+  "new": "b4e3b2535866de845d8858ad1f8f745f860e9e16be1d659e11439a1a98eb0674"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/🧪️tests/🟦️.ts",
+  "base": "58dfb8a5abd46b9f6e8784472ab22b13f865946a7e9f1760593e7c393493e818",
+  "new": "4e58c5bd68eb39931ee71ed5067924234eb235f5e2d1d2b6bb8b8e0ceb4cedc7"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🧪️tests/🐍️oracle/🐍️.py",
+  "base": "073df13643ffc6829ae65ce46d062a4f8b143c444aba5c946297d80806d10473",
+  "new": "860dda5ad7317d2fd1439ddbdd2556d40afc486ac29c15d4ddd772a627bf0ff8"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🧪️tests/🟦️.ts",
+  "base": "4eeda949f028730454017000d11a6e893a497971c0be03fc73b28ec7d53db228",
+  "new": "5d98be6a1a957ab4ad53d5e2251f55fca8e6ce89d59740ae100d664b7e6836d0"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/🧪️tests/🐍️oracle/🐍️.py",
+  "base": "90e2d8e6396f1e8f9bd9952479cc1575643c20cfb6c0907ee3e18ac70a7c5dad",
+  "new": "f3724a1cef4de84d6c6a5386bdca49712bcbe2d5b4013d17e74ccd0b9a24befe"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/🧪️tests/🟦️.ts",
+  "base": "9727d250c59553a94868d03eb342255ca31854befad68c0e0f6c72956ba03319",
+  "new": "165156042ae686c1fce267e06c7a2b3d82e6265259b72f20d79ad7ce8d94e344"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🧪️tests/🪞️module-copies/🟦️.ts",
+  "base": "dc9581365a8fb5c2e175370890f40f328ba221bd54f37f7e3f54cdeaf1e91860",
+  "new": "898a9d952bef5f8577471f8dbdeceb0af6eeba3fb4cbb5f917a8802d03a1fd97"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧹️scratch/🟦️.ts",
+  "base": "bd8d27e03a52bcb2993cbe31ce60002c9ce66d1158753a55cedf15d43eeecd6b",
+  "new": "c8187730792f1cdd634c161d1dbb33651aefa75e9c31ed0f16370676648bfc4c"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧹️scratch/🧪️tests/🟦️.ts",
+  "base": "c8f7c641931a7871178a6a157ba7f76059b70c50ad71943f8e3b3d1f08579c5b",
+  "new": "7c9721063d538674bbb124eb6a5e83e041903e3a241a3b045daf2fbb2dd651a2"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧹️scratch/🧪️tests/🥒️.feature",
+  "base": "af3349dfc6e68718a6c7c4ffc9354f4a2948f5a5774aad5b907c907e5ba993dc",
+  "new": "b4386e8b2d81eb4717e653321d2f6646d31f62a3434cc417a91f45f111b9c557"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/📁️filesystem/📜️event-log/🧪️tests/🐍️.py",
+  "base": "27dae451bfd7af6982ed5707fb22966405e97818ac0bfcb30c0fb0de87d31d95",
+  "new": "6c1ddddb6f32470cae6d8f9d30cfe9ae09de06e26d320fcc31c07861f75467e3"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/📡️replication/🧪️tests/🧪️history-transition/🐍️.py",
+  "base": "96bd014702037095c128ad93a7147ec0805f64e1375da4546b361e619c49bca1",
+  "new": "a1d79560af0eae643fb1888ec8cdc7722805894421fc079121bfd357f0845201"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/README.md",
+  "base": null,
+  "new": "1fc50bc40bc77e3f28cca6472c4af5c65ff08218e9e16b9942a8227bf497dc7f"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🐍️.py",
+  "base": null,
+  "new": "69aeffbfdc3778580b26678bf77f17fc1fee4580349a768d574895794c424f05"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/📖️texts/🔣️.json",
+  "base": null,
+  "new": "3b1c9bfabf4de551a101e663615c8397f3857a59c176708a1ba1d55a39b45ff5"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/📦️packages/🦀️rust/Cargo.toml",
+  "base": null,
+  "new": "00f9d278be9f165dd247263d7edb4bf8553c1fda88ba73ea78bd13bb9fd0303c"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/📦️packages/🦀️rust/📋️project.json",
+  "base": null,
+  "new": "3cde5e34f3bd4766a4246652c269c635a7cc579625ed643a541f1e8a5b445764"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🔣️.json",
+  "base": null,
+  "new": "8e2f8c1c518210653c539f738192ad25ff9bca8c3e70f32af83823aa018d7037"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🟦️.ts",
+  "base": null,
+  "new": "5ec4efc4120be9452dc0a4b7bac663e1c38466767eeab226d00faedfce245b0b"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🦀️.rs",
+  "base": null,
+  "new": "6cbefb6fa81830fdfcc4d7b7a1baed0d14f799c19b3f848136e59b2d5e6cab6f"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🧪️tests/🐍️.py",
+  "base": null,
+  "new": "8f7f1e8741f8bea827306ad8aecaf2e8b5b8b0f0f626a38dca519c58c83aea0a"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🧪️tests/🔣️.json",
+  "base": null,
+  "new": "f10a6d591daa48b099aaa700cd202a0eae8a7153ab55cd85d06e8f6fdb8a5729"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🧪️tests/🟦️.ts",
+  "base": null,
+  "new": "f41a788fb733ac75a9d72be56e806a0c96c41b2594c0bf65df5b4d74c64a4cf4"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🧪️tests/🥒️.feature",
+  "base": null,
+  "new": "94cbf7f87101267db7728dc5012b9719920c510f0c5c6de9afa2a9c8badf3747"
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/🧪️tests/🦀️.rs",
+  "base": null,
+  "new": "6a69638782006cc07203f022372d8961b58b16979914861f21927c1ed0e5fc90"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/📋️project.json",
+  "base": "b82a253c2425e1de3a91eef3bbba74d8cc1dc459cc1c2db1264848dd1f85ec7a",
+  "new": "bf4d3c388b3894834dfbd3dcd251a0bbc6c77c359cafc329a0f46b19a191ba33"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📌️pins/📜️.ts",
+  "base": "b548112e2b3f74e0ad2f08b49bc16e54b25501a29facc04cdb2c3b77e89857c7",
+  "new": "0933e2dd2938ae4aa7abf1c67b75d2e028c3515f1bde1ac3dde7dd769ba03b2a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/🎟️actor-input/🧪️tests/🧰️wire-encoder/🟦️.ts",
+  "base": "d7e64692bcbeb749b02251b22e0f99916ac0813eac07801dde780dc90e49f5f5",
+  "new": "6ca069e4ccbb3fe982c6e2ab36ba67ea99dad5977ea846aa054d84e7535fcb76"
+ },
+ {
+  "path": "🧰️framework/🛍️products/📓️print/🧪️tests/🧬️native-chart-grammar/🎛️family-and-scientific/🟦️.ts",
+  "base": "75af47242da0a061e14d3b2bb86764fcb824ddd35cc5ebf8df55232cb74c6c3e",
+  "new": "a4ee814e164d5edf699a25e49da42cf67021ab24ca8b7421f6b884ab5b0e3e8c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/🧪️tests/🔦️search/fuzzy-oracle.mjs",
+  "base": "0a4e2ad68335d64bcbba6760a1f49db5653ebba2956faacffe5d9521bce85f76",
+  "new": "f71b660917840c9975385aeda75e6f02dfad599d0ad0ef5d3ca51bd12f84e3d1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📊️fleet/📦️packages/🦀️rust/Cargo.toml",
+  "base": "64205351313872e19c4cc4941e68073feb7ef48a11d028e89e49fef7349b0102",
+  "new": "e6a0743667dcfebb4a332f375cc50c8d4f4f6209fbd0e5405e23c3eea2dc6072"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📊️fleet/🧪️tests/🔬️unit/🦀️.rs",
+  "base": "56a7d318fe8e99f193fd3ab4c8a9bd7895511e9f396839cc3910feece6e17dbc",
+  "new": "2397b634bcbc31e0caea77fceb4ebb6bad4f27515d8bf41b26850578422f4b78"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📊️fleet/🧪️tests/🟦️.ts",
+  "base": "9e79c18c689d6f434607421b6b42847d9b3032a4bd7d81fe7df2699eb3ea9960",
+  "new": "1b6a8cf8398ecc516065bc842c132f249450b2ee108a73b5c376c68985ab0c6c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🏛️laws/📦️packages/🦀️rust/Cargo.toml",
+  "base": "ed606c7be095facac260d109d02641416f244d15b2ad7b00a2606d973a69b1ce",
+  "new": "47ad95d45f2c693acb95d453af8b8d9b12623347aeec96543e16ad07a2fdb5cb"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🔬️unit/📊️fleet/🦀️.rs",
+  "base": "12d614a93355c2540c5ce6855d98e99021d6a17861a0e03d7490af9ba22d2e6e",
+  "new": "a07f5e8942abe27b6a332e5403a31e84d426d9f662f331c16fba1cf47eddb344"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.d.mts",
+  "base": "77c81c16847b3d5edd8f9b23a1e589e8791c4769319c9e65b3928a329ade9e21",
+  "new": "8e09259723d2aea8cf55cca823a2dd08edc6b9aa7e64fbffbb5459d7cbbc1a0c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs",
+  "base": "522da431037b624d39114fa990341a4f2114422d5a2081e5b01c40729729a5e8",
+  "new": "344ea5e513e4d2eb77beda4e0d7b605724c00d8dfa615f9ee06b37c15acddaf3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🛬️adoption/🟦️.ts",
+  "base": null,
+  "new": "cdb994f366a1aa925313d2369ac7cee9f99fcdfb27adf6fa384b37d931ef78da"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🛬️adoption/🧪️tests/🐍️oracle.py",
+  "base": null,
+  "new": "af3921968f83383a9509cf5760b5262145cabcbac9188f04c7a927794b3893ab"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🛬️adoption/🧪️tests/🔣️.json",
+  "base": null,
+  "new": "daee93fb6e025147c866c99e51983c8b6c4b636a98206524e792b96a2d186f30"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🛬️adoption/🧪️tests/🟦️.ts",
+  "base": null,
+  "new": "0ee47540e536087748b759fc0fc2450608809707e844b1a588fa1337dbde6213"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🛬️adoption/🧬️schema/🔣️.json",
+  "base": null,
+  "new": "e71259f29d838d76473e546bb784dae5f849dcd1720cec317bd781c965c8cccf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🟦️.ts",
+  "base": "7bb913385e7056e659db15fec8f260575411fbd4088f486e750f3647aee1348a",
+  "new": "b7376db6ba9f6e342bd08236fba710238c75a160232d360b8636447886d8c3ba"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧪️tests/🏛️release-origin.test.ts",
+  "base": "4ad32d59b01a42e60eaab60e46d3e4206e464d13979317d48a78bad55b990169",
+  "new": "748254c80b306798a925ef75db209afb51ace9bb4bffbebde01822412f35544c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧪️tests/🚚️local-stage.json",
+  "base": null,
+  "new": "f7a3938d8b33b0306bed1c5643665dd24ddd7112e59a7f40c224efe43fe3e2dd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧪️tests/🚚️local-stage.test.ts",
+  "base": null,
+  "new": "5fbfd8f94920fc78b7d711733e7cc84431eb11bce8559ce06ed1e1f3a688724e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️schema/🔣️.json",
+  "base": "7453346a12aaa7fa2733f481e1903a0da75a0f027051d5f24e1cd988080c4086",
+  "new": "1ff8b02be47f5860551113d82d8e058bd9d5ee1012801ab3251b80a5ad757896"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🔣️.json",
+  "base": "71c83d6016a99af330d5db996d1bcfb4d1c5eafba04727b8ff24cc959fcd657c",
+  "new": "bdde111fcaa358ad5e148bd99d905e8d137cacabf14ac3265b3d0e8fa3d4842d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts",
+  "base": "850602fefcb413f67b5f5fa7c813abc06728994bcb7ee7405dc3817b2e060da5",
+  "new": "375ed9c390e0e6c368dc5b7623a5bf39be1b55a434b1c823cb30e616ec98f358"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧾️native-inputs/🟦️.ts",
+  "base": null,
+  "new": "64e0ca983ab8bd15aa502097968ffda68f2e38311532baa7665b7ebed73193a1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧾️native-inputs/🧪️tests/🐍️oracle.py",
+  "base": null,
+  "new": "a68de6d1e5807787363b05a449b69d87d3fec588e796b15f9f441eb38ee0d95f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧾️native-inputs/🧪️tests/🔣️.json",
+  "base": null,
+  "new": "5876e6c6e308b00cb5d2d60e429add899ca575c6f31010899de487ad31ff64b9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧾️native-inputs/🧪️tests/🟦️.ts",
+  "base": null,
+  "new": "5bcf7d3915f5d0f98a1acb4f032afca3c2eab653fc7ab4637e4b2bcf4792125d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧾️native-inputs/🧪️tests/🧰️ready-stub.ts",
+  "base": null,
+  "new": "eec6c0c83df90e501d7621c42c70d743b7ee1d5714e9d0e6da09df9f35580bfe"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧾️native-inputs/🧬️schema/🔣️.json",
+  "base": null,
+  "new": "11f7a71aff0512a6e13578c0c88a22dde54f8fee172bdcfa3b41ef671f29ce00"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/prev-green.ts",
+  "base": "84506282d676e69c74cd5c313d78a57ee998f30d00ba45ca00759989ad06a830",
+  "new": null
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts",
+  "base": "b3f7f7d0b3a37a29e8dc0afaa6f8c2736436ea8760e4ee8a3a57b0a86659f064",
+  "new": "a9c9fa19d348379cbb8fc26fd6d376e7dd8a750fac68abd9227f8432b0fbbb02"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/prev-green.test.ts",
+  "base": "fb4bfc8c218609a4eebbe869f3afc8d7751a537add5c54c96704c8534e7019fd",
+  "new": null
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🛂️trust.test.ts",
+  "base": null,
+  "new": "d27887e4ca1c2cd7bebe20ae76028fe2d6955d74e0bb04e518a344832f482e1f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🟦️.ts",
+  "base": "4ab26f13fbef36c3a01ccef1c404bce7c85d7d309054eacbc3e72538a19478f8",
+  "new": "1899369dec43545f9fce4d79dfee5f15aa15ce5f4954a6c42595a9fc9d4fbaef"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🩹️recovery-wiring.test.ts",
+  "base": null,
+  "new": "4c64011daf2b7b0b71beb800e691eb363d42deb7a31e56bbade0da768f0e2bad"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️bundle/🔏️captured-worker/🧪️tests/🟦️.test.ts",
+  "base": "d42a622abf71c580672ad0b39c97bc1ae37816bba1f1688562a114982c3323c7",
+  "new": "f7b9ebad792f00db02394a986bd48094532643b21c2e005ecd64e8212e330416"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🧪️tests/🐍️.py",
+  "base": "22a5edec1a1eb5ee7b4926f01d504d087bbb06c92672e06d2d5d035af68be175",
+  "new": "fed3137e3b0b43fb69590cc56dbff903cf5fa957776646d83c68169c9a0c36ab"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🧪️tests/🟦️.ts",
+  "base": "2de46600946533f96b799ba4eb1bca2ceb09599f5aef6a9f7480d9c7e6ad4cec",
+  "new": "bba7cd85b783925f37f184d2c91e031a5e54e08eff1f5616c06a773177ab309c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts",
+  "base": "a63d7fc7774f6f599b4df7a9d436ab5c6399642266718da61cf8bfdb092fcd0e",
+  "new": "26c08e5e3fe82cb779ea7f64719dade2302e73d3d7488004e6cf0b82a28e3bc8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/📏️capacity/retention.test.ts",
+  "base": "167d20b4be409c867a87376ecea4572ff0f261ad66d71f06e939db515bebcfde",
+  "new": "7dbefe05ea191a47b1ef163fb549c2b332e77a04da820e4a9aac491dcd813f07"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/📏️capacity/🟦️.ts",
+  "base": "aab48ecd91c7f69650649b33075003005e8acec32273d6568931e8bcc269356d",
+  "new": "316cb77c4c7cef819ef09e0fb03693ed50e93d0e093530f3d3a6d7da28fef563"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts",
+  "base": "7fb04d9f059cb1b52921b61e6cea9ec145f709535986c1503d23844ef50113c4",
+  "new": "5010e56b3031bfe5f0c5df0290a907781843789faacf1feb534516edd20eb311"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts",
+  "base": "38510840c5ad3f53cf8ac0b8ba239fe2d1f2710106d8b0bd58ef2f3d7202cde8",
+  "new": "d73525bf04d0c2bf6cdfe31dd690b2d5e78971efe9a07cd96bca989e1aa46985"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🧪️tests/🐍️.py",
+  "base": "4b5eb0828aebf3a0c40783e3f8322a6b3ea4b4fd1d9d8245a8a46a45c125d2f0",
+  "new": "2c2aaff7e67a9654ad2648d2265cba524f8ab749ae100fbf731fd44a6639b717"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🧪️tests/🔣️.json",
+  "base": "9a34faf9a668ee3285c6207dd3435e803e8dcb90cf5e3f10737dbeb5b4138df9",
+  "new": "fc492cbac02f935a9974e8e09ac3663e8beb57a06cd68ef7dba1e533509bd890"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🧪️tests/🟦️.ts",
+  "base": "7a7e27acd94f4a4c8416e41043cdd82ec3a647e425caab238ec88c21506d25e2",
+  "new": "84ae90a54a46cedb8de86a6fe9d62e0d0f342c5f1c5dc2723da0baa3bfad045f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts",
+  "base": "d2ca62f4ab90290da65f571f462eed364f8a2abec3838db832856140948298b3",
+  "new": "780258c1d20f2f02e4c55b0afa253f5d98405278b637ce0fe081f4edb67ee3ec"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🧪️tests/🟦️.ts",
+  "base": "6067135d9695e1c6e2b8a8e133dca134456430e037134f7b85239f96c6458746",
+  "new": "d0ba5ec62aa035f6feb050b8adda43452b7620ba2a3988cfd90c8d623c00a819"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🧬️schema/🔣️.json",
+  "base": "c6e06cc1930318e8b9376c191b9f745c4d3496abf17dde61f6dfe3c47b73c29d",
+  "new": "6730f34687e1d7c79cceb37e8d5ab25d60686084f904a1da9bd37a3aaed1805f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔗️native-chain/🧪️tests/🐍️.py",
+  "base": "326fa696f7893e27e9a513ca658c7118e2c63e58ecdf7b37101b6a90ce497d36",
+  "new": "fb433195d1b76f72f93f597045efe5ce614666b5dc1d9ab62d1accc6cdd60f96"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🥾️provision/🧷️stamp/🧪️tests/🐍️.py",
+  "base": "0ca72b0e64038f53a5c1cbcf37c20b0c9b253ccc9d095f3ce332f45b80a849a4",
+  "new": "4bad73df9171cfe02acf459dacaae265dde38e62b9f3c1a73ac384c107fdc5c5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🧪️tests/🚦️host-room/🐍️.py",
+  "base": "c69dc2564d8c26869faefdf02ab749fa247abad77ed58891679177cfd3d906fe",
+  "new": "9b310a14cdd56d4a89acf53f590c489d71745b2bcf1045f242a64944e3178237"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/📖️help/🗜️runtime/🔣️.json",
+  "base": "2293f20f58ef0545349374ec3fceebcefe60051a7ef47e22790cd24444ae3d61",
+  "new": "b9fefe186d5405da1fe00f4860eb8e67b736d8cbcfafb504fb38cb56d343d00e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json",
+  "base": "e9d25d1e0df1e2b6cf716fea6e3f7c3afccc5aff402b95993c804cd02fb6f3e3",
+  "new": "9e7863499f6088de8cdd6119b919b8f7777840e16cbc2a1fdc4efb9257a67a8f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🗜️runtime/🔣️.json",
+  "base": "29a292d826c337a084e47f56db0057c985757d2a92722229b77f0c1f04824b20",
+  "new": "b76e23bd8491eec14d10188f5ad0a32b2932684adb5d331cb17ccc5bacf14bb7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧪️tests/🧫️fixtures/📖️help/🔣️.json",
+  "base": "4df20c71a56232bce54a2ec1055b2001954f468e774398b17aba50c112d7c3cc",
+  "new": "33b15dc6e7f814c2af7c309c993e52c7e81fd7397afc43ba6228b79caa41bb30"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🟦️.ts",
+  "base": "a5951fe3824bf6fb21113a18a2147221fc11224bf85eb5a338393ae82d114a5f",
+  "new": "c593a4ae1d67d54d19572ed51e0285fff818f32871d11f3da79649e9948155d3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🧪️tests/📐️blob-bound/🐍️.py",
+  "base": "0ae06556a981dbe408e44844a43336893320e1cd53a8965cffa88b454e2adfa1",
+  "new": "2220a8047a6e76579d7f0db407074f95a01a70d58ceb7e5af337e6660196a4cd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🧪️tests/📐️blob-bound/🔣️.json",
+  "base": "80dcb5648de1c1581948bae76ceadf43e7684d8d27ad0d3f775d1a08b558ed91",
+  "new": "4b813383c589c57120526ef5ae3623c0d506719670759830cdd093b6d38678e4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🧪️tests/🟦️.ts",
+  "base": "cd1fa0b6875da73585d7580d29ae3f1160dc47701e52734378f7055d3d4a289a",
+  "new": "5694a0ae3057b248cbc65f60192eed457dd95fae6ccd3b67bf234b42512c38d3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🟦️.ts",
+  "base": "2d6aceba24241d8f686d6cefd1d509ed613a3128996d003b8e9086f0bd15faf3",
+  "new": "af5d18bbfbb7ca2a0d1b23b96b5712daecc0a899351acd77672da994bb37ecda"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🧪️tests/🐍️.py",
+  "base": "9004c9b1cd2827b78327f3f582a36be6b60aeb70d2cf68141170edb44b6e36a8",
+  "new": "c5b48dfd8df9a6418aed24e9cc6ece9aa793237ef8939d8829733f75d18ee61f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🧪️tests/🟦️.ts",
+  "base": "db399b9597dd2d5f11536975257db7ff33f47f5ca0da1411d554d0204cff86a5",
+  "new": "72ffb5b91e72acee80cae786d8a768a2e69a450f9c3414068dc71c62adaa5b9b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🟦️.ts",
+  "base": "3db63663c0fce047b41686988bcf3c09fe9df6eb21af93b03b05d7cfe0494099",
+  "new": "ce8891bda39e47926846c8e1bc0cdb6f6a6f34a17d3ad01154edfef340713cb2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/🟦️.ts",
+  "base": "ebab2429e757579c1a2b352da393c005cbe47230aec41575056705c111aa38e9",
+  "new": "925257f4dc95554edf754e4b1bb75b144845c58714f44fc54f0f6ab261a36270"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/🧪️tests/🟦️.ts",
+  "base": "a81b325499887cf2b86cb85895285aea4132387508c6e8d6ad4b635b0781d0b7",
+  "new": "c73602969dee4bc43805875b453fd6dff5326fe3117641b80bd6babd2d2d8995"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🍽️serves/🐍️.py",
+  "base": null,
+  "new": "4409d8e9320364c63b60b04efd5001665ac95d63fe4d6c86f18e01e605f91e6a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🍽️serves/🟦️.ts",
+  "base": null,
+  "new": "7d62f0e9a5f1250d4d47dae5facd7d53b9b80f5c654555b2fa8e05caa8836fb1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🍽️serves/🧪️tests/🟦️.ts",
+  "base": null,
+  "new": "5966c3a0feaeb0abaeab029e8a336f7be253ae96776c6e415be038102d4a1ec7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🍽️serves/🧪️vectors.json",
+  "base": null,
+  "new": "4c038b2a7a345a3d9dfb87a79cf5b3990e6107ebe5b496effd6397cd1af383f5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🍽️serves/🧬️schema/🔣️.json",
+  "base": null,
+  "new": "f20d324d75e7ec21afb03d9231bf54b59cd781a023f6a3e7277ddea46a071b88"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts",
+  "base": "ec87852867db655e00b40216748e229cf184d089fa3dc7f11a24a5b3ea72e393",
+  "new": "08d6e341d1e75ce9e38216dcbbee0ad0b92b2bb968026d0460ef31c7c8e39f15"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🧪️tests/🟦️.ts",
+  "base": "927364874ccc6c9a2ee24d3b839e82c0ed51560c2aedd4cb93f46b1a4b124bd1",
+  "new": "8eeee36a874a24fb6e773dcc4d21d0e8c9126bd518beb6e1a69d5464e106e705"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🧬️schema/🔣️.json",
+  "base": "2caa8e0676ac0bc2cae4b18a64d101341266639125c651a3629918e2c53118c9",
+  "new": "acbe4c8949eae0bded2c66b80fbc5a9d0c87186f1b37f0e41100eb07fdf08b00"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🟦️.ts",
+  "base": "ae7c2d4e1436db7920ce696f3bd67a13a60de17dfdded6fe9c305bae7a3298f9",
+  "new": "9d3568ed621d2e6b9f656623e44878beb77cc1380a834b2c68f883dae395aaf2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/👷️worker/🟦️.ts",
+  "base": "3de6b607e801df7ed65412a6fc0b25586449ae7eb4e69c2079eadc86e088da64",
+  "new": "fd13b8d51b77f1542c86c7268ad1e28eb0393be3829b9015af7680a9ff8effbf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🔌️client/🟦️.ts",
+  "base": "276c0797a6e361f088226d183e2dff7e7d0b268e94e25960e376ef1d93469ca4",
+  "new": "7bed358ca0cf9f3bdb88c3ea253a23dc44826f2536c645c19c98e4aeecd26aca"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/waiting.json",
+  "base": "047af5678f5e4215c43ab58baa2a0274d5994ca45cc7b9ed03fa1b984935f0b4",
+  "new": "b92bc3656896e98fa18c34d23e4510d5614f241f94a43902860acbbedcf69b51"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/waiting.py",
+  "base": "db586a7e94a21d6d3eac9ce3a7830555ce4b644d4a097df5dc1d9efdba55a9a3",
+  "new": "c7910aecf26a5fa4c5f6a000beae6783c281ac6f46a4745bf4e770d0e73b76e8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/waiting.test.ts",
+  "base": "0ffc3a3f773128677349086485b135f7e7ebab10e9cbcafd4ac97c7e9bc635a3",
+  "new": "231b71dc24c0fdfc9ab2f8a493f63348c3e2784190fa6ded97564694adae4965"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json",
+  "base": "b1874893745ca1736cf242b45de194f692aaa093f0e3de79ac3395bc0171fd43",
+  "new": "ef6cbcf28e74948eb38bab77c4077361b5081375eab69dcbdf1521bf57176ed9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚢️status/🟦️.ts",
+  "base": "e40230ea877444bcd01ec89f7485211c5b664265ad96674c57c8d62ef48e84a2",
+  "new": "ae7de5e6470f6531f8ca1460fc4d3cdba9eccf89d4bab093cb60b6362b0ca00b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️agent/🩹️launcher-refusal/🧪️tests/🔌️worker/🟦️.ts",
+  "base": "847d3621bc255c04a7f731680dfaa95a5feb7611057f31f34aa521aab208e8fb",
+  "new": "cf43824065a3f2c644ad5bb7ad23fb9d14dcfb981353f31c8002e43c17032e70"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🎭️roles/🟦️.ts",
+  "base": null,
+  "new": "2d2d92722f14ba8e5087026c4d252ce50f3e0247bfde0897e54c5fa66c875065"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🎭️roles/🧪️tests/🐍️.py",
+  "base": null,
+  "new": "a91acb44a7dfd7a24a3e9e2caca8ad06fa5622840875d8b10a1bd0c2e141341a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🎭️roles/🧪️tests/🟦️.ts",
+  "base": null,
+  "new": "61775110905f756fd5f2c2c9ac963f7838a98c3c775e834992c559882eb45bdd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🎭️roles/🧪️tests/🧫️cases.json",
+  "base": null,
+  "new": "0729384a21f8f66010d9e060db5521ae1aa065936df6c5c8255d292a459cc673"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🎭️roles/🧬️schema/🔣️.json",
+  "base": null,
+  "new": "f66052d090c0836b65ff6e558d0e7e290f12390bb4f39fed70715a005e343872"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts",
+  "base": "64a1aa0c956b02a61e40e9347020e5a9f8ab186ff9806e4376445c4d40088aee",
+  "new": "31d3f5d98f8d3174e7d97eb201c3b45a30e817c20b70b505ead5ccb7e10ac47d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📈️metrics/🧪️tests/🟦️.ts",
+  "base": "0675b7216b345aa41145a3beccc032a10375a96f8d3eaa6fd50ee07d0c14ddf8",
+  "new": "849d23da1f9039a386a9368d85af68fc91577ef8fa1da09ccffa1b8b6b33f9d4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts",
+  "base": "3a9d6f027225ca78fe22a1241d0c11a5825c74d1ae475cd6b8a573896310f939",
+  "new": "7149780ed052e9aafaafb37eef3f8e155f05a79f87b738556f40ce452d0b2eb8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧪️tests/🚪️install-door/🐍️.py",
+  "base": null,
+  "new": "2212df86a5dbc0c3e8a298df2874eff4e93756795fc80e5af5618a0218dfab67"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧪️tests/🚪️install-door/🔣️.json",
+  "base": null,
+  "new": "1d4aedee8f6c7919ffe0e6c6d30a3efc9ee63d0d6d1e91ba241c7f6f7bc17caa"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧪️tests/🚪️install-door/🔬️oracle.py",
+  "base": null,
+  "new": "a9765e583b85ab99199f5f3825f148da4c1b9c92dfa8a9a52355c651b96780f0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧪️tests/🚪️install-door/🔭️probe.ts",
+  "base": null,
+  "new": "9a558af57766e336cc351f16597dbc0e974150b0d24b68dba25dd0a31ced1e54"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧪️tests/🚪️install-door/🟦️.ts",
+  "base": null,
+  "new": "a6cf0531a52d953a7df456f31a2387f3ff17a07407a04845a6de20f6a67b9f2d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧬️schema/🔣️.json",
+  "base": "1badc78c6a9a6f4b9f8caff28249a92d8f0f36acc51f80e35c05daa9e507b433",
+  "new": "9794d93211edbfbe03df60bf5c419b0ac92fcdc0a623febebabafbeb4208fb26"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🍽️serving/🐍️.py",
+  "base": null,
+  "new": "ad5b2b1206c9100b134cf79a15db2e3fc9b001d67861fb203c8172483ee61eb6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🍽️serving/🟦️.ts",
+  "base": null,
+  "new": "11dacb85a389a3e2b06e99d6053e80f4467774712cfa067ed06e3629d361a8d9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🍽️serving/🧪️tests/🟦️.ts",
+  "base": null,
+  "new": "e907e81357a350ccbc8b95058d9ce9efe09edd9e470a51bf02ba5e962c8e171d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🍽️serving/🧪️tests/🦀️.rs",
+  "base": null,
+  "new": "e9a129050063f84543bca02671deb56150c25e5707bc68afbe5a4869dd29d815"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🍽️serving/🧪️vectors.json",
+  "base": null,
+  "new": "526ea44f40fddab7d22ecd67598ff85b7354cc8c633f6ce67f5c300dd603519f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📐️observation/🦀️.rs",
+  "base": "2b2f7205494ea7e122f8c47ba0ccc2d0a20c008ec7926837899a47f3c7012ebd",
+  "new": "692a4cf4920a7b8f52bd026d930267b06a456518bc99643c81f984243955a160"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report/🐍️.py",
+  "base": "e360fb66fcc7aa3a6d7617c4b8c173df6d270b7d3e7c35a55c8458d23ca9eb63",
+  "new": "de3e3e0c7c7961ed68e025000780734280fdc19f45b2a4de14785b217d3ccf60"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report/🟦️.ts",
+  "base": "d2206f14996edd169ba7fc5ee8413b14e4ed707564619294b65f84aff604ab81",
+  "new": "c918fbfd99ce735d1af1edbafd86f7d98e72966ed50589b7c195de443166d9e0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report/🧪️tests/🟦️.test.ts",
+  "base": "3cf57203455b1ce6f5c6afe2e2fa4a79a667b551b11158848f10e7d9e6320e85",
+  "new": "a60e0f86c969f332a2301a61abae5c2bf03d2acfce1ac999b472881a8b433d18"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report/🧪️vectors.json",
+  "base": "c6cdd4dd7bd4ff09460755d2deb6fed7850801bc835ea01f55e323ec86b01b75",
+  "new": "37869fa66cca6bae4c596e4b7614de6e99fff94c9ec7b6ba65d879cd910a0f53"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📣️blocker-report/🧬️schema/🔣️.json",
+  "base": "5dbf1e8ab97dc93c35c618ea3a4f53339e9c39c3d785439baeb9b115db50f1fb",
+  "new": "79a47176fef128133cff28669dc798773419051e7ee913fbb6bf5bc326946e7c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🔬️stage-cause/🐍️.py",
+  "base": null,
+  "new": "72a0c81500d4a50693e9004d07fb400fa840de003f60ae30ed614d93c95f9488"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🔬️stage-cause/🟦️.ts",
+  "base": null,
+  "new": "390e689bc677a83f645a2342277e1634854d7a1fc1bcb34674938ec93a3a24c6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🔬️stage-cause/🧪️tests/🟦️.test.ts",
+  "base": null,
+  "new": "d100f599d102609bc06a9fbe4a6c664484b0e9a6708dddff70d292a3ba2c732c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🔬️stage-cause/🧪️vectors.json",
+  "base": null,
+  "new": "c4c5cbfbf182ae266bc94ae0701dcbffae9277b2742bf53392f788751b68aeed"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🔬️stage-cause/🧬️schema/🔣️.json",
+  "base": null,
+  "new": "c88b1790b6510762fdca70c6a6c3e6bda114e6910a8129c8f1aa7a66528b381d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts",
+  "base": "75b245c4c8621f11ff428858f8ca460356a6ecbb8b4179c48ac913a5626158da",
+  "new": "eed9836b42b808cb91eeb4bf84413aa50ba39331fcb112f26df058a76f5e993f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🦀️native-source/🐍️.py",
+  "base": null,
+  "new": "76b658d711692100e499506dd55b76c13b710ea840344b1f351cc38a45331bfe"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🦀️native-source/🟦️.ts",
+  "base": "d8345183f1b2216fc88fe9c91304c07146abc406365743d3f1f2046f590a6963",
+  "new": "ec119d18b456890d1e3e842880bb41cef9719b79c1707e419588204c3177da62"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🦀️native-source/🧪️tests/🟦️.test.ts",
+  "base": null,
+  "new": "1edbb6714336fc707b7f6b5e71bde3b8da99338e63b2ba0a4dc357b8117819bc"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🦀️native-source/🧪️vectors.json",
+  "base": null,
+  "new": "b3ae863be528096142c0e6dcfd123753cb8fa9efff61916acaf120c94a503d23"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🦀️native-source/🧬️schema/🔣️.json",
+  "base": null,
+  "new": "0efe102ad970008346edd9cc68148760f6ac4d3db7a4898c2f79874ca92afc53"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🦬️herd/🧪️tests/🐍️.py",
+  "base": "a991e6ab59b93739d614981232e4e4e2e03fc7665ea470d8056bf42551b0d826",
+  "new": "c48ee53718f64890b872daf4ca8460d6a3eb8cd93c3cb9f5e64cd61168dd07b7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/⏱️timing-cause/🟦️.ts",
+  "base": null,
+  "new": "6e4f984c09a709d990ff9e3ef4cb399df7aeae8db51471125e8d41bd2ba326bf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🌅️first-ready/🔣️.json",
+  "base": "b572913c65910617ef91c51478e16e7aaf540cd625bacf0d209aa816bc4b94db",
+  "new": "f05cd0f7a3b383d4b16f4c6513c7b64fbf5b45e139ff91b6f5772abadccf6af1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🎯️probes/🟦️.ts",
+  "base": "437740a3f9e077f6b7502e183cbf59a7c5252b3da358fca455219c22e08631d4",
+  "new": "2734c7cc7179a9ff767aa3518a02377150181246deb56e8e40b0a185b8f15874"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🏠️fleet-host/🟦️.ts",
+  "base": null,
+  "new": "8a0aa233c41350a7388ce6e39d3e539af2d480ff5b119f7f301644df85e9af8a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/👷️worker-status/🟦️.ts",
+  "base": "f33e5483b3a7d07ed515f85892688c76c5e9b9bfe7ca2a4d78d97c162be3adcb",
+  "new": "78f30d980480a6274c0d0f96113775e5410db89cdce3f01c3b932c4a192723a3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/📏️failure-budget/🐍️.py",
+  "base": null,
+  "new": "666234051c2c1f5b7c046f5afb889aab7fb558171d80c0cd809590c1a9adcd8f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/📏️failure-budget/🟦️.ts",
+  "base": null,
+  "new": "143c4211139e79086593783cc1e716ad97910a08e5fad78fac3de93c2e232db9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/📏️failure-budget/🧪️vectors.json",
+  "base": null,
+  "new": "036da9038f6eb30bcddd2357467508613c7e62868bc5e6179fe0128c7d3119d8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🔄️refresh/🟦️.ts",
+  "base": "51867ec1fcdd04f95156ddb03c29721253b16f7a989ad5f71e1152eaadccd078",
+  "new": "e6f0ee0e2a41018676464abba5023081df4dafede087cdae6caee0e8323fa92c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🔬️stage-cause/🟦️.ts",
+  "base": null,
+  "new": "3158956f795cd66bcbc77f9cd41db2bc32c04f7c5ef0ffec85a1a7ed4a80d92f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🚪️heal-door/🐍️.py",
+  "base": null,
+  "new": "9bcf7c9ba116c92f10765abe196605fbdb6a65a8c7e9fce9863e9898b66931d9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🚪️heal-door/🔣️.json",
+  "base": null,
+  "new": "5d2c2685b53821408c531c218bf2a73498822ec4e7fa25c8e7939792007b6c06"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🚪️heal-door/🟦️.ts",
+  "base": null,
+  "new": "b28acd7ffb4cb22e8a5c06b3b05f1ee9e7fed007716078dfd6ed1a00c3c93021"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🟦️.ts",
+  "base": "b5b1501010db7d21ccd2f130a1f6db9f4ee8f169b65eabd8afa37fcf340c6d93",
+  "new": "c58a8e8d3256ebb0708fefad3daa849304f991f553674cc0f9d83a8cd26ae944"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🦀️native-source/🟦️.ts",
+  "base": "4e2e32f228d9b9846be4f9330667266c6b97c1e5b6a7f8cbe0d46f4aff6573bb",
+  "new": "5b3055597df0a8d9ecafcb2d745ae8bb0ee004ba0da0d9595ae8405abe1c9506"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧠️amnesia/🔣️.json",
+  "base": "dbfe346f97fd7ad66b91d3aae3a789e906a87b3dfc85c36717bb7e6a635db935",
+  "new": "0cb224723dc0188f75c300e056f8f2f6e6cd3f5597a6be9ef438b864ec3798e8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧩️provider-missing/🐍️.py",
+  "base": "7051a46ab74b587fb2e7e5e1f8cd27f494ea47033e5a8f9b6ce756e4e8834329",
+  "new": "26b0c4b9bb8ca5e589ca04287cf439d53895e674711a8cd4b3cbf4246439e167"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧩️provider-missing/🟦️.ts",
+  "base": "3933386bf2585bde513009931133aa8fb2e8f5db2528c024f0f2895224c58cdf",
+  "new": "644abca2e22db8f5cdea6d004151ffc42f7f9ecab9da0d903a46515cbd7fe539"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧫️fixtures/🔣️.json",
+  "base": "a5a23e701a7dc13220443301e60f2601d0004cfd0529d5d1c907205ad7fd2c11",
+  "new": "d4d8e21c253e3c2f8a8273a86f5f9fea50ee9434eebef3274558ea0289f5c6a6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧷️failure-log/🟦️.ts",
+  "base": "ec649bf111cbadcdf24fd10fee8b3cdf430bdd7e6cea0a404fd181da64e4ce82",
+  "new": "74101ae65a2f3b9ab3f57d22830dce53b55b5f0d4c16f518dbf0709a682cdcdc"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🟦️.ts",
+  "base": "7552e224137a13bd4d6d248dcbfca2be3c2d002307c611e95157706f820a0d11",
+  "new": "aba6cc6a6bdd849a8cb2015a1b80e9c01fb3d75f9004d4aadb2d8335fe97f710"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json",
+  "base": "417a915fcfcb8a298ea096d02fecc928a5df7f9726d90499eee3f6fc5259662f",
+  "new": "99c936716b805c64484d9bc35d6e72e9db2959f36276dbf8e1f56b1e16846ec4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩹️green-heal/🐍️.py",
+  "base": "090f5449fba9505af075e7ae0784d645dc9d396bd59b09067d299e9c7299ec40",
+  "new": "ff851a48b426270eb8d23070cbe8dc3c8f617fe2319e73d890e9f85cb78aea26"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩹️green-heal/🔌️real/🟦️.ts",
+  "base": "f063fe9e74fbfdbc870ec48b580a299deb2819c936fead014fd8df7ef2f27eda",
+  "new": "da1ff2bf152cc092967c1dc07be2c28eb42c4729ba3e68e9b318258ad8b8fda2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩹️green-heal/🟦️.ts",
+  "base": "6409c15e69e45cdab5047211f92c19db4a86f2fe210b2f6031e6335123746fb4",
+  "new": "c1e69a8982a94736e6ec2946d199e9b32dc05207156ea021d693d78fc4ec13e1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩹️green-heal/🧪️tests/🟦️.ts",
+  "base": "26ed1f35cc873afd7b86e2d06a6636cc4baf5373bd414a7a31acc2e70e3c1f25",
+  "new": "a75aa22369b2bfea1b58f7b46fc410c8e910a5c79656db9761099ba8e2da3948"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩹️green-heal/🧪️vectors.json",
+  "base": "2e2d30ff36252180e0a486fa657573db342e6b827888ce6e386d7daedbcdc639",
+  "new": "e67112b4fcc7f3c15a76a4525aece3a1cc211546f0e97c5fef5b7ffa8b657015"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩹️green-heal/🧬️schema/🔣️.json",
+  "base": "e0c21ac1c72a1cab5877795326ee718ae11fd8d74fc001e206224e36d0b0a86a",
+  "new": "dc17f63a71667adb58b91708c582830c3faae4b185c463a9fe07e7fe660d5122"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts",
+  "base": "2052b4ea46878f5426738679a16128058b54c9f120b15d44306ea3ab162d6bfb",
+  "new": "130b8059d3278f8e1e3f87d618c9e730f2cf05c6fea6f60f8133162ef6159783"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🔌️roles-off/🟦️.ts",
+  "base": "785fda2ef248503d4b92f1e7b3666d14f84540b0aa35a015ac4302f9ec24bbad",
+  "new": "a5d8247a37dfef4dbec673cbc0536454eac9f1ffb3bb0cb63118d60f07a2d7f0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🎟️lease/🐍️.py",
+  "base": "d10e1e6e67eef7ef8f3024f1fc823da4e41c761d56bd2c4ac360fd2df3527db2",
+  "new": "01e71dc27469081d497f1efd3128b23cbea470334723e4d50411eb9432b7c026"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🎟️lease/🟦️.ts",
+  "base": "1f4bc75547788a6f7fac870053d7bb49ec953b82acbed265ba06b843067a75ac",
+  "new": "cc69ed723f2e9d49e7e0baeea4628209ef291f177c67b111fd79eac260cafa17"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🏋️unit-admission/🐍️.py",
+  "base": "fa828a16cfcfda3223f3018ee0d3d1d8c34c4996195350407689eb7bbd36f3a2",
+  "new": "868aecf6f9bec83c3232f786958e6f3afaae436e21eca35d7932fef7d57fa65f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🏋️unit-admission/🟦️.ts",
+  "base": "ca64fed3585d38106e7221e687c394fed7f87f95c55f15218b57fc681ab12f58",
+  "new": "18d4781a3891fb4cf0f633fbfc75ce931df08f2d71e4dc91feba51ed7bc76b8c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🧮️need-admission/🐍️.py",
+  "base": "28821c61449bcd09beafc307a7b5edb34253bdeacdfa0c5469e5b01073bd6ec5",
+  "new": "6d06b4cecce5373ba576e207f1013d683e968f1e0dc830651e8dc8697c3c2e4f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🧮️need-placement/🐍️.py",
+  "base": "3be741a73ee60a0f8783d8e696a894130852ed5364c5a945a3e1045eeed20d18",
+  "new": "1c66af259f79522711f6203e6ddca48bd2dbd2bfdac8b4be06899d64477c3d4e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🪑️stage-claim/🐍️.py",
+  "base": "cd9bf4f2acf02e4cfa07b434a02eaec360dfa465e04550cb266faebac2c58159",
+  "new": "4e3f1cee8d2f22ea212c21c62784c60d1d40da3a9d662b0a329fc8ba7517b4c3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🪑️stage-claim/🟦️.ts",
+  "base": "cb6ff82b9ef89fa54557bac81bacd0a41f20f45247fe99e0645c5375ed4ed12b",
+  "new": "d17cf64d6ba9aac60d1b468e1d9bc7afa03f883554857adef165ed6dc1b2f89b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🌐️remote-execution.json",
+  "base": "fe6a6636e668f7b90e90f94687dd2f32c05e01ba7816f4c9b20fab51310f35a3",
+  "new": "8e84134015bdc5b66c22be7bfd150d5188794e05fde34d407568a02452100530"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/README.md",
+  "base": "5d64020874dad056bb63ed23f9a092cb997e3dc940c3b7a9962ac25cea740a78",
+  "new": "0813859d38541b9090dc6a8c8d8bac7a1e5085423cf50366d853875ab25deaa7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/✅️verification/🧪️tests/🐍️.py",
+  "base": "80cc2ccc0a7bb063bad5a3ca0b3507fc755b4f32bb18393e440ac86396b5f3d9",
+  "new": "0a05d8b5521205e995e9196153532d32b5171a05f37204924f1395842b56e4c5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🐍️.py",
+  "base": "066e238f38109351cd178dbd20c5266e2e1f90ace4af3bb821c503adac90a09c",
+  "new": "18bbcc699a1f486d3d666b118a86c7ba3b7847fbf8f0de888a18212d23b9179e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.test.ts",
+  "base": "38349a17217c8b2e7cdf9f75fbf96523ab384e8fd7d909ad9187a203689be68e",
+  "new": "ae6652235c57c8f90e716763a35d4ec7ba0a6cc7384d9639cb359c61f73aa198"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.ts",
+  "base": "ae7e74c825017f4affe02f3e411d4e3ca87841eaaa7f2cba9491a28669350b27",
+  "new": "ec5fdcd1bb39c84fe40a9d7d31d8a016530dadb39c15c9562531f8d9389845d1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧪️tests/vectors.json",
+  "base": "f96cc92b6909778b5e033b5a98a8d8f55ec3b8f074eed1d3ea0281ae50b48b09",
+  "new": "af65c45a9328d0afbccc85d21cf5a8e57f0702d3bf9781fd55523a98a1d61849"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧬️schema/🔣️.json",
+  "base": "d29356945080eae9e6b2c8b2abcbb2fa3faeb0c6dd368c24c799097b1b9716e6",
+  "new": "748594a353d970c359dfd562b7c769aa9ad60a6e1ef1f0f29aa806fec6311fdf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🛟️last-proven/🟦️.ts",
+  "base": "2120382638fe9e18e37d13d57787f684e219acf6b8f260a05a7929a05f9793bd",
+  "new": "5f091f18b73513d7622a03d524b1c9200e9f775fbbe58fe318d8362181901149"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts",
+  "base": "d8035aeea9879d0c626b102a7601650c9673b23ab68faee2ec8f0ebb05fdd0fc",
+  "new": "c156694cd3cef874104bab8460c6a5eb756bc8b53b120fa31e84ecb5f41cc848"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🧪️tests/exact-source.test.ts",
+  "base": "deeb80a67fcc3587b49a9b7f0add1132cb3de6ec9aca1a7a44fa93abe7e68c46",
+  "new": "44620557e4693d88c1423a521e66781d86d64c1b2617ab9bfa28c13e6532baa9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📥️execution/🟦️.ts",
+  "base": "e70a6a6cce526308e611731452c9e1664871744f8c02f1da562ba54db923fef8",
+  "new": "e23132d79b637aa6ece1185b0ff356b1196faea0311ef10462d2028b0de67033"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/📐️size/🧪️tests/size.py",
+  "base": "e92e73abf9079cac3014be771d588051b161e2b8fdb71ee5ad9cac88bd509521",
+  "new": "5cee87bbb2da14daa3aaaac108f6930c23672b8828cd33ff60327f1ba43bace4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/📐️size/🧪️tests/size.test.ts",
+  "base": "fd9980def9544991fcac5a78d9ac31ba36918cd59c92b3632f07a3955c5e052f",
+  "new": "fd91f6af66966edf63ed518fa9d83527f83297671807023bb1e1dff3cd6692f9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🟦️.ts",
+  "base": "d6d2da2ebb38f2226595913fdfd777ad66753ed886e416c991c62339d313c888",
+  "new": "a48a80f5e30045ec1fb08d3b555572b29d20b355937812d8724e94a76e993863"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🚀️launch/🟦️.ts",
+  "base": "18108a6939ba0191ed96fc30ef730df5ebe86d8cdcf07baa8a2a62a665e2a142",
+  "new": "61887c542efb36af2ff45dbf1039ec129c6dc4f8094ab03cceec7aa9d356e708"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🛟️fallback/🔣️.json",
+  "base": "63775e034aebd1373ac24a1d459cbf5b77ec67f1a689f2d08b73de20eaa9b7a0",
+  "new": "70d6e3cb1c372fa595b77c08ef1c7214f765472415d4e0f682afcd5b54db6445"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🛟️fallback/🟨️.mjs",
+  "base": "b8e91fa84adb64723816391f4945cc742f62d2b9556bd15c21106086df948ff8",
+  "new": "93f96a49b7e644200a47442b58172c02f8dcdb6d395332cb2af250c8653db330"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🛟️fallback/🧪️tests/🟦️.ts",
+  "base": "fc2ea72db061ea2603da10b4b2cd3c70058b19a1dd79bb332e5a2398676e71f0",
+  "new": "a563455f2287da859948fffce490452c095fcea768ec8c0c89600ead679bcc18"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts",
+  "base": "bcb3bf3541a6c04386729a0596514fa2c56d61bf67a89cb528a1654b1b59e118",
+  "new": "9f8dff330265604b3b268c7b0f47d1ee5db7bc3fe5f00ab09645ded08e6f8cd6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/refresh-idle.json",
+  "base": "36cae142f27932b20f94316e75e79f9891a1f0a0ad54de4af38c474900afaca6",
+  "new": "86fbf83c678abd8cf54692b9b9086ef28b251bcaea65d8d4d9b1d8cb1e3d4cfd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/refresh-idle.test.ts",
+  "base": "6abfebc3ae083d9687cb3f85ee69d2256c3be05cd744b33a445d4293480fdc2f",
+  "new": "d3e357b1675dc5d1908ec7e579ab17b2720b8aea05de1d71d2a84a971f3b9ff9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧬️recovery.json",
+  "base": null,
+  "new": "9bc89e07b51e6c253e854fa853b2b202b23296dceddb5a0c0955e359be34800c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts",
+  "base": "157855e8d1784eeb6952c346459bcde30e3a9cd6491466172a5b7efc4761e656",
+  "new": "bff34101553d3d69f7d2cb6bca8f58225f49fc6614292b8cb8fee5f257846dca"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🌱️self-heal/🟦️.ts",
+  "base": "5210218a662c320322bd20f81ea0f6c69ded455a0e0a43aeee93858599dab182",
+  "new": "6a1e0ecddfa325b3de804cfa230199229e5fc1ecea6fdbe45025a6ff7f43e3fb"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔭️named-exports/🟦️.ts",
+  "base": "3e234c5f82fc90450c9145ec58b53585c321392af557ee95c31e1bed208a7476",
+  "new": "c8c2e74f76f1458b1a16af4478203a785ed0ca16becef1c1a6d66a90f8508e0b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/🌊️flux.ts",
+  "base": "e891613fe0dee3b43fff04aaa6939719ae89ac98bfb18e71981a931987d75f0d",
+  "new": "a38c3dd2b0b82bc64c1a426c2f7c5116536e6da515e9364da1fa0d27812094cb"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/🟦️.ts",
+  "base": "b1f74d17690f9ed0e812d26bbb83d064510e1a9f98c5d5c94a746b479906868f",
+  "new": "bcbb963289df5a2e0fa116957efdf58c3dff43cdf63fd183b2a1d676b8e5ea39"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/🟦️.ts",
+  "base": "28988d1af40141d7545f4bf8ebe7bf64108cb282cba8b0a299526fc70d943385",
+  "new": "1212b77d87db0ef2c87f1244eb84f75b0397f7a65ee101183bae05d264b06e9f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🛟️last-proven/strict-held.json",
+  "base": null,
+  "new": "87cb6d6d9e3c04195051c130c2accd1c38dea5f7b7e1ffa7b974c2b86cd12e6b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🛟️last-proven/🟦️.ts",
+  "base": "e18589bcdfe3c56f390dae391bc0b3e496540f8c70130b3f2ffe7582081a80f7",
+  "new": "d2487c8e39365599ec21df727d83915fb1ba34068fa3763f61a65862af176f97"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🧫️fixtures/🟦️.ts",
+  "base": "095f6e0f258f72846e2d2bbd1b5ba2e8f1ce1b6b5d80984f049e0a681fe689ec",
+  "new": "fe98491330e4b7b21c6d3938d32acf480e2f193a03376b56e5231e056a510fea"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🧬️policy/🟦️.ts",
+  "base": "05b208849840d37120bb6fed0f17a50f7e671a4eb080659afe712b7fb3e21125",
+  "new": "17a3e08eba8a053216ea3a64baee67f6bd6ec38571671a81b9665b46a3c52500"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🧱️module-quiet/🟦️.ts",
+  "base": "80ab865e7608d1736e6d460f94239e60410dfb3016ae0cd922e13914d959b338",
+  "new": "86454ed60adb56057c814f05afda758d08e87df979f49270e9a9ef603f68aca6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🟨️.mjs",
+  "base": "2a0c6ebf7c9604194a8d87b6f9fea5bb29530f08bddf0da9fde9ab89442afe19",
+  "new": "227534183d79906b7f4253911a8db953c6d788e724c41f9258eb215ccde1431c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🚦️readiness/🟦️.ts",
+  "base": null,
+  "new": "f522caefd7ac22872e783e48a5dec3ef2b22e4ce6249e48a923ec24b68047e54"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🚦️readiness/🧬️schema/🔣️.json",
+  "base": null,
+  "new": "53e06a954248834f866abcafd87410d03d6862b27598a7f67d4bbb3f2d8cf04b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🟨️.d.mts",
+  "base": "4c0e8d550277bb75effc039cc06e6392bdcd84e037b6cafc416c27edae3ca865",
+  "new": "83b963954f20e58ca465f46b34489f66eb86c9aa8025b6dec59f4612974867bd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🟨️.mjs",
+  "base": "8da1edfd49242691fae03ebcd24c8b46d629850e9bfd35f0cfa74962e8498a9e",
+  "new": "c8052ec1876847841421a0139bfe4f237f8d93b4ee79f4c49dbf273cbdbdd845"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/📜️script.ts",
+  "base": "3a731d8e2639cd41cfe147a90845f5766492069e658881f11b47a7518204cdb4",
+  "new": "296c991bc19c4a0f8b276b6fb75038022ca284d4a8f95709bf8aacd69ad93004"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🧬️schema/🔣️.json",
+  "base": "f5e0072d14e385da06b0a22758c5c226bc39ddc6ec73c9ab10fe2fac8fcd5cd0",
+  "new": "bc641823a57f2cd442ab1445b1e67123bd90d101a2f31baca541157773ec5c6a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/📖️texts/🔣️.json",
+  "base": "fb7f5b5f8fc37ba065932e82b2a041fbc96131c05ec63ac65b0ce8049a89a85a",
+  "new": "b37a0a0e2d285b4ab7c21555e877e36881dfd8536f13d8f19519509d386cc4a6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs",
+  "base": "f40307171793667d8eb3355519f974cd19e480a3527b9f210f588786bae54b2a",
+  "new": "cdd51a62e0a5b441f3d84afc268253ca03a32f60f564be0107cab0f006333010"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏠️host-readiness/🐍️.py",
+  "base": null,
+  "new": "9ddf87f370175c5711cfea55dee1cd904bab1542a4125ec555f7a325876bd28d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏠️host-readiness/🔣️.json",
+  "base": null,
+  "new": "3f2955763f686e3192e5522b322daf45487bbe8c76677522aee57f20a693ed9b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏠️host-readiness/🟦️.ts",
+  "base": null,
+  "new": "d01e3a7a8b881e400f6638dcde9dc7f3f861b79edd9864c970d5086a75b19bd3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔏️identity/🟦️.ts",
+  "base": "0bc21954715d8f6946a78aee90bb63793aee76e6abff4b8c138b379a08429b32",
+  "new": "e4198a6a5c483259c01465bd5b6634eab62c5763a5dfe4ca5a0bda21762346c9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚧️consent-blocked/🔣️.json",
+  "base": "79684dd6f88abfdc1cec47cf5d3e1ae6ccd9211e612943bd11d27f31f30b84a9",
+  "new": "d7ebecba27b143cf34d2bf57b6a203abbcaa0540957e3fdf0c213766dabec18a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧭️responsible-program/🐍️.py",
+  "base": null,
+  "new": "39f0e076ae983c106228bffa5aa65a21e117794d60ca8e31ded4c213cb9340fe"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧭️responsible-program/🔣️.json",
+  "base": null,
+  "new": "b816cd9b5dbea943aaa6de97b153e0b83955f455e55b2231a335d7efcabb7238"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧭️responsible-program/🟦️.ts",
+  "base": null,
+  "new": "bd4b6767250399f3a50ac015d5df7c67291b2bb434b77a5836791d57f68a64f7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧬️schema/🔣️.json",
+  "base": "837a725763cda8e6aae874c183cbbfba6328476b74674d6774a7435a8445b993",
+  "new": "d637fe6d2d3d9a9388b046e569da51a46548da3c8054326686c807ad832a63dd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/🔣️.json",
+  "base": "33ad5c4fbd29e4e8187d7117cff50fd9e2daaa474ab7f4dfad979224f5196cae",
+  "new": "9cf2629a9b8deed7d0f3ec7223e8b7818c42d4a0345982b9b9a98cd3478bdef4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🧪️tests/🟦️.ts",
+  "base": "af4f2fc1dd47574deadb79dda6945ce837d964778347daa67a0f95046243f9ed",
+  "new": "a3cb324c492093c4411eefcc5fe8250f8ea0f3cd5dfd6796387ab8393b83551d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🚚️launch/🧪️tests/🟦️.ts",
+  "base": "c6f276d5edea0a003bc09916dbd80c42ebbd9b8c0a2cae4d58cddadb8ae40a89",
+  "new": "0592be2dd3d80a147207599544493c00e6c392f26911f697134f9c8b60b31f40"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts",
+  "base": "e3c08377d51730e347631802a5427bc501ce194b831d90e00122b8fbd8057594",
+  "new": "659d90a0ab8327714559c3023fbb92d3d1febdc555521e6dd79a483dac775c86"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🧪️tests/captured-owned-import.test.ts",
+  "base": "55511e493500d1a49929a071348097a1d9a693de7914503f50bd6c1386bdb187",
+  "new": "f140d3e40daeb35307b654d26368ba125a5a6f3c7d3a2968eff4e8a646463bc4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🏗️compiler/🟦️.ts",
+  "base": "cfcdac5541c16773c574a5ef4466a24bc911497b9fba3ebb1524cb679b88f7ce",
+  "new": "433854ed969d0bc0d1ee2ef6e01e0c377b006714621fb68ceaf0c70f8d3d0d2f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/📏️capacity/🟦️.ts",
+  "base": "6a9a815d51b8d3ae028b10b2d64fc93b9a087a1d0f39040b04290c567f83766e",
+  "new": "96c8a0cf36eeefff62eba5e9d365779d644a6adef89657920694c0880205bd36"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🔁️dependencies/🧪️tests/🟦️.ts",
+  "base": "7406040641ca9c2d326a377627e7ef1485e775478adde500b517fb0b76ef7193",
+  "new": "8401eaeefc9c705dbcbaa67c65426eece4ef54fd795ce081ced6114ea49b0e10"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🗓️scheduling/🧪️tests/🟦️.ts",
+  "base": "87e8a8f2354c8a6ed390a0d66c4d872045ff44831e3bf164a11924583a7a4b26",
+  "new": "247669adf1865f3c942bd95defa771dab7533738dad214a4ea0b4d866985781e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🗓️scheduling/🧪️tests/🧭️boundary/🟦️.ts",
+  "base": "0cc5b81c45ba3f7fb261dd1496b481b5759f9e7e469b3e84cde6e590ac1a2f0f",
+  "new": "ca2d52f95d3c76d0c01709a0e3c0fbbbaeb2eb9f2623cbad8f5f4e0ce03a343c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🗓️scheduling/🧪️tests/🧵️unit-cache-lanes/🟦️.ts",
+  "base": "905294c5f7d4f49c82272fda6c8377b6ef87e33ec576373fc54cb12ae961b5b7",
+  "new": "20362e11897efa7de720b5537cae0c46cbf28796feaa4911db99d8550db853e6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🚪️command/🏃️execute/🟦️.ts",
+  "base": "f0f9ffb6fcebc06ba4ad214590302b736d7e31f3395703e7c09291b85967aa67",
+  "new": "a45a1366f5de83fa8a915d1b389b0982065b09e66f3786ba5c03fbfaa7c017f9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts",
+  "base": "fa4f9fcdb0d8a79714fec98f59475e0b7e7771f3893354f2a3664a73c9a582f4",
+  "new": "64453e38123e83e11f31e6e797059a05a6e8104126a4a944594a9e457e14c0cf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🧪️tests/🔐️entry-schema/🟦️.ts",
+  "base": "9d15d1f5a37b6562b1b8904d5f59e9253050fa5fa284c2df8bbc3b9a6a1120f3",
+  "new": "b8ae848343db77688dc21afb49783b9e87e910178ef4351671a7fa9b5e2e5f41"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🚪️command/🟦️.ts",
+  "base": "4992f56f27474f594a8aded2ae130f6e06e18a487dc4fbe25d40ff284f57e439",
+  "new": "5e50d66aeab41994f0fa6acc88850b53941a5e33912abd3a9b94dd3babac9fa0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🚪️command/🧪️tests/🟦️.ts",
+  "base": "41d23772dd259e824462b9072312b84115a1fc3b4ba8d31e84d989227fa9f394",
+  "new": "6a1b2087b83aa83cab06cda11bffddd5f2dc07e5f6b47861f84761951a8ad853"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🔬️strict-parse/🔣️.json",
+  "base": null,
+  "new": "8bd867fa575435ae88495c45c0a88c0cbdad9aa0aeb266d56891f6371eb40360"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts",
+  "base": null,
+  "new": "dc9e267da1c15a8a67702730bf537fca7812c792dd14b64666afc80004f3c969"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🔬️strict-parse/🧪️tests/🟦️.ts",
+  "base": null,
+  "new": "4822f58cc1885bb1c49451a0330a8225620eaf46c5c02c9647161a1c6e7b2c64"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🔬️strict-parse/🧪️tests/🧫️cases.json",
+  "base": null,
+  "new": "032d7769ebb2d412e4153a33a5c12e77d962e2d03385477ea3f10a4bfc7bbd95"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🔬️strict-parse/🧬️schema/🔣️.json",
+  "base": null,
+  "new": "72d0c7835db46e20ee5c21d9b7cfd7dc830e90f9d74e1adc5368bfee606a89c8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🟨️.d.mts",
+  "base": "925df45e5f418e1b95003f826f3ad29cd9932ddc730f8cf5d50f9a2a1f0a4a2d",
+  "new": "f6979d791f1fb070cb86303f0c7c1015f08fb75d0152ec4b5c2296aaff2866e4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🟨️.mjs",
+  "base": "fd725976024c871612bb04854a8a7bdaacce23ed1ace22e1554804b7582f1f67",
+  "new": "17de2cb5a886b0ca99bad7d5430fa92ec671c234cff23597351d8b8d6bc13b7d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/📥️stdin/🟦️.ts",
+  "base": "cb71ec8d7e2a3ed1872501edc44caabe952712da6dc7bf01859878d37e1225de",
+  "new": "9e298e47f469f3a21f95073aac008f9ea6dc10c1a0e789848a51c55ddd8ee2bd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/🟦️.ts",
+  "base": "8299c4ffd48e60f0c9837a33fc59eec1c5bd5a8884bb97a7794c3432de3b2f71",
+  "new": "835323814b3ca237bc63424e687e635ed8538f90fc25a7958c9e8f12a651cb39"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/🧫️stdin.json",
+  "base": "b29028f171d2e2a51c5c4b056a23beb428b4ddc831e0b056aaf480ac387975d5",
+  "new": "cbc9d926ac73de9f3579a43ad084c1e27bc4b5e79e741db43b702e4ca7df3f7b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/🧬️schema/📥️stdin.json",
+  "base": "24a600826cf0cfdce60a53dd274f40408c8e5b519040b5c7117b7ff62afc0fbb",
+  "new": "b4a48b212cf3ac7a33e0bd82c998d88f35cee65f10b1cc4690fbc812bd89b8c4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟦️.ts",
+  "base": "9dbad7650e2604adb9264b5b6f1ae632f3039bd1ad8198c196f39cb41462e465",
+  "new": "717c332524767fd91a84d9d10f80c34320fab7bca224c169ac85ab11069bede4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/📌️pinned-closure/🟦️.ts",
+  "base": "d638caba3d53f3d62ad48ed047f788c7c421d0f6feab18e967e2dc3fb70f5a92",
+  "new": "b6361b44160aeb1ea9aae7082942df258c14a51b2a4ea1e81d3213aca2bec85b"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/📖️lazy-reader/🐍️.py",
+  "base": "5bf4f2d5973444df38ac26f8b012f0e16fe3558b029ac78a044e0b4dce4f31c5",
+  "new": null
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/📖️lazy-reader/🟦️.ts",
+  "base": "c2140da74fccd6643de2d5727e4450386578bed156ac49ed41d52309775bb309",
+  "new": null
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/📜️text/🔣️.json",
+  "base": "a011d4516153515d9ad28ec422533df7a17d7201212942cda69e2196880648ef",
+  "new": "209df461c1022748f59ec32db2dca2f190846b6f4a777379baeb5c90d34b869f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/📜️text/🟦️.ts",
+  "base": "c158a18bca00ae0cba7abc1086903ec98b2b89b664fe23c1322768b0f57624dc",
+  "new": "4f4d54e35e8c141452ab3fd17728f819259b1f1b2ee1299f21cf22895e954d96"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/📥️stream/🔣️.json",
+  "base": "6f5040b9c0d0745d97a14da18772f0a61bcea4b7b53c9776eb4381b4727d3bb3",
+  "new": null
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/📥️stream/🟦️.ts",
+  "base": "ee95ebe9c53f9f3ccfbe3b63855bc0ca5e1729dcd8758ecffb58ff21d044d70c",
+  "new": null
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/📥️stream/🧫️diagnostic.json",
+  "base": "48ab4c24b0be9da11de5d127c651a9e0efeb2226e0de506c92f635adec2d0439",
+  "new": null
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🔏️selection/🟦️.ts",
+  "base": "576dd8b9bd5cc6624196d1947fef5425b0a39a7480a3ae2ea91178250649a0cf",
+  "new": "d4da0cb82a3e49b038d0cd9ab17bc5333549f796512c18b40f154e5ca5fe9af1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🔥️warm/🏊️pool.ts",
+  "base": "aa23cc01430e781ab56d97977051fbc2ae3b3cb753fc28c8de2ea570a92d455e",
+  "new": "8974c57a5961d3422fff5de962654869b80bd021774808566d7486cf82a2aaf6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🔥️warm/🟦️.ts",
+  "base": "7ba93ae7279573994e881275ea126abf045783d167dcd009bca66ec9031c896a",
+  "new": "271554a68dde8711b5ce180014ca8e898abf79b06492f050b467e36ba65b5654"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🔭️trace/🟦️.ts",
+  "base": "9057237768e52862a364c7dc7d2b85d09d6f36ec9dc5a21aa2557829c3d93702",
+  "new": "d17fed253edab739e6b2333d95fa11d815c8fc16d529a51455452c81489e3752"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🕸️resolution/🟦️.ts",
+  "base": "301d40fd03f1c5496cb6de762d99c7208de9626bfbd8b05044d983d2487ec90f",
+  "new": "7206952c776cdc8bba47d916de368f9a4f9b184b67ea8f32675e15adf4373ab7"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🗃️contents/🟦️.ts",
+  "base": null,
+  "new": "af6a3d9b687596576d33de11fc36f43bab184091a1a652178765119906e967bb"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🧠️module-meta/🟦️.ts",
+  "base": "be7749f43a5bb972011d04354b43178634b0b170fd83fa76c58ff5f585f5622e",
+  "new": "387ce093b85fe62c6ffa3ce232813b3c443a55dec07e47d0e1e2c09fe198f7a9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🧭️sites/🟦️.ts",
+  "base": "2e88af5e7925dfd8346a450dc3ef09464b9e9230c64bbbaf4d37cedfd7a6f7c5",
+  "new": "5f755f072375369c1603a2d4ca6273de25f9501c8b70dcfc3c8ded40f6eba20f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧬️schema/🔣️.json",
+  "base": "f1474f4d545d1c3465c63c5ac5065476efe589a400725c73511192d25b9870c1",
+  "new": "7d1895dec52c047ce4936ecd362a52ed9c05faeff3843fca50c985496c81a63d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust/Cargo.toml",
+  "base": "c5c746c54f0a223b9e9383f7d6ff19c944cc8b2a44683f218206a0c93cb672c2",
+  "new": "300104e0f5fe4c366ae187634f647acea684c8b20b929a59bf84ab4430b33559"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🔣️.json",
+  "base": "3d0ef3e3200d6c5ae30e100406cc7db371422b1a2b4a9b498bf23ed93e3d6ab1",
+  "new": "ace5e160fcca7bf7155ffbb5e2f04f3737cb04be12e955e86141d0b3f63bfef4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts",
+  "base": "3f898a6827e6460612db3d51f6f508226f77331b00e121d146440636e9c85f8c",
+  "new": "260319ba64218f8a2ec123748f42fdfe1c3dad53312cb87364f1e8c8a7a0a7e8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🦀️.rs",
+  "base": "fc23d860f0771d63026fd52bd9efccb744d4e4e60979f544bd5381134147a202",
+  "new": "3d8471f44b95152320798fb581d1eab03f838e85c080a7910d780f3080b9503f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🧪️tests/manifest.json",
+  "base": null,
+  "new": "6c29f50ae7be4bcc1589a21f0279e8289721f3544ec6b0fc1cf6f5b5fe732f83"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🧪️tests/🟦️.ts",
+  "base": "972525ed80f35f032da6027e49cbb6e75997575a312b9d5c1be094509b3eaa0e",
+  "new": "6ad3f6fd9471a04913c4d935010135216d8770dbd61053cb7ba6708dbd01ec4c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/prune-oracle.py",
+  "base": "ab1f7352d9dce58d89fb30d0cf506aecc1be00e25b4f263b9a3bb88c2f50f36e",
+  "new": "11f6335d9ba2a43f8fd8cefe3fc8323a817ec88c396ae4e2ea58134d45c51663"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json",
+  "base": "f97c2b2e3927bcb7b209ae27772b479716dc6b8dc2553550e8d8cd92e81d435b",
+  "new": "10e93ddbce0dab3626fb6a353e1289262e79169724d9917375c4713d799aea72"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts",
+  "base": "bbc6d1a37afb0e62e7a688351eb76871da653495d74e13b78bb65c00ec685641",
+  "new": "113b9029ec0dbea45416cf30f86aa4d3c4a33551b71f1bd2aceb330f477ced76"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🥂️bless/🟦️.ts",
+  "base": "8956049fb8ed1755032935610f25b1eff9c234c11d12ceae3a2cf6fd637f9600",
+  "new": "4084df1c8305b60cae623fe0992f180cd7b7c80d0336c4fafd1a99097a421fac"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🥂️bless/🧪️tests/🐍️.py",
+  "base": "23007bbc42331975e74f4e86ff7729380bbd60c426d875dff9cef3c31bb7ca25",
+  "new": "0de4d979e08ec86940245bff4b64c4e4f755b25cca1e039718bd77d2dd535366"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🥂️bless/🧪️tests/🔣️.json",
+  "base": "6844e73da12a3dd5961803dfb7f1199d2bbad27add5ea559712d8b7d6128ff7e",
+  "new": "12c978579912a65194600a22327338b16cff7c01209d89900d3436adf50d3e46"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🥂️bless/🧪️tests/🟦️.ts",
+  "base": "df9a12836148dc9f2ef06bb3a8f2727053b71f5b3c063c53417d17bbccb61070",
+  "new": "2bad81b5c8cea21e1be64e6d1c6ef4e6d8c0c216a7439c8ad46cc68da84c6a16"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json",
+  "base": "5d6d423f0792ea37e4cb838ec8a0e6492d804d928b5dbd2f489fbbeb23259480",
+  "new": "2780dc805f9d9de69a3660868396eca949c660edd494c2d957906d386b620bc2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🌡️host-capacity/🧪️tests/🚦️width/🐍️oracle/🐍️.py",
+  "base": "1e486f5747eb33bef22016ad23f96fc96e07b94f564ac226b02083d13df6a272",
+  "new": "54ef575ca9296b8c5f69119e066036a505e878567d05d49d3f145801c69093c5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🎬️executor/🟦️.ts",
+  "base": "9dc5e68de4f42e278ab8b688ee795032d05614866099ee8c4a2f41305fcac065",
+  "new": "92cd629345184c4abecd690d8ef84e7ae55f803b5e3982fc39255cad651227bc"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🎬️scopes/🧪️tests/🟦️.ts",
+  "base": "63f2e8e7717e9daa63351b23237e5e00c0caf5882b9c90896180650a2355f11c",
+  "new": "46cce6a339873178f104e6dbc73f6d250d8000ae4c102e17636497bf06a1056f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/📜️script.ts",
+  "base": "7248861937dac31c607ed9fc74d111857afbdbbd53aaff45cab7be1ed888980e",
+  "new": "e27d63a245122a92b3aebf8b9b2152b74645c4b8ecae4ebf79322d68055d494e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🧪️tests/🪆️captured/🟦️.ts",
+  "base": "f76ee36df909eca710a8215d242735bc5695d526ea8a8ed0d1f7a13c0cd69209",
+  "new": "5a3b5a20f11184427a3815f1144e9d3091d4818a76f4bb5bed936d7e855a9cd2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🔖️output-stamps/🟦️.ts",
+  "base": "4588da2a25fe40decfdffe718182f12ed7f9998fbc16153e01e7f3c57693f4da",
+  "new": "559120405ac2c1e3f847711b1297293817be03674fc8d19bb3804ed7be9d2d16"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧭️slice-inventory/🧪️tests/🐍️.py",
+  "base": "5a6cc463cae95212e934edf888b29678c0db0c1ffc3376806adb700130a7c20a",
+  "new": "3f5ba4fffadf3f4ffe5dd0a26d2ebcf51e9ab50963941b209ab0d4b1ecd557df"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧭️slice-inventory/🧪️tests/🟦️.ts",
+  "base": "b40180e1980e5ee91ca63628a25d9e33e86180949e7972bfc55478072900f1e5",
+  "new": "fb3a830c2e1afcb6880414fac8614bde5ffaf70f1c2470a6202f9b6520b9e5c9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/🔷️typescript-compiler/🧪️tests/🍞️captured/🟦️.ts",
+  "base": "754a1ee06da60464290d305292f6228baefd9d63c9edb35c7b3239bc5144ad51",
+  "new": "9ac06513816087793d8a28ded9938b054ab33c7e28cecca4af56fbd2cf391441"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/🧭️order/🦀️.rs",
+  "base": "89f715c1f443b6f551695d097a0793980a4d2eb1f6fd68bb821fb617d64a8222",
+  "new": "c704e9593c60e25997e8f647dc97dfa8734ae57ff051b547f1b16dbd8866e961"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🕸️mesh/🧪️tests/🔣️.json",
+  "base": "2f40b9df27131cb040c7b0b7df555482570a54354e7a0b21f88ca817d22231c5",
+  "new": "83f551611ee6df700ed990cdf553babf4fc935c73e685795a39daf1d89addd73"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🕸️mesh/🧪️tests/🟦️.ts",
+  "base": "f3e8d8580fb6e9c0d4d5bec8f644b19ac5080d426e2dff1693fb214fd2ef26f1",
+  "new": "b466794feb4ac9675058f33d64e39288a1b6d09e943d294e73c9bce4b3bc699d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🕸️mesh/🧬️schema/🔣️.json",
+  "base": "2d829e25eb6846d8da6ab3e0fa23ba73b25f48e59ac16fe3905bf80052daf3ff",
+  "new": "cee344b0836ae0442417eca1d9a97054bd7ee40198900949a48134a4b59a243c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧬️schema/🔣️.json",
+  "base": "d7ada01d48cfb0d98ee6adc6878fb4c87e889a4e1c30c63d775842701cf4ed77",
+  "new": "2a8b81a9eeb6c665e8506c7cdde16a832e5e24a85eaf012e00ddda7e7cbd10f3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🐍️.py",
+  "base": "466217e38a9580748e7effff128eecf955930554ed257df006b479442accc8ca",
+  "new": "c7e8a89ea23b2024fa6ee3f61240e7f5591fe03ef1870d75084bb5897a2711ff"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🔣️.json",
+  "base": "a30971084819b1a262e0f89797678779f5a09eccd819fc92e229d36ffa8fdb19",
+  "new": "b65f452e04ecf94c44930de91e36634ba7a3e306b1ad8cf70a1ac1a6513ff000"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🟦️.ts",
+  "base": "82b56f63b68667e5fae8f492fcb71723e9ce1e75710125053768041c7c460ef4",
+  "new": "177e3be0488d4b39c3de6303745153a2abf15abee95e199e3decb51f29b15487"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🦀️.rs",
+  "base": "b5c90bdb2586ee6e8d27d3cf0db0c2dffeaf342aba29aa4bbd3c254e5157cf0e",
+  "new": "7b533b03e951008aa6925229203930652e062a431f5e00911ce56220c99cf411"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🧪️cases.json",
+  "base": "32fcdfd4cceee48c8ce6588737d8c0975f1126eb333a44cb51588f07ebca53cb",
+  "new": "93b8b8c2264411c526db5dd1882a1ac473aa632781575bef223a4734bf8488d6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🧪️tests/🟦️.ts",
+  "base": "4264080625f748d9cb0b2ed05ddf5843a334dc9f8131fffd67f877c28d8ab7e0",
+  "new": "26b53a67829ef94cf034208374f2690df1dd2760dd3c3b5e3570ae3a3e989f4a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🩺️why-not-ready/🧪️tests/🦀️.rs",
+  "base": "37956f114664e578a48e2a07fb247eaa1323e9185fa5ea13944844db65c9dbb9",
+  "new": "41bc44cbfffd715ab4fa76047eaaf631037983de93f7dcd4d29e04514ed13c1a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/📸️retained/🚚️transport/🧊️partition.ts",
+  "base": "18239f16915f5835e990fb58680471659af7ff2f430411abd431d88f1a5ec60d",
+  "new": "d2c8a4d3fd395229dbdbb1d69dd59fd825b051cbb86f5432b0856f6e48c417a4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🧪️tests/🛰️plan/🔣️.json",
+  "base": "21af7e1d5042420d7bdcee25c0aa872bb02c0458f45e1d800435248d2d9b5bfa",
+  "new": "99cb84686c2152796e66ef2d3ebb8cb201c74b1f0d7a9fc88709fcfe229e554a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪶️bounded/🌊️node-stream/🧪️tests/vectors/oracle-node-batches.py",
+  "base": "6899144400fd0521ffe5477f3ed806efca96f316026405c1082730ab39b26ea7",
+  "new": "7725b1b17bbf7b0f8a31de494508cc8302d2dda05b0c32274cf65ea24431138a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪶️bounded/🌊️node-stream/🧪️tests/🌊️batches/🟦️.ts",
+  "base": "bf276a579e8c79485aad8922010243a750271e149ef47290784424880b9032bb",
+  "new": "f69860dca6e926b5f7bf79802cf6b7f17dac4823fc35103547b00530f27e59b6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🏗️build-surface.json",
+  "base": "1b2b039f4683945e1e9cf51095a5d13748210b888c55aa40632681474b9004d4",
+  "new": "06cb7616e2ae1658e2c81d0d93fb91eeb647d485effd3e33c0fb444bcca0a3ee"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🤝️handoff/🔐️authority/🧪️tests/🐍️oracle.py",
+  "base": "ea795db9709bffd14a2bd4b712fceeaf1d38f6a08dabd637c4b5b468de57cc55",
+  "new": "ccaee8edb6e8c7e4979bff188c885a53a2c5014a50f6976d82d5d9953be33488"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🤝️handoff/🧪️tests/🟦️.ts",
+  "base": "b9dc0a8935548b7c708ce81f85cad2ad489642890156e90a8d6881fb4aa1e306",
+  "new": "4d443fc91ec4e1b83e69f3f84f158613210cc5e70d8efe9274e45efda8374cb6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md",
+  "base": "da35cff6cff41a3e8f82a686323bfdf4bca3892c58d557623cdc5c14ca8873ab",
+  "new": "a800377eee7c6058972411d2e2117930ef0e0e0787ede1a4f786ca0a14db60b5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🧽️view-scratch/🐍️.py",
+  "base": "678cac2f55645200d6de6a8f6a4de780b352df7e96a6fbc1d862fd595118e057",
+  "new": "714f5bff95e7f5506cc9171629f5ca2b04d2a36a5825876fb6ef8d6ea6f10746"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts",
+  "base": "9292e925fd4e79e4269e95ffff377c4e5ad80529cdbcd39bd0895b6df726d633",
+  "new": "effb703a5a462585c9020b7dad50c29b064354ea8116cee25bf92bc246bace76"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs",
+  "base": "72689ea6cf72bae1abff006821dbecec630fd6e8c18ee2be49e62c4c0211eb0c",
+  "new": "72cbddffcfd16c1ce385c337fc6bb57a8bc08cdb39e2dce6eb3a1f4274f03162"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py",
+  "base": "ebffd6b867f750d6f4e9f7737c0d7fcdef1c65bd827a412baa4497493f897eee",
+  "new": "272f6742765986712a55095574b8e53872def9a55da6af59df87da53c1ed869e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🕳️blind-puts.test.ts",
+  "base": "427f52ed4793abf94f22012f4af5bfe75503d421fa2276f39520d3a54b46b2fd",
+  "new": "a20685fbcc4c7168afdc4b9105c943c95838701cc73abdafa69e75a41284dd2c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts",
+  "base": "c574dce407be62715a3cddc5900a7b695a72e17cd38e2eb1427c840bd941f719",
+  "new": "69c83bab548b735fe420c6b79e7e61a5112efdb5e0a3f1cdb9d3dff6c50802f2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs",
+  "base": "577dd2ded54984e3f0cf2908df9aab8a48f3a58ec9216efe2f1c90e7d976c578",
+  "new": "b05e3feff53d7aab01d5f9ef091ccc3c28be1cbb09e1d7be2b80a55402411855"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json",
+  "base": "6f69d2bcad7977507d6a0a033fccee528bda04652ef7debef09616f358abfc9f",
+  "new": "de0d1b379b503c7623ea558a3390b39e223b657bf21a40771a7b48719e83b4b0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json",
+  "base": "b2404d3fc100cf0c4eb09f9857756117a51bfaf83d3e3b0b2824cb9c03b3f7d8",
+  "new": "252270ed1a3f1f34f029f07e5a55a336b972678133df75081a6c7eba25ab5d92"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🍎️macos/🟦️.ts",
+  "base": "2f73a180419346dd2f26c1d32840bb2bdbb2df3a57a7535bc2aa35a58584a8ac",
+  "new": "7ac27ffd7351fc200028ccbbd85e4f9686f6fdea4d3bc8674f72ac9fd21c8c02"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🐧️linux/🟦️.ts",
+  "base": "f2d9f5d88149cc5e6921b719213a35dae235fb795b6c24e1c9522d04165a944c",
+  "new": "b55a621db77556b6011834327af0379901a54c4e2746d131ab149618b3a8dca0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/💓️life/🟦️.ts",
+  "base": null,
+  "new": "278521b74282e8c8ecb330485060f8fa023d169224a6e9cb6b8d1b701445a535"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/📜️script.ts",
+  "base": "10739fbc5ccf17d9c605cf163057242abf0b04fd8c7abf2b21a193bbf20303c0",
+  "new": "1487fa5c92fc192c4a990b860226626172f91ffc22b4951d71040f55844f0095"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️status.d.mts",
+  "base": "01b81d358e5dfd2dabee76c4aa4b3269910d1edaaa30afe548768add183a5550",
+  "new": "8231515f859a88d032a5e10cb1b096bc9eb4575a54f657ea6faf1298f6dc864e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️host-preflight.json",
+  "base": "cd914ab559d4d1925a9e014ee68f5f35c3ff8738a7bbf28034082504e5f4670d",
+  "new": "1276b776e15c0080105664c9bedac8c7cd48d70fa050c307acadddd1bf901b78"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️host-preflight.py",
+  "base": "68e0cb3b350406300b0e5173545b100a63ae91bc5b997e08b2871c6c6de33a42",
+  "new": "c343ccb5233278e0f366891dc655fbd71bf7d40d99c0dcd9925e1dde4c3545a0"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️host-preflight.schema.json",
+  "base": "bdb02201d7dd5a4a0282a9f91482e66599618f065195ac0a45ccb0cea1412f36",
+  "new": "f8e11cdfb32da74cf8fe50be99c9d11571dc448a63cb5a21c065603bcc21b686"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️install-cancellation.json",
+  "base": "9143255ec74c39d18fe19c29657ae89e6d49e4f487deed00b5e820c1834d0eb6",
+  "new": "c28b78aa33eb5837991b9790fd80ec196b1dbccef19dbcdd9ae62ac7e794b348"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️life.json",
+  "base": null,
+  "new": "3cb00f755f5aa14df5249a958f42f9c3e2ee14bad8f81b5c93905a8619ed49ac"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️life.py",
+  "base": null,
+  "new": "0aa5c94347b1ca6d0d3fc0767fed7c6a1523207eb0ef0f12889341ba9df15cd3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️life.schema.json",
+  "base": null,
+  "new": "0d7cd9e3b0054f761ba38468e314da7042bd13377a18ece55aa3b9a158073137"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️life.test.ts",
+  "base": null,
+  "new": "3a0bcbf2053096ca2991f49c2439127192e172d9748edc507a2f0c0c820163af"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️lifecycle.test.ts",
+  "base": "7612d40f91eae2a44f23364aef7163ac856f021ed2dd4c7a61b9c83ccc4d310d",
+  "new": "725e7247e32fc21495f4fe492e38f0138ef233e6462a8fb2c7729a3a8b40bc4c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️linux-lifecycle.test.ts",
+  "base": "80c296fea186fedb11a9b05ef436545e38fcbd356542d19e11c3e341c8f687e6",
+  "new": "e32065465679d026c7fa38c685c5cd5d000fd1f0a833b1af51531fe9c76569bc"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️provisioning-cli.test.ts",
+  "base": "4116329c79fd5b65a7f330552dd33854c66e32f5b61237e49cae4ab72e4a1219",
+  "new": null
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️windows-lifecycle.test.ts",
+  "base": "02214fc73ab049cd62ce138a5f7e2bd0a75a4555b6dcd0630c256d00ea34a809",
+  "new": "390b748f93443ff41a4bb35e432fa7555dc5dcbd27cf94e65117d395e344c4ab"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧬️service.json",
+  "base": "55b0a1a2f94159d449850f9737f656427fadeb6bd6f0605af71a9e9e004da07d",
+  "new": "e5eb08fb0a65241e53dedd4f105618cf5ba4a7726e5a815c10334b8a02ecb658"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🪟️windows/Install.ps1",
+  "base": "c59fdc3c1aa35fd3705e5854d3617cf9e0b8af0ca500a128916ef73830414f09",
+  "new": "30110d9603f6dcc3685bd550671ed03eeb8a09ecf0d34fff644173eb5a895a28"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🪟️windows/Life.ps1",
+  "base": null,
+  "new": "1ca73901aeb974cc2bbdbd13caccc6bb4102be73f4d2031e099e6f0ab6fe5eaf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🪟️windows/Program.cs",
+  "base": "15209fa1d96b5427b01d125c21b9daba95754672c8d763b8444be905282bc0f3",
+  "new": "7351787a9ad93859a835e4ef82970c631724ce7705f200c71120e39bcd8629fd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🪟️windows/🟦️.ts",
+  "base": "4462fb7f97d3236046283200211a7eda22cd35c1f9b731308c4becd577d3f0de",
+  "new": "e83daaf48b2de2ad8bc3e7a176276e7aa85c6717e1ac1b1dc37cf46bc6d3e40d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts",
+  "base": "07ee554521bba06ed05ac1551865c60065d08dc18da9c512d16b19502b219a89",
+  "new": "cd0de4c7d23aa63efae0f33a289ae8f0e4b632435ed959bb4618d14870c8ae8c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🐍️.py",
+  "base": "2164169780af4ff26fdedb636ae38c16c87b5bb9dc2038e5cae72d574122aa55",
+  "new": "0d01766236b5b61902f523d57fa67344501deebd1218c73ca46b77866f835a1e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs",
+  "base": "1a1cd5cbb21fc14f2ebf84c2d76c67f7b2f79cc1a04d32ba767ac1292d66785a",
+  "new": "34c3b0c24f008eeeec54fcee8d5df461548f64adb716732aecb26345a086c585"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🧬️lineage.json",
+  "base": "f65775ab70451d26338c0b4a6d299bdb57ed45ecd69d8978114084aeead3cd19",
+  "new": "4c0ea333bd74e7eebb5ce0c18f6c45d0e50f8e2859536e1bb5f681b45914bf51"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json",
+  "base": "a7258cd11a8a51ae9950b22368088f6c9f371f7fcf02c98ca92987d46a4fa7f8",
+  "new": "19bb142cef6318049e7302dcd67c095126d7edbfe37af5e9a6887e5f8e17ded8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs",
+  "base": "a423b9304895b198ef7f2700b0d24addded67cd5555bd8df0f56de605e959032",
+  "new": "5cfcad78519100300b457c88fca8370055f801357898d2d2b46496198f606047"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/seal-recheck.test.ts",
+  "base": null,
+  "new": "5b5a1bb2cf643bab70fe6dd7c6e2a3bd1d075caff2275c0a0711f4700da35390"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🔏️seal-recheck.json",
+  "base": null,
+  "new": "b83af527f858d5643ecd6d53db3490367d6b97da60c82f569e1713955f5ec931"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs",
+  "base": "70cbd60f0f4ee2055239a5c7ff3116ae6b6a4a9591c28999eda8e4f3553cd635",
+  "new": "da4ada81728e52c63ae96b7d7d652020256c604dac9eea5e71ff4d9239b377de"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json",
+  "base": "8118bd1894a65c209e991f5b5e277a08c2094554bcb01d244e6909436215c0d2",
+  "new": "83202f4c6e6debf6439f45517c719bbbfe00e12f662cd99fdafcb8260f3db2cb"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json",
+  "base": "00cfa70f17b48e98bc05df6568015ce0a3e05d0d5c2be3ad1eb5c8b0648f1e1c",
+  "new": "46d9edce310a90931395afa819c445caa9be24d9b0150d5a2275c6935f016c10"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs",
+  "base": "f84c5515ae1a99c4411012ba1fed1228f526df43420d956818c3552d01a32d8d",
+  "new": "00b4902c4114ee78b946ba07e477444632922280238dbe6b1dc55617e7a39de4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/README.md",
+  "base": null,
+  "new": "849fbb2cea385464cd96c9cb7936b8063240edf74b99098001de6965832fb857"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs",
+  "base": "66bac5a0fdc815fc404bed4097c8cca78fcb997ed3bc4fe2e0f318acae574cae",
+  "new": "e10d95f207edf6fa8cd92999e32a2ac01561086c883376de084e1d2bc21047b5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🧪️tests/🦀️.rs",
+  "base": "ca7dd668473d749204a2d2dfbac3064fcd44b9502b17224b9f6f93b22c966fa4",
+  "new": "7852e220ec4903cc62e7eb950c30619923862f42b333e4fa694c8d88fe541fa4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs",
+  "base": "cdef4a2261e6ee6f818a9cee23aab642eab824d341d02f3052d5e17180f50771",
+  "new": "3f9e80e187b94cfa0af68b0c5aada3947ad161431c7a18944dc4dc73d5d3b01e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🐍️.py",
+  "base": "a3a76835073ba1201b814ab1f0c76f8d8664c9c20ce086d9b96e7ded258cf6da",
+  "new": "8a25b8a932a4512f0998316deca985c147fd5ec70de23e89f1801ee1d2232733"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🧫️fixtures/🔣️.json",
+  "base": "4c86177dbef859c8f8d9f44991409eddae04e6ba98404b315ea8281023904db5",
+  "new": "6d598b8d08a80f277e649fcd39abf8f9153cea94f9bace80f2205b4801214a07"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧬️schema/🔣️.json",
+  "base": "d7d02cff2cc47c36fb29de1f57ec0069f463efd94719fcb4966837b16e5d6f9a",
+  "new": "4b6c10a39a4ecaa9e3e2d07b66b9aca5efa683d3c4cdbc6e87164f9e88d171c9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🕳️blind-journal/🟦️.ts",
+  "base": "75fa140f6f0b6b77adbdc1c6441533ab2d78c01c6d7c365fc926edb9f2ad1ca2",
+  "new": "1d427f3928eefbb9e62205dd0d17d5ee5812dc8dc0c08ad7770a6b2ad43d1610"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs",
+  "base": "76a9873e310c855c7cee0d41bcaaf9b865a2fecc53a2db72f496fb8cca8410bd",
+  "new": "754bb819bb4b5a035b2420efd28bb43ef1ccbc2083f62f933f236ce0421ab54e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts",
+  "base": "1ea2eadd1365fdf6c6c82af7ceb4419908251e5f87eb05bac600a1d3a34a1432",
+  "new": "5149064096950d65f458bdd96ac0d0d8003b2187e8a0d5f02cd03f946c80f050"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts",
+  "base": "7b86b17d9e401296bef7b39260084a79b8e18ac6592c8768123d7a1a8c3640ff",
+  "new": "bd810e6b8981feaa8106fd8ae68018028c0351425cd8d647804a8b5297b3a222"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh",
+  "base": "f25be6a479287ebbfdde5599295643887b4b78cecf9a8ad86932fc34d163961f",
+  "new": "3cd1f7b3014ce1547371db5b6af27636f5188a408bd7c16514df1d45c0082997"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts",
+  "base": "3e87c93f9ff1ddfe5e60c2bee8cdb052d247bb138b603e7a09714e25c9846fd8",
+  "new": "158068a56eb7eb95f1fc855fbd181c7af731b2813afa8a38477b7cb1401ace35"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.d.mts",
+  "base": "418422f9701dcb9f24409c4eb985c735b7eab1c8897a59c57173f9311fb7a947",
+  "new": "2d791ec0b2f2cfd0f68a6e17bd55c0c4871e9977e16ddc452792ec7240f9c7c4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs",
+  "base": "134fe826f0e596dac886b8bcee1172f9da1aaa806cf93d4525d786ed73f01be4",
+  "new": "eabfd0a656a1435ed3a27c04c3e62838cf5a618c6231016a09efc67965d5d5b3"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/⏳️start-watch/🟦️.ts",
+  "base": null,
+  "new": "60e3b3a8c9420fe72029dcf0a5a396cea445e3b85b2915ac2480aa6de73d7506"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🍎️launcher-first/🟦️.ts",
+  "base": "34b099e5f6c4cd30f0ef9a3cd46bb6095fcb831bbf0d0270f98d31f674b23a8c",
+  "new": "4cde244e3b78b066d540139d870e4254415478b22ab3041b16dcaa0606df2ad6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🐍️.py",
+  "base": "813a04653a6ccdcda041be01edbdc34e922c23ef6d86718d4860108caa420ac4",
+  "new": "a6e04dc89b9693a251a8a7390eac32ec19f82b8eea9e0f011129f8a7ea351bf5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts",
+  "base": "83a8c9810708b3bd82fcab5a5ccff3d740e6273f2887f36f8d2d6c0b1bf192bb",
+  "new": "ba24add259203b74a80cf1820f9c3a0706af40dc9b04e09ffaa32fd1b213f359"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚮️withdrawal.ts",
+  "base": null,
+  "new": "2662df921ee59db8d6e864736ab2a8848146d3bf7e8ddb5507458d7f7c95c4d1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🧫️fixtures/🔣️.json",
+  "base": "4188a054f1cc2f3d13469174639279c9fde1cbedbce9f19a0de980062d68ed64",
+  "new": "6a2f0dfea3d3e2eb9a1cb0add31c7833837a36508b8ba183fd0c4dfd73b17a20"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧬️schema/🔣️.json",
+  "base": "0dbcad67a3d1fb4c9c51b1b0ad195c22f7a6bef4dce73c00c061856bae1a5caf",
+  "new": "5dea19faec690c82565a3a61a92c083ebc3e4a00d56cef8c5bc2fce1b801972e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔖️register-flag.ts",
+  "base": "d5d3aacaf67a46f6b01b13c8554ee6b5902caf9d1776b8b1ac273a25a3e8a8cb",
+  "new": "a08ce2c665da479ac6630325a64aa08f651c29ea5ed6fc0f0ef38cf17686fd01"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🕳️blind-puts.ts",
+  "base": "daefcdb37f5591c18660531eaabfce415450cb5695af60fab36404493cef55cf",
+  "new": "040007222ee048e3a35715ad37fd2db5883031650ee95e7ccfae00dcacca2988"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚧️queued-publish.ts",
+  "base": "4dec6142c1b8063e2eaf844a80eee132dc7d2d9654ab8b875e7adf87a5b05b6e",
+  "new": "b22a909e71b0880d14e3aa71fe481eb4927ad9be5e9b7b870d9e715caea0abb9"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛡️base-guard.ts",
+  "base": "5d728ef4d6e72dfcbb0115efdaa837f6520a5e9bda30358cffb0d30434b4ca38",
+  "new": "7e7651315ce48dad593aa4746d99a2b90d2f78f9b6a00b41fbe8bd349e32df84"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts",
+  "base": "96e52f6aee98084dd9528501fc2878beb8d154462f90ccecda95fb99d7c8c19a",
+  "new": "99f0ae47aafb83dcb50c7d8c2f31d2223b3b409d8449f7f17a7718ce9c4b0ddf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧓️stale-base.ts",
+  "base": "83549ae0f36a03611d427b92dc8b579260161ca75f32f41d73078dbb67ace083",
+  "new": "4148e064589053ef0676f1113e334b92ec1e1b3f8fca3fc709ffef6a6f8dabc1"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧩️kept-clash.ts",
+  "base": "55cce43e812c616dc85416fcf61ad857900a54314b20a2628ad0ff041fbf2ead",
+  "new": "0edec033a0448a0ff76035b6a029d20a263ffa47068b229cd97d539283fecf82"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🛡️base-guard.json",
+  "base": "0de61ce44fa7e9fe025311042f6fb29dd1b786f73b8cc662b0fd699a2ecd1a3c",
+  "new": "bf9c2286c3a89f01e385a6d276a53391d4c772d6441f17e47ab2f55332e2158d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧬️replay-history.ts",
+  "base": "1263f0cdc2237e168f6c087425394f99e109cadd56adf79c095942eef22a00cd",
+  "new": "e7737adaf27cff210c8a746f80f37a6f9abf879cf36ad9094585e2f46e7ea929"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts",
+  "base": "b968bc83ec14cb7c1489497c4cc17a25cfffad2a61b6c6381f978080e8264541",
+  "new": "8766c4304712cbe7f40bd26c0afe48d351d45dafeb491dee0792dff17285d1ec"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts",
+  "base": "42a6d95669e3e5e50f1d5ac7baff30c555316621231bf13a02f982afe1349a13",
+  "new": "de72dccc2ab5622a2a22f8fddd659cfea9a94eba39a4e35165c8b12cc455693c"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+  "base": "9c26e6d65cec80d06c82b5fac19f89847d762ad1be69045a9561d847f27f4e1d",
+  "new": "825c2bd24281d2741341e35f8367d3e99ed0758fa780c1139637ed190743be65"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🦀️.rs",
+  "base": "a828df061a759fc3f99e8bfc5be33355fc7bd7b6f6b5ac7eee501e49c6cd2578",
+  "new": "acb6336578e0f21461aaf584c44344be049071dc95707309c8625d6d81718663"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🐍️oracle/🐍️.py",
+  "base": "eb5739cf4976b6f8f3a85dcdcb3d9a1bf0117b4185bf617b6e6b60c34bfd6121",
+  "new": "0fdbce728a655354290151c362e73a082d82c8830cc22f4a7a89e615778382a8"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🟦️.ts",
+  "base": "04e2f2680d98d4350cc687e3eaab20ea23fbdcdd2c224f5ffae8a7e809334703",
+  "new": "df83e4ec4ec42ad8a0fcfbb4d3f9908d08d98598a2806a92129a961d6e23a1ae"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🦀️.rs",
+  "base": "b3ea7a1061ed66bbcd6cfdd8f2c7cfdbff1a262a5afccdedaee7879d7e0c98a3",
+  "new": "bc4f5c7d35a2344d39c51708b7b97d91b3033d65fa3d6614e916a45da7d365f2"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🔣️.json",
+  "base": "7ded027956133a69423bd0379eaed8473f9e5b85dfa8a9a7f971b9a028c1ce6a",
+  "new": "919e4addf1ec001004cb96b47f01b8fdf5b998acabcefe8a1f17b4d1c2fd7e9f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🩺️service.json",
+  "base": null,
+  "new": "9fab92b862be37545822afb179ce1a5ea518a2568e87b8f155abb1a333c964ca"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🩺️service.test.ts",
+  "base": null,
+  "new": "4c0784d85cefb5aa11ae747e1dcede58271cdcce7f397023914ca145d14ba24e"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json",
+  "base": "387f5173774f847198b5fae713a412421e632ad52b8d8e79636824874b70e98f",
+  "new": "ae3cd11534c91239c9ed72db3cca4cdd3a2b5f0bc26b8012620664bbfd69a284"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🩺️service/🟨️.d.mts",
+  "base": null,
+  "new": "5da09b78b838e85ee021210339380ff46d669b97f72f954558a4172d588b162f"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🩺️service/🟨️.mjs",
+  "base": null,
+  "new": "efe39f20976dcaae9e7428f47f0df973bbb22b9cff25a0fd90c50a11453dffcd"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🟨️.d.mts",
+  "base": "53d9c4a2874aedb29a19c9e60f7bffde9ee9525067dde8f4ec0f06a386417489",
+  "new": "8f777277b73690b5c04998b84e8b1d69db24ea1e364b5526b90b0bb1038ee366"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🟨️.mjs",
+  "base": "7be88b2462df75071fef386ef7975b4d52b394c5c55043604da3a568ea05bd3f",
+  "new": "6e86cc408c1fbafef0e2006aad3efbb39a319810082feecdee4cb143cc71919a"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🦀️.rs",
+  "base": "2c6fe5570e1a7474e9181ca36c04837d33139110db70a677fcfae5f03e7a4db7",
+  "new": "3430de46c2503a910db633e317f7d8812760194568c27c398c015bb37e8545cb"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🧪️tests/🐍️.py",
+  "base": "7a0ac4ed5f1b354589697d0abb8471f02bf271282010ccd1e0cbb7268c0f4a26",
+  "new": "a4a5c6d2d118b55f004a8736990e82779a85847ba90d0bbf2d1a8ee625ec42f5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🧪️tests/🟦️.ts",
+  "base": "4d37c1869f264a4004e363465604c110bcc95fe57f04996cd4cecd3aed7c0331",
+  "new": "876b320fd997f40b35280dbacbe500a0fc3c5bf77fa533761ac7a38a16452bdc"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🧪️tests/🦀️.rs",
+  "base": "c11b212ed556e64b23d6a37943b6bee1d1d24dad38ed388494d69cbd091d5119",
+  "new": "975565d79dda55e748fabc424b13de2768cd34553c8da7c9ef4b51c0a0214b27"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🧪️tests/🧫️fixtures/🔣️.json",
+  "base": "9c38a0fd812a1dbf53feac10226b608003ad60665f101bde50d235fbb0a93cb8",
+  "new": "60012a8fa3e60a807da4e87a27c680e2e51908f3b211c1bd231263775ee3a358"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🔁️loop/🧬️schema/🔣️.json",
+  "base": "62476fe95034ea28df862f0e3d17875ba1842338de3e2cd3d3ca392d50c2bc63",
+  "new": "ed3d3781336e57e0db5c21d3b617699ca9db9e05adffa12f133187aac2aa1654"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.d.mts",
+  "base": "7c4fc5f26b402d0fb9515b40dca03e2f3e60c1d9b0fcc509640ea223f340b4ab",
+  "new": "d0bff70fd77c5a50fa066f7948cfdecc05d6a2de019e4befd128b0d5446f025d"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs",
+  "base": "2952ffd64438550980e8951a2b6004675d2448925db552c8167087bd5ecda591",
+  "new": "4d8f95edda5364ba0819b53a60562dfd3f5d5ef7fcac4022b04391a17c3236cf"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🦀️.rs",
+  "base": "77041493bd33e28e5994246c52ed351989cb478e0cc9044e140b9fe085b50f94",
+  "new": "ea4a940577548d9b2b4b53b103a140e4e3c2d0cb766b563196387979a720c505"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🐍️oracle/🐍️.py",
+  "base": "5aff97d0f8dccabd02893fdebdf0f2e58e3075846662337a315d2e6bd5f286f3",
+  "new": "e78f4c69d7695ea7b368fca346c3bbb6ebaccea632b3674aa56b7327f58a2801"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🧫️fixtures/🔣️.json",
+  "base": "14b0039e473fdbfec9e146597928b2c98c414d1dc922f4e7af197823a05caf72",
+  "new": "ffd3cfe8df09414e944986e1a4a7b26630bd1f777c7d4366be4be73ca8e132b6"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧬️schema/🔣️.json",
+  "base": "780f71d14634e9521601dec1147100d211811f9575a1b0dd69aa618cae6873e3",
+  "new": "f0e4f4975e90d5e4bca8dcdcd6b940f73609f07e3308495e59d3479a912d0da5"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/⌨️command/🟦️.ts",
+  "base": "e81b0a42b5e2c43e847312e09424e26362be61213e8b25b1a2ad3f715798b897",
+  "new": "fc4a9ff605dea6c4b9592fddfe04e9bb73b3c6842056a9a32eead68d74dfa2de"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/📖️texts/🔣️.json",
+  "base": "d55a6fe398703d6c767ebbd7113caeb49094d0c229d8379b7f201b1ce2b8b5e4",
+  "new": "23c468302344f6f3cb6bee11f299512f341e9e446fc8482cdbfa912cb04b5ab4"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🟦️.ts",
+  "base": "f828cabcf969ad426b596ea9baccdb9fb4766a4b64fda370227f84d11e5e0626",
+  "new": "11d52f7609c880cd37faa3f6108c968bb92213e5c85a35718cf3b158e0eafd50"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh",
+  "base": "111089961f4cca9d011347aa7ca5531dc363dd5f0b7e3d1f7b7bb34f18df4694",
+  "new": "2e90809eb4b3b441526f9e73f98e5746dc7820d618d70370d85f8c86e5b92e09"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧪️tests/🟦️.ts",
+  "base": "1535a29d37dc9760347bd2eb34d2134b4bbd005dc300dd11c7eeae96ced933e9",
+  "new": "a713d44ef4c9c032627b6f578910fa72fc7b240784bf0767c36cfa23bbcd7cbc"
+ }
+]

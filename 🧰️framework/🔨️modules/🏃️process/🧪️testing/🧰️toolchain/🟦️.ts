@@ -4,7 +4,7 @@ import{chmodSync,lstatSync,readFileSync,readdirSync}from"node:fs";
 import{dirname,join,posix,resolve,sep,win32}from"node:path";
 import protocol from"./🔣️.json"with{type:"json"};
 import{pinnedTestToolVariableV1,pinnedTestToolsV1}from"./📌️pinned/🟦️.ts";
-import{provisionedPythonV1}from"../../🏗️build/🧰️toolchains/🟦️.ts";
+import{describeTestPythonV1,resolveTestPythonV1}from"./🐍️environment/🟦️.ts";
 import{toolRootV1}from"../../🧰️tools/🔎️resolve/🟦️.ts";
 import { runtimeWhichV1 } from "../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
 
@@ -20,7 +20,6 @@ export type TestToolResolutionV1=Readonly<{tool:TestToolNameV1;path:string|null;
 const systemPort:TestToolchainPortV1=Object.freeze({platform:process.platform,which:command=>runtimeWhichV1(command),run:(command,args)=>{const result=spawnSync(command,[...args],{encoding:"utf8",timeout:protocol.binding.probeTimeoutMilliseconds,windowsHide:true});return{status:result.status,stdout:(result.stdout??"")+(result.stderr??"")};},environment:process.env,write:text=>{process.stderr.write(text+"\n");}});
 
 const pinnedProgramV1=(tool:TestToolNameV1,environment:Readonly<Record<string,string|undefined>>):string|undefined=>{
- if(tool==="python"){const synchronized=environment.SEMIO_PYTHON||provisionedPythonV1(toolRootV1(import.meta.dirname));if(synchronized)return synchronized;}
  try{return pinnedTestToolsV1([tool],undefined,environment)[pinnedTestToolVariableV1(tool)];}catch{return undefined;}
 };
 
@@ -61,8 +60,13 @@ export function describeMissingTestToolV1(resolution:TestToolResolutionV1,enviro
 }
 
 const resolved=new Map<TestToolNameV1,TestToolResolutionV1>();
+let pythonOutcome:ReturnType<typeof resolveTestPythonV1>|undefined;
+const pythonEnvironmentV1=(port:TestToolchainPortV1)=>pythonOutcome??=resolveTestPythonV1(toolRootV1(import.meta.dirname),port.environment);
+const testPythonEnvironmentV1=(port:TestToolchainPortV1):string|null=>{const outcome=pythonEnvironmentV1(port);if(outcome.path===null){port.write(describeTestPythonV1(outcome,port.environment));pythonOutcome=undefined;}return outcome.path;};
+const requireTestPythonEnvironmentV1=(port:TestToolchainPortV1):string=>{const outcome=pythonEnvironmentV1(port);if(outcome.path===null){pythonOutcome=undefined;throw Error(describeTestPythonV1(outcome,port.environment));}return outcome.path;};
 /** 🔧️ Returns the program path of a test tool or null, resolving once per process; a missing tool is announced once with the reason, so a skipped comparison is never silent. */
 export function testToolPathV1(tool:TestToolNameV1,port:TestToolchainPortV1=systemPort):string|null{
+ if(tool==="python"&&port===systemPort)return testPythonEnvironmentV1(port);
  const cached=port===systemPort?resolved.get(tool):undefined;if(cached)return cached.path;
  const resolution=resolveTestToolV1(tool,port);
  if(port===systemPort)resolved.set(tool,resolution);
@@ -71,17 +75,19 @@ export function testToolPathV1(tool:TestToolNameV1,port:TestToolchainPortV1=syst
 }
 /** 📌️ Requires the probed binding of the pinned tool without consulting host PATH: the canonical runner's explicit binding, else on the system port the tool the registry provisions for this checkout (the locked repo-managed one), refused loudly when it is not provisioned. */
 export function requirePinnedTestToolV1(tool:TestToolNameV1,port:TestToolchainPortV1=systemPort):string{
+ if(tool==="python"&&port===systemPort)return requireTestPythonEnvironmentV1(port);
  const binding=pinnedTestToolVariableV1(tool);
  if(port===systemPort&&port.environment[binding]===undefined)port={...port,environment:{...port.environment,...pinnedTestToolsV1([tool],undefined,port.environment)}};
  const missing=()=>Error(noticeLanguagesV1(protocol.languages as readonly ("en"|"de")[],port.environment).map(language=>protocol.messages.bindingRequired[language].replaceAll("{tool}",tool).replaceAll("{binding}",binding)).join("\n"));
  if(port.environment[binding]===undefined)throw missing();const result=resolveTestToolV1(tool,port);if(result.path===null)throw missing();return result.path;
 }
-/** 🐍️ The Python 3 interpreter for independent oracles: `python3`, `python` or `py -3`, whichever is a real Python 3, or null. */
+/** 🐍️ The Python for independent oracles: the one interpreter of the locked environment the repository provisions (`repo dependencies sync --all`), probed for the pinned packages (`jsonschema` …), never one found on the `PATH`; `null` with the reason announced in both languages when this machine does not have it. */
 export const testPythonV1=():string|null=>testToolPathV1("python");
 /** 🧪️ The ripgrep program for scan oracles, or null. */
 export const testRipgrepV1=():string|null=>testToolPathV1("ripgrep");
 /** 🚧️ Returns the tool path or throws the bilingual message, for a test that must not pass without it. */
 export function requireTestToolV1(tool:TestToolNameV1,port:TestToolchainPortV1=systemPort):string{
+ if(tool==="python"&&port===systemPort)return requireTestPythonEnvironmentV1(port);
  const cached=port===systemPort?resolved.get(tool):undefined,resolution=cached??resolveTestToolV1(tool,port);
  if(port===systemPort&&cached===undefined)resolved.set(tool,resolution);
  if(resolution.path===null)throw Error(describeMissingTestToolV1(resolution,port.environment));return resolution.path;

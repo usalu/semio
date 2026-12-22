@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["accessors","bufferViews","primitives","capacity"],"properties":{"accessors":{"type":"integer","minimum":1},"bufferViews":{"type":"integer","minimum":1},"primitives":{"type":"integer","minimum":1},"capacity":{"type":"integer","minimum":1}}}

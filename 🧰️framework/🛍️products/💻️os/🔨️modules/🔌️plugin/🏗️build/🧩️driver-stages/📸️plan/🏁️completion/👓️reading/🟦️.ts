@@ -7,7 +7,7 @@ import {withRepositoryCacheStoreV1} from "@semio-tech/repo-lib/storage";
 import type {ScriptInvocation} from "@semio-tech/process/routing";
 import type {ResourceLeaseControl} from "@semio-tech/process/leases";
 import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,requirePreparedComponentFactoryRostersV1,requirePreparedPrototypeComponentV1,type PreparedComponentCutV1} from "../../✅️held/🟦️.ts";
-import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1,type RetainedBrowserSourceV1} from "../../🔏️retained-browser/🟦️.ts";
+import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1,requireRetainedBrowserFactoryRostersV1,type RetainedBrowserSourceV1} from "../../🔏️retained-browser/🟦️.ts";
 import {componentModelRequestV1} from "../../../../../📦️model/📋️contract/🟦️.ts";
 import {readRetainedComponentModelV1} from "../../../../../📦️model/👓️reading/🟦️.ts";
 import {verifyInspectedBrowserReceiptV1} from "../../../../../🌐️browser-bundle/🏗️materialization/🧾️browser-receipt/🟦️.ts";
@@ -102,7 +102,7 @@ async function withBrowserCompletionsV1<T>(workspace:string,invocation:ScriptInv
  const cut=requireCut(control),selected=rows.map(row=>row.pluginId),modules=builtPluginModulesRootIn(workspace,"prototype",{version:1,sourceDigest:cut.sourceDigest});
  if(!rows.length||new Set(selected).size!==rows.length||new Set(rows.map(row=>row.directoryName)).size!==rows.length||typeof body!=="function")throw Error("Distinct prepared component declarations required");
  return withRepositoryCacheStoreV1(workspace,"products",invocation,control,async(store,phase)=>{
-  const products=sourceCutProductsRootV1(store.root,{version:1,sourceDigest:cut.sourceDigest}),policy=artifactsStorageSchema.definitions.Protocol.const,items:Item[]=[],factories:FactoryItem[]=[],rosters=source.kind==="prepared"?await requirePreparedComponentFactoryRostersV1(source.proof,invocation,phase,new Set(selected)):[];
+  const products=sourceCutProductsRootV1(store.root,{version:1,sourceDigest:cut.sourceDigest}),policy=artifactsStorageSchema.definitions.Protocol.const,items:Item[]=[],factories:FactoryItem[]=[],rosters=source.kind==="prepared"?await requirePreparedComponentFactoryRostersV1(source.proof,invocation,phase,new Set(selected)):await requireRetainedBrowserFactoryRostersV1(source.proof,invocation,phase,new Set(selected));
   const prototype=source.kind==="prepared"?requirePreparedPrototypeComponentV1(source.proof,invocation,phase):undefined;
   for(const entry of rows){
    const selectedPrototype=prototype?.pluginId===entry.pluginId?prototype:undefined;
@@ -169,7 +169,7 @@ async function withBrowserCompletionsV1<T>(workspace:string,invocation:ScriptInv
     const identity={owner:componentModuleOwnerV1(item.row.cratePath),plugin:item.row.pluginId,package:item.target.packageName,profile:"prototype" as const,sourceTreeDigest:createHash("sha256").update(JSON.stringify(sourceDigests)).digest("hex"),provenanceSha256:browserComponentProvenanceV1(item.completion),sourceCutDigest:cut.sourceDigest},receipt:unknown=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
     if(!verifyInspectedBrowserReceiptV1(browser.files,browser.fileDigests,browser.fileBytes,receipt,identity,held.control.signal))throw Error("Prepared factory browser receipt differs");
    }
-   const recheck=async()=>{requireCut(held.control);await held.recheck();if(factories.length&&source.kind==="prepared"){const current=await requirePreparedComponentFactoryRostersV1(source.proof,invocation,held.control,new Set(factories.map(item=>item.row.pluginId)));if(JSON.stringify(current)!==JSON.stringify(factories.map(item=>item.roster)))throw Error("Prepared factory roster changed");}requireCut(held.control);};await recheck();const token=Object.freeze({}) as PreparedBrowserCompletionGroupV1;scopes.set(token,{invocation,group:held,store,members:new Map([...items,...factories].map(item=>[item.row.pluginId,item.browser])),...(projection?{prototype:projection}:{}),recheck});try{const result=await body(token,recheck);await recheck();return result;}finally{scopes.delete(token);}
+   const recheck=async()=>{requireCut(held.control);await held.recheck();if(factories.length){const ids=new Set(factories.map(item=>item.row.pluginId)),current=source.kind==="prepared"?await requirePreparedComponentFactoryRostersV1(source.proof,invocation,held.control,ids):await requireRetainedBrowserFactoryRostersV1(source.proof,invocation,held.control,ids);if(JSON.stringify(current)!==JSON.stringify(factories.map(item=>item.roster)))throw Error("Held factory roster changed");}requireCut(held.control);};await recheck();const token=Object.freeze({}) as PreparedBrowserCompletionGroupV1;scopes.set(token,{invocation,group:held,store,members:new Map([...items,...factories].map(item=>[item.row.pluginId,item.browser])),...(projection?{prototype:projection}:{}),recheck});try{const result=await body(token,recheck);await recheck();return result;}finally{scopes.delete(token);}
   }));
  });
 }

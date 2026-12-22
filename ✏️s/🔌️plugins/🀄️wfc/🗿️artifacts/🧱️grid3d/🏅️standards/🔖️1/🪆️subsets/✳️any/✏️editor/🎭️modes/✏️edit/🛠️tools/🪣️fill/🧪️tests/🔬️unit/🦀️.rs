@@ -285,7 +285,7 @@ fn fill_publishes_progress_after_trace_saturation() {
 fn one_semantic_step_publishes_one_visible_turn() {
     let law: serde_json::Value = serde_json::from_str(semio_s_plugin_wfc_engine_oracle::step_context::SEMANTIC_STEP_VECTOR).unwrap();
     let snapshot = Arc::new(crate::examples::blocks::snapshot());
-    let mut job = Grid3dFillRunJob::new(identity(), snapshot, ToolRunJobPort::default());
+    let mut job = Grid3dFillRunJob::new(identity(), snapshot, semio_plugin::ToolRunJobPort::default());
     let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
     for _ in 0..500_000 {
         let bytes = driver.step_for_semantic(&mut job, semio_framework_job::INTERACTIVE_LANE_FUEL, law["start"].as_u64().unwrap(), |outcome| match outcome {

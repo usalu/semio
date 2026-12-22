@@ -2,7 +2,7 @@
 use super::*;
 use semio_os_store_text_io::ArtifactSqliteSnapshotHost;
 use std::sync::atomic::{AtomicBool,Ordering};
-fn primary(failure:&semio_os_io::control::NativeSnapshotFailure)->&semio_framework_value::ValueError{match failure.cause(){Some(semio_os_io::control::NativeSnapshotCause::Value(error))=>error,Some(semio_os_io::control::NativeSnapshotCause::Receiving(error))=>error.primary.as_ref().unwrap(),Some(semio_os_io::control::NativeSnapshotCause::Retirement(_))|None=>panic!("native failure carries a value cause")}}
+fn primary(failure:&semio_os_io::control::NativeSnapshotFailure)->&semio_framework_value::ValueError{failure.primary_error().expect("native failure carries a value cause")}
 macro_rules! validated{($source:expr,$method:ident,$c:expr,$d:expr,$ctl:expr,$o:expr)=>{{let mut out=None;let turn=$source.$method($c,$d,$ctl,$o,&mut out);let received:Result<semio_framework_io_schema::IoResult<()>,semio_os_io::control::NativeSnapshotFailure>=received(turn,out);match received{Ok(result)=>result,Err(failure)=>Err(semio_framework_io_schema::IoError::from_native_snapshot_failure(failure))}}}}
 use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,OriginalSourceTurnIdentity,OriginalWorkAuthority,OriginalWorkPartialCheck,OriginalWorkPartialCheckComplete,OriginalWorkQuote,OriginalWorkQuoteComplete,OriginalWorkRecipient};
 struct ValidationLoan;

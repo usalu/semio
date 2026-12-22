@@ -1,0 +1,5 @@
+# ACCRINT first-coupon subset
+
+ACCRINT accepts 6–8 arguments and implements settlement before first interest with issue no earlier than the previous quasi-coupon. Both calculation-method values are equivalent in this subset, as stated in [Microsoft's documentation](https://support.microsoft.com/en-us/excel/functions/accrint-function) and the [published desktop Excel cases](https://formulafluent.com/functions/accrint/). Later settlements, longer first coupons and 1900 phantom-day crossings return unsupported.
+
+The schema fixture covers both date epochs, all day bases, TRUE/FALSE, optional arguments and invalid inputs. Python formulas matches 32 TRUE/default numeric cases but doubles some FALSE cases that Excel documents as equal; those are excluded from that oracle. LibreOffice matches 50 compatible cases, comparing its supported seven-argument form; its Actual/Actual denominator differs from quasi-coupon-period calculations. An isolated Rust test checks the actual dispatcher module using a mocked coupon helper. Full native fixture and formula-cache integration require the coordinated evaluator test.

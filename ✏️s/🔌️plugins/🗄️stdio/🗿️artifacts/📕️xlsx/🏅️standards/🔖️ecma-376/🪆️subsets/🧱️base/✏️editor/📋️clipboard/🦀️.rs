@@ -344,7 +344,7 @@ fn write(snapshot: &XlsxSnapshot, sheet: &str, part_path: &str, entries: impl In
             }
         } else {
             let worksheet = xlsx_worksheet_address(&working, sheet).map_err(Fault::from)?;
-            let creation = CreateArrayFormula { worksheet, first_row: array.top, first_col: array.left, last_row: array.bottom, last_col: array.right, formula: array.formula };
+            let creation = CreateArrayFormula { worksheet, first_row: array.top, first_col: array.left, last_row: array.bottom, last_col: array.right, dynamic: false, formula: array.formula };
             xlsx_apply_array_creation_into(working.to_mut(), &creation).map_err(Fault::from)?;
             planned.push(XlsxMutation::CreateArrayFormula(creation));
         }

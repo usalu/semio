@@ -1,0 +1,39 @@
+{
+ "file": "grants.json",
+ "maximumRows": 8,
+ "maximumBytes": 4096,
+ "labelMaximumCharacters": 48,
+ "labelPattern": "^[A-Za-z0-9_:.\\-]+$",
+ "unknown": "unknown",
+ "Record": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "origin", "atMs", "count", "bookedMegabytes", "reservedMegabytes", "top"],
+  "description": "What the capacity gate of one worker books, for people: every grant counted, the largest listed by what the gate charges now. Written by the readiness sidecar beside memory.json into the origin folder of the store; read only by `repo fleet` views, never by the gate, the scheduler or the warden, so a reader that does not know the file loses nothing and a record that grows a field is read by older code as an unknown file, never as a broken warden state. No command lines: a label is kept only when it is one token of at most `labelMaximumCharacters` characters.",
+  "properties": {
+   "version": {"const": 1},
+   "origin": {"type": "string", "maxLength": 32},
+   "atMs": {"type": "integer", "minimum": 0},
+   "count": {"type": "integer", "minimum": 0},
+   "bookedMegabytes": {"type": "integer", "minimum": 0},
+   "reservedMegabytes": {"type": "integer", "minimum": 0},
+   "top": {
+    "type": "array", "maxItems": 8,
+    "items": {
+     "type": "object", "additionalProperties": false,
+     "required": ["operation", "priority", "bookedMegabytes", "reservedMegabytes", "observedMegabytes", "ageSeconds", "ownerAlive"],
+     "properties": {
+      "operation": {"type": "string", "maxLength": 64},
+      "label": {"type": "string", "maxLength": 48},
+      "priority": {"type": "string", "maxLength": 32},
+      "bookedMegabytes": {"type": "integer", "minimum": 0},
+      "reservedMegabytes": {"type": "integer", "minimum": 0},
+      "observedMegabytes": {"type": ["integer", "null"], "minimum": 0},
+      "ageSeconds": {"type": "integer", "minimum": 0},
+      "ownerAlive": {"type": "boolean"}
+     }
+    }
+   }
+  }
+ }
+}

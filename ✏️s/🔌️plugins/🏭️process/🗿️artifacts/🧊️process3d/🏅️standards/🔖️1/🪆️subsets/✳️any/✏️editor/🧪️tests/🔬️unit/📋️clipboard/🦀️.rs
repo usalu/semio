@@ -111,6 +111,33 @@ fn pasting_a_stopped_groove_requires_new_stock_picks() {
     assert!(matches!(result, Err(ClipboardError::ParseFailed(message)) if message.contains("selected timber")));
 }
 
+/// 🧯️ A rejected operation identity keeps its original structured fault through paste.
+#[test]
+fn paste_preserves_the_original_operation_fault() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fault.json")).unwrap();
+    assert_eq!(fixture["expected"], "refused");
+    let snapshot = base();
+    let fragment = clipboard::copy_fragment(&snapshot, &ids(&[fixture["selection"].as_str().unwrap()])).unwrap();
+    let operation = operation(fixture["authoringSeed"].as_str().unwrap());
+    let expected = semio_s_artifact_process_process3d_model::next_step_id(&operation, fixture["localKey"].as_str().unwrap()).unwrap_err();
+    let Err(ClipboardError::Refused(actual)) = clipboard::paste_emit(&snapshot, &config(None), &fragment, &PastePlacement::default(), &operation) else { panic!("the original fault must be retained") };
+    assert_eq!(actual, expected);
+}
+
+/// 🧯️ Missing editor operation authority remains its original structured fault.
+#[test]
+fn paste_preserves_the_original_missing_operation_fault() {
+    let snapshot = base();
+    let fragment = clipboard::copy_fragment(&snapshot, &ids(&["a"])).unwrap();
+    let history = semio_plugin::HistoryView::empty();
+    let document = semio_plugin::ArtifactView::new(&snapshot, &history);
+    let expected = document.operation().unwrap_err();
+    let current = config(None);
+    let view = semio_plugin::ConfigView { snapshot: &current, window: None };
+    let Err(ClipboardError::Refused(actual)) = <Process3dPlayApp as ArtifactEditor>::paste_emit(&document, &view, &fragment, &PastePlacement::default()) else { panic!("the original fault must be retained") };
+    assert_eq!(actual, expected);
+}
+
 /// 📋️ LAW: copying nothing, or only non-step selections, copies nothing.
 #[test]
 fn copying_no_step_is_an_empty_selection() {

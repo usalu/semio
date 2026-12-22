@@ -283,7 +283,7 @@ pub fn register(registry: &mut Registry) {
 // #region 🔖️Manifest
 /// 📦️ Flow extension manifest JSON contributed to host catalogues.
 pub fn extension_manifest_json() -> String {
-    use flow_extension_sdk::{build_manifest_json, FlowExtensionCommand};
+    use flow_extension_sdk::build_manifest_json;
     build_manifest_json(
         "dictionary",
         "Dictionary",
@@ -291,7 +291,7 @@ pub fn extension_manifest_json() -> String {
         &neural_engine::ColdOwner::new(module_registry()),
         vec!["onStartup".into()],
         vec![],
-        vec![FlowExtensionCommand { id: "dictionary.showHelp".into(), title: "Dictionary: Show Help".into() }],
+        vec![],
         vec![],
     )
 }

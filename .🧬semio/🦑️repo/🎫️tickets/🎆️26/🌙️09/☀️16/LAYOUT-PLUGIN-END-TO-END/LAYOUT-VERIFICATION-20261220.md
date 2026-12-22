@@ -242,3 +242,172 @@ The next attempt stopped before starting Cargo with 6,601 MiB free and 6,709 MiB
 The signed Layout release form now appears in the actual English and German CLI help. The signed route suite passed six tests and 44 assertions. [Signed routing closure](SIGNED-ROUTING-CLOSURE-20261220.md)
 
 The successor cut `8ba1584e0813b57d8f99b3487bc1caf6ab0fe04fad2ea719365d99293fa767ee` admitted the Layout component in lane `p7f5248`, generation `wTMUWQR`. All 18 required retained closure roots are present. The build reached the paid archive callers and exposed three further compile errors. Their exact authenticated repairs are present before the new prototype capture. The previous request processed 717 units with 645 cache reuses before I cancelled it and it confirmed lease release. I stopped two duplicate local OS MCP startups when their only descendants were reapers and their build reservations were waiting on the already running primary. After the primary attempt exited with SIGKILL and its lane became unheld, managed collection reclaimed 3,166,666,752 bytes in `20261220T192306790Z-15099-38wfgf`. The corrected named and open fleet requests reached worker selection, and all candidates declined. [Archive terminal retirement](ARCHIVE-TERMINAL-RETIREMENT-20261220.md)
+
+## Original image export and compiler retry
+
+[Original image ownership, focused verification, and compiler retry correction](ORIGINAL-IMAGE-EXPORT-20261220.md). [Package asset custody](PACKAGE-ASSET-CUSTODY-20261220.md). [Paged WebP producer foundations](PAGED-WEBP-FOUNDATIONS-20261220.md).
+
+The running prototype uses retained cut `b75ab28fac71b93f21f31d4c3c67bd8b8f7e5fb852da0e65f0b15ca48aa7f9ae`, generation `wQjW167`. Source admission completed for all 1,062 units. At 12.1 minutes Cargo reported 315 compiled and 87 reused units. This is compiler progress. Live acceptance is still pending. [Release unit reuse audit](RELEASE-UNIT-REUSE-AUDIT-20261220.md)
+
+The full prototype acceptance requires all eleven unique A1–A11 results and clear browser fault lines. Run with `SEMIO_PROBE_STEPS` unset. A9 checks export file signatures and PDF page count. The signed journey also validates original SVG bytes and original raster output through Sharp and PDF.js.
+
+The ticket verifier now accepts `--require-original-exports`. Seven focused tests pass, including missing exports, incorrect frame identity, and malformed metadata. The strict check requires the SVG, PNG and PDF evidence in order before Package and binds each step to the painted frame. It validates retained report witnesses. The child writes actual exports to `<diagnosticsRoot>/signed-layout-browser` and retains reports and canvas evidence in the published evidence directory. [Signed evidence verifier](signed-layout-evidence-verify.mjs)
+
+The warm locked native check completed successfully in `20261220T230107100Z-20315-dj3wdv` after restoring the canonical PNG adapter and Deflate checksum mount. The current prototype cut is `c0a7b18bb065a26019bc36003ea9bb4da0af4f971ef04dd9ac78b8d5a9702a41`, generation `w7Fs1wN`, scratch lane `pc0a134`. The retained source contains both repairs. I cancelled the known-invalid predecessor after verifying the corrected capture and its exact old compiler failure in the focused check. The predecessor released its leases after 454 compiled and 100 reused units. No prototype journey outcome is claimed for either lane yet. The independently mounted codec fixture suite is compiling separately.
+
+The retired predecessor had no restart hold. The managed collector verified both immutable source versions and the focused E0433, reclaimed 947,159,040 bytes in `20261220T230716563Z-28626-fun31o`, and left 8,678,633,472 bytes free on the compiler backing. `w7Fs1wN` had already entered the closed workspace by then and reported 221 compiled and 227 reused units at two minutes.
+
+At 23:32 UTC, `w7Fs1wN` reached the public pixels consumer and emitted E0432 for `semio_framework_pixels_codecs::tiff_orientation`. The canonical raster owner already exports the function. I restored the missing explicit facade reexport. A static closure check confirmed all 20 public names imported by the consumer after the repair. The new prototype invocation is capturing this change. The companion build had yet to reach the pixels crates and can see the live source correction.
+
+The replacement sealed as `3b304fbab3b99b830f50a827c775cd2c059cc8fb9fb4d4e4f57c209a58997c97`, generation `wjbbM2O`, scratch lane `p1a68b1`. Its retained facade includes the TIFF orientation reexport. After the new source was verified, I cancelled `w7Fs1wN`; it released leases after 838 compiled and 470 reused units. Managed collection checked the terminal E0432 and reclaimed 3,039,301,632 bytes in `20261220T233648037Z-58111-6jfr18`. The compiler backing reported 8,509 MiB free while the replacement was entering its native pass.
+
+The current retained prototype emitted the public pixels WASI library and passed the earlier TIFF import boundary. The native PNG companion run `20261220T234745194Z-69926-btw3v6` passed two tests under the 64-work grant. The tests cover correct paged output across reservation moves and exact donor custody on fragmented-signature refusal. The PNG fixture output was also checked independently with Sharp. JPEG companion and live browser journeys are still pending.
+
+The native JPEG companion run `20261220T234953432Z-72117-wom417` passed three laws. It verified malformed-signature donor custody, a large comment crossing source pages, and progressive decode from one-byte pages under 64 work. The initial test depth grant refused the large paged source. The successful run used the actual donor depth quote. The retained prototype continued through drawing and artifact dependencies.
+
+
+## December 21 Hub composition
+
+The `3b304fbab3b9` retained prototype reached the final Hub Layout composition after 1,165 native compilation events. The Layout engine export, editor, commands, mutations and standalone top library compiled. The composition exited with four compiler errors, two for the missing original-body module and two for the removed plugin child-slot builder interface. The terminal Repo run is `20261221T001529818Z-99087-lpljws`, generation `wjbbM2O`. No browser runtime started for that cut.
+
+The complete authenticated Layout query owner was restored from replica object `edd8074f07d3566a0749cfbc6bb634b992d352ebacdf156072aa8b46f5d3a763`; the child reader was recovered from `a1c6f9f1a255d587793d70cb624e184cc907379798865a9caba7bf00d0603d50`. The updated Hub composition mounts both protected jobs and derives its child slot from `LayoutSnapshot`. The standalone receiver uses the existing first-party Layout document schema constant and restored schema-derived owned-receiving implementations. Source and route details are recorded in [Layout original-body recovery](LAYOUT-ORIGINAL-BODY-MERGE-20261215.md), [post-apply Drawing edge](POST-APPLY-DRAWING-EDGE-20261221.md) and [child-slot declaration](CHILD-SLOT-DECLARATION-20261221.md). The Hub graph resolved with locked, offline Cargo metadata in `20261221T002340957Z-9001-d2et3e`.
+
+The separate paged GIF decode and common dispatch laws passed in `20261221T000049842Z-83316-9bfrze`; the immutable `3b304fbab3b9` build predates that update.
+
+
+### Companion verification and next live capture
+
+The standalone Layout graph resolved locked and offline in `20261221T002829335Z-14620-s73ecb` after adding the current replication-retained decoding-loan edge and filling the existing registry lock inputs. The narrow Hub-composition native check began compiling in `20261221T002715434Z-12562-pegznx`. The Drawing child field now derives the required owned receiving contract. Its nested `ArtifactChild` already implements the field receiver, as recorded in [the Drawing receiver audit](LAYOUT-DRAWING-OWNED-RECEIVING-20261221.md).
+
+The browser companion suite passed all 19 tests in `20261221T002831221Z-14647-qvuezv`. It covered exact collection and rejection of placed Original bytes, paged fixture and package windows, original raster color positions, prototype tree persistence and signed evidence verification. The companion suite exercises isolated contracts. The live prototype and signed journeys still require the replacement build.
+
+[The prototype evidence verifier](prototype-layout-evidence-verify.mjs) requires all eleven acceptance steps, PDF.js extraction of the authored text and three pages, and independent SVG and PNG parsing and raster checks with JSDOM and Sharp. It accepted the December 15 complete retained example in `20261221T002940710Z-16172-7p19b9` and refused a historical run with failed A8 and A11 in `20261221T002940710Z-16173-yf1q59`. No historical samples are counted as current acceptance.
+
+The managed dry run `20261221T002647514Z-12304-ummiow` recognized only the failed predecessor lane `p1a68b1`. Its restart hold ends at 00:45:35 UTC. Mesh checks on g1-m21 and g1-m01 returned the predecessor Hub source, and g1-m21 also returned the predecessor original-body source. No remote build was submitted for the stale revision.
+
+
+### Admission boundary preflight
+
+The strict limits pass found one recorded memory overage, 1,934 MiB against 1,536 MiB for Layout mutations. The current native component policy reports these overages. The restored owning sources stayed under their line, path and manifest limits. An independent [memory boundary audit](MUTATION-MEMORY-BOUNDARY-AUDIT-20261221.md) found the existing partitioned mutation families, and found no small route-preserving reduction from peak-only evidence.
+
+Current-source preflight found that the edge factory references two missing pair-admission methods and a missing snapshot replay constructor. The prior authenticated body confirms the intended separate snapshot path. The pair and replay owner changes are being prepared before the replacement compiler pass starts. The Layout snapshot's other retained fields use the existing owned QuestionDictionary and ArtifactLink receivers.
+
+
+### Protected input handoff
+
+The framework query factory now prepares while borrowing the protected actor and requires the original request and actor to leave the outer job together on a successful child handoff. Both Layout factories follow this contract. The original-query and edge-query jobs retain the actual request allocation and actor owner, expose the owned replay input, and retire each through the existing paid close. The initializer and hydration envelope each obtain a funded lease from the same protected actor. The edge factory checks the current protected context before using that shared hydration path. Pair admission retains and incrementally validates the edge metadata against the actual wire and host document.
+
+The updated query sources parsed with the pinned formatter. A focused contract check compared both factories, metadata cursor and child handoff to the current owners. The strict limit check passed for the restored original-body subtree. The new exact-input and metadata-cursor fixture laws are mounted and still require native execution. A fresh fleet peer read found stale copies of all six query and Hub composition sources, so the current capture remains on the local compiler.
+
+
+After the predecessor restart hold cleared, the managed collector verified the sole eligible lane and recovered 6,075,756,544 bytes in `20261221T004542654Z-34358-wshsdo`. The compiler backing reported 8,577 MiB free immediately afterward. The replacement playground was still in Cargo writer preparation at that observation, with no sealed source digest announced yet.
+
+
+The replacement sealed as `451a9bebcba05aa843c6cbdd5ef04b4f69c48571841432ece207c9b394902947` after two source observations. The retained root matched all thirteen checked source and lockfile hashes, including both protected factories, request handoff, replay and pair owners, and the snapshot and Drawing receivers. The source custody check ran as `20261221T004722294Z-35691-o5317r`. Cargo writer preparation finished once collection raised free backing above its 4 GiB admission.
+
+
+The retained WASI pass entered Cargo as generation `wxV7pDO`, lane `p448d26`, with 8,383 MiB still free at 00:49:30 UTC. The first 48 compiler unit messages had no compiler errors. The independently run signed browser contract files passed in `20261221T004908887Z-38246-hvgnqq`, covering retained evidence, diagnostic progress, original pages, and strict pointer correlation. These companion runs do not establish live acceptance.
+
+
+The complete Hub graph again passed locked offline metadata in `20261221T003948922Z-27689-3ly4h1`. I cancelled the independent cold host check in `20261221T005134135Z-41728-6d83te` after the retained WASI pass had reached 100 compiler unit messages and the host process was still checking framework foundations. This returned its capacity to the shipping target and companion work. The host check returned no final build result.
+
+
+### Dictionary receiver compiler failure and repair
+
+`451a9bebcba0` reached the Layout model and refused it with 23 rustc errors, all rooted in the missing `QuestionDictionary: DslOwnedReceivingField` implementation. The ordered dictionary's paid receiver existed on disk but the validation owner did not mount it. I restored the module mount and owned receiving derives for its private wire and entry types. The receiver uses its existing identity uniqueness checks and now delegates pending recovery to its retained child. [The dictionary receiving audit](DICTIONARY-OWNED-RECEIVING-20261221.md) records the source boundary. The targeted dictionary native check completed with exit zero in `20261221T012641666Z-3751-0gphtd`. Its source passed strict limits. The new portable Layout Pack field fixture passed the independent Ajv law. The Rust Layout receiver law has been launched separately.
+
+After collecting the complete model failure, I stopped the proven-invalid predecessor in `20261221T012933875Z-11171-4rfcs7`. It printed the SIGINT cancellation and reported its leases released. Managed collection `20261221T013006261Z-12203-dx7dlg` reclaimed 3,856,101,376 bytes from `p448d26` without a restart hold. The next prototype capture is active with the mounted dictionary receiver. No live journey has yet run for these attempts.
+
+
+The corrected cut is `568a799253ec54482454074169d8e6c103eb296db03447b9b3a34fbd127ae98b`. All nine checked hashes matched the retained copy in `20261221T013324938Z-16522-cvrpnr`, including the three dictionary source owners, protected query handoff and Hub registration, and the portable fixture and both test files. The new capture entered publication preparation with 8,407 MiB free on the compiler backing, after Repo collected another exited auxiliary MCP preparation's scratch.
+
+
+The corrected build uses generation `w1y8B2I` and lane `pde58fd`. Cargo emitted the WASI Layout model rlib and rmeta from this cut, with a matching `compiler-artifact` event observed in `20261221T014829548Z-35428-ocsz4i`. That passes the dictionary type boundary that stopped the predecessor. At that observation no compiler errors had been logged for this generation. The original-query package and final Hub composition were still ahead.
+
+
+### Protected query crate compiler failure and repair
+
+`568a799253ec` passed the Layout model and compiled the Layout editor and viewer. Its protected query crate then failed with eight native diagnostics. Two imports needed the existing shared edge wire to be mounted, pair admission needed the concrete retained-work error type, and the replay and query input owners needed to map the successful raw retirement progress into the current job retirement step type. The fixes preserve pending work and original retirement failures. The previous native build exited 101 and the playground parent reaped its component failure. Compiler evidence was inspected in `20261221T020739037Z-55425-v9voug`.
+
+The retired `pde58fd` lane holds a normal restart reservation through 02:37:18.845 UTC. It belongs to the confirmed failed cut and cannot serve the repaired source. The next capture is being prepared while a focused WASI typecheck verifies the live original-body crate. The existing original wired-port fixture was reproduced independently with Python's binary structure encoder. The latest failing run did not start a live browser.
+
+
+The repaired edge-wire cut sealed as `4c41fc4be21a9f1a16488a099868c5a5be7bc76876d0f1c668450dad035d90c9`. All seven checked source hashes matched the live repair in `20261221T021411048Z-63035-2qmr7b`, including the shared wire owner, both retirement owners and the Hub registration. The neutral TypeScript framing test also passed in `20261221T020950590Z-57753-fj30it`. Strict limits passed for the two changed packages. The retained stage is currently at compiler writer space admission, measuring 2.74 GiB against 4.00 GiB. The focused live WASI typecheck and named Layout Pack law continue separately.
+
+
+A fresh mesh check on g1-m01 and g1-m21 returned three predecessor hashes per peer for the Hub registration, shared guest contract and Layout pair admission. Run `20261221T021943558Z-68675-kwuvei` compared those hashes to the current source, and no remote action was submitted for the stale checkouts. Local native work remains the valid fallback.
+
+
+The managed portable command and browser-route companion suite passed all 40 tests in `20261221T022213006Z-71307-lzo7w9`. It includes Drawing birth and paid graph, authored operation preservation checked with an independent JSON Patch implementation, PDF and IDML interoperability fixtures, export plan and the actual catalogue contribution with independent TOML parsing. These are companion contracts. They do not prove the active retained browser journey.
+
+
+The active compiler writer reclaimed the retired `pde58fd` reservation after its hold expired. The guarded collector subsequently observed no remaining eligible lane and 9,433,935,872 bytes free in `20261221T023730973Z-86175-ekjas6`. The repaired cut advanced from its backing wait to Cargo planning. The two focused checks were still compiling without terminal errors at that observation.
+
+
+### Retirement closure syntax
+
+`4c41fc4be21a` reached the protected-query crate. Rustc reported one error from a missing block around the edited paid retirement closure and no remaining diagnostics from the previous shared wire, inference or retirement return type failures. I corrected the block and the pinned formatter parsed and formatted the file successfully. The failed retained lane `p06cf46` has a normal restart hold through 03:39:46.110 UTC. Its previous compiler and product run ended before browser activation. The corrected retry and both focused checks continue.
+
+The next prototype captured immutable cut `f5c0247d789062a64f8cb756ed30bbe1c4c6c738fdd7ab69657d9e9c9bdf397e`. Verification `20261221T031421194Z-29437-97p2wp` matched nine sealed input files to their live source bytes, including the corrected retirement closure, protected edge wire, pair admission, replay, Hub composition and dictionary receiver. The registry and overlay steps completed. At 03:17 UTC the product was queued for the 4 GiB compiler writer reservation and both focused checks were still compiling without an error.
+
+Browser executable preflight `20261221T031815526Z-33695-ebwclv` launched managed Chromium with the same flags and viewport as the React journey. It rendered a local accessibility fixture and returned its text through the Playwright role locator. The preflight did not load the Layout plugin.
+
+Fleet source check `20261221T032128765Z-37544-laykea` compared four sealed Layout and Hub files. All four hashes matched this checkout, g1-m17. Peers g1-m02, g1-m10 and g1-m21 returned predecessor hashes. The local Cargo checks and prototype remain the usable path. The root filesystem stayed near 26 GiB free. A managed collection dry run could free only 80.54 MiB and the compiler image has an independent 3.03 GiB available, so no host cache was collected.
+
+The focused WASI type check completed with exit 0 in `20261221T020847020Z-56132-es3svc` after 84m 10s of Cargo work. Cargo checked both Layout model and `semio-s-artifact-layout-original-body` for `wasm32-wasip2`, with no compiler errors. Direct post-run comparison matched 12 current protected package and guest wire files to the queued `f5c0247d7890` cut. The focused host law and the full prototype continue.
+
+After the failed lane's restart hold expired, the waiting product compiler automatically collected `p06cf46`. Run `20261221T034005287Z-55752-bvs46f` verified that the lane was gone, `p89bfe5` was the retained corrected prototype lane, and 9,366,716,416 bytes were free on the compiler backing. No separate removal was needed. A second focused WASI check targeting the Hub Layout composition had started in the plain compiler store under run `20261221T033521689Z-51071-6hwc9l` while the host model law continued.
+
+The full prototype advanced to component generation `wqcTCNN` and began compiling the corrected sealed inputs. The prior failed generation remains available for diagnosis without holding its retired compiler lane.
+
+The root volume dropped below the host content store's 24 GiB reserve during parallel builds. Its unreferenced-objects dry run found zero reclaimable objects. The repository idle-lane collector then collected the only approved plain-store lane `pdad66` in run `20261221T040139173Z-79902-klt1ll`, after verifying its inode, age, metadata, device, absence of an active claim and restart hold, and retained receipt custody. Reported host space moved from 25,324,617,728 to 27,074,285,568 bytes. The two active focused Cargo lanes and the mounted prototype lane were outside that selection.
+
+The host model law completed with exit 0 in `20261221T013150615Z-14187-kdbjuw`. The actual Rust test `layout_original_pack_receives_named_data_field` passed (1 passed, 0 failed), exercising the restored owned receiver over the neutral Original pack input. The independent JSON Schema oracle had passed on the same input. The product compiler had emitted over 1,100 artifacts for `wqcTCNN` without an error, and the Hub WASI check continued.
+
+The same retained native Layout model test executable was run without a filter in `20261221T040904935Z-87926-pdm3qn`. Its SHA-256 `5e36ebe887f14ca42ec26ef01d68f73e8a894dcaba58ce0ba32785eb09cf2dc8` was unchanged across execution. All four tests passed, including the unfunded receiver refusal, Drawing member owned receiving, authored scalar cases and the named Original pack law. A separate Cargo invocation entered a cold dependency rebuild and was cancelled after the retained binary proved the full set. The managed release of the duplicate build was scoped to its exact wrapper.
+
+The production WASI build also emitted the protected Layout query in `wqcTCNN`. Cargo reported an actual library artifact for `semio_s_artifact_layout_original_body` from the sealed cut. Its output files existed on the compiler backing. The final Hub component and runtime activation were pending at this observation.
+
+The Hub library emitted a real artifact before the final link timed out on resources in `wqcTCNN`. The fleet offer ended in `queue-timeout`. The native final linker asked to grow the 2,048 MiB grant to 6,144 MiB and timed out after 120 seconds. Cargo exited 101 with `admission-tempfail` after 1,167 artifacts, without a Rust compiler diagnostic or a linked component. The separate focused Hub check was cancelled in `20261221T041642569Z-95576-o6er1m` because the production Hub library had compiled and its active grant could be freed. The parent automatically retried and entered the compiler image admission queue. Its retained `p89bfe5` lane has normal restart protection until 04:46:33.331 UTC. At the retry's first probe the compiler backing had 2.78 GiB free against 4 GiB required. No runtime was activated.
+
+The separate mounted-space audit measured the retained lane at 5,971 MiB allocated. Other substantial usage was the 1,477 MiB Cargo home and 512 MiB sealed compiler implementation. The three closed component log directories contained about 201 MiB combined. They cannot provide the missing 1.22 GiB on their own. The active adopted-image admission recovery only invokes the managed idle-unit and idle-lane collector. No supported in-place growth operation for that live funded child was identified. The outer producer must pass the image headroom gate before the inner lane selector can take its exact-owner warm lane.
+
+### Lean prototype final link
+
+Layout now opts into the repository's existing `component-lean` prototype profile. Release already selects that profile by default. The change keeps the documented target, optimization level, code generation unit count and symbol stripping. The non-host component broker uses separate LTO-off history and a 3,072 MiB cold estimate when trusted same-profile observations are sparse. Project history and cancellation observations still govern the admitted forecast.
+
+The neutral fixture covers Layout and WFC, with expected link settings reproduced by the independent @iarna/toml parser. In `20261221T042243719Z-2007-al41yd` the oracle found Layout's prior ThinLTO setting and exited 1. Its post-change invocation exited 0 with symbol stripping and LTO off for both roots. The queued ThinLTO retry was cancelled with its root and stage identities checked in `20261221T042327774Z-2707-tyz9c9`. Its existing lane remains held until 04:46:33.331 UTC. A new local-only prototype invocation was started immediately to capture the lean policy, then queue normally on the same compiler backing. No new browser result was observed at this point.
+
+The repository-managed test-file route passed all six profile tests with 626 assertions in `20261221T042638724Z-5601-ez26r9`. The first managed test attempt could not resolve the local TOML package, so the repository test uses Bun's built-in parser. The independent ticket oracle separately continues to use @iarna/toml. Using the compiler's real history reader and exact request keys (including code generation units), run `20261221T042833235Z-7790-ypx8c6` found no matching trusted final observations and reproduced estimates of 3,072 MiB for lean prototype/release and 6,144 MiB for the abandoned ThinLTO prototype. These are forecasts pending actual local linker admission.
+
+The lean retry restored locked JavaScript dependency generations for root, inventory, S, Hub, teaching and Semio Tech and completed native dependency setup. It captured retained source `2056b43319f9` with 189,096 files. The sealed profile schema contains the Layout lean opt-in and its bytes matched the live authored policy. All 14 matched protected query and Hub registration files kept their bytes from `f5c0247d7890`. The prototype has yet to link or activate.
+
+The full lean source digest is `2056b43319f9f12df6557ab3bfb373ed326209b21e845f06d07aebb444a07499`. Run `20261221T044548309Z-26019-mw8ecn` verified the sealed policy and both profile test inputs, and matched 14 protected Layout/Hub files to the previously successful WASI library compilation cut.
+
+The lean retry passed physical compiler admission after the old restart hold cleared. Run `20261221T044648896Z-27393-xsl3zt` observed `p89bfe5` gone, 8.717 GiB available on the compiler backing, and the new invocation admitting its compiler scheduler source. The direct retirement fallback was not needed.
+
+The lean cut entered component generation `w621AXl` and selected Cargo pass `prototype-00-lean`. Its new compiler was active and had already admitted an 848 MiB managed grant increase for the native clone engine. No component link or browser result was claimed at this observation.
+
+The scoped retained source inventories compared 2035 predecessor and 2035 lean-cut paths under Layout, Hub Layout composition, the shared guest contract and compiler profile. The changed path counts by scope were {'profile': 3}. The lean unit graph identifies `semio_hub_layout_component` as its root with LTO `off` in lane `p1b4125`.
+
+The combined portable Layout command, browser route and lean profile suite passed 46 tests after the locked dependency generation was restored. Run `20261221T052259377Z-65457-s2747u` resolved the test dependencies from the managed generation and exited 0.
+
+The lean build emitted the protected original-body crate and Hub Layout library after 1,167 compiler artifacts. Run `20261221T054613394Z-86759-sd8v58` recorded the final link's managed grant growing from 3,072 to 4,051 MiB, with the host admitting the 979 MiB increase immediately. The native linker was in progress at the observation.
+
+The production lean Layout component linked successfully in `w621AXl` after 1,168 Cargo artifacts. Cargo's final JSON event reported success. The linked WASI files, byte sizes and SHA-256 values were [('semio_hub_layout_component.wasm', 204131295, '7e49cfc07fc91c6e0f7c2167750fedcf9e5a335193ba286dfc99f718d3a24473')]. The component staging and runtime activation were still in progress at the observation.
+
+The first successful lean component reached the browser describe probe after staging and transpiling. It exited 1 before activation because the generated Wasm required `postApplyEdgeContext`, absent from the browser host import object. Both browser host paths now supply the import with the contract refusal for unbound context. The descriptor suite passed all five tests against the authored WIT and independent JCO projections, including the missing import and the pre-existing segmented-download retirement export. The compiled browser model and its receipts remain retained under `dc08745df2278bbfd2cb1409`. The repaired host is being captured in a fresh source cut. The failed run's ordinary lane hold expires at 06:19:22.141 UTC.
+
+The repaired ordinary attempt captured source `83454078fa55406bdc8ea981fed2ab0fa300c7a6e6b6643bd4149612c22dca6d`. The new compiler pass predicted 4,562 MiB plus 2,048 MiB reserve, and the mounted cache had 4,258 MiB free. A scoped managed-collector dry run `20261221T055913308Z-839-y54k2x` identified only the exact prior `p1b4125` lane and confirmed its active restart hold. No data was removed.
+
+The isolated regression `20261221T055828405Z-98971-ogokzo` ran the pinned native transpile and unmodified production Node JSPI descriptor probe on the actual previously linked 204,131,295-byte component with the repaired source-cut host shim and captured dependency identity. Exit 0 returned the Layout actor's canonical 84,811-byte descriptor with SHA-256 `6096b98f610e0769c4691110f0e228fcd8c6887f0eb2c38149cb02bd611b3772`, equal to the prior model receipt's descriptor. This scratch test used the retained predecessor Wasm. Current-cut publication and the live browser journey are still pending.
+
+The repaired browser-only attempt exited 1 on the compiler backing wait before compilation. The previous lane was still protected. Blocker `g1-m17-309` records why the wait deadline and restart hold did not overlap. The next ordinary attempt captured `551c7f054ba35bd903021b5a5cdafc89e5ac91cb77bec82ca1057b8a20df603d`, including the browser repair, signed native custody and exact Hub lock edge. The scoped Hub `os-hub` lock check progressed into real native crate checking in parallel. Details are in `SIGNED-QUERY-ROUTER-20261221.md`.
+
+The full `2056b43319f9` versus `83454078fa55` snapshot inventory differed in six browser host and descriptor source or fixture rows. A direct comparison with the retained model's provenance found 17,366 matched rows and 7,292 generated cache rows in neither checkout snapshot. This does not satisfy the existing managed `withRetainedBrowserModelV1` proof, which requires every source row to be bound by the held cut. The previously linked Wasm remained isolated descriptor evidence.
+
+The new storage dry run observed the exact preceding lane present and unheld at 06:19:29 UTC. Scoped repository collection `20261221T061935638Z-27212-6o5q03` reclaimed 4,183,822,336 bytes from the failed run's `p1b4125` lane. The ordinary `551c7f054ba3` retry entered actual Cargo compilation in product generation `wYVHndp`. The compiler's first observed grant growth was admitted immediately.
+
+A separate real Chromium 156 worker loaded the retained linked prototype component over streamed loopback Wasm with the repaired browser host. Run `20261221T062106901Z-29412-ce775s` exited 0 with the same canonical 84,811-byte descriptor and SHA-256 `6096b98f610e0769c4691110f0e228fcd8c6887f0eb2c38149cb02bd611b3772` as the Node production probe. This was an isolated browser instantiation and describe check. The normal playground activation and A1–A11 journey are pending.
+
+The ordinary acceptance watcher `20261221T062759569Z-38396-zrls6b` is bound to the `551c7f054ba3` snapshot line and the boot owner's loopback listener. It starts the existing A1–A11 journey and verifier as soon as the real listener is advertised. The storage pause in the current `buildComponentClosureV1` only samples the exact adopted mount while waiting. The lower-level `relieveUnitCacheRootV1` already owns same-image collection with lane restart and liveness protections. No compiler-storage implementation or timeout was changed in the Layout fix.

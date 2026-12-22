@@ -17,6 +17,20 @@ const source=(relative:string):ts.SourceFile=>{const path=fileURLToPath(new URL(
 const fn=(file:ts.SourceFile,name:string):ts.FunctionDeclaration=>{const node=file.statements.find((row):row is ts.FunctionDeclaration=>ts.isFunctionDeclaration(row)&&row.name?.text===name);if(!node)throw Error("missing "+name);return node;};
 const calls=(node:ts.Node,name:string):ts.CallExpression[]=>{const out:ts.CallExpression[]=[];const visit=(child:ts.Node):void=>{if(ts.isCallExpression(child)){const callee=child.expression;if(ts.isIdentifier(callee)&&callee.text===name||ts.isPropertyAccessExpression(callee)&&callee.name.text===name)out.push(child);}ts.forEachChild(child,visit);};visit(node);return out;};
 
+test("nested registry selection accepts only retained or issued repository source",async()=>{
+ const rows=(await import("./nested-source.json")).default,db=new Database(":memory:");
+ try{for(const row of rows){
+  const invocation={capabilities:{}},control={signal:new AbortController().signal},scope={invocation,control,workspace:"original",root:"cut",managed:true,live:true,accepting:true,pending:new Set(),failed:false,failure:undefined,recheck:async()=>{}};
+  let actual="refused";
+  const own=loadProductFunctionsSyncV1(new URL("../../🟢️ready/💾️storage/🟦️.ts",import.meta.url),["withRepositoryCargoRegistryReadyV1"],{
+   registrySourcesV1:{getStore:()=>scope},readNativeCallerAuthorityV1:()=>({repositoryRoot:"repository"}),requireNativeCallerCheckoutV1:()=>{},requireIssuedResourceControlInvocationV1:()=>{if(!row.authorized)throw Error("foreign");},requireIssuedResourceControlRefinementV1:()=>{},ownedSource:()=>"Cargo.toml",relative:()=>"",resolve:(value:string)=>value,isAbsolute:()=>false,sep:"/",retryOnConcurrentEditV1:(_profile:unknown,run:()=>Promise<unknown>)=>run(),withRepositoryCargoRegistryReadyOnceV1:async(options:{registrySource?:unknown})=>options.registrySource?"retained":"repository"
+  }).withRepositoryCargoRegistryReadyV1 as (...args:unknown[])=>Promise<string>;
+  try{actual=await own({invocation,control,workspace:row.workspace,sourceRoot:row.source,requests:[{manifest:"Cargo.toml",cwd:"cut",args:[]}],environment:{}},()=>{},()=>{},()=>{});}catch{}
+  const oracle=db.query<{result:string},[string,string,number]>("SELECT CASE WHEN ?2 != 'original' THEN 'refused' WHEN ?1 = 'cut' THEN 'retained' WHEN ?1 = 'repository' AND ?3 THEN 'repository' ELSE 'refused' END AS result").get(row.source,row.workspace,Number(row.authorized))!;
+  expect(actual,row.name).toBe(row.expected);expect(actual,row.name).toBe(oracle.result);
+ }}finally{db.close();}
+});
+
 /** 🧪️ The exclusive registry-fetch lease ranks above the native storage mapping, so no journal-backed recheck may run while it is held. */
 test("the exclusive registry fetch lease is held without any native storage recheck, which would request the lower-ranked image mapping",()=>{
  const ready=source("../../🟢️ready/💾️storage/🟦️.ts"),inputs=source("../../🟦️.ts");

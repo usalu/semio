@@ -53,7 +53,7 @@ fn glb_outline_accumulator_matches_the_neutral_three_geometry_contract() {
             .map(|point| point.as_array().expect("point").iter().map(|value| value.as_f64().expect("coordinate") as f32).collect::<Vec<_>>().try_into().expect("three coordinates"))
             .collect::<Vec<[f32; 3]>>();
         let indices = record["indices"].as_array().expect("indices").iter().map(|value| value.as_u64().expect("index") as usize).collect::<Vec<_>>();
-        let mut outline = GlbOutlineAccumulator::new(indices.len()).expect("bounded outline owner");
+        let mut outline = GlbOutlineAccumulator::new(indices.len(), 0).expect("bounded outline owner");
         for triangle in indices.chunks_exact(3) {
             outline.push_triangle(0, identity, [positions[triangle[0]], positions[triangle[1]], positions[triangle[2]]]).expect("one triangle step");
         }
@@ -73,11 +73,30 @@ fn glb_outline_accumulator_matches_the_neutral_three_geometry_contract() {
                 let points = segment.as_array().expect("segment");
                 std::array::from_fn(|point| {
                     let coordinates = points[point].as_array().expect("point");
-                    std::array::from_fn(|axis| coordinates[axis].as_f64().expect("coordinate") as f32 * GLB_OUTLINE_SCALE)
+                    std::array::from_fn(|axis| coordinates[axis].as_f64().expect("coordinate") as f32)
                 })
             })
             .collect::<Vec<[[f32; 3]; 2]>>();
         expected.sort_by(|left, right| compare_point(&left[0], &right[0]).then_with(|| compare_point(&left[1], &right[1])));
         assert_eq!(actual, expected, "{}", record["id"].as_str().expect("case id"));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn glb_authored_segments_match_the_neutral_three_loader_contract() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🧪️tests/authored-lines.json")).expect("authored line fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let mode = case["mode"].as_u64().unwrap() as u8;
+        let indices = case["indices"].as_array();
+        let count = indices.map_or_else(|| fixture["positions"].as_array().unwrap().len(), Vec::len) as u32;
+        let actual: Vec<_> = (0..glb_line_segment_count(mode, count).unwrap())
+            .map(|segment| glb_line_vertices(mode, count, segment).unwrap().map(|address| indices.map_or(address, |values| values[address as usize].as_u64().unwrap() as u32)))
+            .collect();
+        let expected: Vec<[u32; 2]> = serde_json::from_value(case["segments"].clone()).unwrap();
+        assert_eq!(actual, expected);
+    }
+    for case in fixture["refused"].as_array().expect("refusals") {
+        assert!(glb_line_segment_count(case["mode"].as_u64().unwrap() as u8, case["count"].as_u64().unwrap() as u32).is_err());
     }
 }

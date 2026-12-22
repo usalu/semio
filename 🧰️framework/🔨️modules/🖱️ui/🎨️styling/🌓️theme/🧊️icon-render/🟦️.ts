@@ -56,10 +56,13 @@ export interface IconRenderDrawing {
   readonly fillOpacity?: number;
   readonly visibleLines?: boolean;
   readonly hiddenLines?: boolean;
+  readonly outlineLines?: boolean;
   readonly visibleColor?: string;
   readonly hiddenColor?: string;
+  readonly outlineColor?: string;
   readonly visibleWidth?: number;
   readonly hiddenWidth?: number;
+  readonly outlineWidth?: number;
   readonly lineEasing?: number;
   readonly mergeLines?: boolean;
 }
@@ -86,5 +89,5 @@ export interface IconRenderResult {
 }
 
 export interface IconRenderPort {
-  render(request: IconRenderRequest, signal?: AbortSignal): Promise<IconRenderResult>;
+  render(request: IconRenderRequest, signal?: AbortSignal, progress?: (completed: number, total: number) => void): Promise<IconRenderResult>;
 }

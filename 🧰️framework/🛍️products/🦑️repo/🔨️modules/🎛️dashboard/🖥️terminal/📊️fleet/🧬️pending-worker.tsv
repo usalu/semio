@@ -1,9 +1,9 @@
-focused	same	found	discovering	decision
-1	0	0	0	Discard
-1	0	1	1	Discard
-0	1	1	0	Discard
-0	1	0	1	Discard
-1	1	0	1	Wait
-1	1	1	1	Open
-1	1	1	0	Open
-1	1	0	0	Unavailable
+selection	found	discovering	decision
+changed	0	0	Discard
+changed	1	1	Discard
+waiting	0	1	WaitForWorker
+waiting	1	0	WaitForWorker
+current	0	1	Wait
+current	1	1	Open
+current	1	0	Open
+current	0	0	Unavailable

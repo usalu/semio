@@ -1,9 +1,25 @@
 {
   "cases": [
-    {"id":"missing ledger","kind":"ledger-absent","ok":true},
-    {"id":"missing ledger with output","kind":"absent-output","ok":false},
-    {"id":"ledger symlink","kind":"ledger-link","ok":false},
-    {"id":"dangling ledger symlink","kind":"ledger-dangling","ok":false},
+    {
+      "id": "missing ledger",
+      "kind": "ledger-absent",
+      "ok": true
+    },
+    {
+      "id": "missing ledger with output",
+      "kind": "absent-output",
+      "ok": false
+    },
+    {
+      "id": "ledger symlink",
+      "kind": "ledger-link",
+      "ok": false
+    },
+    {
+      "id": "dangling ledger symlink",
+      "kind": "ledger-dangling",
+      "ok": false
+    },
     {
       "id": "empty",
       "kind": "empty",
@@ -47,6 +63,36 @@
     {
       "id": "marker symlink",
       "kind": "marker-link",
+      "ok": false
+    },
+    {
+      "id": "empty wasm target",
+      "kind": "wasm-empty",
+      "ok": true
+    },
+    {
+      "id": "wasm binary",
+      "kind": "wasm-output",
+      "ok": false
+    },
+    {
+      "id": "wasm unexpected file",
+      "kind": "wasm-unknown",
+      "ok": false
+    },
+    {
+      "id": "wasm bad tag",
+      "kind": "wasm-tag",
+      "ok": false
+    },
+    {
+      "id": "wasm target symlink",
+      "kind": "wasm-link",
+      "ok": false
+    },
+    {
+      "id": "wasm examples content",
+      "kind": "wasm-examples",
       "ok": false
     }
   ]

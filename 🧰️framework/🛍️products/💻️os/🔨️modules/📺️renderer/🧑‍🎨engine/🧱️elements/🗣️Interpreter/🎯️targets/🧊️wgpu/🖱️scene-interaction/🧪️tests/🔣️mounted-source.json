@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "raw PNG",
+      "wire": "[[\"layer\",\"data:image/png;base64,QQ==\"]]",
+      "layer": "layer",
+      "uri": "data:image/png;base64,QQ==",
+      "kind": "png"
+    },
+    {
+      "name": "escaped PNG slash",
+      "wire": "[[\"layer\",\"data:image\\/png;base64,QQ==\"]]",
+      "layer": "layer",
+      "uri": "data:image/png;base64,QQ==",
+      "kind": "png"
+    },
+    {
+      "name": "escaped JPEG character",
+      "wire": "[[\"layer\",\"data:image/\\u006apeg;base64,QQ==\"]]",
+      "layer": "layer",
+      "uri": "data:image/jpeg;base64,QQ==",
+      "kind": "jpeg"
+    },
+    {
+      "name": "escaped HTTPS fallback",
+      "wire": "[[\"layer\",\"https:\\/\\/example.test\\/x\"]]",
+      "layer": "layer",
+      "uri": "https://example.test/x",
+      "kind": "unsupported"
+    }
+  ]
+}

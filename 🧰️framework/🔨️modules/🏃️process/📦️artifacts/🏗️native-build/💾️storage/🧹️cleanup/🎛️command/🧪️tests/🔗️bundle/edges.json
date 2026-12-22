@@ -1,0 +1,9 @@
+{
+  "imports": [
+    "./🪦️funded-retirement/🟦️.ts",
+    "./🪦️funded-retirement/📓️intent/🟦️.ts",
+    "./🪦️funded-retirement/🔣️schema.json",
+    "../../🟦️.ts",
+    "../../🌱️birth/🧾️claim/🟦️.ts"
+  ]
+}

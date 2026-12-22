@@ -35,10 +35,10 @@ export type PlaygroundStagesV1 = {
   readonly session: { request: { variant: string; profile: Profile }; result: { refreshed: boolean } };
   readonly generated: { request: { variant: string; scan: "react" | "all"; configured?: string }; result: { generated: Generated } };
   readonly "browser-support": { request: { profile: Profile }; result: Record<never, never> };
-  readonly "boot-components": { request: { variant: string; profile: Profile; generated: Generated; emitterPin?: Pin; freshLane: boolean; strategy: "grouped" | "per-component" }; result: { componentIds: readonly string[]; restaged: boolean } };
-  readonly "model-passes": { request: { profile: Profile; facet: "browser" | "model"; generated: Generated; emitterPin?: Pin; passes: readonly Readonly<{ selected: readonly string[]; freshLane: boolean }>[] }; result: Record<never, never> };
+  readonly "boot-components": { request: { variant: string; profile: Profile; generated: Generated; emitterPin?: Pin; freshLane: boolean; strategy: "grouped" | "per-component"; sourceSnapshotDigest?: string }; result: { componentIds: readonly string[]; restaged: boolean } };
+  readonly "model-passes": { request: { profile: Profile; facet: "browser" | "model"; generated: Generated; emitterPin?: Pin; sourceCut?: Readonly<{root:string;sha256:string}>; passes: readonly Readonly<{ selected: readonly string[]; freshLane: boolean }>[] }; result: Record<never, never> };
   readonly "playground-engines": { request: { variant: string }; result: Record<never, never> };
-  readonly "renderer-engines": { request: { variant: string; profile: Profile; deferPuzzle: boolean }; result: Record<never, never> };
+  readonly "renderer-engine": { request: { variant: string; profile: Profile; deferPuzzle: boolean; engine: string }; result: Record<never, never> };
 };
 
 /** 🏷️ The name of one stage. */

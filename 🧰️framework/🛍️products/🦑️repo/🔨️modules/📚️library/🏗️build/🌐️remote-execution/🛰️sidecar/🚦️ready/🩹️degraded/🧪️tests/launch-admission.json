@@ -1,0 +1,6 @@
+[
+ {"name":"degraded hold waits for durable predecessors","held":true,"inflight":null,"nativeProof":"missing","expected":null},
+ {"name":"a recent stale predecessor is credited before a forward stage","held":false,"inflight":null,"nativeProof":"stale","expected":"native"},
+ {"name":"an existing physical stage is observed during a degraded hold","held":true,"inflight":"dependencies","nativeProof":"missing","expected":"dependencies"},
+ {"name":"an exact predecessor can fund the next stage","held":false,"inflight":null,"nativeProof":"current","expected":"repo-mcp"}
+]

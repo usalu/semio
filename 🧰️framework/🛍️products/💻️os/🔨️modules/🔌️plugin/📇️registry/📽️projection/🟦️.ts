@@ -3,7 +3,7 @@ import neutralPublication from "../📣️publication/🔣️.json" with { type:
 import {parseCatalogPublicationV1,publicationIncludesPackageV1,publicationPackageRootsV1,type CatalogPublicationV1} from "../📣️publication/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type { CatalogObservationV1 } from "../🧾️catalog-receipt/🟦️.ts";
-import { CATALOG_RECEIPT_FILE, catalogInputsDigestV1, readCatalogReceiptV1, recordingCatalogViewV1, writeCatalogReceiptV1 } from "../🧾️catalog-receipt/🟦️.ts";
+import { CATALOG_RECEIPT_FILE, catalogInputsDigestV1, catalogReceiptCurrentV1, readCatalogReceiptV1, recordingCatalogViewV1, writeCatalogReceiptV1 } from "../🧾️catalog-receipt/🟦️.ts";
 import { defaultPlaygroundVariant } from "../🎮️playground/⭐️default/🟦️.ts";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readSync, rmSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -473,6 +473,11 @@ export class PreviewGeneratedScript extends BundleScript {
 
 
 /** 🔎️ Checks only bytes produced by generate, without taxonomy, asset or built-WASM diagnostics. */
+export function catalogUnexpectedOutputPathsV1(expected:readonly string[],actual:readonly string[]):string[]{
+  const paths=new Set(expected);
+  return actual.filter(path=>path!==CATALOG_RECEIPT_FILE&&!paths.has(path));
+}
+
 export class CheckGeneratedScript extends BundleScript {
   readonly publication: CatalogPublicationV1;
   constructor(root:string,repoRoot:string,invocation:ScriptInvocation,publication:CatalogPublicationV1=parseCatalogPublicationV1(neutralPublication)){super(root,repoRoot,invocation); this.publication=publication;}
@@ -482,8 +487,8 @@ export class CheckGeneratedScript extends BundleScript {
     const outDir = join(repoRoot, this.publication.outputRoot);
     const expected = catalogOutputShape(files), actual = catalogOutputInventory(outDir);
     const stale = Object.entries(files).filter(([name, content]) => !existsSync(join(outDir, name)) || readFileSync(join(outDir, name), "utf8") !== content).map(([name]) => name);
-    const expectedPaths = new Set([...expected.directories, ...expected.files]);
-    stale.push(...[...actual.directories, ...actual.files].filter((path) => !expectedPaths.has(path)));
+    stale.push(...catalogUnexpectedOutputPathsV1([...expected.directories, ...expected.files],[...actual.directories, ...actual.files]));
+    if (!catalogReceiptCurrentV1(repoRoot,outDir,registryCatalogInputView(repoRoot,TAXONOMY))) stale.push(CATALOG_RECEIPT_FILE);
     if (stale.length) throw new Error(`Generated registry output is stale: ${stale.join(", ")}`);
     console.log("plugin registry generated catalog bytes are fresh.");
   }
@@ -507,8 +512,8 @@ export class CheckScript extends BundleScript {
     const stale = Object.entries(files)
       .filter(([name, content]) => !existsSync(join(outDir, name)) || readFileSync(join(outDir, name), "utf8") !== content)
       .map(([name]) => `generated/${name}`);
-    const expectedPaths = new Set([...expected.directories, ...expected.files]);
-    stale.push(...[...actual.directories, ...actual.files].filter((path) => !expectedPaths.has(path)).map((path) => `generated/${path}`));
+    stale.push(...catalogUnexpectedOutputPathsV1([...expected.directories, ...expected.files],[...actual.directories, ...actual.files]).map((path) => `generated/${path}`));
+    if (!catalogReceiptCurrentV1(repoRoot,outDir,registryCatalogInputView(repoRoot,TAXONOMY))) stale.push(`generated/${CATALOG_RECEIPT_FILE}`);
     if (stale.length > 0) {
       console.error(`plugin registry catalog is stale: ${stale.join(", ")}`);
       console.error("run `repo run @semio-tech/plugin-registry:generate` to refresh.");

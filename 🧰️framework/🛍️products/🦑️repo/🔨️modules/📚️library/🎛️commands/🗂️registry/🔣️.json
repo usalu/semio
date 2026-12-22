@@ -110,10 +110,10 @@
           }
         }
       ],
-      "synopsis": "dev hub [loopback-url] [--packages plugin,plugin,…] [--source-cut[=<digest>]] | dev process-matrix [--source-cut=<digest> | --capture-cut=<digest> | --source-digest] | dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index>] [--source-cut[=gis|gis@<digest>|norm|norm@<digest>|xlsx|xlsx@<digest>|<digest>] | --fresh-lane] | dev mcp inspector os | dev storybook|time-travel|mcp …",
+      "synopsis": "dev hub [loopback-url] [--packages plugin,plugin,…] [--source-cut[=<digest>]] | dev process-matrix [--source-cut=<digest> | --capture-cut=<digest> | --source-digest] | dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index>] [--source-cut[=gis|gis@<digest>|norm|norm@<digest>|xlsx|xlsx@<digest>|<digest>] | --fresh-lane] | dev mcp build os [--model <pluginId> [--source-digest <digest>]] | dev mcp inspector os | dev storybook|time-travel|mcp …",
       "summary": {
-        "en": "Starts browser and native playgrounds, development servers, and the time-travel browser gate. For the s, GIS2D, Generation3D and stdio-xlsx React prototypes, --source-cut retains one source revision. In s, --source-cut=gis selects GIS, --source-cut=norm selects Norms, and --source-cut=xlsx selects Stdio Office, each with its dependencies. In Generation3D, pass an optional --published-emitter before --source-cut. Use --fresh-lane to rebuild the selected playground component in a fresh compiler lane.",
-        "de": "Startet Browser- und native Playgrounds, Entwicklungsserver und die Zeitreise-Browserprüfung. Für die React-Prototypen von s, GIS2D, Generation3D und stdio-xlsx hält --source-cut einen Quellstand fest. In s wählt --source-cut=gis GIS, --source-cut=norm die Normen und --source-cut=xlsx Stdio Office aus, jeweils mit ihren Abhängigkeiten. In Generation3D steht das optionale --published-emitter vor --source-cut. --fresh-lane baut die gewählte Playground-Komponente in einer frischen Compiler-Umgebung."
+        "en": "Starts browser and native playgrounds, development servers, and the time-travel browser gate. For the s, GIS2D, Generation3D, Process3D and stdio-xlsx React prototypes, --source-cut retains one source revision. In s, --source-cut=gis selects GIS, --source-cut=norm selects Norms, and --source-cut=xlsx selects Stdio Office, each with its dependencies. In Generation3D, pass an optional --published-emitter before --source-cut. Use --fresh-lane to rebuild the selected playground component in a fresh compiler lane.",
+        "de": "Startet Browser- und native Playgrounds, Entwicklungsserver und die Zeitreise-Browserprüfung. Für die React-Prototypen von s, GIS2D, Generation3D, Process3D und stdio-xlsx hält --source-cut einen Quellstand fest. In s wählt --source-cut=gis GIS, --source-cut=norm die Normen und --source-cut=xlsx Stdio Office aus, jeweils mit ihren Abhängigkeiten. In Generation3D steht das optionale --published-emitter vor --source-cut. --fresh-lane baut die gewählte Playground-Komponente in einer frischen Compiler-Umgebung."
       }
     },
     {
@@ -144,6 +144,21 @@
       "summary": {
         "en": "Runs the repository test platform.",
         "de": "Führt die Testplattform des Repositorys aus."
+      }
+    },
+    {
+      "id": "components",
+      "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/🟦️.ts",
+      "export": "ComponentsScript",
+      "requires": "dependencies",
+      "reason": {
+        "en": "The component driver uses the locked compiler and schema packages.",
+        "de": "Der Komponententreiber verwendet die gesperrten Compiler- und Schemapakete."
+      },
+      "synopsis": "components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [<plugin-id…>|[--sample <n>] [--seed <n>]] [--snapshot-root <path>]",
+      "summary": {
+        "en": "Builds component descriptors, iterates on one browser component, or compares descriptors across profiles.",
+        "de": "Erzeugt Komponentenbeschreibungen, baut eine Browserkomponente oder vergleicht Beschreibungen zwischen Profilen."
       }
     },
     {

@@ -1,0 +1,93 @@
+[
+  {
+    "name": "unchanged",
+    "first": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 20
+    },
+    "second": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 20
+    },
+    "maximum": 100,
+    "ok": true
+  },
+  {
+    "name": "concurrent growth",
+    "first": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 20
+    },
+    "second": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 40
+    },
+    "maximum": 100,
+    "ok": true
+  },
+  {
+    "name": "concurrent deallocation",
+    "first": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 40
+    },
+    "second": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 20
+    },
+    "maximum": 100,
+    "ok": true
+  },
+  {
+    "name": "replaced inode",
+    "first": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 20
+    },
+    "second": {
+      "backingIdentity": "1:3",
+      "allocatedBytes": 20
+    },
+    "maximum": 100,
+    "ok": false
+  },
+  {
+    "name": "changed device",
+    "first": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 20
+    },
+    "second": {
+      "backingIdentity": "2:2",
+      "allocatedBytes": 20
+    },
+    "maximum": 100,
+    "ok": false
+  },
+  {
+    "name": "first over bound",
+    "first": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 101
+    },
+    "second": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 20
+    },
+    "maximum": 100,
+    "ok": false
+  },
+  {
+    "name": "second over bound",
+    "first": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 20
+    },
+    "second": {
+      "backingIdentity": "1:2",
+      "allocatedBytes": 101
+    },
+    "maximum": 100,
+    "ok": false
+  }
+]

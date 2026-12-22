@@ -37,7 +37,7 @@ test("the serve path hands the producers of the very selection it reads as input
  const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&node.expression.getText(tree)==="runViteBunxDev")calls.push(node);ts.forEachChild(node,visit);};
  visit(tree);
  expect(calls).toHaveLength(1);
- const options=calls[0]!.arguments[4]as ts.ObjectLiteralExpression,call=(name:string)=>{const property=options.properties.find(row=>ts.isPropertyAssignment(row)&&row.name.getText(tree)===name)as ts.PropertyAssignment|undefined;return property?.initializer as ts.CallExpression|undefined;};
+ const options=calls[0]!.arguments[4]as ts.ObjectLiteralExpression,call=(name:string)=>{const property=options.properties.find(row=>ts.isPropertyAssignment(row)&&row.name.getText(tree)===name)as ts.PropertyAssignment|undefined,initial=property?.initializer;return initial&&ts.isConditionalExpression(initial)?initial.whenTrue as ts.CallExpression:initial as ts.CallExpression|undefined;};
  const inputs=call("artifactInputs"),producers=call("artifactProducers");
  expect(inputs?.expression.getText(tree)).toBe("frameworkOsViteArtifactInputsV1");
  expect(producers?.expression.getText(tree)).toBe("frameworkOsViteArtifactProducersV1");

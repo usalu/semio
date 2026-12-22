@@ -1,0 +1,120 @@
+{
+  "row": {
+    "host": "view:main",
+    "asset": "cover:one",
+    "source": "allocation-a",
+    "generation": 17,
+    "stamp": 42,
+    "issuer": 1
+  },
+  "cases": [
+    {
+      "name": "presented to another issuer",
+      "disposition": "presented",
+      "request": {
+        "host": "view:main",
+        "asset": "cover:one",
+        "source": "allocation-a",
+        "generation": 17,
+        "issuer": 2
+      },
+      "expected": true
+    },
+    {
+      "name": "pending to its original issuer",
+      "disposition": "pending",
+      "request": {
+        "host": "view:main",
+        "asset": "cover:one",
+        "source": "allocation-a",
+        "generation": 17,
+        "issuer": 1
+      },
+      "expected": true
+    },
+    {
+      "name": "pending to a different issuer",
+      "disposition": "pending",
+      "request": {
+        "host": "view:main",
+        "asset": "cover:one",
+        "source": "allocation-a",
+        "generation": 17,
+        "issuer": 2
+      },
+      "expected": false
+    },
+    {
+      "name": "pending without issuer",
+      "disposition": "pending",
+      "request": {
+        "host": "view:main",
+        "asset": "cover:one",
+        "source": "allocation-a",
+        "generation": 17,
+        "issuer": null
+      },
+      "expected": false
+    },
+    {
+      "name": "retry is unavailable",
+      "disposition": "retry",
+      "request": {
+        "host": "view:main",
+        "asset": "cover:one",
+        "source": "allocation-a",
+        "generation": 17,
+        "issuer": 1
+      },
+      "expected": false
+    },
+    {
+      "name": "host boundary is exact",
+      "disposition": "presented",
+      "request": {
+        "host": "view",
+        "asset": "main:cover:one",
+        "source": "allocation-a",
+        "generation": 17,
+        "issuer": 1
+      },
+      "expected": false
+    },
+    {
+      "name": "asset boundary is exact",
+      "disposition": "presented",
+      "request": {
+        "host": "view:main",
+        "asset": "cover",
+        "source": "allocation-a",
+        "generation": 17,
+        "issuer": 1
+      },
+      "expected": false
+    },
+    {
+      "name": "foreign source allocation",
+      "disposition": "presented",
+      "request": {
+        "host": "view:main",
+        "asset": "cover:one",
+        "source": "allocation-b",
+        "generation": 17,
+        "issuer": 1
+      },
+      "expected": false
+    },
+    {
+      "name": "stale generation",
+      "disposition": "presented",
+      "request": {
+        "host": "view:main",
+        "asset": "cover:one",
+        "source": "allocation-a",
+        "generation": 16,
+        "issuer": 1
+      },
+      "expected": false
+    }
+  ]
+}

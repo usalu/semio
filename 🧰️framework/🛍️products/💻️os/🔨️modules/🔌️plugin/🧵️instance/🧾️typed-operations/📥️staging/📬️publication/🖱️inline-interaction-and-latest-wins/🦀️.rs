@@ -76,7 +76,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             self.tools.latest_wins_commands.insert_admitted(operation_id,pending);
             return retired;
         }
-        if pending.closing&&!pending.context_metadata_is_empty(){let result=pending.close_context_metadata(cx);self.tools.latest_wins_commands.insert_admitted(operation_id,pending);result?;return Ok(())}
+        if pending.closing&&!pending.authorities_are_empty(){let result=pending.close_authorities(cx);self.tools.latest_wins_commands.insert_admitted(operation_id,pending);result?;return Ok(())}
         if !pending.closing&&pending.lease.is_none(){
             let result=pending.admit_original_lease(&mut self.tools.tool_cancellations,cx);
             self.tools.latest_wins_commands.insert_admitted(operation_id,pending);
@@ -120,7 +120,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let reserved = self.tools.typed_operation_reservations[operation_id as usize % ARTIFACT_LIVE_OUTPUT_SLOTS] == Some(operation_id);
         if !reserved || !self.tools.tool_operations.can_insert(operation_id) {
             pending.closing = true;
-            pending.lease.as_ref().expect("pending slot rejection retains its cancellation lease").cancel();
+            if let Some(lease)=pending.lease.as_ref(){lease.cancel();}
             if !self.tools.tool_operations.can_insert(operation_id) || self.tools.typed_operation_reservations[operation_id as usize % ARTIFACT_LIVE_OUTPUT_SLOTS].is_some_and(|owner| owner != operation_id) {
                 self.tools.latest_wins_commands.insert_admitted(operation_id, pending);
                 return Ok(());
@@ -139,13 +139,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Ok(());
         }
         if pending.closing && pending.command_owners_are_empty() {
-            pending.validate_original(cx)?;
+            if let Err(failure)=pending.validate_original(cx){self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Err(failure.into());}
             if !pending.construction.terminal_is_empty(){let result=semio_plugin_job::original_steps::unbuilt(cx,&mut pending.construction);self.tools.latest_wins_commands.insert_admitted(operation_id,pending);result?;return Ok(())}
 
             let mut demand=MountedTypedCommandFullOperation::<A>::original_emission_birth_demands();
             demand.copy_bytes+=2*size_of::<semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPagePlan>();
             let mut admitted=false;
-            cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|_|{let result:Result<_,semio_framework_value::ValueError>=(||{
+            let retired=cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|_|{let result:Result<_,semio_framework_value::ValueError>=(||{
             let cancelled=pending.lease.as_ref().is_none_or(|lease|lease.token.is_cancelled_now());
             let mut window_config_authority=None;
             let mut identity=None;
@@ -226,10 +226,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if refusal.is_some(){if let Some(lease)=mounted.cancellation_lease.as_ref(){lease.cancel();}}
             if mounted.publication.is_none(){mounted.page_publication.plan=Some(semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPagePlan{token:mounted.next_token(),intent:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPageIntent::Raw{lane:if pending.cancel_requested{TypedOperationResultLane::Terminal}else{TypedOperationResultLane::Fault},reason:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationRawReason::AdmissionCancelled}});}
             self.tools.tool_operations.insert_admitted(operation_id,mounted);admitted=true;
-            Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()}))})();semio_framework_value::RetainedWorkOutcome{result,work:1}})?;Ok(())})?;
-            if !admitted{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Ok(())}
+            Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()}))})();semio_framework_value::RetainedWorkOutcome{result,work:1}})?;Ok(())});
+            if !admitted{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return retired.map_err(Into::into)}
             self.tools.typed_operation_reservations[operation_id as usize % ARTIFACT_LIVE_OUTPUT_SLOTS] = None;
             assert_eq!(self.tools.latest_wins_order.pop(), Some(operation_id));
+            retired?;
         } else {
             self.tools.latest_wins_commands.insert_admitted(operation_id, pending);
         }

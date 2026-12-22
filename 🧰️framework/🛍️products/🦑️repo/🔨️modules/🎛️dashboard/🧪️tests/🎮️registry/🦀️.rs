@@ -229,7 +229,7 @@ mod subject {
             if let Some(addition @ Json::Object(_)) = case.get("addition") { write(&root.join(addition.str("path")), &addition.get("manifest").map(Json::to_string).unwrap_or_default())?; }
             let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
             let observed = count.clone();
-            let job = start_projected(&root, false, move |registry, _| { observed.fetch_add(1, std::sync::atomic::Ordering::Relaxed); Some(registry) });
+            let job = start_projected(&root, false, dashboard_registry::Locale::En, move |registry, _| { observed.fetch_add(1, std::sync::atomic::Ordering::Relaxed); Some(registry) });
             let mut phases = Vec::new();
             loop {
                 match job.receiver.recv_timeout(std::time::Duration::from_secs(30)).map_err(|error| error.to_string())? {

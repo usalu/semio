@@ -173,6 +173,7 @@
       }
     }
   ],
+  "silentAdvance": { "fuelPerStep": 1, "expectedDecisions": 0, "expectedEngineStage": "Idle" },
   "fuel": {
     "document": "checker",
     "fuelPerStep": 1,
@@ -182,6 +183,9 @@
     "document": "orbit-short",
     "checkpointIndex": 5,
     "firstResumedStep": "resuming"
+  },
+  "motion": {
+    "document": "orbit-short"
   },
   "revalidation": {
     "document": "orbit-short",

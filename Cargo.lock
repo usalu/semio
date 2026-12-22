@@ -25615,6 +25615,7 @@ dependencies = [
 name = "semio-renderer-projected-linework"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "serde_json",
 ]
 
@@ -25794,6 +25795,7 @@ name = "semio-renderer-wgpu-agent-elements"
 version = "0.1.0"
 dependencies = [
  "semio-framework-async",
+ "semio-framework-value",
  "semio-os-kernel",
  "semio-renderer-wgpu-doors",
  "semio-renderer-wgpu-host-base",
@@ -25997,7 +25999,8 @@ dependencies = [
  "semio-framework-async-slots",
  "semio-framework-trace",
  "semio-framework-value",
- "semio-framework-value-native-clone-engine",
+ "semio-framework-value-control-contract",
+ "semio-framework-value-native-storage",
  "semio-os-infinite",
  "semio-os-kernel",
  "semio-plugin-host",
@@ -27037,7 +27040,12 @@ dependencies = [
 name = "semio-renderer-wgpu-raster-decode"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
  "semio-framework-value",
+ "semio-framework-value-source-turn",
  "semio-ui-prepared",
 ]
 
@@ -27058,6 +27066,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-actor",
  "semio-framework-async",
+ "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-job-payload",
  "semio-framework-trace",
@@ -27078,6 +27087,7 @@ dependencies = [
  "semio-renderer-wgpu-mailbox-core",
  "semio-renderer-wgpu-program-bridge",
  "semio-renderer-wgpu-scene-canvas2d",
+ "semio-renderer-wgpu-scene-state",
  "semio-renderer-wgpu-shell-actions",
  "semio-renderer-wgpu-shell-dock",
  "semio-renderer-wgpu-shell-pointer",
@@ -27088,6 +27098,7 @@ dependencies = [
  "semio-ui-raster-owner",
  "semio-ui-render",
  "semio-ui-wgpu-render",
+ "serde_json",
 ]
 
 [[package]]
@@ -27163,6 +27174,7 @@ dependencies = [
  "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-pixels",
+ "semio-framework-value",
  "semio-os-infinite",
  "semio-renderer-wgpu-asset-authority",
  "semio-renderer-wgpu-canvas2d-host",

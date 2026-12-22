@@ -45,6 +45,38 @@
       "detail": "No compatible worker can accept this action (1 workers, 1 compatible (pinned to secret-token), 0 with headroom, 0 eligible)",
       "category": "refused",
       "expected": "execution: no-idle-machine"
+    },
+    {
+      "worker": "g1-m04",
+      "reason": "queue-timeout",
+      "typed": null,
+      "detail": "connect",
+      "category": "refused",
+      "expected": "execution: queue-timeout, timer: connect"
+    },
+    {
+      "worker": "g1-m05",
+      "reason": "queue-timeout",
+      "typed": null,
+      "detail": "queue",
+      "category": "refused",
+      "expected": "execution: queue-timeout, timer: queue"
+    },
+    {
+      "worker": "g1-m06",
+      "reason": "queue-timeout",
+      "typed": null,
+      "detail": "requeue",
+      "category": "refused",
+      "expected": "execution: queue-timeout, timer: requeue"
+    },
+    {
+      "worker": "g1-m07",
+      "reason": "queue-timeout",
+      "typed": null,
+      "detail": "secret-token",
+      "category": "refused",
+      "expected": "execution: queue-timeout"
     }
   ],
   "excluded": [

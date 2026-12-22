@@ -19,6 +19,8 @@
         "encode",
         "decode",
         "effect",
+        "effectCause",
+        "nestedReceiving",
         "nativeAllocation",
         "allocationProgress",
         "request",
@@ -81,15 +83,21 @@
         "effect": {
           "const": [
             "primary",
+            "context",
             "invariant",
             "physicalInvariant",
             "capacityInvariant",
+            "markerFailure",
             "work",
+            "workOverrun",
             "local",
             "physical",
+            "physicalReceipt",
             "allocation"
           ]
         },
+        "effectCause": {"const": ["type", "child", "producerRefusal", "workRefusal", "receiving"]},
+        "nestedReceiving": {"const": ["primary", "quoteRefusal", "allocationRefusal", "workRefusal", "workOverrun", "retirementFailure", "allocationFailure", "nativeAllocation", "receiptRefusal", "receiptCompletion", "progress"]},
         "nativeAllocation": {
           "const": [
             "primary",
@@ -131,10 +139,12 @@
             "quoteRefusal",
             "allocationRefusal",
             "workRefusal",
+            "workOverrun",
             "retirementFailure",
             "allocationFailure",
             "nativeAllocation",
             "receiptRefusal",
+            "receiptCompletion",
             "progress"
           ]
         },
@@ -143,6 +153,7 @@
             "primary",
             "workRefusal",
             "receiptRefusal",
+            "allocationRefusal",
             "progressOverride",
             "child"
           ]

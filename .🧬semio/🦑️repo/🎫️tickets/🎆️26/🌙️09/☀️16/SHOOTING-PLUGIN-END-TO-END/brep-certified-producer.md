@@ -1,0 +1,62 @@
+# Certified BRep producer and GLB attachment
+
+The live source is NativeMeshExport::plan in ✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📤️mesh-export/🦀️.rs. It requires original_validation_is_certified, retains PrimitivePreviewJob or planar TessellationJob, and writes only OBJ or STL text through MeshTextExport. The synchronous export_glb_via_tessellation and export_solid_glb paths use GlbExporter on tessellation and do not attach topology. No existing retained GLB output or certified SEMIO_brep payload producer is wired.
+
+Actual native topology is sufficient for faithful conversion: EntityRef::Solid from preview_validation_root, Body from tessellation_body, rooted PreviewReach, each edge curve ID, exact edge.range and persistent label. Curve3::Line stores origin and dir; Circle and Ellipse store frame and radii; NURBS stores knot degree, knot vector, controls and weights. The previous note about absent ranges applies to the stdio SemioBrepSnapshot and not this native Body.
+
+The generic GlbCursor now supports one borrowed stable GlbAttachment, validates the name and length, adds an aligned root extension bufferView, and streams its bytes in bounded turns. It was checked by compiling the live cursor in a minimal native harness and independently parsing both UV and non-UV generated files with Three.js GLTFLoader; one Bun test and ten assertions passed. The committed language-neutral payload fixture and gltf-crate differential test reside alongside the cursor. The harness does not test the retained certified producer, which does not yet exist.
+
+To complete the route, retain a revision-checked PreviewReach over the certified solid, emit one unique reachable edge by persistent label while carrying exact edge range and curve frame; stream controls, weights and knots in separate funded steps and reject unsupported/invalid data and schema limits. Couple that payload owner and the certified tessellation to GlbCursor and a bounded binary output owner, then publish the resulting GLB through the existing asset route. The topological output must use glTF mesh coordinates consistently with the triangle writer and satisfy the SEMIO_brep schema. Test box, cylinder seam/full-circle, rotated ellipse and trimmed spline against source evaluation and an independent GLB parser.
+
+A standalone CertifiedBrepPayload cursor now starts a certified, revision-pinned PreviewReach, quotes and streams exact rooted Curve3/edge-range records and is exposed by SessionCapture. It has a certified-box fixture and Parry test, but native dependencies are not cached and build admission is saturated; the test and typecheck have not run. rustc -Zunpretty=normal only confirmed syntax. This cursor is not connected to the certified tessellation, GlbCursor or any user-facing export route. The GLB attachment capability and provisional cursor therefore do not constitute end-to-end certified delivery.
+
+A surgical rustc harness compiles the live cursor with the actual cached semio-framework-value crate and mocked kernel, curve, arena, and reach APIs; it passed, with dead-code warnings because the harness does not call it. The exact runner is brep-producer-type-check.py. This checks Rust typing, formatting macros, borrowing, and retirement derive against the mocks, but cannot prove actual kernel integration or run the real certified-box test. Current headroom is negative and no competing cold Cargo build was started.
+
+## Retained GLB owner
+
+NativeGlbExport now sequences the revision-pinned payload, certified preview, funded payload and normal scratch, and the generic GLB cursor into a caller-owned byte sink. It is exposed through SessionCapture plan/demand/step. The real certified-box + gltf-crate contract test is written but unrun because real native BRep artifacts are absent and capacity headroom was -2863 MB. A funded mock-source probe runs the actual payload/GLB/cursor code under real RetainedAllocationEffect and Three.js validates the resulting one-edge GLB; this does not establish real-kernel compatibility.
+
+The producer is not wired to a user-facing file action. CAD explicitly has no GLB export; the existing procedural Playbook export uses a bounded-first-step artifact mutation and synchronous re-evaluation of potentially multiple handles. A correct resumable file job must use stable existing preview ownership or retained evaluation, an original output-chunk sink, revision checks, progress/cancellation and controlled retirement. No synchronous fallback has been substituted.
+
+
+## Retained Playbook publication and output custody
+
+The `exportPreviewGlb` HostOnly action operates on exactly one completed, current spatial preview. It pins the native source revision, runs the retained certified payload and tessellation exporter incrementally, publishes `preview.glb` through the operation-owned output chunks only after sealing, and retires retained owners on cancellation. Ambiguous or stale previews are refused. The button appears in the spatial preview. The source handles line, circle, ellipse, and positive-weight NURBS edges; invalid and degenerate edges are explicitly refused.
+
+The output sink requires capacity for a new page of chunk slots at the first and each 65th chunk. Its new dynamic demand quotes that page and the Playbook worker uses the quote. The existing 65-chunk custody test now checks the quote at page boundaries. The isolated GLB worker typecheck using real retained value/job crates and mocked host/session/output interfaces passed, and static checks found the action in the command, registry, localized UI and component declaration. These checks do not establish real plugin ABI, WASM/WASI compilation, certified kernel execution, or browser publication. The real custody and native certified-box tests require the managed build; the producer mock and independent Three.js GLB reader results above are narrower evidence.
+
+
+## Periodic NURBS trim contract
+
+The native `KnotVector::is_periodic` recognizes unclamped endpoints, and `periodic_uniform` represents its periodic shape with the first degree control points repeated at the end. `Curve3::eval` calls the ordinary NURBS basis evaluator without wrapping the parameter; `find_span` selects an end span for parameters outside the domain. The producer preserves controls, weights, knots and authored range inside the knot domain. It explicitly refuses a NURBS trim extending outside that domain, including unwrapped seam crossings; it does not clamp or assume that wrapping has the same behavior as native evaluation. Circle and ellipse angles remain unwrapped. The certification path reviewed does not itself establish that every edge trim lies inside a spline domain.
+
+Playbook factory construction originally failed because the pre-existing embedded-flow factory declared an empty lane while the actual registry requires a nonempty publication contract. It now declares HostOnly for its UI-only completion. A mounted-app registry test was added, but cannot yet run without the unavailable Playbook/native dependency build.
+
+
+## Host download dispatch audit
+
+The mounted `VcsArtifactApp` registers app factories, then joins their concrete owners, declarations, tool IDs and proofs. A new mounted-app fixture reaches that registration and is intended to catch the formerly empty flow lane. The GLB worker returns `CompleteDownload`; the retained command passes that to the completion consumer, the typed operation stages a Download result page, and the host ACK transfers the original output into `segmented_downloads` while queuing completion. No file effect is used for this route. The progress snapshot treats HostOnly operations as awaiting an effect until an effect handoff or cancellation lease retirement, so progress visibility through download completion needs an actual mounted-host test. A source scan of the current managed native cache found no compiled BRep spatial-kernel or Playbook plugin units, preventing an honest real-kernel law from being linked without a full build.
+
+
+## GLB progress and cancellation
+
+The spatial preview bodies now declare a partial progress dirty scope and render the framework localized progress and cancellation controls for `exportPreviewGlb` operations whose originating window exactly matches the current window. Operations without a window or belonging to another window or tool are excluded. The framework binds cancellation to the exact operation ID and generation. A language-neutral fixture and production component-tree law check scope, displayed counter, action and identity. The real Playbook test is pending the managed native build; the cached environment does not contain its plugin crate.
+
+
+## Final source epoch
+
+GLB writing already pinned the exact certified kernel revision and handle, but a change after the last byte could previously pass through chunk sealing and completion without another source check. The worker now checks the pinned current preview and certified revision when quoting and entering both seal and publication; it holds the geometry owner while rechecking and transferring the sealed output into the download owner. A completed native exporter continues to quote source traversal depth. The certified-box law now checks that a kernel revision change after byte generation makes the completed job refuse publication. The real kernel test is pending; the host worker typecheck and mock producer run pass against current source.
+
+
+## Managed browser replay
+
+The checked-in `playbook-certified-glb-replay.mjs` opens the shipped Forms demo at `?plugin=forms&example=demo`, switches to Fill Form, and advances from Identity to Geometry. The actual demo's Geometry step contains a `buildingComponent` question with `example-id=hexagonal-mushroom-column`; Forms mounts the contributed Playbook procedural preview. The repository's runtime closure for Forms is `[forms, playbook, playbook-module-procedural]`. A Bun source contract test verifies the demo, step order, example registration and exact closure (one test, five assertions). This uses the real shipped example and never seeds a preview.
+
+Run `repo tools exec --light bun -- <ticket>/playbook-certified-glb-replay.mjs`; `SEMIO_PLAYBOOK_URL` selects the managed origin, defaulting to `http://127.0.0.1:6058/?plugin=forms&example=demo`. The replay runs Flow, requires the real completed one-solid export button, cancels one operation via its framework-generated operation-specific Cancel control and checks no download, then exports again. It independently parses the GLB with Three.js, verifies the topology attachment and saves the real bytes to `🗑️generated/playbook-certified-preview.glb`, printing the full path for the Shooting replay. A too-fast operation, unavailable progress control, or unmounted preview fails explicitly. The owner-bound `watch-forms-glb-replay.mjs` waits for the retained launcher's Forms listener and exits with the launcher's reason if its owning process exits first. Its first run exited without executing the replay: the managed `--serve-existing` launch failed because `.cache/b/p/m/browser/prototype/sessions/forms/.semio-artifact.json` did not exist. The owning preparation route is `repo dev playground forms react prototype` without `--serve-existing`; no live browser or download has yet been observed.
+
+The built-in column source has an `extrude` preview and a `column-preview` output attached to the same solid. A preview cache can thus contain repeated references to one handle. The selection now accepts repeated equal handles while rejecting distinct handles, using the same function for button enablement and the revision-pinned producer. Seven fixture cases compiled from the actual selector passed, including repeated-equal and different-solid cases; the full Playbook tests remain pending.
+
+
+## Cancellation and abandonment seam
+
+`glb-cancel-check.py` compiles the current `PreviewGlbWork` and `NativeGlbExport` with the cached real job and retained-value crates. It receives a 4 KiB owned sink and runs four cases: cancellation or abandonment, each before work and after 30 funded turns including the 256 KiB payload reservation. `begin_close` and `close_step` terminate in each case and charge release of the original sink and, when reserved, payload storage. The harness uses a fake geometry kernel, host-owner adapter and output-sink implementation; it does not establish real kernel, host download or browser cancellation. No defect was observed in this narrow ownership seam.

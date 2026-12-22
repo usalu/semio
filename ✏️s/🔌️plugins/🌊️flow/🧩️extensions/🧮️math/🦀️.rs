@@ -521,7 +521,7 @@ pub fn register(registry: &mut Registry) {
 // #region 🔖️Manifest
 /// 📦️ Flow extension manifest JSON contributed to host catalogues.
 pub fn extension_manifest_json() -> String {
-    use flow_extension_sdk::{build_manifest_json, FlowExtensionCommand, FlowExtensionSetting};
+    use flow_extension_sdk::{build_manifest_json, FlowExtensionSetting};
     build_manifest_json(
         "math",
         "Math",
@@ -529,7 +529,7 @@ pub fn extension_manifest_json() -> String {
         &neural_engine::ColdOwner::new(module_registry()),
         vec!["onStartup".into()],
         vec![],
-        vec![FlowExtensionCommand { id: "math.showHelp".into(), title: "Math: Show Help".into() }],
+        vec![],
         vec![FlowExtensionSetting { id: "math.defaultPrecision".into(), setting_type: "number".into(), default: flow_extension_sdk::integer_setting_default(1), description: "Decimal places for number preview".into() }],
     )
 }

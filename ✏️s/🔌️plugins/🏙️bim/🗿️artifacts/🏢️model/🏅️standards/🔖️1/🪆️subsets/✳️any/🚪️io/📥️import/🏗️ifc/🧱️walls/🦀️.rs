@@ -129,13 +129,19 @@ fn door_type(i: &mut Import<'_>, fill_ifc: u64, fill: &[semio_s_artifact_stdio_c
 
 fn opening(i: &mut Import<'_>, host_ifc: u64, opening_ifc: u64) {
     let (Some(host), Some(args)) = (i.ids.get(&host_ifc).cloned(), i.doc.args(opening_ifc, "IFCOPENINGELEMENT")) else { return };
-    let Some(wall_row) = i.model.walls.get(&host).cloned() else { return };
+    let (axis, storey, base_offset) = if let Some(row) = i.model.walls.get(&host) {
+        (row.axis.clone(), row.storey.clone(), row.base_offset)
+    } else if let Some(row) = i.model.curtain_walls.get(&host) {
+        (row.axis.clone(), row.storey.clone(), row.base_offset)
+    } else {
+        return;
+    };
     let id = semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::Doc::identity(args, "IFCOPENINGELEMENT").unwrap_or_else(|| format!("o-{opening_ifc}"));
     let Some(body) = i.doc.body(args) else {
         i.skip("IFCOPENINGELEMENT", &id, "it has no swept body");
         return;
     };
-    let to_building = i.in_building(&args[5], &wall_row.storey);
+    let to_building = i.in_building(&args[5], &storey);
     let origin = to_building.point(body.position.origin);
     let width = match body.section {
         Section::Rectangle { width, .. } => width,
@@ -145,12 +151,12 @@ fn opening(i: &mut Import<'_>, host_ifc: u64, opening_ifc: u64) {
         }
     };
     let height = body.depth * body.direction[2].abs();
-    let segment = match &wall_row.axis {
+    let segment = match &axis {
         Axis::Line { start, end } => BulgeSeg::line(Point::new(start.x, start.y), Point::new(end.x, end.y)),
         Axis::Arc { start, end, bulge } => BulgeSeg::new(Point::new(start.x, start.y), Point::new(end.x, end.y), *bulge),
     };
     let offset = semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::frames::snap(segment.closest(Point::new(origin[0], origin[1])).t * segment.length());
-    let base_z = i.levels.get(&wall_row.storey).map_or(0.0, |level| level.elevation) + wall_row.base_offset;
+    let base_z = i.levels.get(&storey).map_or(0.0, |level| level.elevation) + base_offset;
     let filler = i.doc.index.filling.get(&opening_ifc).copied();
     let sill = number(&authoring_of(&i.doc, filler.unwrap_or(opening_ifc)), "Sill").unwrap_or(origin[2] - base_z);
     let window = filler.and_then(|fill| i.doc.args(fill, "IFCWINDOW").map(|args| (fill, args)));
@@ -193,6 +199,16 @@ pub fn read(i: &mut Import<'_>) {
         }
     }
     let voids: Vec<(u64, Vec<u64>)> = i.doc.index.voids.iter().map(|(host, openings)| (*host, openings.clone())).collect();
+    for (host, openings) in voids {
+        for opening_ifc in openings {
+            opening(i, host, opening_ifc);
+        }
+    }
+}
+
+/// 🪟️ Reads openings after their curtain wall hosts have been imported.
+pub fn read_curtain_openings(i: &mut Import<'_>) {
+    let voids: Vec<(u64, Vec<u64>)> = i.doc.index.voids.iter().filter(|(host, _)| i.ids.get(host).is_some_and(|id| i.model.curtain_walls.contains_key(id))).map(|(host, openings)| (*host, openings.clone())).collect();
     for (host, openings) in voids {
         for opening_ifc in openings {
             opening(i, host, opening_ifc);

@@ -16,6 +16,10 @@ fn icon_export_asset_fault_is_delivered_once_to_its_exact_request() {
     let first_token = first.token.unwrap();
     let sibling_token = sibling.token.unwrap();
     assert_ne!(first_token, sibling_token);
+    assert!(first_token.revision > 0 && first_token.revision < u64::MAX);
+    assert_eq!(first_token.revision, first_token.generation);
+    assert_eq!(sibling_token.revision, sibling_token.generation);
+    assert_ne!(first_token.revision, sibling_token.revision);
     reject(first_token, IconExportAssetFault::Transport { retryable: true });
     assert!(first.take_ready().unwrap().unwrap_err().is_retryable());
     assert!(first.take_ready().is_none());

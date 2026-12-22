@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"id":"funded-scalar","formula":"=1+2","revision":"7","expected":"3","receipt":"exact"},
+    {"id":"dependency-cycle","formula":"=A1+1","cell":"A1","expected":"unresolved","receipt":"exact"},
+    {"id":"insufficient-grant","expected":"pending","receipt":"zero"},
+    {"id":"cancel-before-answer","expected":"retired","published":false,"receipt":"exact"},
+    {"id":"revision-changed","expected":"retired","published":false,"receipt":"exact"},
+    {"id":"owner-replaced","expected":"retired","published":false,"receipt":"exact"},
+    {"id":"large-workbook","expected":"incremental-or-refused","receipt":"exact"}
+  ]
+}

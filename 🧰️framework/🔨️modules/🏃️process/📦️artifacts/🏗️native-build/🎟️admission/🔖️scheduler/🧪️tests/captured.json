@@ -1,0 +1,1 @@
+[{"name":"same bytes","same":true,"identity":true,"binary":true,"accepted":true},{"name":"changed source","same":false,"identity":true,"binary":true,"accepted":false},{"name":"foreign compiler","same":true,"identity":false,"binary":true,"accepted":false},{"name":"binary proof","same":true,"identity":true,"binary":false,"accepted":false}]

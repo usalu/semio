@@ -471,10 +471,13 @@
         "fillOpacity",
         "visibleLines",
         "hiddenLines",
+        "outlineLines",
         "visibleColor",
         "hiddenColor",
+        "outlineColor",
         "visibleWidth",
         "hiddenWidth",
+        "outlineWidth",
         "lineEasing",
         "mergeLines"
       ],
@@ -545,6 +548,17 @@
             "widget": "toggle"
           }
         },
+        "outlineLines": {
+          "type": "boolean",
+          "default": false,
+          "x-semio-ui": {
+            "label": {
+              "en": "Outline",
+              "de": "Umriss"
+            },
+            "widget": "toggle"
+          }
+        },
         "visibleColor": {
           "type": "string",
           "default": "#000000",
@@ -564,6 +578,17 @@
             "label": {
               "en": "Hidden line color",
               "de": "Farbe verdeckter Linien"
+            }
+          }
+        },
+        "outlineColor": {
+          "type": "string",
+          "default": "#000000",
+          "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Outline color",
+              "de": "Umrissfarbe"
             }
           }
         },
@@ -588,6 +613,18 @@
             "label": {
               "en": "Hidden line width (px)",
               "de": "Verdeckte Linienbreite (px)"
+            }
+          }
+        },
+        "outlineWidth": {
+          "type": "number",
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "maximum": 64,
+          "x-semio-ui": {
+            "label": {
+              "en": "Outline width (px)",
+              "de": "Umrissbreite (px)"
             }
           }
         },
@@ -662,6 +699,16 @@
             "widget": "toggle"
           }
         },
+        "outlineLines": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Outline",
+              "de": "Umriss"
+            },
+            "widget": "toggle"
+          }
+        },
         "visibleColor": {
           "type": "string",
           "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
@@ -679,6 +726,16 @@
             "label": {
               "en": "Hidden line color",
               "de": "Farbe verdeckter Linien"
+            }
+          }
+        },
+        "outlineColor": {
+          "type": "string",
+          "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
+          "x-semio-ui": {
+            "label": {
+              "en": "Outline color",
+              "de": "Umrissfarbe"
             }
           }
         },
@@ -701,6 +758,17 @@
             "label": {
               "en": "Hidden line width (px)",
               "de": "Verdeckte Linienbreite (px)"
+            }
+          }
+        },
+        "outlineWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 64,
+          "x-semio-ui": {
+            "label": {
+              "en": "Outline width (px)",
+              "de": "Umrissbreite (px)"
             }
           }
         },

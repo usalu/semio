@@ -6,6 +6,7 @@ import {preparedRendererCargoSelectionsV1,preparedRendererRowsV1} from "./📋�
 import {isRetainedPlaygroundSourceCutV1,requireOwnedPlaygroundSourceCutRequestV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import catalog from "../📇️catalog.json" with {type:"json"};
 import {readNativeCallerAuthorityV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {nativeOwnerWorkspaceEnvironmentV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🌱️environment/🟦️.ts";
 import {repositoryCargoSnapshotEnvironmentV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts";
 import {withRepositoryCompilerStoreV1,withRepositoryCompilerStoreProductV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {withRepositoryCacheStoreV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
@@ -48,9 +49,9 @@ export async function buildPreparedRendererEnginesV1(workspace:string,invocation
  await withRepositoryCompilerStoreV1(workspace,"prototype",control,environment,async(store,phase)=>{
   for(let index=0;index<rows.length;index++){
    const row=rows[index]!,selection=selections[index]!,package_=[...catalog.packages,...catalog.sourcePackages].find(item=>"id" in item&&item.id===row.id);
-   if(!package_||!("wasmBaseName" in package_)||!package_.wasmBaseName||package_.sourceOwner!==row.sourceOwner||selection.manifest!==row.manifest||selection.packages[0]!==row.package)throw Error("Exact prepared renderer package required");
+   if(!package_||!("wasmBaseName" in package_)||!package_.wasmBaseName||("compilerOwner" in package_?package_.compilerOwner:package_.sourceOwner)!==row.sourceOwner||selection.manifest!==row.manifest||selection.packages[0]!==row.package)throw Error("Exact prepared renderer package required");
    requirePreparedRendererCutV1(proof,invocation,phase);
-   if(isRetainedPlaygroundSourceCutV1(invocation,cut)){
+   if(row.id!=="flow-browser"&&isRetainedPlaygroundSourceCutV1(invocation,cut)){
     const reused=await withRetainedRepositoryWasmPackageV1(invocation,phase,cut,{version:1,sourceOwner:row.sourceOwner},async artifact=>{
      requirePreparedRendererCutV1(proof,invocation,artifact.control);const base=package_.wasmBaseName;
      if(!exactPreparedRendererPackageV1(artifact,package_.packageName,base))throw Error("Exact retained renderer package roster required");await artifact.recheck();requirePreparedRendererCutV1(proof,invocation,artifact.control);return true;
@@ -62,9 +63,15 @@ export async function buildPreparedRendererEnginesV1(workspace:string,invocation
     const rsDir=join(cut.sourceRoot,row.sourceOwner),componentDir=dirname(join(cut.sourceRoot,row.manifest)),base=package_.wasmBaseName,selected=repositoryWasmBuildPolicyV1(rsDir,lane.environment,cut.sourceRoot),policy={...selected,artifactDirectory:lane.captureDirectory,buildDirectory:lane.buildDirectory,sourceBoundary:lane.sourceBoundary};
     await lane.storage.recheck();
     const postLink=await prepareRepositoryWasmAdmissionV1(invocation,actual,workspace,lane,cut.sourceRoot,policy);
-    await buildWasmWebV1({postLink,rsDir,componentDir,logPrefix:row.id,wasmBaseName:base,pkg:{name:package_.packageName,files:[base+"_bg.wasm",base+".js",base+".d.ts",base+"_bg.wasm.d.ts"],main:base+".js",module:base+".js",types:base+".d.ts"},storage:lane.storage,environment:lane.environment,control:actual,cargoConfigurationSelectors:[],withCargoInputs:repositoryCargoCompilerInputsV1({workspace,sourceRoot:cut.sourceRoot,invocation,consumption:wasmPackageCargoConsumptionV1(row.producer),network:repositoryCargoNetworkV1(invocation,workspace),control:actual,storage:lane.storage}),consume:token=>withProducedWasmPackageTaskV1(token,async view=>{
+    await buildWasmWebV1({postLink,rsDir,componentDir,logPrefix:row.id,wasmBaseName:base,pkg:{name:package_.packageName,files:[base+"_bg.wasm",base+".js",base+".d.ts",base+"_bg.wasm.d.ts"],main:base+".js",module:base+".js",types:base+".d.ts"},storage:lane.storage,environment:nativeOwnerWorkspaceEnvironmentV1(authority.original,authority.originalRoot,lane.environment),control:actual,cargoConfigurationSelectors:[],withCargoInputs:repositoryCargoCompilerInputsV1({workspace,sourceRoot:cut.sourceRoot,invocation,consumption:wasmPackageCargoConsumptionV1(row.producer),network:repositoryCargoNetworkV1(invocation,workspace),control:actual,storage:lane.storage}),consume:token=>withProducedWasmPackageTaskV1(token,async view=>{
      requirePreparedRendererCutV1(proof,invocation,view.control);
      if(view.owner.sourceOwner!==row.sourceOwner||view.owner.mode!=="prototype"||view.sources.deferred.length)throw Error("Exact stable renderer package provenance required");
+     if(row.id==="flow-browser"){
+      const {publishFlowBrowserPackage}=await import("../../../../../../🌊️flow/🕸️wasm/🌐️browser/📦️publication/🟦️.ts");
+      await publishFlowBrowserPackage(token,invocation,cut);
+      requirePreparedRendererCutV1(proof,invocation,view.control);
+      return;
+     }
      if(row.id==="surface"){
       const test=preparedSurfaceBrowserTestV1(cut.sourceRoot,rsDir);
       await runOwnedCommand(runtimeExecutableV1(),test.arguments,test.cwd,"tool:owner",cmdBudgetMs(),{signal:view.control.signal,deadline:view.control,env:{...environment,SEMIO_SURFACE_WASM_PACKAGE:JSON.stringify([...view.files])}});

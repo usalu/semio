@@ -11,3 +11,5 @@ At 14:44 UTC `repo remote-execution status` returned `Execution status observati
 Fallback `repo fleet status --json --section=workers` at 14:45 returned 22 rows but no scheduler `properties` or Process matrix readiness tags. It cannot determine signed eligibility. Raw summarized run `20261220T144511624Z-54999-74ef9u`.
 
 A later flagless scheduler status probe also exited 2 with `Execution status observation failed`; no current operation/expiry tags or eligible workers could be established. No job was submitted.
+
+At 16:20 UTC the scheduler status recovered. Fourteen workers advertised properties, twelve advertised the general run operation, and none advertised the Process matrix operation or expiry. The signed Process matrix gate still has no eligible worker. Observation run 20261220T162057287Z-76731-7c6r2v. No job was submitted.

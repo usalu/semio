@@ -1,0 +1,5 @@
+# Active guest compiler cwd
+
+The active launch log records `[snapshot] source root /Users/ueli/.l/3f08/c/f23dd7c8314c digest f23dd7c8314cb17ed0e5fe4f92724aa6cd4156f6fe4db430b46fdca230e0ef3a` before identifying the current `wXUJ1VF` generation. Its actual unit graph root manifest and source both resolve under that retained root. This is the component compiler source, distinct from the writable preparation overlay.
+
+The component driver `🧩️driver-stages/🟦️.ts:213–231,249–255,312,336` binds the validated source root, sets the scheduler and Cargo request cwd to it, and passes those facts to the native driver. The native compiler receipt producer `🏗️native-build/🟦️.ts:1633–1634` emits `cwd:policy.cwd`. Therefore the expected completed receipt cwd is the literal retained root above, which matches the present watcher. At this inspection the root artifact and completed provenance receipt were not yet observed; this is a code-and-recorded-plan expectation, and the actual produced receipt must still be checked. No process or file was modified.

@@ -336,10 +336,13 @@ pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &Sho
                 "fillOpacity": drawing.fill_opacity,
                 "visibleLines": drawing.visible_lines,
                 "hiddenLines": drawing.hidden_lines,
+                "outlineLines": drawing.outline_lines,
                 "visibleColor": drawing.visible_color.as_str(),
                 "hiddenColor": drawing.hidden_color.as_str(),
+                "outlineColor": drawing.outline_color.as_str(),
                 "visibleWidth": drawing.visible_width,
                 "hiddenWidth": drawing.hidden_width,
+                "outlineWidth": drawing.outline_width,
                 "lineEasing": drawing.line_easing,
                 "mergeLines": drawing.merge_lines,
             });

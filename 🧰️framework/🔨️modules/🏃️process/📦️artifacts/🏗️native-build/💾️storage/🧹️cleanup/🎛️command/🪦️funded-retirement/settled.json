@@ -1,0 +1,6 @@
+[
+  {"name":"no retirement evidence","marker":null,"refuses":false},
+  {"name":"published retirement record","marker":"recordSuffix","refuses":true},
+  {"name":"pending retirement record","marker":"pendingSuffix","refuses":true},
+  {"name":"quarantined funded child","marker":"quarantineSuffix","refuses":true}
+]

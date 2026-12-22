@@ -1,5 +1,4 @@
 {
-  "cases": [],
   "annex": "De",
   "materials": [
     {
@@ -534,5 +533,6 @@
       "tensionForce": 1.5,
       "shearResistance": 0.0
     }
-  ]
+  ],
+  "cases": []
 }

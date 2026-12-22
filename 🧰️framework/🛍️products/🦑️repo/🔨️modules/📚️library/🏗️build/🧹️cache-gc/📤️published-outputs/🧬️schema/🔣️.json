@@ -1,0 +1,132 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Retired superseded published build outputs",
+ "description": "Every Cargo build publishes its deliverables to `published/<key>/<mode>` of the compiler image, where `<key>` is the first 20 hex digits of the SHA-256 of the absolute path of the manifest that was built, and a consumer pins the bytes it runs to `pinned/<key>/<mode>/<digest>` (a pair of them to `pinned-pair/<key>/<mode>/<identity>`). Builds of a source cut name a manifest below that cut, so every new source cut is a new key and the older key of the same tool is never written again; nothing retired it, so builds of one tool piled up (about 80 MB for the `repo` binary, 440 MB for the MCP server) until the image refused a reservation. The publication marker `.semio-artifact.json` names the owner (the manifest relative to its source root), which is the same for every cut: the gc groups the publications by owner and mode, keeps the declared number of newest ones, and retires an older one once nothing wrote there for the declared age and neither the publication nor one of its pinned copies is held by a build or a running consumer (the exclusive try-lease of `artifact:<directory>` refuses a held directory, and a held pinned copy keeps the publication whole). A publication without a readable marker, a name that is no key or mode and a younger directory stay; a pinned copy whose publication is gone is retired once old. At most the declared number is retired per run, the newest builds first stay and the rest is deferred; the next consumer republishes what was retired, so retiring is never wrong, only slow once. / Jeder Cargo-Build veröffentlicht seine Ergebnisse nach `published/<key>/<mode>` des Compiler-Images, wobei `<key>` die ersten 20 Hex-Ziffern des SHA-256 des absoluten Pfads des gebauten Manifests sind, und ein Verbraucher fixiert die Bytes, die er ausführt, unter `pinned/<key>/<mode>/<digest>` (ein Paar davon unter `pinned-pair/<key>/<mode>/<identity>`). Builds eines Quellschnitts nennen ein Manifest unterhalb dieses Schnitts, jeder neue Quellschnitt ist also ein neuer Schlüssel und der ältere Schlüssel desselben Werkzeugs wird nie wieder beschrieben; nichts entfernte ihn, die Builds eines Werkzeugs häuften sich an (etwa 80 MB für die `repo`-Binärdatei, 440 MB für den MCP-Server), bis das Image eine Reservierung verweigerte. Die Veröffentlichungsmarke `.semio-artifact.json` nennt den Besitzer (das Manifest relativ zu seiner Quellwurzel), der für jeden Schnitt gleich ist: der gc gruppiert die Veröffentlichungen nach Besitzer und Modus, behält die festgelegte Zahl der neuesten und entfernt eine ältere, sobald das festgelegte Alter lang nichts dort geschrieben wurde und weder die Veröffentlichung noch eine ihrer fixierten Kopien von einem Build oder einem laufenden Verbraucher gehalten wird (die ausschließliche Try-Lease auf `artifact:<Verzeichnis>` verweigert ein gehaltenes Verzeichnis, und eine gehaltene fixierte Kopie hält die Veröffentlichung ganz). Eine Veröffentlichung ohne lesbare Marke, ein Name, der kein Schlüssel oder Modus ist, und ein jüngeres Verzeichnis bleiben; eine fixierte Kopie, deren Veröffentlichung fehlt, wird entfernt, sobald sie alt ist. Höchstens die festgelegte Zahl wird je Lauf entfernt, die neuesten Builds bleiben zuerst und der Rest wird aufgeschoben; der nächste Verbraucher veröffentlicht Entferntes neu, Entfernen ist also nie falsch, nur einmal langsamer.",
+ "type": "object",
+ "required": [
+  "policy"
+ ],
+ "properties": {
+  "policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "directory",
+    "pinDirectories",
+    "marker",
+    "keyPattern",
+    "modes",
+    "minimumAgeMilliseconds",
+    "keepNewest",
+    "maximumRetiredPerRun",
+    "messages"
+   ],
+   "properties": {
+    "directory": {
+     "const": "published"
+    },
+    "pinDirectories": {
+     "const": [
+      "pinned",
+      "pinned-pair"
+     ]
+    },
+    "marker": {
+     "const": ".semio-artifact.json"
+    },
+    "keyPattern": {
+     "const": "^[0-9a-f]{20}$"
+    },
+    "modes": {
+     "const": [
+      "prototype",
+      "release"
+     ]
+    },
+    "minimumAgeMilliseconds": {
+     "const": 3600000
+    },
+    "keepNewest": {
+     "const": 2
+    },
+    "maximumRetiredPerRun": {
+     "const": 16
+    },
+    "messages": {
+     "type": "object",
+     "required": [
+      "retired",
+      "wouldRetire",
+      "none"
+     ],
+     "properties": {
+      "retired": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Retired {count} superseded published build outputs, freed {bytes}; {held} held by a build or a running consumer kept."
+        },
+        "de": {
+         "const": "{count} abgelöste veröffentlichte Build-Ergebnisse entfernt, {bytes} frei; {held} von einem Build oder laufenden Verbraucher gehaltene behalten."
+        }
+       }
+      },
+      "wouldRetire": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "Would retire {count} superseded published build outputs, freeing up to {bytes}."
+        },
+        "de": {
+         "const": "{count} abgelöste veröffentlichte Build-Ergebnisse würden entfernt, bis zu {bytes} frei."
+        }
+       }
+      },
+      "none": {
+       "type": "object",
+       "required": [
+        "en",
+        "de"
+       ],
+       "properties": {
+        "en": {
+         "const": "No superseded published build outputs."
+        },
+        "de": {
+         "const": "Keine abgelösten veröffentlichten Build-Ergebnisse."
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "Case": {
+   "type": "object",
+   "required": [
+    "name",
+    "facts",
+    "expected"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "facts": {
+     "type": "object"
+    },
+    "expected": {
+     "type": "object"
+    }
+   }
+  }
+ }
+}

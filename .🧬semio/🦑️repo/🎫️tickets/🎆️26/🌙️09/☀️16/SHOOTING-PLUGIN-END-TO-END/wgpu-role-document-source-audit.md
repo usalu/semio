@@ -1,0 +1,9 @@
+# WGPU Shooting role document source
+
+Cut `4f4a2e0` produced three distinct browser download events. The initial operation document was 1,190 bytes, the edited document was 1,987 bytes, and the returned Editor generated a fresh 1,190-byte download. The returned bytes equal the initial bytes. The edited bytes contain orthographic saved camera `shot-camera:overview-svg` and drawing fill `#ce17c5`. Browser console lines 3635, 11023, and 16867 log the individual publications. The final save originates from returned guest instance 3, as shown by its operation at line 16781.
+
+At console line 13216, the WGPU shell explicitly announces `base-icon` to the new Editor. The guest runs `setActiveExample` by line 13428. The same announcement started the initial Editor at line 84. The probe invokes only the role control before the returned Editor save.
+
+`📨️dispatch-app-switch/🦀️.rs:413–451` creates the successor, retires outgoing presentation documents, destroys the predecessor, and calls `announce_session_example` after installing the successor. This branch does not transfer the guest operation document. `🧩️session-and-topology/🦀️.rs:155–163` resolves the retained sample label into a real `setActiveExample` command, which is why the returned editor holds the authored sample. The initial boot call at line 131 is separate from the role switch.
+
+The WGPU ProgramBridge already provides `read_app_document_archive` and `load_app_document_archive` at `🌉️program-bridge-entry/🦀️.rs:487` and `:560`. The role transfer must capture the outgoing guest's complete archive while it is live, load it into the successor, and preserve the original owner if that load fails. The sample identity can remain available in the picker while archive-backed activation skips the mutating sample command. An archive transfer also preserves the nested owned records that are absent from the bare parent PACK/SPR pair.

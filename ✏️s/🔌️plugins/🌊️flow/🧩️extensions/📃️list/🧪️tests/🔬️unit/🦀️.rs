@@ -1,5 +1,5 @@
 use super::*;
-use flow_extension_sdk::{build_manifest_json, evaluate_json, FlowExtensionCommand};
+use flow_extension_sdk::{build_manifest_json, evaluate_json};
 
 fn sample_list() -> Dictionary {
     Dictionary::with_schema("list").insert("0", Value::Dictionary(number_dictionary(1.0))).insert("1", Value::Dictionary(number_dictionary(2.0))).insert("2", Value::Dictionary(number_dictionary(3.0)))
@@ -96,7 +96,7 @@ async fn manifest_lists_operators() {
     let mut reg = Registry::new();
     register(&mut reg);
     let reg = neural_engine::ColdOwner::new(reg);
-    let json = build_manifest_json("list", "List", "0.1.0", &reg, vec!["onStartup".into()], vec![], vec![FlowExtensionCommand { id: "list.test".into(), title: "Test".into() }], vec![]);
+    let json = build_manifest_json("list", "List", "0.1.0", &reg, vec!["onStartup".into()], vec![], vec![], vec![]);
     assert!(json.contains("list.get"));
     assert!(json.contains("operators"));
 }

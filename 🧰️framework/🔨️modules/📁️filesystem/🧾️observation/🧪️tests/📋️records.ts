@@ -5,6 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {readBoundedRecordV1} from "../🟦️.ts";
 import {readBoundedRecordSetV1} from "../📁️current/🟦️.ts";
+import {readPhysicalRecordSyncV1} from "../📋️record/🟦️.ts";
 import fixture from "./📋️records.json" with {type:"json"};
 
 test("bounded status reads respect exact bytes, freshness, cancellation and record custody",async()=>{
@@ -36,5 +37,21 @@ test("an aborted batch keeps the first finished record and ignores late arrivals
   });
   expect(observed).toEqual([fixture.record]);
   expect(publications).toEqual([[fixture.record]]);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test("the synchronous physical read agrees with the bounded physical read",async()=>{
+ const root=await mkdtemp(join(tmpdir(),"record-sync-")),target=join(root,"target");
+ try{
+  await writeFile(target,fixture.contents);
+  for(const sample of fixture.cases){
+   const file=join(root,sample.name);
+   if(sample.kind==="file")await writeFile(file,fixture.contents);
+   if(sample.kind==="directory")await mkdir(file);
+   if(sample.kind==="symlink"){try{await symlink(target,file);}catch(error){if(process.platform==="win32"&&(error as {code?:string}).code==="EPERM")continue;throw error;}}
+   const expected=await readBoundedRecordV1(file,sample.maximum,{physical:true});
+   expect(readPhysicalRecordSyncV1(file,sample.maximum),sample.name).toBe(expected?.text as string);
+   expect(expected!==undefined,sample.name).toBe(sample.kind==="file"&&sample.maximum>=fixture.contents.length);
+  }
  }finally{await rm(root,{recursive:true,force:true});}
 });

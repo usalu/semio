@@ -223,6 +223,7 @@ impl PreparedRenderJob {
     }
 
     fn from_admitted(input: PreparedRenderInput, receiver: PreparedRenderReceiver, abandonment_slot: u8) -> Self {
+        let commands = PreparedRenderCommandPages::with_page_limit(input.command_page_limit);
         Self {
             has_animated_primitives: false,
             input: Some(input),
@@ -235,7 +236,7 @@ impl PreparedRenderJob {
             pipeline_overlay_cursor: DrawMeasureCursor::default(),
             pipeline_overlay: false,
             metadata_cursor: 0,
-            commands: Some(PreparedRenderCommandPages::default()),
+            commands: Some(commands),
             digest: 0xcbf29ce484222325,
             fault: None,
             business_generation: None,

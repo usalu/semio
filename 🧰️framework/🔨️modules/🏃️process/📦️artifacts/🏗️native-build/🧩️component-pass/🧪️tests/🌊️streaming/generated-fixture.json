@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "source": "mod first { include!(concat!(env!(\"OUT_DIR\"), \"/fixture_functions.rs\")); }\nmod second { include!(concat!(env!(\"OUT_DIR\"), \"/fixture_units.rs\")); }\n",
+  "build": "fn main() {}\n",
+  "generatedNames": [
+    "fixture_functions.rs",
+    "fixture_units.rs"
+  ]
+}

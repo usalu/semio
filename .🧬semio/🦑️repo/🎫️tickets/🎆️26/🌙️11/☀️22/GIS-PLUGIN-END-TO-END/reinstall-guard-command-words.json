@@ -1,0 +1,86 @@
+[
+  {
+    "argv": [
+      "run",
+      "repo-mcp:install"
+    ],
+    "tail": [
+      "run",
+      "repo-mcp:install"
+    ]
+  },
+  {
+    "argv": [
+      "--language=de",
+      "run",
+      "repo-mcp:install"
+    ],
+    "tail": [
+      "run",
+      "repo-mcp:install"
+    ]
+  },
+  {
+    "argv": [
+      "--language",
+      "de",
+      "run",
+      "repo-mcp:install"
+    ],
+    "tail": [
+      "run",
+      "repo-mcp:install"
+    ]
+  },
+  {
+    "argv": [
+      "--repo=/r",
+      "run",
+      "repo-mcp:install"
+    ],
+    "tail": [
+      "run",
+      "repo-mcp:install"
+    ]
+  },
+  {
+    "argv": [
+      "--repo",
+      "/r",
+      "--language=en",
+      "run",
+      "repo-mcp:install"
+    ],
+    "tail": [
+      "run",
+      "repo-mcp:install"
+    ]
+  },
+  {
+    "argv": [
+      "--repo"
+    ],
+    "tail": [
+      "--repo"
+    ]
+  },
+  {
+    "argv": [
+      "--language",
+      "en"
+    ],
+    "tail": []
+  },
+  {
+    "argv": [
+      "status",
+      "--language",
+      "en"
+    ],
+    "tail": [
+      "status",
+      "--language",
+      "en"
+    ]
+  }
+]

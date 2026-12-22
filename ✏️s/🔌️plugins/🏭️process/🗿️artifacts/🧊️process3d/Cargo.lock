@@ -2815,6 +2815,7 @@ dependencies = [
  "semio-framework-replication-retained-span",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
@@ -15651,7 +15652,10 @@ dependencies = [
 name = "semio-s-spatial-kernel-semio-mesh-export"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-engine-session-cursors",
+ "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-tessellation",
  "semio-framework-mesh-engine",
  "semio-framework-value",

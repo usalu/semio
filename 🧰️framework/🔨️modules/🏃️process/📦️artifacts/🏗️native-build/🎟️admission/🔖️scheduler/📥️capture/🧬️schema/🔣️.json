@@ -1,6 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "UnicodeBoundaryFixture": {"type":"object","required":["version","cases"],"additionalProperties":false,"properties":{"version":{"const":1},"cases":{"type":"array","items":{"type":"object","required":["name","field","character","count","valid"],"additionalProperties":false,"properties":{"name":{"type":"string"},"field":{"enum":["name","path"]},"character":{"type":"string","minLength":1},"count":{"type":"integer","minimum":0},"valid":{"type":"boolean"}}}}}},
     "Protocol": { "const": { "maximumLineBytes": 8388608, "maximumLines": 1000000, "maximumDiagnosticLines": 200, "maximumDiagnosticCharacters": 65536 } },
     "Fixture": {
       "type": "object", "required": ["version", "cases"], "additionalProperties": false,

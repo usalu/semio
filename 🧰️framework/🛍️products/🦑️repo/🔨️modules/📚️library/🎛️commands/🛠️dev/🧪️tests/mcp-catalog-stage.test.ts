@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
+import Ajv2020 from "ajv/dist/2020";
+import policy from "../mcp-catalog-flight.json";
+import policySchema from "../mcp-catalog-flight.schema.json";
 import { Database } from "bun:sqlite";
 import { join } from "node:path";
-import { tryStageMcpCatalogV1 } from "../mcp-catalog-stage.ts";
+import { tryStageMcpCatalogV1, coalesceMcpCatalogV1, mcpCatalogFingerprintV1 } from "../mcp-catalog-stage.ts";
 import cases from "./mcp-catalog-stage.json" with { type: "json" };
 
 test.each(cases)("$name", async row => {
@@ -58,3 +61,38 @@ test.each(cases)("$name", async row => {
   }
   expect({ result, lookups, stages }).toEqual({ result: row.result, lookups: row.lookups, stages: row.stages });
 });
+
+test("concurrent catalog requests share preparation and verify each receipt", async () => {
+ let current=false,builds=0,checks=0,flight:Promise<void>|undefined;
+ const schedule=async (work:(signal:AbortSignal)=>Promise<void>)=>{if(!flight)flight=work(new AbortController().signal).finally(()=>{flight=undefined;});await flight;};
+ const run=()=>coalesceMcpCatalogV1(new AbortController().signal,async()=>{checks++;return current;},schedule,async()=>{builds++;await new Promise(r=>setTimeout(r,5));current=true;});
+ await Promise.all([run(),run(),run(),run()]);
+ using db=new Database(":memory:");expect(db.query("select 1 builds, 4 consumers").get()).toEqual({builds,consumers:4});expect(checks).toBe(5);
+});
+
+test("a stale receipt after a shared run triggers a fresh attempt", async () => {
+ let builds=0,checks=0;
+ await coalesceMcpCatalogV1(new AbortController().signal,async()=>++checks>=4,async work=>work(new AbortController().signal),async()=>{builds++;});
+ expect(builds).toBe(2);expect(checks).toBe(4);
+});
+
+test("cancellation while observing a receipt cannot return success",async()=>{
+ const controller=new AbortController();let scheduled=0;
+ await expect(coalesceMcpCatalogV1(controller.signal,async()=>{controller.abort();return true;},async work=>{scheduled++;await work(controller.signal);},async()=>{})).rejects.toBeDefined();
+ expect(scheduled).toBe(1);
+});
+
+test("a failed producer does not become a reusable success",async()=>{
+ const error=new Error("catalog failure");
+ await expect(coalesceMcpCatalogV1(new AbortController().signal,async()=>false,async work=>work(new AbortController().signal),async()=>{throw error;})).rejects.toBe(error);
+});
+
+test("catalog sharing requires the same runtime, authority and verified environment",()=>{
+ const base=mcpCatalogFingerprintV1("bun",["--scope","read"],[["PATH","a"]]);
+ expect(base).toBe(mcpCatalogFingerprintV1("bun",["--scope","read"],[["PATH","a"]]));
+ expect(base).not.toBe(mcpCatalogFingerprintV1("bun",["--scope","write"],[["PATH","a"]]));
+ expect(base).not.toBe(mcpCatalogFingerprintV1("other",["--scope","read"],[["PATH","a"]]));
+ expect(mcpCatalogFingerprintV1("bun",[],undefined)).not.toBe(mcpCatalogFingerprintV1("bun",[],undefined));
+});
+
+test("flight policy satisfies its schema",()=>{expect(new Ajv2020().compile(policySchema)(policy)).toBe(true);});

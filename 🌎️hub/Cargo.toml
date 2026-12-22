@@ -11,6 +11,7 @@ members = [
     "🏗️bootstrap/🛰️session-routes/📦️packages/🦀️rust",
     "🏗️bootstrap/🧠️state/📦️packages/🦀️rust",
     "🏗️bootstrap/🧱️models/📦️packages/🦀️rust",
+    "🏗️bootstrap/🪞️pair-blobs/📨️routes/📦️packages/🦀️rust",
     "💡️inference/🏃️runtime/📜️contract/📦️packages/🦀️rust",
     "💡️inference/🏃️runtime/📦️packages/🦀️rust",
     "💡️inference/🏃️runtime/🔐️committer/📦️packages/🦀️rust",
@@ -895,6 +896,7 @@ semio-hub-route-testkit = { path = "../🌎️hub/🧪️tests/🔬️bin-unit/�
 semio-hub-routes = { path = "../🌎️hub/🏗️bootstrap/🛣️routes/📦️packages/🦀️rust" }
 semio-hub-admin-routes = { path = "../🌎️hub/🏗️bootstrap/🛠️admin/📦️packages/🦀️rust" }
 semio-hub-document-routes = { path = "../🌎️hub/🏗️bootstrap/📨️document-routes/📦️packages/🦀️rust" }
+semio-hub-pair-blob-routes = { path = "../🌎️hub/🏗️bootstrap/🪞️pair-blobs/📨️routes/📦️packages/🦀️rust" }
 semio-hub-session-routes = { path = "../🌎️hub/🏗️bootstrap/🛰️session-routes/📦️packages/🦀️rust" }
 semio-hub-state = { path = "../🌎️hub/🏗️bootstrap/🧠️state/📦️packages/🦀️rust" }
 semio-hub-route-models = { path = "../🌎️hub/🏗️bootstrap/🧱️models/📦️packages/🦀️rust" }

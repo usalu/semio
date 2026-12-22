@@ -1,4 +1,4 @@
-/** 🔍️ Checks the complete deployed Process3D closure against the live normal dev instance. */
+/** 🔍️ Checks the complete deployed Process3D closure against the serving instance. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -35,10 +35,10 @@ function readData(path: string) {
   return { path, sha256: sha(bytes), value: JSON.parse(bytes.toString("utf8")) };
 }
 
-export async function readProcessClosure(): Promise<Deployment[]> {
+export async function readProcessClosure(sourceRoot = root): Promise<Deployment[]> {
   const { readGeneratedCatalogProjection } = await load(plugin + "/📇️registry/📖️catalog-view/🟦️.ts");
   const { runtimeComponentClosure } = await import(pathToFileURL(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧩️runtime/🟨️.mjs")).href);
-  const projection = readGeneratedCatalogProjection(join(root, catalog));
+  const projection = readGeneratedCatalogProjection(join(sourceRoot, catalog));
   const app = projection.playgrounds.find((row: {variant: string}) => row.variant === variant);
   assert.equal(app?.pluginId, "process");
   assert.equal(app?.app, "s.process.process3d@1/*#editor");
@@ -47,12 +47,14 @@ export async function readProcessClosure(): Promise<Deployment[]> {
   return ids.map((id: string) => projection.entries.find((row: Deployment) => row.pluginId === id));
 }
 
-async function verifyPublication() {
+type SourceCut = Readonly<{ version: 1; sourceDigest: string }>;
+
+async function verifyPublication(sourceRoot: string, sourceCut?: SourceCut) {
   const base = new URL(process.env.PROCESS_URL ?? "http://127.0.0.1:6022/");
   assert.ok(base.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(base.hostname)
     && base.pathname === "/" && !base.username && !base.password && !base.search && !base.hash,
     "Supply the local root origin reported by the owned Process3D playground");
-  const owners = await readProcessClosure();
+  const owners = await readProcessClosure(sourceRoot);
   const { ACTIVATION_RECEIPT_FILE, builtPluginModulesRootIn, developmentRuntimeRoot, parseActivationReceipt } = await load(activation + "/🟦️.ts");
   const { activationComponentDigestV1 } = await load(activation + "/🔖️identity/🟦️.ts");
   const { listServeInstancesV1, readServeInstanceLeaseV1, serveInstanceLayoutV1 } = await load(activation + "/🪪️instance/🟦️.ts");
@@ -64,13 +66,13 @@ async function verifyPublication() {
   const { verifyBrowserReceiptV1 } = await load(plugin + "/🌐️browser-bundle/🏗️materialization/🧾️browser-receipt/🟦️.ts");
   const { artifactFiles } = await load(plugin + "/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts");
 
-  const leases = listServeInstancesV1(root, mode).filter((row: {state: string; variant: string; origin: string}) => row.state === "serving" && row.variant === variant && row.origin === base.origin);
-  assert.equal(leases.length, 1, "Expected exactly one serving normal Process3D instance on the selected port");
+  const leases = listServeInstancesV1(root, mode, undefined, sourceCut).filter((row: {state: string; variant: string; origin: string}) => row.state === "serving" && row.variant === variant && row.origin === base.origin);
+  assert.equal(leases.length, 1, "Expected exactly one serving Process3D instance for the selected source and port");
   const [lease] = leases;
-  const instance = serveInstanceLayoutV1(root, lease.owner, variant, mode);
+  const instance = serveInstanceLayoutV1(root, lease.owner, variant, mode, sourceCut);
   assert.deepEqual(readServeInstanceLeaseV1(instance), lease);
   const active = readData(join(instance.activation, ACTIVATION_RECEIPT_FILE));
-  const sharedRoot = developmentRuntimeRoot(root, variant, mode, "react");
+  const sharedRoot = developmentRuntimeRoot(root, variant, mode, "react", sourceCut);
   const shared = readData(join(sharedRoot, "activation", ACTIVATION_RECEIPT_FILE));
   const activeRows = requireActivationClosure(parseActivationReceipt(active.value).plugins);
   const sharedRows = requireActivationClosure(parseActivationReceipt(shared.value).plugins);
@@ -78,7 +80,7 @@ async function verifyPublication() {
     assert.equal(receipt.variant, variant);
     assert.equal(receipt.profile, mode);
   }
-  const modules = builtPluginModulesRootIn(root, mode);
+  const modules = builtPluginModulesRootIn(root, mode, sourceCut);
   const receipts = [active, shared];
   const components = [];
   for (const owner of owners) {
@@ -98,9 +100,9 @@ async function verifyPublication() {
     assert.equal(proof.identity.profile, mode);
     assert.equal(proof.identity.sourceTreeDigest, component.sourceTreeDigest);
     assert.equal(proof.identity.provenanceSha256, component.provenanceSha256);
-    assert.equal(proof.identity.sourceCutDigest, null);
-    const sourceVerdict = readComponentSourceVerdictV1(deployed, root);
-    assert.equal(sourceVerdict.kind, "current", `Unverified live source for ${pluginId}: ${JSON.stringify(sourceVerdict)}`);
+    assert.equal(proof.identity.sourceCutDigest, sourceCut?.sourceDigest ?? null);
+    const sourceVerdict = readComponentSourceVerdictV1(deployed, sourceRoot);
+    assert.equal(sourceVerdict.kind, "current", `Unverified source for ${pluginId}: ${JSON.stringify(sourceVerdict)}`);
     const files = artifactFiles(deployed);
     assert.ok(files.delete(".semio-artifact.json"), `Managed artifact marker missing for ${pluginId}`);
     assert.ok(await verifyBrowserReceiptV1(files, proof, proof.identity), `Invalid production browser receipt for ${pluginId}`);
@@ -145,9 +147,24 @@ async function verifyPublication() {
   }
   for (const receipt of receipts) assert.equal(await fileSha256(receipt.path), receipt.sha256, `Publication changed during verification: ${receipt.path}`);
   assert.deepEqual(readServeInstanceLeaseV1(instance), lease, "The serving instance changed during verification");
-  return { url: base.href, activationSha256: active.sha256, sharedActivationSha256: shared.sha256, components };
+  return { url: base.href, sourceCutDigest: sourceCut?.sourceDigest ?? null, activationSha256: active.sha256, sharedActivationSha256: shared.sha256, components };
+}
+
+async function verifySelectedSource() {
+  const catalogOnly = process.argv.includes("--catalog-only");
+  const sourceDigest = process.env.PROCESS_CUT_DIGEST;
+  if (sourceDigest === undefined) return catalogOnly ? readProcessClosure() : verifyPublication(root);
+  assert.match(sourceDigest, /^[a-f0-9]{64}$/, "Expected the exact retained source digest");
+  const { checkoutSnapshotBaseV1, checkoutSnapshotIdV1, withExistingCheckoutSnapshotV1 } = await import(pathToFileURL(join(
+    root, "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts",
+  )).href);
+  const heldRoot = join(checkoutSnapshotBaseV1(root), checkoutSnapshotIdV1(sourceDigest));
+  return withExistingCheckoutSnapshotV1(root, heldRoot, AbortSignal.timeout(600_000), async snapshot => {
+    assert.equal(snapshot.digest, sourceDigest);
+    return catalogOnly ? readProcessClosure(snapshot.root) : verifyPublication(snapshot.root, { version: 1, sourceDigest });
+  });
 }
 
 if (import.meta.main) {
-  console.log(JSON.stringify(process.argv.includes("--catalog-only") ? await readProcessClosure() : await verifyPublication()));
+  console.log(JSON.stringify(await verifySelectedSource()));
 }

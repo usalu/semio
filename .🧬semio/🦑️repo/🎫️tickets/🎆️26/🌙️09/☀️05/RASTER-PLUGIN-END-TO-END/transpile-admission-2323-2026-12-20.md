@@ -1,0 +1,7 @@
+# Browser transpile admission at 23:23
+
+The model was staged, and local transpilation queued for an estimated 5692 MB with host availability below the required margin. Stage memory polls its admission law and removes the waiter on cancellation; it does not re-offer remotely after the local producer has begun waiting.
+
+The authored transpile stage has a fleet command producer which ships the digest-pinned native transpiler and debug-stripped model, verifies the returned stage and falls back locally. The sharing stage-cache decorator calls this producer only with a usable fleet cache client; the local cache ignores the callback. The local admission message proves local production was selected but does not establish whether the remote producer was attempted or why it did not provide a result.
+
+The retained browser demand service can materialize a previously published model using an authenticated live retained source plan, a held model and stage memory admission without recompiling the model in that API. A directly invokable standalone command for this particular already-published model was not established; a raw model path does not supply those custody proofs. No separate build, cancellation or process change was made. Evidence: runs `20261220T232328513Z-37404-ejh9or`, `20261220T232339861Z-37646-opgfil`, `20261220T232429887Z-38589-bvz9bj`, `20261220T232440892Z-38814-1ct88n`, and `20261220T232525568Z-39646-hse7v0`.

@@ -10,6 +10,14 @@ use semio_framework_2d_compute::EngineHandles;
 pub struct ShootingPlayApp;
 
 impl ArtifactEditor for ShootingPlayApp {
+    /// 📢️ The localized notices of the refusals a shooting command raises.
+    fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 1]> = std::sync::LazyLock::new(|| {
+            [("shooting.shot.value-invalid", LocalizedLabel::native("\"{value}\" is not a valid value for this shot setting.", "„{value}“ ist kein gültiger Wert für diese Aufnahme-Einstellung."))]
+        });
+        NOTICES.as_slice()
+    }
+
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
         vec![

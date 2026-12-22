@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-compiler-scheduler",
+ "family": "wasm",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261220T1200",
+ "origin": "g1-m02",
+ "atMs": 1797813136040,
+ "digest": "3b6b0ef5963833c5",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_framework_repo_compiler_scheduler",
+  "message": "cannot find module or crate `terminal` in this scope",
+  "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs",
+  "line": 1007
+ }
+}

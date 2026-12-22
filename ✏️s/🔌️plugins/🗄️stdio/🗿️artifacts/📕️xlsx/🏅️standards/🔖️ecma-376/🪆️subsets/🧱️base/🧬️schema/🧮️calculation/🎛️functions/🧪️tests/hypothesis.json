@@ -1,0 +1,62 @@
+[
+  {
+    "formula": "Z.TEST({1,2,3,4,5},2,1)",
+    "result": 0.012673659338734133
+  },
+  {
+    "formula": "ZTEST({1,2,3,4,5},4)",
+    "result": 0.9213503964748574
+  },
+  {
+    "formula": "Z.TEST({5},0,1)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "Z.TEST({12},0,1)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "Z.TEST({5},1)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "Z.TEST({3,3,3},3)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "Z.TEST({\"x\"},3,1)",
+    "result": "#N/A"
+  },
+  {
+    "formula": "Z.TEST({1,2,3},1,-1)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "CHISQ.TEST({58,35;11,25;10,23},{45.35,47.65;17.56,18.44;16.09,16.91})",
+    "result": 0.00030819201700830936
+  },
+  {
+    "formula": "CHITEST({2,3,4},{2,3,4})",
+    "result": 1
+  },
+  {
+    "formula": "CHISQ.TEST({10,20},{15,15})",
+    "result": 0.06788915486182902
+  },
+  {
+    "formula": "CHISQ.TEST({10},{15})",
+    "result": "#N/A"
+  },
+  {
+    "formula": "CHISQ.TEST({1,2},{1})",
+    "result": "#N/A"
+  },
+  {
+    "formula": "CHISQ.TEST({10,20},{0,30})",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "Z.TEST({8.5,8.5},0,1)",
+    "result": 1.3811620356668858e-33
+  }
+]

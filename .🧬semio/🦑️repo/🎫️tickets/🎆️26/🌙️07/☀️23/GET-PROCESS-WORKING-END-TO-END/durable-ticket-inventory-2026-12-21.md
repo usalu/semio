@@ -1,0 +1,184 @@
+# Durable Ticket Inventory
+
+Scope: ticket files modified at or after 2026-12-20 01:31 UTC, excluding generated output. Titles/first content lines are included as attribution evidence. Modification time alone cannot prove creation or ownership; preexisting or concurrently authored files are candidates, not confirmed additions. No files were removed.
+
+## Markdown research and reports
+
+- `admission-crate-boundary-2026-12-20.md` — Admission crate boundary
+- `archive-abandon-error-boundary.md` — Archive Abandon Construction Error Boundary
+- `archive-authority-witness-2026-12-20.md` — Archive authority witness
+- `archive-ingress-held-584cc6-2026-12-20.md` — Held archive ingress
+- `archive-load-constructor-2026-12-20.md` — Archive Load Constructor
+- `archive-media-port-custody-2026-12-20.md` — Archive media port custody
+- `archive-neighbor-audit-2026-12-20.md` — Archive neighbor audit
+- `cargo-boot-lock-scope.md` — Cargo Boot Lock Scope
+- `cargo-growth-reservation-labels-2026-12-20.md` — Cargo growth reservation labels
+- `cargo-preparation-image-admission-2026-12-20.md` — Cargo preparation image admission
+- `catalog-stage-concurrency-2026-12-20.md` — Catalog stage concurrency
+- `catalog-stage-recovery-2026-12-20.md` — Catalog Stage Recovery
+- `compiled-input-visibility-2026-12-20.md` — Compiled input visibility
+- `compiler-image-contingency.md` — Compiler Image Contingency
+- `compiler-mount-allocation-2026-12-20.md` — Compiler mount allocated-byte inventory
+- `compiler-pressure-options-2026-12-21.md` — Compiler pressure options during Process replay
+- `compiler-retry-hold-recovery-2026-12-20.md` — Compiler Retry Hold Recovery
+- `compiler-warm-headroom-2026-12-20.md` — Compiler Warm Retry Headroom
+- `component-admission-retry-audit.md` — Component compiler admission retries
+- `component-pass-test-startup-audit-2026-12-20.md` — Component-pass test startup
+- `component-queue-sizing-2026-12-20.md` — Component Cargo Queue Sizing
+- `component-retained-writer-retry-blocker.md` — Retained writer retry custody blocker
+- `component-retained-writer-retry-design-2026-12-20.md` — Component Retained Writer Retry Design
+- `component-retained-writer-retry-implementation.md` — Component retained-writer admission retry
+- `component-scheduler-audit.md` — Component Scheduler Audit
+- `current-extension-publication-2026-12-21.md` — Current Process extension publication check
+- `decoding-loan-locks-2026-12-20.md` — DSL receiving decoding loan lock edges
+- `descriptor-emitter-lease-order-2026-12-20.md` — Descriptor Emitter Publication Lease Order
+- `descriptor-receipt-scan-audit.md` — Descriptor Release Receipt Scan Audit
+- `descriptor-reuse-members-linkage-2026-12-20.md` — Descriptor reuse and members linkage
+- `devcontainer-fallback-audit-2026-12-20.md` — Devcontainer fallback feasibility
+- `duplicate-cargo-loan-2026-12-20.md` — Duplicate Cargo loan declaration
+- `existing-image-admission-timeout-2026-12-20.md` — Existing image admission timeout
+- `fleet-cut-read-2026-12-20.md` — Fleet Cut Read
+- `fleet-installer-refusal-2026-12-20.md` — Fleet Installer Refusal
+- `fleet-process-matrix-readiness-2026-12-20.md` — Fleet Process matrix readiness
+- `fleet-unbound-policy-2026-12-20.md` — Fleet unbound native policy
+- `focused-instance-cargo-check-2026-12-20.md` — Focused Rust check route
+- `funded-compiler-image-sizing-2026-12-20.md` — Funded compiler image sizing
+- `funded-retirement-mesh-audit.md` — Funded Retirement Source Audit
+- `gltf-projection-dependency-2026-12-20.md` — glTF Projection Dependency
+- `gltf-projection-dependency-repair.md` — glTF projection test dependency repair
+- `graph-fixture-schema-recovery.md` — Graph Fixture Schema Recovery
+- `graph-reset-crate-root.md` — Graph Reset Crate Root
+- `graph-root-rebase-recovery.md` — Graph Root Rebase Recovery
+- `green-contract-documents-2026-12-20.md` — Green Contract Documents
+- `green-exclusion-recovery.md` — Green Exclusion Diagnostics Recovery
+- `green-observation-recovery-2026-12-20.md` — Green observation recovery
+- `health-capacity-wait-audit.md` — Compile Health Capacity Wait
+- `health-foreground-capacity-audit.md` — Health foreground capacity admission audit
+- `held-hub-lock-584cc6-2026-12-20.md` — Held Hub lock comparison
+- `host-capacity-policy-recovery.md` — Host Capacity Policy Recovery
+- `host-capacity-unreachable-publication.md` — Native Host Capacity Unreachable Publication
+- `hub-binding-repair-2026-12-20.md` — Hub Dependency Binding Repair
+- `hub-cad-lock-recovery.md` — Hub CAD Lock Recovery
+- `hub-cargo-retained-lane-2026-12-20.md` — Retained Hub Cargo Lane
+- `hub-release-closure-audit-2026-12-20.md` — Hub release closure audit
+- `hub-route-source-boundary.md` — Hub Route Source Boundary
+- `job-scoped-receiving-audit.md` — Job scoped receiving compile repair
+- `landing-json-reach-replica-2026-12-20.md` — Landing JSON reach replica audit
+- `lease-timeout-import-2026-12-20.md` — Lease Timeout Import Recovery
+- `matrix-dispatch-integration-2026-12-20.md` — Process Matrix Dispatch
+- `matrix-parallelism-audit.md` — Matrix Parallelism Audit
+- `missing-cargo-members-2026-12-20.md` — Missing Cargo members
+- `missing-dev-closure-imports-2026-12-20.md` — Missing dev closure imports
+- `missing-recovery-child-audit.md` — Missing Recovery Child Test Audit
+- `native-admission-2026-12-20.md` — Native Image Admission
+- `native-admission-capacity-audit.md` — Native Admission Capacity Audit
+- `native-birth-storage-audit-2026-12-20.md` — Native dependency-image birth storage
+- `native-parent-remount-import-2026-12-20.md` — Native parent remount import
+- `native-recovery-loan.md` — Native Recovery Loan
+- `no-append-funding-refusal-audit.md` — No-Append Funding Refusal Recovery
+- `owned-growth-delivery-schema.md` — Owned Growth Delivery Schema Recovery
+- `pb72ed5-restart-hold-2026-12-21.md` — Process lane restart hold
+- `pb72ed5-retirement-ingress-2026-12-21.md` — Process retry lane retirement and ingress
+- `playground-live-import-recovery-2026-12-20.md` — Playground live import recovery
+- `portable-held-cuts-2026-12-21.md` — Portable Held Cuts
+- `portable-matrix-capture-2026-12-20.md` — Portable Matrix Capture
+- `process-2026-12-20-attributed-paths.md` — Attributed Paths Before 16:17 UTC
+- `process-close-paths-2026-12-20.md` — Process ticket closure source inventory
+- `process-document-records-memory-audit-2026-12-20.md` — Process Document Records Compiler Memory
+- `process-exact-retained-cut-route-2026-12-21.md` — Process3D exact retained cut route
+- `process-io-format-closure-audit.md` — Process3D IO Format Closure
+- `process-lock-regression-audit.md` — Process3D Lock Regression
+- `process-machine-recipes-carve.md` — Machine Recipe Compiler Unit Carve
+- `process-matrix-publication-reuse.md` — Process Matrix Publication Reuse Investigation
+- `process-measure-compiler-profile-audit.md` — Measure Compiler Profile and RSS Attribution
+- `process-measure-records-extraction-2026-12-20.md` — Process Measure Records Extraction
+- `process-native-image-audit.md` — Process Native Image Audit
+- `process-playground-readiness-preflight-2026-12-20.md` — Process Playground Readiness Preflight
+- `process-prepared-cut-alternative-2026-12-20.md` — Process3D prepared-cut alternative
+- `process-prepared-serial-2026-12-21.md` — Process retained prepared serial selection
+- `process-provider-audit.md` — Process Provider Audit
+- `process-recipe-live-unit-audit.md` — Live Process3D Unit Audit
+- `process-records-manifest-recovery.md` — Process Records Manifest Recovery
+- `process-records-unit-memory-audit.md` — Process3D records compiler unit memory audit
+- `process-recovery-inventory.md` — Process source recovery
+- `process-retained-playground-origin-2026-12-21.md` — Process retained playground origin
+- `process-validation-2026-12-20.md` — Process validation on 2026-12-20
+- `products-doctor-lookahead-2026-12-20.md` — Products Doctor Lookahead
+- `publication-lock-edge-repair.md` — Publication decoding lock edge repair
+- `publication-recovery-init-2026-12-20.md` — Publication recovery initialization
+- `published-cargo-receipt-2026-12-20.md` — Published Cargo Receipt Recovery
+- `puzzle-workspace-recovery-audit.md` — Puzzle 2D Workspace Recovery
+- `q04ed07-open-candidates-2026-12-20.md` — q04ed07 synchronous open candidates
+- `q04ed07-wrapper-stall-audit.md` — q04ed07 Compiler Wrapper Wait
+- `readiness-dependency-capacity-recovery.md` — Readiness Dependency Capacity Recovery
+- `records-check-admission.md` — Records Check Compiler Admission
+- `release-progress-contract-audit.md` — Release Compiler Progress
+- `remount-contract-audit.md` — Existing Compiler Parent Remount
+- `repo-cli-manifest-recovery-2026-12-20.md` — Repo CLI Manifest Recovery
+- `retained-browser-owner-2026-12-20.md` — Retained Browser Owner
+- `retained-diff-and-runtime-imports-audit.md` — Retained Diff and Runtime Imports
+- `retained-hub-renderer-lookahead-2026-12-20.md` — Retained Hub And Renderer Lookahead
+- `retained-hub-session-recovery-2026-12-20.md` — Retained Hub Session Recovery
+- `retained-lane-forecast-2026-12-20.md` — Retained Lane Storage Forecast
+- `retained-matrix-checkpoints-2026-12-20.md` — Retained Process matrix checkpoints
+- `retained-overlay-generated-link-2026-12-21.md` — Retained overlay generated link
+- `retained-rust-transport-missing-2026-12-20.md` — Retained Rust Transport Import
+- `retained-writer-regression.md` — Retained compiler writer regression
+- `retirement-input-audit.md` — Retirement Input Audit
+- `root-lock-contingency-2026-12-20.md` — Root Lock Contingency
+- `root-lock-reconciliation.md` — Root Lock Reconciliation
+- `runtime-reserve-same-lane-retry-design-2026-12-21.md` — Runtime reserve and same-lane retry
+- `scan-feed-route-recovery-2026-12-20.md` — Scan-feed route recovery
+- `sealed-bootstrap-exports-2026-12-20.md` — Sealed Bootstrap Export Recovery
+- `serial-replay-existing-image-admission-2026-12-21.md` — Serial replay existing-image admission
+- `shared-root-duplicate-2026-12-20.md` — Shared-root macro duplication
+- `shared-root-macro-recovery-2026-12-20.md` — Shared root macro recovery
+- `sparse-grow-import-2026-12-20.md` — Sparse Grow Import
+- `sqlite-rich-variants-2026-12-20.md` — Process SQLite Rich Variants
+- `teaching-binding-repair-2026-12-20.md` — Teaching dependency binding investigation
+- `test-file-subtree-schema.md` — Test File Subtree Schema
+- `time-travel-probe-export.md` — Time Travel Probe State Export
+- `time-travel-reload-consumer-2026-12-20.md` — Time-travel reload consumer
+- `tool-run-wasi-loan.md` — Tool Run WASI Loan Dependency
+- `tooling-freshness-reservation-audit-2026-12-20.md` — Tooling freshness reservation
+- `tooling-restore-followup-2026-12-20.md` — Tooling Restore Import Follow-up
+- `tooling-restore-import-2026-12-20.md` — Tooling Restore Import
+- `undeclared-birth-reclaim-2026-12-21.md` — Undeclared birth cache reclamation
+- `unit-cache-local-versus-fleet-2026-12-20.md` — Local versus Fleet unit cache
+- `unit-cache-miss-across-attempts-2026-12-20.md` — Unit cache reuse across source cuts
+- `unit-reuse-attempt-scope-design-2026-12-20.md` — Unit reuse attempt scoping
+- `validated-snapshot-checkpoint-2026-12-20.md` — Validated snapshot checkpoint
+- `warm-lane-headroom-2026-12-20.md` — Warm lane headroom recovery
+- `wasi-admission-observation-2026-12-20.md` — WASI Admission Observation
+- `wasi-cache-progress-tally-2026-12-20.md` — WASI reuse progress tally
+- `wasi-compiler-headroom-2026-12-20.md` — WASI compiler headroom lookahead
+- `wasi-current-space-forecast-2026-12-21.md` — Current Process WASI storage comparison
+- `wasi-failed-cut-reuse-2026-12-20.md` — Failed WASI cut reuse
+- `wasi-post-split-evidence.md` — WASI Post-Split Evidence
+- `wasi-reserve-shortfall-2026-12-20.md` — WASI admitted reserve shortfall
+- `wasi-retained-resume-584cc6-2026-12-20.md` — Retained WASI resume route
+- `wasi-rust-entrypoint-check-2026-12-20.md` — WASI Rust entry-point check
+- `writer-type-contract-repair.md` — Writer Type Contract Repair
+- `xlsx-retirement-scope-audit.md` — XLSX retirement trait scope
+
+## Diagnostic inputs
+
+These are input scripts or fixtures, rather than generated logs. Their association with this effort is indicated by the names and first content lines; exact creation ownership remains unverified.
+
+- `gltf-lock-contract.json` — {
+- `gltf-lock-contract.py` — from pathlib import Path
+- `measure-time-passes.cjs` — !/usr/bin/env node
+- `process-two-client-edit.json` — {
+- `publication-lock-contract.json` — {
+- `publication-lock-contract.py` — from pathlib import Path
+- `root-lock-contingency.py` — from pathlib import Path
+- `run-with-live-replica-cut.py` — import json
+- `test-process-sqlite-schema.py` — import re
+- `test-process-two-client-edit.py` — """🧪 Exercise the Process collaboration gate with portable report vectors."""
+- `verify-fresh-process-closure.ts` — /** 🔍️ Checks the complete deployed Process3D closure against the serving instance. */
+- `verify-native-process-cut.py` — import argparse
+- `verify-process-playground.ts` — import { existsSync } from "node:fs";
+
+## Attribution limits
+
+The timestamp filter excludes earlier files even when relevant, and can include older files edited in this interval. In particular, long-lived validation and close-path inventories may contain earlier material; concurrent agents own some reports. Treat this as a review candidate list rather than an assertion that every file was created by this agent or turn.

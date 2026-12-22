@@ -1,0 +1,38 @@
+[
+  {
+    "snapshot": true,
+    "child": false,
+    "request": true,
+    "role": "parent"
+  },
+  {
+    "snapshot": false,
+    "child": false,
+    "request": true,
+    "role": "ordinary"
+  },
+  {
+    "snapshot": false,
+    "child": true,
+    "request": true,
+    "role": "bound"
+  },
+  {
+    "snapshot": true,
+    "child": true,
+    "request": true,
+    "role": "bound"
+  },
+  {
+    "snapshot": true,
+    "child": false,
+    "request": false,
+    "role": "ordinary"
+  },
+  {
+    "snapshot": false,
+    "child": true,
+    "request": false,
+    "role": "ordinary"
+  }
+]

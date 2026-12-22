@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 description = "🧮️ Recalculates SpreadsheetML formulas and bounded array caches."
+build = "../../🎛️functions/build.rs"
 
 [package.metadata.semio]
 role = "artifact"
@@ -16,8 +17,12 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-stdio-xml = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-vocabulary = { path = "../../../🗣️vocabulary/📦️packages/🦀️rust" }
+
+[build-dependencies]
+serde_json = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
@@ -29,3 +34,7 @@ path = "../../🧪️tests/🔬️unit/🦀️.rs"
 [[test]]
 name = "array_calculation_laws"
 path = "../../🧪️tests/🦀️.rs"
+
+[[test]]
+name = "text_format_laws"
+path = "../../🧪️tests/text-format.rs"

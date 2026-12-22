@@ -7,7 +7,10 @@
       "level": "danger",
       "hold": true
     },
-    "scheduler": false,
+    "scheduler": {
+      "queued": [],
+      "running": []
+    },
     "busy": true,
     "schedulerReads": 0,
     "fleetIdleSlots": 0
@@ -24,7 +27,10 @@
       },
       "guardMegabytes": 4000
     },
-    "scheduler": false,
+    "scheduler": {
+      "queued": [],
+      "running": []
+    },
     "busy": true,
     "schedulerReads": 0,
     "fleetIdleSlots": 0
@@ -41,7 +47,10 @@
       },
       "guardMegabytes": 4000
     },
-    "scheduler": false,
+    "scheduler": {
+      "queued": [],
+      "running": []
+    },
     "busy": false,
     "schedulerReads": 1,
     "fleetIdleSlots": 0
@@ -54,7 +63,10 @@
       "level": "danger",
       "hold": true
     },
-    "scheduler": false,
+    "scheduler": {
+      "queued": [],
+      "running": []
+    },
     "busy": false,
     "schedulerReads": 1,
     "fleetIdleSlots": 0
@@ -67,7 +79,17 @@
       "level": "calm",
       "hold": false
     },
-    "scheduler": true,
+    "scheduler": {
+      "queued": [
+        {
+          "priority": "interactive",
+          "agents": [
+            "user"
+          ]
+        }
+      ],
+      "running": []
+    },
     "busy": true,
     "schedulerReads": 1,
     "fleetIdleSlots": 0
@@ -76,46 +98,79 @@
     "name": "a host without a fresh warden uses the scheduler",
     "now": 1000000,
     "warden": null,
-    "scheduler": false,
+    "scheduler": {
+      "queued": [],
+      "running": []
+    },
     "busy": false,
     "schedulerReads": 1,
     "fleetIdleSlots": 0
   },
   {
-    "name": "local work is queued but other workers have idle slots, so the schedule is not busy",
+    "name": "higher-priority local queue yields even while remote workers have idle slots",
     "now": 1000000,
     "warden": {
       "atMs": 1000000,
       "level": "normal",
       "hold": false
     },
-    "scheduler": true,
+    "scheduler": {
+      "queued": [
+        {
+          "priority": "interactive",
+          "agents": [
+            "user"
+          ]
+        }
+      ],
+      "running": []
+    },
     "schedulerReads": 1,
     "fleetIdleSlots": 3,
-    "busy": false
+    "busy": true
   },
   {
-    "name": "local work is queued and no other worker has an idle slot, so the schedule is busy",
+    "name": "higher-priority local queue yields while remote workers are busy",
     "now": 1000000,
     "warden": {
       "atMs": 1000000,
       "level": "normal",
       "hold": false
     },
-    "scheduler": true,
+    "scheduler": {
+      "queued": [
+        {
+          "priority": "interactive",
+          "agents": [
+            "user"
+          ]
+        }
+      ],
+      "running": []
+    },
     "schedulerReads": 1,
     "fleetIdleSlots": 0,
     "busy": true
   },
   {
-    "name": "local work is queued and no scheduler answers, so the schedule is busy",
+    "name": "higher-priority local queue yields without a remote capacity report",
     "now": 1000000,
     "warden": {
       "atMs": 1000000,
       "level": "normal",
       "hold": false
     },
-    "scheduler": true,
+    "scheduler": {
+      "queued": [
+        {
+          "priority": "interactive",
+          "agents": [
+            "user"
+          ]
+        }
+      ],
+      "running": []
+    },
     "schedulerReads": 1,
     "fleetIdleSlots": null,
     "busy": true
@@ -128,9 +183,139 @@
       "level": "danger",
       "hold": true
     },
-    "scheduler": true,
+    "scheduler": {
+      "queued": [
+        {
+          "priority": "interactive",
+          "agents": [
+            "user"
+          ]
+        }
+      ],
+      "running": []
+    },
     "schedulerReads": 0,
     "fleetIdleSlots": 5,
     "busy": true
+  },
+  {
+    "name": "queued health child does not yield to itself",
+    "now": 1000000,
+    "warden": null,
+    "scheduler": {
+      "queued": [
+        {
+          "priority": "interactive",
+          "agents": [
+            "compile-health"
+          ]
+        }
+      ],
+      "running": []
+    },
+    "schedulerReads": 1,
+    "fleetIdleSlots": 3,
+    "busy": false
+  },
+  {
+    "name": "unrelated background work does not preempt health",
+    "now": 1000000,
+    "warden": null,
+    "scheduler": {
+      "queued": [
+        {
+          "priority": "background",
+          "agents": [
+            "broken-sweep"
+          ]
+        }
+      ],
+      "running": []
+    },
+    "schedulerReads": 1,
+    "fleetIdleSlots": 3,
+    "busy": false
+  },
+  {
+    "name": "running foreground work preempts health",
+    "now": 1000000,
+    "warden": null,
+    "scheduler": {
+      "queued": [],
+      "running": [
+        {
+          "priority": "interactive",
+          "agents": [
+            "user"
+          ]
+        }
+      ]
+    },
+    "schedulerReads": 1,
+    "fleetIdleSlots": 3,
+    "busy": true
+  },
+  {
+    "name": "shared job still serves a higher-priority caller",
+    "now": 1000000,
+    "warden": null,
+    "scheduler": {
+      "queued": [
+        {
+          "priority": "interactive",
+          "agents": [
+            "compile-health",
+            "user"
+          ]
+        }
+      ],
+      "running": []
+    },
+    "schedulerReads": 1,
+    "fleetIdleSlots": 3,
+    "busy": true
+  },
+  {
+    "name": "interactive host admission bypasses idle remote capacity",
+    "now": 1000000,
+    "warden": null,
+    "scheduler": {
+      "queued": [],
+      "running": []
+    },
+    "waiters": [
+      {
+        "request": {
+          "priority": "batch"
+        }
+      },
+      {
+        "request": {
+          "priority": "interactive"
+        }
+      }
+    ],
+    "schedulerReads": 0,
+    "fleetIdleSlots": 3,
+    "busy": true
+  },
+  {
+    "name": "opportunistic host waiter does not preempt itself",
+    "now": 1000000,
+    "warden": null,
+    "scheduler": {
+      "queued": [],
+      "running": []
+    },
+    "waiters": [
+      {
+        "request": {
+          "priority": "batch"
+        }
+      }
+    ],
+    "schedulerReads": 1,
+    "fleetIdleSlots": 3,
+    "busy": false
   }
 ]

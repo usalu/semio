@@ -1,0 +1,11 @@
+{
+  "budgetMilliseconds": 50,
+  "maximumElapsedMilliseconds": 1000,
+  "cases": {
+    "settles after pending steps": { "steps": ["Pending", "Pending", "Closed"], "closed": true },
+    "closes at once": { "steps": ["Closed"], "closed": true },
+    "never settles": { "steps": ["Pending"], "closed": false },
+    "delivered forever": { "steps": ["Delivered"], "closed": false },
+    "refused": { "steps": ["Refused"], "closed": false }
+  }
+}

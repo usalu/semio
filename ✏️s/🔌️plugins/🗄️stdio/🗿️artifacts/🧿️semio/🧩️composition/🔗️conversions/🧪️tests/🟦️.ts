@@ -26,7 +26,7 @@ export function runSemioConversionDefinitionChecks(): number {
     assert.equal(oracle, vector.accepted, `${vector.id}: independent admission`);
     if (!vector.accepted) { assert.throws(() => admitSemioConversionsV1(doc), vector.id); continue; }
     const authority = admitSemioConversionsV1(doc);
-    for (const row of authority.conversions) assert.equal(renderConversionDependenciesV1(row), vector.rendered[row.package], vector.id);
+    for (const row of authority.conversions) assert.equal(renderConversionDependenciesV1(row, "[dependencies]\n"), vector.rendered[row.package], vector.id);
     const catalog = renderCatalogV1(authority);
     assert.equal(catalog.source, vector.rendered.catalogSource, vector.id);
     assert.equal(catalog.dependencies, vector.rendered.catalogDependencies, vector.id);

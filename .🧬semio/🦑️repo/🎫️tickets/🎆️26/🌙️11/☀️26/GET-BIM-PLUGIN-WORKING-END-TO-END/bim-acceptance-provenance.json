@@ -1,0 +1,6 @@
+[
+  {"name":"issued alias","marker":"original","target":"authored","accept":true},
+  {"name":"undeclared alias","marker":"absent","target":"authored","accept":false},
+  {"name":"foreign declaration","marker":"foreign","target":"authored","accept":false},
+  {"name":"different physical source","marker":"original","target":"foreign","accept":false}
+]

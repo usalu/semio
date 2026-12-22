@@ -2,12 +2,7 @@
 
 /// 🔌️ A bridge whose `plugin.*` kinds live in a PLUGIN, not in this process — the exact shape a
 /// contributed brep operator has from the guest's side.
-fn test_extension_bridge(kind: &str, input: &Dictionary) -> Result<Dictionary, EvalError> {
-    if let Some(operator_id) = kind.strip_prefix("plugin.") {
-        return Err(EvalError::PendingExtension { extension_id: "geometry".into(), operator_id: operator_id.into(), node_hash: neural::node_hash(kind, input) });
-    }
-    test_math_bridge(kind, input)
-}
+include!("📦️extension-support.rs");
 
 /// 🔌️ The two-operator catalogue plus the two CONTRIBUTED kinds a wave law needs. Declared here
 /// rather than folded into `test_kind_infos_json` so every other host law keeps indexing exactly the

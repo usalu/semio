@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Framework Repo Compiler Scheduler Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-framework-repo-compiler-scheduler` (Cargo.toml) no longer compiles its tests check at revision tree-20261220T1200: couldn't find file `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🔌️delivery/🧪️tests/🦀️.rs` (🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🔌️delivery/🦀️.rs:41). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-compiler-scheduler -p semio-framework-native-storage-verification -p semio-framework-native-storage-mount-directory -p semio-framework-native-storage-platform-contract -p semio-framework-native-storage-birth -p semio-framework-native-image-grow -p semio-framework-native-image-attach -p semio-framework-native-image-shard-growth -p semio-framework-native-storage-owner -p semio-framework-native-directory-grow -p semio-framework-native-storage-retirement-file -p semio-framework-native-storage-sibling -p semio-framework-native-storage-measurement -p semio-framework-native-storage-journal -p semio-framework-native-storage-borrower -p semio-framework-native-storage-backend-selection -p semio-framework-native-storage-port -p semio-framework-native-storage-retirement-backend -p semio-framework-native-storage-mapping -p semio-framework-native-storage-root-capability -p semio-framework-native-storage-contract -p semio-framework-native-storage-retirement-contract -p semio-framework-native-storage-cleanup-state -p semio-framework-native-storage-whole-decisions`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-framework-repo-compiler-scheduler` compiles its tests check again at revision tree-20261221T0000 (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
       "prompt": "`semio-framework-repo-compiler-scheduler` (Cargo.toml) no longer compiles its tests check at revision tree-20261220T1200: couldn't find file `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🔌️delivery/🧪️tests/🦀️.rs` (🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🔌️delivery/🦀️.rs:41). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-compiler-scheduler -p semio-framework-native-storage-verification -p semio-framework-native-storage-mount-directory -p semio-framework-native-storage-platform-contract -p semio-framework-native-storage-birth -p semio-framework-native-image-grow -p semio-framework-native-image-attach -p semio-framework-native-image-shard-growth -p semio-framework-native-storage-owner -p semio-framework-native-directory-grow -p semio-framework-native-storage-retirement-file -p semio-framework-native-storage-sibling -p semio-framework-native-storage-measurement -p semio-framework-native-storage-journal -p semio-framework-native-storage-borrower -p semio-framework-native-storage-backend-selection -p semio-framework-native-storage-port -p semio-framework-native-storage-retirement-backend -p semio-framework-native-storage-mapping -p semio-framework-native-storage-root-capability -p semio-framework-native-storage-contract -p semio-framework-native-storage-retirement-contract -p semio-framework-native-storage-cleanup-state -p semio-framework-native-storage-whole-decisions`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-21 08:11:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "summary": "`semio-framework-repo-compiler-scheduler` compiles its tests check again at revision tree-20261221T0000 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/REPAIR-SEMIO-FRAMEWORK-REPO-COMPILER-SCHEDULER-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

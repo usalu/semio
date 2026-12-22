@@ -352,7 +352,7 @@ impl ArtifactEditor for Process3dPlayApp {
     }
 
     fn paste_emit(doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, fragment: &semio_framework::kernel::ClipboardFragment, placement: &semio_framework::kernel::PastePlacement) -> Result<Emit<Process3dMutation, Process3dConfigMutation, Self::DraftMutation>, semio_framework::kernel::ClipboardError> {
-        step::clipboard::paste_emit(doc.snapshot, cfg.snapshot, fragment, placement)
+        step::clipboard::paste_emit(doc.snapshot, cfg.snapshot, fragment, placement, doc.operation().map_err(semio_framework::kernel::ClipboardError::Refused)?)
     }
 
     /// 🧮️ process3d exposes no genuinely settings-like sticky defaults — every `Process3dConfig` field

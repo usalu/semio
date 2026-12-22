@@ -1,3 +1,4 @@
+import { sameBrowserDocumentQuery, type BrowserDocumentQueryOwner } from "@semio-tech/framework/browser-bundle/document-query";
 import { installStockWorker } from "./🧷️actor-reservation/📥️original-media/🪙️stock-port/🟦️.ts";
 import { unavailableOriginalMediaReply } from "./🧷️actor-reservation/📥️original-media/unavailable.ts";
 import { originalUploadRequest } from "./📤️original-upload/🟦️.ts";
@@ -154,7 +155,7 @@ function dispatchBackboneWorkerRequest(request: BackboneWorkerRequest, host: Rus
     typescriptDispatch(request);
     return;
   }
-  if (request.kind === "signed-original-media-open" || request.kind === "signed-original-media-cancel" || request.kind === "signed-original-media-cross" || request.kind === "signed-original-media-applied" || request.kind === "browser-actor-action" || request.kind === "browser-actor-ui-patch-result" || request.kind === "browser-actor-view-state" || request.kind === "document-settle" || request.kind === "document-archive-read" || request.kind === "document-archive-read-cancel") {
+  if (request.kind === "signed-original-media-open" || request.kind === "signed-original-media-cancel" || request.kind === "signed-original-media-cross" || request.kind === "signed-original-media-applied" || request.kind === "browser-actor-document-query" || request.kind === "browser-actor-document-query-cancel" || request.kind === "browser-actor-action" || request.kind === "browser-actor-ui-patch-result" || request.kind === "browser-actor-view-state" || request.kind === "document-settle" || request.kind === "document-archive-read" || request.kind === "document-archive-read-cancel") {
     typescriptDispatch(request);
     return;
   }
@@ -351,6 +352,11 @@ export type BackboneWorkerTestDependencies = {
   readonly workerPostTestSink: typeof workerPostTestSink;
 };
 
+const documentQueries = new Map<string, { owner: BrowserDocumentQueryOwner; controller: AbortController }>();
+function documentQueryKey(owner: BrowserDocumentQueryOwner, sequence: number): string {
+  return JSON.stringify([owner.spaceId, owner.documentId, owner.clientInstanceId, owner.activationGeneration, owner.verifiedSurfaceId, owner.surfaceKey, owner.surfaceRevision, sequence]);
+}
+
 //#region 🔖️MessageBridge
 function handleTsRequest(request: BackboneWorkerRequest): void {
   switch (request.kind) {
@@ -486,6 +492,35 @@ function handleTsRequest(request: BackboneWorkerRequest): void {
     case "browser-actor-witness-answer": {
       const state=artifactState(request.owner.scope.documentId,request.owner.scope.spaceId);
       if(state?.openClientInstanceId===request.clientInstanceId) state.browserActorReservation?.settleWitnessAnswer(request);
+      break;
+    }
+    case "browser-actor-document-query-cancel": {
+      const key = documentQueryKey(request.owner, request.sequence);
+      const active = documentQueries.get(key);
+      if (active && sameBrowserDocumentQuery(active.owner, request.owner)) active.controller.abort();
+      break;
+    }
+    case "browser-actor-document-query": {
+      const state = artifactState(request.owner.documentId, request.owner.spaceId);
+      const reservation = state?.openClientInstanceId === request.owner.clientInstanceId ? state.browserActorReservation : null;
+      const key = documentQueryKey(request.owner, request.sequence);
+      if (!reservation || documentQueries.has(key) || documentQueries.size >= 16) {
+        post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: "refused" });
+        break;
+      }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30_000);
+      const active = { owner: request.owner, controller };
+      documentQueries.set(key, active);
+      void reservation.queryDocument(request, controller.signal).then(answer => {
+        const current = artifactState(request.owner.documentId, request.owner.spaceId);
+        if (controller.signal.aborted) post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: "cancelled" });
+        else if (current?.openClientInstanceId === request.owner.clientInstanceId && current.browserActorReservation === reservation && answer !== undefined) post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: "answered", answer });
+        else post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: "refused" });
+      }, () => post({ kind: "browser-actor-document-query-result", owner: request.owner, sequence: request.sequence, outcome: controller.signal.aborted ? "cancelled" : "refused" })).finally(() => {
+        clearTimeout(timer);
+        if (documentQueries.get(key) === active) documentQueries.delete(key);
+      });
       break;
     }
     case "browser-actor-action": {

@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { compileJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { dependencyHealContractV1, dependencyHealPlanV1, healDependencyTreeV1, inspectDependencyTreeV1 } from "../🟨️.mjs";
 import { dependencyHealArgumentsV1, dependencyHealBootstrapV1, dependencyHealChildEnvironmentV1, dependencyHealTextV1, registerDependencyHealResolverV1 } from "../🩹️repair/🟨️.mjs";
@@ -112,19 +112,6 @@ test("a cold retained root reuses a complete bootstrap only for its exact lock",
  }finally{rmSync(live,{recursive:true,force:true});rmSync(held,{recursive:true,force:true});}
 });
 
-test("candidate children inherit only the verified locked bootstrap", async () => {
- const root=worktree({".":"vanished",extra:"vanished"});
- try {
-  const healed=await healDependencyTreeV1(root,{environment:{LANG:"en"},write:()=>{},run:async(_c:string,_a:readonly string[],cwd:string)=>{for(const[name,version]of Object.entries(fixture.locked))install(cwd,name,version);}});
-  const child=dependencyHealChildEnvironmentV1(root,{KEEP:"yes"});
-  expect(child.KEEP).toBe("yes");expect(child.NODE_PATH).toBe(join(healed.directory!,"node_modules"));
-  const resolved=spawnSync(process.execPath,["-e","require('@iarna/toml');require('typescript')"],{cwd:root,env:child as NodeJS.ProcessEnv,encoding:"utf8"});
-  expect(resolved.status,resolved.stderr).toBe(0);
-  rmSync(join(healed.directory!,"node_modules","typescript","index.js"));
-  expect(dependencyHealChildEnvironmentV1(root,{KEEP:"yes"}).NODE_PATH).toBeUndefined();
- } finally { rmSync(root,{recursive:true,force:true}); }
-});
-
 test("a complete private bootstrap is reused without clearing dependency stamps", async () => {
  const root=worktree({".":"vanished",extra:"vanished"});let runs=0;const messages:string[]=[];
  const options={environment:{LANG:"en"},write:(text:string)=>messages.push(text),run:async(_command:string,_args:readonly string[],cwd:string)=>{runs++;for(const [name,version] of Object.entries(fixture.locked))install(cwd,name,version);}};
@@ -141,6 +128,7 @@ test("bootstrap readiness follows the neutral SQLite cases",async()=>{
  try{const first=await healDependencyTreeV1(root,options),directory=first.directory!,plan=first.packages!,lock=join(root,...dependencyHealContractV1.lock.directory,dependencyHealContractV1.lock.name);using db=new Database(":memory:");
   for(const row of bootstrapCases){install(directory,"typescript",row.version?fixture.locked.typescript:"1.0.0");if(!row.entry)rmSync(join(directory,"node_modules","typescript","index.js"));if(row.locked)mkdirSync(lock);else rmSync(lock,{recursive:true,force:true});
    const oracle=db.query("select (?1 and ?2 and not ?3) as ready").get(Number(row.version),Number(row.entry),Number(row.locked)) as {ready:number};expect(Boolean(oracle.ready),row.name).toBe(row.ready);expect(dependencyHealBootstrapV1(root,plan)!==undefined,row.name).toBe(row.ready);
+   const environment={NODE_PATH:"existing",LANG:"en"},child=dependencyHealChildEnvironmentV1(root,environment);expect(child.NODE_PATH,row.name).toBe(row.ready?[join(directory,"node_modules"),"existing"].join(delimiter):"existing");expect(environment.NODE_PATH).toBe("existing");expect(dependencyHealChildEnvironmentV1(root,{...environment,[dependencyHealContractV1.bypassVariable]:dependencyHealContractV1.bypassValue}).NODE_PATH).toBe("existing");
   }
  }finally{rmSync(root,{recursive:true,force:true});}
 });

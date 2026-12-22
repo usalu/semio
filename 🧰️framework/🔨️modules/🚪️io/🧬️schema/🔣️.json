@@ -690,6 +690,104 @@
                       "$ref": "#/$defs/OriginalRetirementFailure"
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "child",
+                    "producerRefusal",
+                    "workRefusal",
+                    "receiving"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "valueEffect"
+                    },
+                    "child": {
+                      "$ref": "#/$defs/NativeSnapshotFailure/properties/receiptRefusal"
+                    },
+                    "producerRefusal": {
+                      "$ref": "#/$defs/NativeSnapshotFailure/properties/receiptRefusal"
+                    },
+                    "workRefusal": {
+                      "$ref": "#/$defs/NativeSnapshotFailure/properties/receiptRefusal"
+                    },
+                    "receiving": {
+                      "$ref": "#/$defs/OriginalReceivingPrimary"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "child",
+                    "producerRefusal",
+                    "workRefusal",
+                    "receiving"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "receivingEffect"
+                    },
+                    "child": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "$ref": "#/$defs/OriginalReceivingPrimary"
+                        }
+                      ]
+                    },
+                    "producerRefusal": {
+                      "$ref": "#/$defs/NativeSnapshotFailure/properties/receiptRefusal"
+                    },
+                    "workRefusal": {
+                      "$ref": "#/$defs/NativeSnapshotFailure/properties/receiptRefusal"
+                    },
+                    "receiving": {
+                      "$ref": "#/$defs/OriginalReceivingPrimary"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "child",
+                    "producerRefusal",
+                    "workRefusal",
+                    "receiving"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "retirementEffect"
+                    },
+                    "child": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "$ref": "#/$defs/OriginalRetirementFailure"
+                        }
+                      ]
+                    },
+                    "producerRefusal": {
+                      "$ref": "#/$defs/NativeSnapshotFailure/properties/receiptRefusal"
+                    },
+                    "workRefusal": {
+                      "$ref": "#/$defs/NativeSnapshotFailure/properties/receiptRefusal"
+                    },
+                    "receiving": {
+                      "$ref": "#/$defs/OriginalReceivingPrimary"
+                    }
+                  }
                 }
               ]
             }

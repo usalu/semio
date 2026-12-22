@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "ascii at limit",
+      "character": "a",
+      "count": 128,
+      "valid": true,
+      "field": "name"
+    },
+    {
+      "name": "astral at limit",
+      "character": "😀",
+      "count": 128,
+      "valid": true,
+      "field": "name"
+    },
+    {
+      "name": "astral above limit",
+      "character": "😀",
+      "count": 129,
+      "valid": false,
+      "field": "name"
+    },
+    {
+      "name": "astral path at limit",
+      "field": "path",
+      "character": "😀",
+      "count": 1017,
+      "valid": true
+    },
+    {
+      "name": "astral path above limit",
+      "field": "path",
+      "character": "😀",
+      "count": 1018,
+      "valid": false
+    }
+  ]
+}

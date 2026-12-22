@@ -9,6 +9,8 @@ use std::{mem::size_of,sync::Arc};
 mod pack_value;
 /// 📬️ The concrete vocabulary keeps its native parser, typed receiver and issuer until explicit closure.
 pub trait ArtifactOriginalOperationReceiving<M>:Send{
+ /// 📍️ Optional original wire receiving frontier for diagnostics.
+ fn diagnostic_progress(&self)->Option<(u8,usize,usize)>{None}
  fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>;
  fn advance(&mut self,control:&mut NativeDecodeControl<'_>,body:usize,maximum_work_units:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>;
  fn ready(&self)->bool;

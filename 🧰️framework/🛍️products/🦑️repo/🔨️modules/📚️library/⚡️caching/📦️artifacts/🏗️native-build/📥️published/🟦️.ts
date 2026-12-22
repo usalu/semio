@@ -6,7 +6,7 @@ import {realpathSync} from "node:fs";
 import {checkoutSnapshotBaseV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {scriptInvocationEnvironment} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {withResourceLeases,checkResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {withResourceLeases,checkResourceLeaseControl,ResourceLeaseTimeoutErrorV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 
 import {runOwnedCommand,OwnedCommandFailure} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {machOSignatureDefectV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔏️signature/🟦️.ts";
@@ -14,6 +14,9 @@ import {publishedCargoArtifactDirectoryV1} from "../../../../../../../../🔨️
 import {retireArtifactDirectoriesV1,stageExecutableDigestV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/🟦️.ts";
 import {stageVerifiedArtifactsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
+import {sameCallerCheckoutV1} from "../../📋️native-orchestration/📥️invocation/🟦️.ts";
+import pinSchema from "./🧹️pin/🧬️schema/🔣️.json" with {type:"json"};
 import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {PublishedArtifactAbsentV1,requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withRepositoryCompilerStoreV1} from "../../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
@@ -68,6 +71,49 @@ async function publishedExecutableDigestV1(path:string,size:number,control:Resou
  } finally {
   await file.close();
  }
+}
+
+/** 🔎️ Confirms the complete publication and pin rosters and their equal executable bytes. */
+export async function matchingPublishedCargoPinV1(root:string,published:string,pin:string,owner:string,name:string,digest:string,maximumBytes:number,control:ResourceLeaseControl):Promise<boolean>{
+ const policy=pinSchema.definitions.Protocol.const;
+ try{
+  const inspect=async(directory:string,expectedOwner:string,pinOnly:boolean)=>{
+   for(let path=directory;;path=dirname(path)){const row=await lstat(requireNativeStoragePathV1(root,path));if(!row.isDirectory()||row.isSymbolicLink())return;if(path===root)break;}
+   const markerPath=join(directory,policy.marker),markerStat=await lstat(markerPath);if(!markerStat.isFile()||markerStat.isSymbolicLink()||markerStat.nlink!==1||markerStat.size>policy.maximumMarkerBytes)return;
+   const markerText=await readFile(markerPath,"utf8"),marker=JSON.parse(markerText);if(!marker||Object.keys(marker).sort().join(",")!=="files,owner,version"||marker.version!==1||marker.owner!==expectedOwner||!Array.isArray(marker.files)||marker.files.length<1||marker.files.length>policy.maximumFiles||new Set(marker.files).size!==marker.files.length||!marker.files.includes(name)||pinOnly&&(marker.files.length!==1||marker.files[0]!==name)||marker.files.some((x:unknown)=>typeof x!=="string"||x.length>policy.maximumNameLength||!/^[A-Za-z0-9_.-]+$/u.test(x)||x==="."||x===".."))return;
+   const actual=(await readdir(directory)).sort();if(JSON.stringify(actual)!==JSON.stringify([...marker.files,policy.marker].sort()))return;
+   for(const file of marker.files){const row=await lstat(join(directory,file));if(!row.isFile()||row.isSymbolicLink()||row.nlink!==1)return;}
+   const binary=join(directory,name),before=await lstat(binary);if(before.size<1||before.size>maximumBytes||process.platform!=="win32"&&(before.mode&0o111)===0)return;
+   if(await publishedExecutableDigestV1(binary,before.size,control)!==digest)return;const after=await lstat(binary);if(before.dev!==after.dev||before.ino!==after.ino||before.size!==after.size||before.mtimeMs!==after.mtimeMs||before.ctimeMs!==after.ctimeMs||before.mode!==after.mode)return;
+   return async()=>{const currentMarker=await lstat(markerPath),currentBinary=await lstat(binary);return currentMarker.dev===markerStat.dev&&currentMarker.ino===markerStat.ino&&currentMarker.size===markerStat.size&&currentMarker.mtimeMs===markerStat.mtimeMs&&currentMarker.ctimeMs===markerStat.ctimeMs&&await readFile(markerPath,"utf8")===markerText&&currentBinary.dev===before.dev&&currentBinary.ino===before.ino&&currentBinary.size===before.size&&currentBinary.mtimeMs===before.mtimeMs&&currentBinary.ctimeMs===before.ctimeMs&&currentBinary.mode===before.mode&&JSON.stringify((await readdir(directory)).sort())===JSON.stringify(actual);};
+  };
+  const publication=await inspect(published,owner,false);if(!publication)return false;const held=await inspect(pin,policy.pinOwnerPrefix+owner,true);return !!held&&await publication()&&await held();
+ }catch(error){control.signal.throwIfAborted();checkResourceLeaseControl(control);return false;}
+}
+
+/** 🧹️ Retires only an unleased execution pin reproducible from its held original publication. */
+export async function retireReproduciblePublishedCargoPinV1(input:Readonly<{workspace:string;manifest:string;mode:"prototype"|"release";name:string;digest:string;invocation:ScriptInvocation;storage:NativeStorageReservationV1;control:ResourceLeaseControl}>):Promise<boolean>{
+ const {invocation,storage,control}=input;requireIssuedResourceControlInvocationV1(control,invocation);requireNativeStorageReservationV1(storage,control);if(!sameCallerCheckoutV1(invocation.capabilities,input.workspace)||!new RegExp(pinSchema.definitions.Digest.pattern,"u").test(input.digest)||!/^[A-Za-z0-9_-]+(?:\.exe)?$/u.test(input.name))throw Error("Exact original published Cargo pin required");
+ const workspace=resolve(input.workspace),manifest=resolve(workspace,input.manifest),owner=relative(workspace,manifest).split(sep).join("/");if(!owner||owner.startsWith("../")||owner.includes(":"))throw Error("Original published Cargo manifest required");
+ const root=storage.backing.root,published=requireNativeStoragePathV1(root,publishedCargoArtifactDirectoryV1(root,manifest,input.mode)),pin=requireNativeStoragePathV1(root,join(root,"pinned",createHash("sha256").update(manifest).digest("hex").slice(0,20),input.mode,input.digest)),leases=machinePathV1(workspace,".cache/b/l/m/data");
+ await storage.recheck();let result;try{result=await withResourceLeases({directory:leases,control,signal:control.signal,timeoutMs:0,resources:[{resource:"artifact:"+published,mode:"shared"}]},()=>retireArtifactDirectoriesV1([pin],{leaseDirectory:leases,signal:control.signal,control,admit:()=>matchingPublishedCargoPinV1(root,published,pin,owner,input.name,input.digest,storage.allocation.bytes,control)}));}catch(error){if(error instanceof ResourceLeaseTimeoutErrorV1&&error.resource==="artifact:"+published){await storage.recheck();return false;}throw error;}await storage.recheck();return result.retired.length===1;
+}
+
+/** 🔎️ Observes bounded pin candidates without granting retirement custody. */
+export async function scanPublishedCargoPinsV1(root:string,workspace:string,control:ResourceLeaseControl):Promise<readonly Readonly<{manifest:string;mode:"prototype"|"release";name:string;digest:string;allocatedBytes:number}>[]>{
+ workspace=resolve(workspace);root=resolve(root);const base=requireNativeStoragePathV1(root,join(root,"pinned")),policy=pinSchema.definitions.Protocol.const,rows:Array<{manifest:string;mode:"prototype"|"release";name:string;digest:string;allocatedBytes:number}>=[];let visited=0;
+ const names=async(path:string)=>{try{const info=await lstat(requireNativeStoragePathV1(root,path));if(!info.isDirectory()||info.isSymbolicLink())return [];const entries=await readdir(path);if(entries.length>policy.maximumCandidates)throw Error("Cargo pin candidate bound exceeded");return entries;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return [];throw error;}};
+ for(const key of await names(base)){if(!/^[a-f0-9]{20}$/u.test(key))continue;for(const mode of ["prototype","release"] as const){const branch=join(base,key,mode);for(const digest of await names(branch)){checkResourceLeaseControl(control);if(++visited>policy.maximumCandidates)throw Error("Cargo pin candidate bound exceeded");if(!new RegExp(pinSchema.definitions.Digest.pattern,"u").test(digest))continue;const directory=join(branch,digest),markerPath=join(directory,policy.marker);try{
+  const info=await lstat(requireNativeStoragePathV1(root,directory));if(!info.isDirectory()||info.isSymbolicLink())continue;const markerInfo=await lstat(requireNativeStoragePathV1(root,markerPath));if(!markerInfo.isFile()||markerInfo.isSymbolicLink()||markerInfo.nlink!==1||markerInfo.size>policy.maximumMarkerBytes)continue;const marker=JSON.parse(await readFile(markerPath,"utf8"));if(!marker||Object.keys(marker).sort().join(",")!=="files,owner,version"||marker.version!==1||typeof marker.owner!=="string"||!marker.owner.startsWith(policy.pinOwnerPrefix)||!Array.isArray(marker.files)||marker.files.length!==1||typeof marker.files[0]!=="string"||!/^[A-Za-z0-9_-]+(?:\.exe)?$/u.test(marker.files[0]))continue;
+  const manifest=marker.owner.slice(policy.pinOwnerPrefix.length),source=resolve(workspace,manifest),owner=relative(workspace,source).split(sep).join("/");if(!owner||owner!==manifest||owner.startsWith("../")||owner.includes(":")||createHash("sha256").update(source).digest("hex").slice(0,20)!==key)continue;const name=marker.files[0],file=await lstat(requireNativeStoragePathV1(root,join(directory,name)));if(!file.isFile()||file.isSymbolicLink()||file.nlink!==1||file.size<1||JSON.stringify((await readdir(directory)).sort())!==JSON.stringify([policy.marker,name].sort()))continue;
+  const publication=publishedCargoArtifactDirectoryV1(root,source,mode),published=await lstat(requireNativeStoragePathV1(root,join(publication,name)));if(!published.isFile()||published.isSymbolicLink()||published.nlink!==1||published.size!==file.size)continue;const allocatedBytes=file.blocks*512;if(!Number.isSafeInteger(allocatedBytes)||allocatedBytes<0)continue;rows.push({manifest,mode,name,digest,allocatedBytes});if(rows.length>policy.maximumCandidates)throw Error("Cargo pin candidate bound exceeded");
+ }catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT"&&!(error instanceof SyntaxError))throw error;}if(visited%64===0)await control.yieldContinuation();}}}
+ return Object.freeze(rows.sort((a,b)=>b.allocatedBytes-a.allocatedBytes||a.manifest.localeCompare(b.manifest)).map(row=>Object.freeze(row)));
+}
+
+/** 📋️ Lists candidates under the original compiler reservation; retirement revalidates each under its leases. */
+export async function publishedCargoPinCandidatesV1(input:Readonly<{workspace:string;invocation:ScriptInvocation;storage:NativeStorageReservationV1;control:ResourceLeaseControl}>):Promise<readonly Readonly<{manifest:string;mode:"prototype"|"release";name:string;digest:string;allocatedBytes:number}>[]>{
+ const {invocation,storage,control}=input;requireIssuedResourceControlInvocationV1(control,invocation);requireNativeStorageReservationV1(storage,control);if(!sameCallerCheckoutV1(invocation.capabilities,input.workspace))throw Error("Original Cargo pin workspace required");await storage.recheck();const rows=await scanPublishedCargoPinsV1(storage.backing.root,input.workspace,control);await storage.recheck();return rows;
 }
 
 /** 🪝️ Binds the held executable of the `repo` owner for nested commands: `SEMIO_REPO_BINARY` names it and its directory leads `PATH` (case variants and equivalent aliases merged on Windows); every other owner or name keeps the environment unchanged. */

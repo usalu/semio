@@ -3,6 +3,7 @@
   "schemaVersion": 1,
   "llms": [
     "fable-5-2",
+    "opus-5-6",
     "opus-5-5",
     "opus-4-7",
     "opus-4-6",
@@ -10,6 +11,7 @@
     "opus-4-1",
     "opus-4",
     "opus-3",
+    "sonnet-5-6",
     "sonnet-5-5",
     "sonnet-5",
     "sonnet-4-6",

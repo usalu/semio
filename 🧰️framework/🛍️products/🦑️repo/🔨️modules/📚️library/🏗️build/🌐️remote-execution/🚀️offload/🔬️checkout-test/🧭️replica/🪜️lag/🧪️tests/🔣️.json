@@ -1,0 +1,117 @@
+{
+  "now": 1000000,
+  "need": {
+    "a": {
+      "segment": 2,
+      "bytes": 100
+    },
+    "b": {
+      "segment": 1,
+      "bytes": 10
+    }
+  },
+  "cases": [
+    {
+      "id": "covered",
+      "cursors": {
+        "a": {
+          "segment": 2,
+          "bytes": 100
+        },
+        "b": {
+          "segment": 2,
+          "bytes": 0
+        }
+      },
+      "wallMs": 1000000,
+      "status": "covered"
+    },
+    {
+      "id": "behind",
+      "cursors": {
+        "a": {
+          "segment": 2,
+          "bytes": 99
+        }
+      },
+      "wallMs": 1000000,
+      "status": "behind"
+    },
+    {
+      "id": "missing",
+      "status": "unknown"
+    },
+    {
+      "id": "stale",
+      "cursors": {
+        "a": {
+          "segment": 2,
+          "bytes": 100
+        },
+        "b": {
+          "segment": 1,
+          "bytes": 10
+        }
+      },
+      "wallMs": 900000,
+      "status": "unknown"
+    },
+    {
+      "id": "future",
+      "cursors": {
+        "a": {
+          "segment": 2,
+          "bytes": 100
+        },
+        "b": {
+          "segment": 1,
+          "bytes": 10
+        }
+      },
+      "wallMs": 1040000,
+      "status": "unknown"
+    },
+    {
+      "id": "invalid",
+      "cursors": {
+        "a": {
+          "segment": -1,
+          "bytes": 4
+        }
+      },
+      "wallMs": 1000000,
+      "status": "unknown"
+    },
+    {
+      "id": "covered2",
+      "cursors": {
+        "a": {
+          "segment": 3,
+          "bytes": 0
+        },
+        "b": {
+          "segment": 1,
+          "bytes": 10
+        }
+      },
+      "wallMs": 1000000,
+      "status": "covered"
+    },
+    {
+      "id": "array",
+      "cursors": [],
+      "wallMs": 1000000,
+      "status": "unknown"
+    }
+  ],
+  "order": [
+    "covered",
+    "covered2",
+    "behind",
+    "missing",
+    "stale",
+    "future",
+    "invalid",
+    "array"
+  ]
+}

@@ -58,8 +58,8 @@ pub trait SceneDoc: Clone + Serialize + serde::de::DeserializeOwned {
     /// per-frame spine inside that ceiling; everything else is bounded by the number of carrier
     /// pages, not by 32 KiB, and re-publishes per lane instead of per scene.
     ///
-    /// The default is "no lanes" — a scene whose payload is a bounded per-frame descriptor
-    /// (`Canvas2dScene`, `IconRenderScene`, …) has nothing to gain and stays one atomic doc.
+    /// The default is "no lanes". A scene with a bounded per-frame descriptor stays one atomic
+    /// document. Scene types such as `IconRenderScene` may page only when the payload grows.
     fn split_lanes(&self) -> (Self, Vec<SceneLanePayload>)
     where
         Self: Sized,

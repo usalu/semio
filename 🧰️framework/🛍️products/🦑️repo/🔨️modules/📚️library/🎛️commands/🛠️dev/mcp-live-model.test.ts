@@ -9,6 +9,9 @@ test("the developer gateway connects the issued live model stages",()=>{
  expect(source).toContain("stageLiveMcpModelV1");
  expect(source).toContain('runPlaygroundStageV1(this.root,"generated"');
  expect(source).toContain('runPlaygroundStageV1(this.root,"model-passes"');
+ expect(source).toContain('scan:"all"');
+ expect(source).toContain("withContainedScriptInvocationV1(invocation");
+ expect(source).toContain("withScriptInvocationSignalV1(inner,signal");
 });
 
 test("the selected live publisher receives the actual generated inputs and model facet",async()=>{

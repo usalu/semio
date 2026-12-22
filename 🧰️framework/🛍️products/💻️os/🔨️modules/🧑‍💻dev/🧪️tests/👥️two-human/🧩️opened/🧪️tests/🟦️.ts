@@ -53,7 +53,7 @@ test("opened artifact checks refuse missing, duplicate, unsupported and empty ev
 
 test("opened checks preserve the original signal and refuse missing scope, failure and cancellation", async () => {
   const controller = new AbortController();
-  const ui = { observe: async () => [], canvas: async () => null, click: async () => {}, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) };
+  const ui = { observe: async () => [], canvas: async () => null, census: async () => ({ count: 0, rendered: 0, digest: "" }), click: async () => {}, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) };
   const context = { spaceId: "space", documentId: "document", locale: "en" as const, signal: controller.signal, a: ui, b: ui };
   let seen = false;
   const success = { required: ["a"], run: async (actual: typeof context) => { seen = actual === context && actual.signal === controller.signal; return [{ id: "a", status: "passed" as const, evidence: ["seen"] }]; } };
@@ -112,7 +112,7 @@ test("phase receipts require exact phase and shared identity", async () => {
 
 test("in-flight cancellation produces incomplete receipts with the original reason", async () => {
   const controller = new AbortController(), reason = Error("stop");
-  const ui = { observe: async () => [], canvas: async () => null, click: async () => {}, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) };
+  const ui = { observe: async () => [], canvas: async () => null, census: async () => ({ count: 0, rendered: 0, digest: "" }), click: async () => {}, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) };
   const context = { spaceId: "space", documentId: "doc", locale: "en" as const, signal: controller.signal, a: ui, b: ui };
   const opened = { required: ["a"], run: async () => new Promise<never>(() => {}) };
   const pending = runOpenedChecksV1(opened, context, controller.signal);
@@ -122,4 +122,19 @@ test("in-flight cancellation produces incomplete receipts with the original reas
   assert.match(checks[0]?.evidence[0] ?? "", /stop/);
   assert.equal(openedChecksPassV1(opened.required, checks), false);
   assert.equal(controller.signal.reason, reason);
+});
+
+test("a reload runs its steps in order and stops at failure or cancellation", async () => {
+  const { reloadOpenedDocumentV1 } = await import("../🟦️.ts");
+  const rows = JSON.parse(readFileSync(new URL("../🧫️fixtures/🔄️reload.json", import.meta.url), "utf8"));
+  const schema = JSON.parse(readFileSync(new URL("../🧬️schema/🔄️reload.json", import.meta.url), "utf8"));
+  assert.equal(new Ajv({ allowUnionTypes: true }).validate(schema, rows), true);
+  for (const row of rows) {
+    const controller = new AbortController(), ran: string[] = [];
+    const step = (name: string) => async () => { ran.push(name); if (row.fails === name) throw Error("step failed"); if (row.cancels === name) controller.abort(Error("cancel")); };
+    const action = reloadOpenedDocumentV1({ reload: step("reload"), boot: step("boot"), openSpace: step("openSpace"), findDocument: step("findDocument"), openDocument: step("openDocument"), awaitMounted: step("awaitMounted"), awaitBound: step("awaitBound") }, controller.signal);
+    if (row.ok) await action;
+    else await assert.rejects(action);
+    assert.deepEqual(ran, row.ran, row.name);
+  }
 });

@@ -1,0 +1,7 @@
+[
+ {"attempted":false,"value":null,"overlap":false,"credit":null,"unknown":false},
+ {"attempted":true,"value":null,"overlap":false,"credit":null,"unknown":true},
+ {"attempted":true,"value":0,"overlap":false,"credit":0,"unknown":false},
+ {"attempted":true,"value":25,"overlap":false,"credit":25,"unknown":false},
+ {"attempted":true,"value":25,"overlap":true,"credit":null,"unknown":false}
+]

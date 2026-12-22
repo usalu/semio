@@ -326,6 +326,14 @@
       "en": "Workspace dependency escapes captured overlay: {part}",
       "de": "Workspace-Abhängigkeit verlässt das erfasste Overlay: {part}"
     },
+    "cut.external-dependency-escapes-owned-materialization": {
+      "en": "An external dependency points outside the verified dependency copy",
+      "de": "Eine externe Abhängigkeit verweist außerhalb der geprüften Abhängigkeitskopie"
+    },
+    "cut.xlsx-lock-fallback": {
+      "en": "Preparing the XLSX lock with the fallback: {reason}",
+      "de": "Die XLSX-Sperrdatei wird mit dem Ersatzverfahren vorbereitet: {reason}"
+    },
     "cut.captured-workspace-package-is-missing": {
       "en": "Captured workspace package is missing: {part}",
       "de": "Erfasstes Workspace-Paket fehlt: {part}"
@@ -641,6 +649,10 @@
     "dev.exact-received-playground-execution-root-required": {
       "en": "Exact received playground execution root required",
       "de": "Exaktes empfangenes Playground-Ausführungsstammverzeichnis erforderlich"
+    },
+    "playground.generator-authority-changed": {
+      "en": "Playground generator authority changed",
+      "de": "Die Berechtigung für den Playground-Generator hat sich geändert"
     },
     "playground.unsupported-react-playground-cargo-inputs": {
       "en": "Unsupported React playground Cargo inputs: {unsupported}",

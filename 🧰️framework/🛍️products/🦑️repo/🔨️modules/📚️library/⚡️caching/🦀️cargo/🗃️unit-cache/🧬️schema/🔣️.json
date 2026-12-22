@@ -98,7 +98,8 @@
           "aloneMaximumWaitMilliseconds": 900000,
           "lightMaximumWaitMilliseconds": 600000,
           "parkAfterMilliseconds": 3000,
-          "recheckAfterMilliseconds": 10000
+          "recheckAfterMilliseconds": 10000,
+        "contenderWaitMaximumMilliseconds": 750
         },
         "key": {
           "outputRootScanVersion": "1",
@@ -174,6 +175,19 @@
           "lastGoodMaximumMilliseconds": 600000,
           "keepSnapshots": 4,
           "retainMilliseconds": 86400000,
+          "pressure": {
+            "minimumIdleMilliseconds": 3600000,
+            "maximumCandidates": 128,
+            "maximumMetadataBytes": 65536,
+            "previewLine": {
+              "en": "Pressure relief can retire sealed compiler wrappers: {count} snapshots, {bytes} bytes.",
+              "de": "Zur Speicherentlastung können versiegelte Compiler-Wrapper entfernt werden: {count} Stände, {bytes} Byte."
+            },
+            "appliedLine": {
+              "en": "Pressure relief retired sealed compiler wrappers: {count} snapshots, {bytes} bytes.",
+              "de": "Zur Speicherentlastung wurden versiegelte Compiler-Wrapper entfernt: {count} Stände, {bytes} Byte."
+            }
+          },
           "maximumFiles": 4096,
           "maximumBytes": 67108864,
           "maximumBlockedRows": 5,
@@ -242,6 +256,7 @@
           "timeoutMilliseconds": 5000,
           "headroomPauseMilliseconds": 2000,
           "headroomMaximumWaitMilliseconds": 60000,
+          "headroomReplyMaximumBytes": 4096,
           "renewAttempts": 2,
           "renewPauseMilliseconds": 25
         },
@@ -482,6 +497,10 @@
           "en": "[repo cargo] compiler image: {freeGib} GiB free, a compile needs {needGib} GiB: removed the idle lane {lane} (oldest use first, never a lane a live process holds)",
           "de": "[repo cargo] Compiler-Image: {freeGib} GiB frei, ein Compile braucht {needGib} GiB: ruhende Lane {lane} entfernt (zuletzt benutzte zuletzt, nie eine Lane, die ein lebender Prozess hält)"
         },
+        "laneHeldForWaitingRun": {
+          "en": "[repo cargo] compiler image: {freeGib} GiB free, a compile needs {needGib} GiB: lane {lane} stays held for this run, which is about to build in it, and is not removed while the run waits",
+          "de": "[repo cargo] Compiler-Image: {freeGib} GiB frei, ein Compile braucht {needGib} GiB: Lane {lane} bleibt für diesen Lauf gehalten, der gleich darin baut, und wird nicht entfernt, solange der Lauf wartet"
+        },
         "poolCannotHold": {
           "en": "[repo cargo] the lanes of build flavour {flavour} need {needMib} MiB but the compiler image holds {imageMib} MiB below its high-water mark; no lane was removed, the build continues and refills from the shared unit cache (enlarge the image or build a smaller flavour)",
           "de": "[repo cargo] Die Lanes der Build-Variante {flavour} brauchen {needMib} MiB, das Compiler-Image fasst unterhalb seiner Hochwassermarke aber nur {imageMib} MiB; es wurde keine Lane entfernt, der Build läuft weiter und füllt sich aus dem gemeinsamen Unit-Cache (Image vergrößern oder eine kleinere Variante bauen)"
@@ -538,6 +557,10 @@
           "en": "[repo cargo] the background unit cache collector could not be started: {reason}",
           "de": "[repo cargo] Der Unit-Cache-Sammler im Hintergrund konnte nicht gestartet werden: {reason}"
         },
+        "buildScriptSlotTempfail": {
+          "en": "[unit-cache] {crate}: waited {seconds} s (limit {bound} s) for a build script slot; ending with a temporary failure so Cargo frees its unit locks and repo cargo runs the build again",
+          "de": "[unit-cache] {crate}: {seconds} s (Grenze {bound} s) auf einen Platz für das Build-Skript gewartet; Ende mit vorübergehendem Fehler, damit Cargo seine Einheiten-Sperren freigibt und repo cargo den Build erneut startet"
+        },
         "tempfail": {
           "en": "[admission-tempfail] [unit-cache] {crate}: waited {seconds} s (limit {bound} s) for local admission while Cargo holds its unit locks; ending with a temporary failure so Cargo frees them and repo cargo runs the build again",
           "de": "[admission-tempfail] [unit-cache] {crate}: {seconds} s (Grenze {bound} s) auf die lokale Zulassung gewartet, während Cargo seine Einheiten-Sperren hält; Ende mit vorübergehendem Fehler, damit Cargo sie freigibt und repo cargo den Build erneut startet"
@@ -567,8 +590,8 @@
           "de": "[unit-cache] {crate}: eine andere Maschine hat die Einheit gespeichert, während diese auf die lokale Zulassung wartete; aus dem Flotten-Cache installiert statt kompiliert"
         },
         "claimLostAfterPark": {
-          "en": "[unit-cache] {crate}: another machine took the fleet claim while this unit waited for the compile slot; compiling anyway, the first stored result wins",
-          "de": "[unit-cache] {crate}: eine andere Maschine hat den Flotten-Claim übernommen, während diese Einheit auf den Compile-Slot wartete; es wird trotzdem kompiliert, das zuerst gespeicherte Ergebnis gilt"
+          "en": "[unit-cache] {crate}: could not reacquire the fleet claim after waiting for the compile slot; continuing with the local fallback",
+          "de": "[unit-cache] {crate}: Die Flottenzusage konnte nach dem Warten auf den Kompilierplatz nicht erneut eingeholt werden. Die lokale Ausweichroute wird fortgesetzt."
         },
         "missNearest": {
           "en": "[units] miss {crate} nearest:{key} differs in {differs}",
@@ -1174,6 +1197,16 @@
         },
         "reason": {
           "type": "string"
+        },
+        "compileOutcome": {
+          "description": "Terminal compiler-wrapper outcome for an uncacheable invocation. Local command time includes the invoked broker and compiler command, with the wrapper's own admission and remote waits excluded.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["exitStatus"],
+          "properties": {
+            "exitStatus": {"type": "integer", "minimum": -2147483648, "maximum": 4294967295},
+            "localCommandMilliseconds": {"type": "integer", "minimum": 0}
+          }
         },
         "peakRssBytes": {
           "description": "The operating system peak for a local compiler and its waited-for children, in bytes. For a miss it is a completed-run measurement used by the unit ceiling; for a failed event it is an incomplete observation and is not a completed-run memory sample. Absent for hits and offloaded units.",

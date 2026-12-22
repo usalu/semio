@@ -1,0 +1,5 @@
+# Note Held Descriptor Capacity Snapshot
+
+The active SDK model pass is still compiling the descriptor emitter (`semio-plugin-describe`) from held source `525062d012a8`, before the Note Wasm compile. The mixed SDK log contained 1,681 compiler-artifact records, including 599 non-fresh artifacts, and the most recent included plugin interpreter runtime. The published MCP reader continued using digest `176a4095…`. No compiler-message error was found at this sample. xcrun cache-file warnings were present but did not stop artifact progress.
+
+The capacity snapshot had no queued waiters, normal reported host pressure, and −1,464 MiB admission headroom after the declared floor and unrealized reservations. Host, compiler-image and Products free space sampled approximately 23.38 GiB, 8.35 GiB and 2.79 GiB respectively; these are not guarantees for the later guest build. The current model path must retain the issued selected-plugin model pass and captured source through descriptor and guest publication. There was no actual terminal refusal to diagnose and no verified reason to intervene, override a lane, or restart work. No process or build was changed.

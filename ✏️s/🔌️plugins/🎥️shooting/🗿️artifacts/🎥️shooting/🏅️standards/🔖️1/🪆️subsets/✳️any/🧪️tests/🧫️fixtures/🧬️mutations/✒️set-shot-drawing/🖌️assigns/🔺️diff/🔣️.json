@@ -21,6 +21,9 @@
               "value": "#A5F"
             },
             "hiddenLines": true,
+            "outlineLines": true,
+            "outlineColor": "#0b7",
+            "outlineWidth": 3,
             "visibleWidth": 2.5,
             "mergeLines": true
           }

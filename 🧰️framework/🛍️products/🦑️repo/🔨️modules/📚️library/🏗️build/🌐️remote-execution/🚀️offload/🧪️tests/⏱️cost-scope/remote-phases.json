@@ -1,0 +1,52 @@
+[
+  {
+    "name": "full-worker-phase",
+    "cached": false,
+    "worker": 52661,
+    "fetch": 46222,
+    "run": 6058,
+    "upload": 177,
+    "expected": 52661,
+    "deadline": 105322
+  },
+  {
+    "name": "cached-result",
+    "cached": true,
+    "worker": 52661,
+    "fetch": 46222,
+    "run": 6058,
+    "upload": 177,
+    "expected": null,
+    "deadline": 1200000
+  },
+  {
+    "name": "missing-metadata",
+    "cached": false,
+    "worker": null,
+    "fetch": null,
+    "run": null,
+    "upload": null,
+    "expected": null,
+    "deadline": 1200000
+  },
+  {
+    "name": "zero-duration",
+    "cached": false,
+    "worker": 0,
+    "fetch": 0,
+    "run": 0,
+    "upload": 0,
+    "expected": null,
+    "deadline": 1200000
+  },
+  {
+    "name": "inconsistent-phases",
+    "cached": false,
+    "worker": 100,
+    "fetch": 90,
+    "run": 20,
+    "upload": 1,
+    "expected": null,
+    "deadline": 1200000
+  }
+]

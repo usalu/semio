@@ -25,6 +25,8 @@
      "observeMilliseconds": 50,
      "interactiveReaders": ["backlog", "broken", "cas", "fleet", "generation", "health", "memory", "rates", "sealed", "storage", "workers"],
      "maximumBuildOwners": 64,
+     "maximumOffloadScanEntries": 16384,
+     "maximumOffloadSlotBytes": 4096,
      "maximumMemoryRecordBytes": 262144,
      "mappingFreshSeconds": 600,
      "crashLoopFreshSeconds": 1200,
@@ -324,6 +326,8 @@
      "additionalProperties": false,
      "required": [
       "maximumBuildOwners",
+      "maximumOffloadScanEntries",
+      "maximumOffloadSlotBytes",
       "mappingFreshSeconds",
       "crashLoopFreshSeconds",
       "healWindowSeconds",
@@ -351,6 +355,14 @@
       "timeoutMilliseconds": {
        "type": "integer",
        "minimum": 0
+      },
+      "maximumOffloadScanEntries": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "maximumOffloadSlotBytes": {
+       "type": "integer",
+       "minimum": 1
       },
       "maximumBuildOwners": {
        "type": "integer",
@@ -1284,6 +1296,9 @@
     "error.section": {"en": "Unknown section {section}; known: {list}", "de": "Unbekannter Abschnitt {section}; bekannt: {list}"},
     "summary.run": {"en": "  {pid} {state} {who} {what}{progress} · {age}{waiting}", "de": "  {pid} {state} {who} {what}{progress} · {age}{waiting}"},
     "summary.run.waiting": {"en": " · waits for {kind} {waited}", "de": " · wartet auf {kind} {waited}"},
+    "dashboard.memory": {"en": "Memory: admission headroom {headroom} MB (floor {floor} MB); host RAM {available}/{total} MB available, pressure {pressure}, swap {swap} MB, load {load}; {admitted} MB admitted, {observed} MB measured over {grants} run(s); sample age {age}", "de": "Speicher: Zulassungsspielraum {headroom} MB (Untergrenze {floor} MB); RAM am Rechner {available}/{total} MB verfügbar, Druck {pressure}, Swap {swap} MB, Last {load}; {admitted} MB zugesagt, {observed} MB in {grants} Lauf/Läufen gemessen; Messalter {age}"},
+    "dashboard.queues": {"en": "Queues: admission {capacity} waiting{preview}; graph {graph} waiting (longest {longest}), builder {builder}; {leases} lease queue(s)", "de": "Warteschlangen: Zulassung {capacity} wartend{preview}; Graph {graph} wartend (längste {longest}), Builder {builder}; {leases} Lease-Warteschlange(n)"},
+    "dashboard.queuePreview": {"en": " (first reason in queue preview: {reason})", "de": " (erster Grund in der Warteschlangenvorschau: {reason})"},
     "summary.queues": {"en": "Queues: graph {graph} waiting (longest {longest}), builder {builder}; capacity {capacity} waiting, {spare} MB spare; {leases} lease queue(s)", "de": "Warteschlangen: Graph {graph} wartend (längste {longest}), Builder {builder}; Kapazität {capacity} wartend, {spare} MB frei; {leases} Lease-Warteschlange(n)"},
     "summary.lease": {"en": "  {resource}: {holders} holder(s), {waiters} waiting, longest {longest}", "de": "  {resource}: {holders} Halter, {waiters} wartend, längste {longest}"},
     "summary.keys": {"en": "  unit keys: {differing} of {units} compared unit(s) differ between {origins} origins, {dependent} on identical source", "de": "  Einheitenschlüssel: {differing} von {units} verglichenen Einheiten weichen zwischen {origins} Origins ab, {dependent} bei gleicher Quelle"},

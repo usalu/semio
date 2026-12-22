@@ -4,7 +4,7 @@ import { browserLaunchOptionsV1, launchBrowserV1 } from "../../../../../../🦑�
 import { join } from "node:path";
 import { PLAYWRIGHT_MODULE_SPECIFIER } from "../../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { writeFileSync } from "node:fs";
-import { context, scenario, setCurrentLocale, setCurrentStep, setNavigations, setExpectedReloads, serveOrigin, renderer, universalRoute, wgpuSeedTerminology, lastBootFault, setWgpuSeedTerminology, page, navigations, probeReloadAt, setInvalidatedBy, invalidatedBy, setMod, mod, explore, OUT, stamp, cancelled, only, expectedReloads, setBrowser, locales, browser, chordLocales, reloadSelected, base, longHistory } from "../../../../../../../🔨️modules/⏪️time-travel/📦️packages/🟦️typescript/🧪️testing/🧠️state/🟦️.ts";
+import { context, scenario, setCurrentLocale, setCurrentStep, setNavigations, setExpectedReloads, serveOrigin, renderer, universalRoute, wgpuSeedTerminology, lastBootFault, setWgpuSeedTerminology, page, navigations, consumeProbeReloadForPageV1, setInvalidatedBy, invalidatedBy, setMod, mod, explore, OUT, stamp, cancelled, only, expectedReloads, setBrowser, locales, browser, chordLocales, reloadSelected, base, longHistory } from "../../../../../../../🔨️modules/⏪️time-travel/📦️packages/🟦️typescript/🧪️testing/🧠️state/🟦️.ts";
 import type { Locale } from "../../../../../../../🔨️modules/⏪️time-travel/📦️packages/🟦️typescript/🧪️testing/🧠️state/🟦️.ts";
 import { step9 } from "../📟️console-digest/🟦️.ts";
 import { stepU } from "../🌐️universal/🟦️.ts";
@@ -55,10 +55,11 @@ const runLocale = async (locale: Locale) => {
     if (wgpuSeedTerminology) note("wgpu-terminology-preference-seeded", { stored: 'localStorage["semio.os.config"].preferences["os.config.ui-preferences"] = {version: 1, events: [{mutation: "setTerminology", terminology: "native"}]}', reading: "diagnostic continuation uses an explicitly stored native terminology after the recorded fresh-profile boot failure; it does not grant fresh-profile success" });
     setCurrentStep(0);
   }
-  page.on("framenavigated", (frame) => {
-    if (frame !== page.mainFrame()) return;
+  const mainPage = page;
+  mainPage.on("framenavigated", (frame) => {
+    if (frame !== mainPage.mainFrame()) return;
     setNavigations(navigations + 1);
-    const cause = Date.now() - probeReloadAt < 8000 ? "expected (the probe reloaded it)" : navigationCause();
+    const cause = consumeProbeReloadForPageV1(mainPage) ? "expected (the probe reloaded it)" : navigationCause();
     if (!cause.startsWith("expected")) setInvalidatedBy(invalidatedBy ?? cause);
     log(`main frame navigated (#${navigations}) → ${frame.url().slice(0, 120)} — ${cause}`);
   });

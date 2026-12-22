@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "closeTurns": 130,
+  "yieldEvery": 32,
+  "expectedWork": 130,
+  "expectedSourceClosed": true,
+  "retry": {
+    "blockedFirst": true,
+    "firstSourceClosed": false,
+    "secondSourceClosed": true
+  }
+}

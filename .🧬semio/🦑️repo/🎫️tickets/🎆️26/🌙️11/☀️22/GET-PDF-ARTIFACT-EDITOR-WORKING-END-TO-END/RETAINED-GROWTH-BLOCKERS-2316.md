@@ -1,0 +1,5 @@
+# Retained final growth blockers
+
+Read-only inspection at approximately 23:16 UTC, 2026-12-20. The 3072 MiB growth request `wMEpgNdyt53rxGKvbavIxg` under PID 54188 waited for memory, with no idle grant reported and approximately 3366 MiB short in the sampled capacity evaluation.
+
+The listed graph-service PID 16432 was launchd-owned, with 0 workspaces, 0 running, 0 waiting and 0 plans asked in service status; the status advertises automatic retirement after 1800 seconds idle. This is a service-idleness observation, not proof of abandonment or of this task owning it. Its 1536 MiB reservation alone would not meet the sampled shortfall. MCP staging PID 37262 had a fresh 99 MiB growth grant and is active. The repo-mcp installer PID 30868 had nested Cargo PID 33254, whose registry standing reported `progressing`, `cargo:retained-check-source`, silent one second. It is not established to be exiting or abandoned. No supported operation was found that safely yields the remaining active roots to supply the deficit. No cleanup, signal, priority or policy action was taken.

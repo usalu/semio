@@ -1,0 +1,8 @@
+[
+ {"expected":{"owner":"a","window":"w","revision":"1","sequence":2},"actual":{"owner":"a","window":"w","revision":"1","sequence":2},"active":true,"accepted":true},
+ {"expected":{"owner":"a","window":"w","revision":"1","sequence":2},"actual":{"owner":"b","window":"w","revision":"1","sequence":2},"active":true,"accepted":false},
+ {"expected":{"owner":"a","window":"w","revision":"1","sequence":2},"actual":{"owner":"a","window":"x","revision":"1","sequence":2},"active":true,"accepted":false},
+ {"expected":{"owner":"a","window":"w","revision":"1","sequence":2},"actual":{"owner":"a","window":"w","revision":"2","sequence":2},"active":true,"accepted":false},
+ {"expected":{"owner":"a","window":"w","revision":"1","sequence":2},"actual":{"owner":"a","window":"w","revision":"1","sequence":1},"active":true,"accepted":false},
+ {"expected":{"owner":"a","window":"w","revision":"1","sequence":2},"actual":{"owner":"a","window":"w","revision":"1","sequence":2},"active":false,"accepted":false}
+]

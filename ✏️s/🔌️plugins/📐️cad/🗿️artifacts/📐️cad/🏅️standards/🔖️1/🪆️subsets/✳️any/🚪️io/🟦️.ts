@@ -1,4 +1,4 @@
-/** 📐️ CAD IO facet — curated stdio matrix, one list per direction; each entry has a CAD route in `🦀️.rs`. */
+/** 📐️ CAD IO facet — curated stdio matrix, one list per direction; each entry has a CAD route in `🦀️.rs`, where `CAD_SOLID_EXPORT_FORMATS` is the one table the editor's format choice and its download are read from. */
 export const CAD_IO_IMPORT_FORMATS = ["dwg", "glb", "json", "obj", "step", "stl"] as const;
 export const CAD_IO_EXPORT_FORMATS = ["dwg", "gltf", "json", "obj", "step", "stl"] as const;
 export type CadIoImportFormat = (typeof CAD_IO_IMPORT_FORMATS)[number];
@@ -9,31 +9,6 @@ export const CAD_IO_IMPORT_EXTENSIONS: Readonly<Record<CadIoImportFormat, readon
 
 export function cadIoAcceptFilter(formats: readonly CadIoImportFormat[] = CAD_IO_IMPORT_FORMATS): string {
   return formats.flatMap((format) => CAD_IO_IMPORT_EXTENSIONS[format].map((extension) => `.${extension}`)).sort().join(",");
-}
-
-export function cadIoExportMenu(formats: readonly CadIoExportFormat[] = CAD_IO_EXPORT_FORMATS): ReadonlyArray<{ format: CadIoExportFormat; label: string }> {
-  return formats.map((format) => ({ format, label: format.toUpperCase() }));
-}
-
-export type CadIoHostBridge = {
-  exportMedia: (format: CadIoExportFormat) => void | Promise<void>;
-  importMedia: (format: CadIoImportFormat) => void | Promise<void>;
-};
-
-let bridge: CadIoHostBridge | null = null;
-
-export function installCadIoHostBridge(next: CadIoHostBridge): void {
-  bridge = next;
-}
-
-export async function exportCadMedia(format: CadIoExportFormat): Promise<void> {
-  if (!bridge) throw new Error("cad io host bridge missing — installCadIoHostBridge first");
-  await bridge.exportMedia(format);
-}
-
-export async function importCadMedia(format: CadIoImportFormat): Promise<void> {
-  if (!bridge) throw new Error("cad io host bridge missing — installCadIoHostBridge first");
-  await bridge.importMedia(format);
 }
 
 /** 📏️ The limits of every CAD import route, as the language-agnostic fixture `🧪️tests/🧫️fixtures/📥️import-admission` declares them once (`maximumBytes`, `sliceBytes`, `sniffBytes`, `workingSetFactor`); Rust derives the same numbers from the framework's raw original-media ceiling. */

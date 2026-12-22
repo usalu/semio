@@ -31,6 +31,8 @@ pub fn prepares_original_archive_media<A: ArtifactApp>(port: &str, media: &semio
 /// - The pointer vocabulary (`canvasPointerDown/Move/Up`, `worldPointerDown/Move/Up`) are internal action ids
 ///   driving the above.
 pub trait ArtifactApp: Default + Send + 'static {
+    /// 🔎️ Answers an opt-in read-only query against the exact committed snapshot.
+    fn document_query(_snapshot: &Self::Snapshot, _revision: u64, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<Self>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{crate::completion_retirement::derived_completion_retirement_demand(value)}
     /// 🎟️ Admits the original completion payload without consuming it on an unfunded or unsupported route.

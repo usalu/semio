@@ -2,10 +2,13 @@ import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
 import { repositoryCommandKernelKeyV1, repositoryCommandKernelV1 } from "../../../⌨️command/🧭️selection/🟦️.ts";
 import { readSealedPointerV1, sealedEntryOfV1, writeSealedCheckedV1 } from "../../🟦️.ts";
 import { fixtureEntryV1, makeFixtureWorkspaceV1, testPolicyV1 } from "../../🧪️tests/🧫️fixtures/🟦️.ts";
-import { startImplementationV1 } from "../🟦️.ts";
+import { startImplementationV1, startVerdictV1 } from "../🟦️.ts";
+import exactSourceCases from "../../🧪️tests/exact-source.json" with { type: "json" };
 import cases from "./foreground-capacity.json" with { type: "json" };
 import type { NxAuthorizerReadSessionV1 } from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
 
@@ -130,4 +133,21 @@ test("a foreground freshness check asks for phased capacity and hands its due ho
    else{expect(phases).toEqual([undefined]);expect(hooks.every(hook=>hook===undefined)).toBe(true);}
   }finally{process.exitCode=prior;rmSync(root,{recursive:true,force:true});}
  }
+});
+
+
+test("current-source verdict reuses old exact content and rejects actual drift",()=>{
+  using db=new Database(":memory:");
+  for(const row of exactSourceCases.filter(row=>row.name==="earlier capture of unchanged source"||row.name==="earlier capture with drift")){
+    const root=makeFixtureWorkspaceV1(),policy={...testPolicyV1,stampedFiles:[]},entry=fixtureEntryV1,digest="a".repeat(64),loader="b".repeat(64),store=sealedEntryOfV1(root,entry,policy);
+    const content='export const v="A";',sha=createHash("sha256").update(content).digest("hex"),pointer={version:1 as const,entry,digest,loader,bytes:1,files:1,promotedAtMs:12,previous:[]};
+    try{
+      mkdirSync(store.directory,{recursive:true});
+      writeFileSync(store.receipt(digest),JSON.stringify({version:2,entry,digest,loader,createdAtMs:12,capturedAtMs:row.captured,exactSource:true,changes:{previous:null,added:0,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},tree:{files:[["tool/helper.ts",sha,"0:0"]],directories:[],listings:[],absent:[]}}));
+      if(row.tree==="stale")writeFileSync(join(root,"tool/helper.ts"),'export const v="B";');
+      const oracle=db.query("SELECT CASE WHEN ?1 = 'fresh' THEN 'run' ELSE 'promote' END AS action").get(row.tree) as {action:string};
+      expect(startVerdictV1(root,store,"sealed",pointer,false,policy,false,{},100).action,row.name).toBe(oracle.action);
+      expect(oracle.action==="run",row.name).toBe(row.adopt);
+    }finally{rmSync(root,{recursive:true,force:true});}
+  }
 });

@@ -13,7 +13,7 @@ use semio_framework_repo_fleet_status::text::fill;
 use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::Path;
-use std::sync::{atomic::AtomicBool, Arc};
+use std::sync::{atomic::AtomicBool, mpsc, Arc};
 use std::time::{Duration, Instant};
 
 #[path = "🕒️clock/🦀️.rs"]
@@ -114,6 +114,8 @@ fn failed_reader(report: &Json, section: &str, readers: &[&str]) -> Option<(Stri
 pub fn run(selection: &Selection, root: &Path, language: &str, cancelled: Arc<AtomicBool>) -> i32 {
     let environment = Arc::new(std::env::vars().collect());
     let now = session_store::now();
+    let started = Instant::now();
+    let tails = (!selection.detail && selection.origin.is_none() && selection.section.is_none() && !selection.json).then(|| Tails::start(root, language, now));
     let facts = read_facts(selection, root, language, now, environment, cancelled);
     let report = summarize(&facts, language);
     let around = Surroundings { clock: &clock::clock, section: &readers::section_lines };
@@ -124,8 +126,8 @@ pub fn run(selection: &Selection, root: &Path, language: &str, cancelled: Arc<At
         if selection.json { line(&render_json(&summary, 3, 200)); }
         else {
             for text in format_summary(language, &summary, &around) { line(&text); }
-            for text in running::lines(root, language, now) { line(&text); }
-            for text in hosts::lines(root, language, now, &|name| std::env::var(name).ok()) { line(&text); }
+            let (running, hosts) = tails.map(|tails| tails.finish(started)).unwrap_or_default();
+            for text in running.iter().chain(&hosts) { line(text); }
         }
         return emit(&out, "", 0);
     }
@@ -151,8 +153,51 @@ pub fn run(selection: &Selection, root: &Path, language: &str, cancelled: Arc<At
     emit(&out, &diagnostic, i32::from(absent))
 }
 
+/// 🧵️ The lines the text summary appends (running remote operations, totals of the machines): read while the readers run and waited for only until the interactive budget, so they add no time of their own.
+struct Tails { running: mpsc::Receiver<Vec<String>>, hosts: mpsc::Receiver<Vec<String>> }
+
+impl Tails {
+    fn start(root: &Path, language: &str, now: u64) -> Self {
+        fn overlapped(work: impl FnOnce() -> Vec<String> + Send + 'static) -> mpsc::Receiver<Vec<String>> {
+            let (send, receive) = mpsc::channel();
+            std::thread::spawn(move || { let _ = send.send(work()); });
+            receive
+        }
+        let (running_root, hosts_root) = (root.to_path_buf(), root.to_path_buf());
+        let (running_language, hosts_language) = (language.to_owned(), language.to_owned());
+        Self {
+            running: overlapped(move || running::lines(&running_root, &running_language, now)),
+            hosts: overlapped(move || hosts::lines(&hosts_root, &hosts_language, now, &|name| std::env::var(name).ok())),
+        }
+    }
+
+    fn finish(self, started: Instant) -> (Vec<String>, Vec<String>) {
+        let budget = Duration::from_millis(policy()["readers"]["interactiveMilliseconds"].as_u64().unwrap_or(400));
+        let wait = |receive: &mpsc::Receiver<Vec<String>>| receive.recv_timeout((started + budget).saturating_duration_since(Instant::now())).unwrap_or_default();
+        (wait(&self.running), wait(&self.hosts))
+    }
+}
+
 fn emit(out: &str, diagnostic: &str, code: i32) -> i32 {
     let _ = std::io::stdout().lock().write_all(out.as_bytes());
     let _ = std::io::stderr().lock().write_all(diagnostic.as_bytes());
     code
+}
+
+#[cfg(test)]
+mod tails_tests {
+    use super::*;
+
+    #[test]
+    fn a_tail_that_misses_the_interactive_budget_is_left_out_without_delaying_the_summary() {
+        let (ready_send, ready) = mpsc::channel();
+        let (_silent_send, silent) = mpsc::channel();
+        ready_send.send(vec!["Machines: 1 of 1 report".to_owned()]).unwrap();
+        let began = Instant::now();
+        let (running, hosts) = Tails { running: ready, hosts: silent }.finish(began);
+        let budget = Duration::from_millis(policy()["readers"]["interactiveMilliseconds"].as_u64().unwrap());
+        assert_eq!(running, ["Machines: 1 of 1 report"]);
+        assert!(hosts.is_empty());
+        assert!(began.elapsed() < budget + Duration::from_millis(250));
+    }
 }

@@ -1,0 +1,9 @@
+# Flow Guest Preflight
+
+The direct component is `semio-hub-flow-component`, whose entry point exports the mounted Flow editor and viewer. Its wasm32-wasip2 path excludes the `semio-os-flow-wasm` browser bridge and its WebGPU dependency through the target condition in `semio-os-flow`. A native component or WASI check therefore does not verify the browser canvas ABI.
+
+The separate browser package builds `semio-os-flow-component` using the web Wasm producer. Its bridge reaches `semio-os-flow-wasm-domain`, which owns the browser-only surface presentation module. That package already declares the relevant async, wasm-bindgen, js-sys and web-sys dependencies and the needed browser features. The CanvasGpuSession methods used by the module exist in the current canvas source. The browser clock installation is idempotent for the same authority. No actionable missing-dependency defect was established in this route.
+
+The previously reported inspector/history error (`StepContext::clear_silent_gate`) is fixed in live retained-command source using `StepLedger::clear_silent_gate`; the failed Cargo run used an earlier cut. No matching static `StepContext` silent-gate calls were found in current Flow or OS plugin production sources. These checks are static; neither wasm target nor a live Play session was verified by this preflight.
+
+The component build from snapshot `73844c80a58f` reported duplicate `first_occupied_mounted_backing` definitions. The current live `empty-backings/🦀️.rs` has one definition; its checks correspond to the inverse of `mounted_final_backings_are_empty`, including factory, roster and operation-alias custody. The cited Cargo log reports no other compiler error. The log does not include both historical bodies, so their difference cannot be determined from it. No source edit was needed; a fresh component build is required to validate the current tree.

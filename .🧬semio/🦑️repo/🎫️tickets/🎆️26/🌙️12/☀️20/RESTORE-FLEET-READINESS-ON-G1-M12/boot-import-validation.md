@@ -13,3 +13,6 @@ At 20:44 UTC g1-server’s boot source was version 56 and SHA-256 134fe826f0e596
 At 20:49 UTC TypeScript 5.9.3 performed a strict no-emit semantic check of the added oracle test body with a virtual source file and reported zero diagnostics. This is a targeted type check, not the queued project test.
 
 At 21:19 UTC g1-m16’s installed boot reported version 57, while read-only mesh reads of both its shared source and g1-server’s source showed version 56 with the same SHA-256 134fe826f0e596dac886b8bcee1172f9da1aaa806cf93d4525d786ed73f01be4. A fleet-wide version choice must account for already-installed version 57; do not blindly bump the source to 57 or overwrite the peer installation.
+
+
+At 01:24 UTC the shared `host.json`, `attest.json`, `newer-code.json` and `sidecar-code.json` records for g1-m12, g1-m16 and g1-server did not expose a boot-version field. The local sidecar record separately reported its ready role current and its agent and health roles stale relative to disk; these are code digests, not boot versions. No fleet-wide installed-version maximum can be inferred from these records, and no boot was changed.

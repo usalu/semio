@@ -58,3 +58,5 @@ The replica listed 52 local-winner remote-loser records as not retrievable. A fr
 | server | 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧬️schema/🔣️.json | c473cc5b494fc6ab8025bc95639f2cdb7c471c8ce16f50d0c1838a87db595eef | local retained file, fleet blob |
 
 No conflict was acknowledged and no retained content was overwritten.
+
+At 02:49 UTC, current mesh source documents a read-only lost-round inventory and fetch interface, potentially useful for locating the nine missing historical conflict versions on their origin peers. The installed MCP fleet-mesh schema does not expose the `lost` verb. A CLI probe was cancelled before it reached the peer because its preflight entered a competing 2048 MB capacity wait; it therefore establishes neither support nor availability. The capacity diagnostic called the readiness install running, but a direct capacity query and its log still showed PID 81376 waiting; no admission was established.

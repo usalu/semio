@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "candidate": "user",
+      "expected": "use"
+    },
+    {
+      "candidate": "tools",
+      "expected": "adopt"
+    },
+    {
+      "candidate": "alias",
+      "expected": "adopt"
+    },
+    {
+      "candidate": "nested",
+      "expected": "refuse"
+    }
+  ]
+}

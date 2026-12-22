@@ -17,6 +17,7 @@ path = "🦀️.rs"
 
 [dependencies]
 geometry = { workspace = true }
+semio-framework-value = { workspace = true }
 
 semio-s-artifact-remodel-remodeling-algebra = { workspace = true }
 semio-s-artifact-remodel-remodeling-camera = { workspace = true }
@@ -27,3 +28,7 @@ semio-s-artifact-remodel-remodeling-optimize = { workspace = true }
 semio-s-artifact-remodel-remodeling-sfm-geometry = { workspace = true }
 semio-s-artifact-remodel-remodeling-signal = { workspace = true }
 semio-s-artifact-remodel-remodeling-spatial = { workspace = true }
+
+[dev-dependencies]
+semio-framework-job = { workspace = true }
+serde_json = { workspace = true }

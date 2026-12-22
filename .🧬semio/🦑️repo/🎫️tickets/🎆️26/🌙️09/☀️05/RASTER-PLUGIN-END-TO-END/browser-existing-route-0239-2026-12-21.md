@@ -1,0 +1,7 @@
+# Browser existing route, 02:39 UTC
+
+The React `repo dev playground <variant> react prototype --serve-existing` route invokes ActivationScript and ServeScript.runExisting against a published catalog; it does not transpile a raw component. Activation determines whether existing artifacts are acceptable. The ordinary `d49a427c33e3b54c024e28c1` model and prepared source-cut products occupy distinct roots. Prepared browser reuse is specifically limited to other named variants in `📸️prepared/🟦️.ts:130–141`, not Raster. The internal transpiler requires owner-issued component model, invocation, memory and storage custody; no independent supported raw-model-only command was established.
+
+The physical browser module `.cache/b/p/m/browser/prototype/modules/🖨️raster` contains JS, bridge, three core WASM files, descriptor, source, component and transpile receipts (inventory `20261221T023938594Z-23101-j7l8ir`). Its component receipt binds raw SHA-256 `1eee1dc33afeaa0034df42005bfb1f65b6412028276d178ced2096d06c6c0f1b`, matching d49, and semantic descriptor digest matches; its source tree digest `7f879d64752492525f6352ea0bcb8dea788e2bf8c8dfa6e531ee611a6a905a10` differs from d49 `3511c6cff05766243f63dd3432a0bb5d51361741c99d7e0177b602823cf1e2bc`. Physical presence and matching raw bytes alone do not prove current browser provenance.
+
+Focused existing serve-existing tests passed (4 tests, 52 checks including Python oracle), run `20261221T023911110Z-22283-l2j831`. This is a contract test, not a live activation. No production command or build was launched.

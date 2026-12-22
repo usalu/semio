@@ -1,0 +1,32 @@
+[
+  {
+    "outer": 0,
+    "child": 0,
+    "failure": null,
+    "code": 0
+  },
+  {
+    "outer": 0,
+    "child": 101,
+    "failure": null,
+    "code": 101
+  },
+  {
+    "outer": 130,
+    "child": 101,
+    "failure": "error",
+    "code": 130
+  },
+  {
+    "outer": 0,
+    "child": null,
+    "failure": "configure",
+    "error": "configure"
+  },
+  {
+    "outer": 0,
+    "child": null,
+    "failure": null,
+    "error": "Cargo child did not settle"
+  }
+]

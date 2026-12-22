@@ -1,0 +1,7 @@
+[
+  {"name":"retained","source":"cut","authorized":true,"workspace":"original","expected":"retained"},
+  {"name":"issued repository","source":"repository","authorized":true,"workspace":"original","expected":"repository"},
+  {"name":"foreign control","source":"repository","authorized":false,"workspace":"original","expected":"refused"},
+  {"name":"unissued source","source":"other","authorized":true,"workspace":"original","expected":"refused"},
+  {"name":"foreign workspace","source":"repository","authorized":true,"workspace":"other","expected":"refused"}
+]

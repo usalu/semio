@@ -1,0 +1,151 @@
+[
+  {
+    "name": "attached unmounted",
+    "devices": [
+      {
+        "device": "/dev/disk1"
+      },
+      {
+        "device": "/dev/disk1s1",
+        "mount": ""
+      }
+    ],
+    "sameDevice": true,
+    "expected": true,
+    "writer": false,
+    "retirement": false
+  },
+  {
+    "name": "canonical mount",
+    "devices": [
+      {
+        "device": "/dev/disk1"
+      },
+      {
+        "device": "/dev/disk1s1",
+        "mount": "/expected"
+      }
+    ],
+    "sameDevice": true,
+    "expected": false,
+    "writer": false,
+    "retirement": false
+  },
+  {
+    "name": "foreign mount",
+    "devices": [
+      {
+        "device": "/dev/disk1"
+      },
+      {
+        "device": "/dev/disk1s1",
+        "mount": "/other"
+      }
+    ],
+    "sameDevice": true,
+    "expected": false,
+    "writer": false,
+    "retirement": false
+  },
+  {
+    "name": "root already mounted",
+    "devices": [
+      {
+        "device": "/dev/disk1"
+      }
+    ],
+    "sameDevice": false,
+    "expected": false,
+    "writer": false,
+    "retirement": false
+  },
+  {
+    "name": "no devices",
+    "devices": [],
+    "sameDevice": true,
+    "expected": false,
+    "writer": false,
+    "retirement": false
+  },
+  {
+    "name": "malformed device",
+    "devices": [
+      {
+        "device": "wrong"
+      }
+    ],
+    "sameDevice": true,
+    "expected": false,
+    "writer": false,
+    "retirement": false
+  },
+  {
+    "name": "multiple whole disks",
+    "devices": [
+      {
+        "device": "/dev/disk1"
+      },
+      {
+        "device": "/dev/disk2"
+      }
+    ],
+    "sameDevice": true,
+    "expected": true,
+    "writer": false,
+    "retirement": false
+  },
+  {
+    "name": "duplicate entity",
+    "devices": [
+      {
+        "device": "/dev/disk1"
+      },
+      {
+        "device": "/dev/disk1"
+      }
+    ],
+    "sameDevice": true,
+    "expected": false,
+    "writer": false,
+    "retirement": false
+  },
+  {
+    "name": "foreign partition",
+    "devices": [
+      {
+        "device": "/dev/disk1"
+      },
+      {
+        "device": "/dev/disk2s1"
+      }
+    ],
+    "sameDevice": true,
+    "expected": true,
+    "writer": false,
+    "retirement": false
+  },
+  {
+    "name": "exclusive writer",
+    "devices": [
+      {
+        "device": "/dev/disk1"
+      }
+    ],
+    "sameDevice": true,
+    "writer": true,
+    "retirement": false,
+    "expected": false
+  },
+  {
+    "name": "retirement",
+    "devices": [
+      {
+        "device": "/dev/disk1"
+      }
+    ],
+    "sameDevice": true,
+    "writer": false,
+    "retirement": true,
+    "expected": false
+  }
+]

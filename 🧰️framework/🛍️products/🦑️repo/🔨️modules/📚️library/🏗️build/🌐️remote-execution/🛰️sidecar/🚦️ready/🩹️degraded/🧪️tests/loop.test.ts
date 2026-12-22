@@ -1,19 +1,26 @@
-/** 🩹️ Contract: the readiness loop of a worker whose native stage keeps failing but whose installed `repo` is verified publishes ready with a typed `degraded` record after the third failure, still runs the stages that do not wait for native, retries native in the background and publishes plain ready again when native succeeds.
+/** 🩹️ Contract: a verified worker publishes degraded readiness when native keeps failing, watches existing stages, and starts physical work when it can credit the exact predecessors. Native retries in the background and plain readiness returns after recovery.
  * @see ../🟦️.ts @see ../../🟦️.ts */
 import {afterAll,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {READY_STAGES_V1 as STAGES,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1} from "../../🟦️.ts";
+import launchCases from "./launch-admission.json" with {type:"json"};
 
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 
 const CASE="Internal error: Case-sensitive host filesystem required for a directory partition (reference 21d6df69)";
-function world(input:Readonly<{verified:boolean;healAfterNativeCalls:number;stopAfterSleeps:number;fresh?:boolean;fault?:string}>){
+function world(input:Readonly<{verified:boolean;healAfterNativeCalls:number;stopAfterSleeps:number;fresh?:boolean;fault?:string;launch?:typeof launchCases[number]}>){
  const shared:{now:number;marker:boolean;state:ReadyLocalStateV1}={now:1_000_000,marker:true,state:{...emptyReadyStateV1(),readyMs:1,stages:Object.fromEntries(STAGES.map(stage=>[stage.name,{digest:"old",doneMs:1_000_000-1000}]))}},controller=new AbortController(),updates:Partial<ReadyStatusV1>[]=[],calls:string[]=[];
  if(input.fresh===true){shared.state={...emptyReadyStateV1()};shared.marker=false;}
  const digest=readyDigestsV1({platform:"linux",hash:path=>path==="bun.lock"?"a".repeat(64):"b".repeat(64)}),directory=mkdtempSync(join(tmpdir(),"ready-degraded-"));scratch.push(directory);
- let sleeps=0;
+ let sleeps=0,flight=input.launch?.inflight??null;
+ if(input.launch!==undefined){
+  const native=digest.stages[0]!,attempts=input.launch.held?4:0;
+  shared.state={...emptyReadyStateV1(),attempts,stages:input.launch.nativeProof==="missing"?{}:{native:{digest:input.launch.nativeProof==="current"?native.digest:"old",doneMs:shared.now-1}},failure:input.launch.held?{digest:digest.digest,stage:"native",stageDigest:native.digest,attempts,exit:1,code:"stage-failed",atMs:shared.now-1,nextAttemptMs:shared.now+1_800_000,tail:["native failure"]}:null};
+  shared.marker=false;
+ }
  const ports:ReadyPortsV1={
   server:false,now:()=>shared.now,jitter:0,cores:4,
   sleep:async(milliseconds,signal)=>{sleeps++;shared.now+=milliseconds;await new Promise<void>(done=>setTimeout(done,1));if(sleeps>=input.stopAfterSleeps||signal.aborted)controller.abort();},
@@ -24,16 +31,37 @@ function world(input:Readonly<{verified:boolean;healAfterNativeCalls:number;stop
   lease:createReadyLeaseV1({directory,owner:"one",now:()=>Date.now()}),
   memory:()=>({availableMegabytes:8192,ok:true}),
   run:async stage=>{
-   calls.push(stage.name);
+   const physicalStage=flight??stage.name;
+   calls.push(physicalStage);
+   if(input.launch!==undefined){flight=null;controller.abort();}
    const healed=calls.filter(name=>name==="native").length>input.healAfterNativeCalls,failing=stage.name==="native"&&!healed;
    return{exit:failing?1:0,timedOut:false,spawnFailed:false,cancelled:false,stalled:false,detached:false,startedMs:shared.now,peakMegabytes:512,tail:failing?[input.fault??"error: could not compile `semio-framework-repo-cli`"]:[]};
   },
+  inflight:()=>flight??undefined,
   status:{update:patch=>{updates.push(patch);}},say:()=>{},
  };
  return{ports,controller,updates,calls,clock:()=>shared.now};
 }
 
-test("native failing three times with a verified repo: ready with degraded, later independent stages still run, native is retried and plain ready returns when it heals",async()=>{
+for(const fixture of launchCases)test(fixture.name,async()=>{
+ const database=new Database(":memory:");
+ try{
+  const actual=database.query(`WITH physical(position,name,credited) AS (
+    VALUES (0,'native',?1='current'),(1,'repo-mcp',0),(2,'dependencies',0)
+   )
+   SELECT COALESCE(?2,(SELECT name FROM physical AS candidate
+    WHERE NOT credited AND (NOT ?3 OR name='dependencies')
+     AND NOT EXISTS (SELECT 1 FROM physical AS prior WHERE prior.position<candidate.position AND NOT prior.credited)
+    ORDER BY position LIMIT 1)) AS stage`).get(fixture.nativeProof,fixture.inflight,Number(fixture.held)) as {stage:string|null};
+  expect(actual.stage).toBe(fixture.expected);
+ }finally{database.close();}
+ const w=world({verified:true,healAfterNativeCalls:0,stopAfterSleeps:6,fresh:true,launch:fixture});
+ await runReadyV1(w.ports,w.controller.signal);
+ expect(w.calls).toEqual(fixture.expected===null?[]:[fixture.expected]);
+ if(fixture.expected===null)expect(w.updates).toContainEqual(expect.objectContaining({state:"waiting",stage:"dependencies",nextAttemptMs:2_800_000}));
+});
+
+test("native failing three times with a verified repo: degraded readiness is published and plain readiness returns when native heals",async()=>{
  const w=world({verified:true,healAfterNativeCalls:5,stopAfterSleeps:80});
  await runReadyV1(w.ports,w.controller.signal);
  const degraded=w.updates.filter(update=>update.degraded!==undefined&&update.degraded!==null);
@@ -42,7 +70,7 @@ test("native failing three times with a verified repo: ready with degraded, late
  expect(degraded[0]!.degraded!.en).toContain("tools, cargo");expect(degraded[0]!.degraded!.de).toContain("tools, cargo");
  expect(degraded.some(update=>update.ready===true&&update.refusal===null)).toBe(true);
  expect(w.calls.filter(name=>name==="native").length).toBeGreaterThanOrEqual(5);
- expect(w.calls).toContain("dependencies");
+ expect(w.calls.indexOf("dependencies")).toBeGreaterThan(w.calls.lastIndexOf("native"));
  const last=w.updates.filter(update=>update.state==="ready"&&update.ready===true).at(-1)!;
  expect(last.degraded).toBeNull();
  expect(w.calls).toContain("workspace");

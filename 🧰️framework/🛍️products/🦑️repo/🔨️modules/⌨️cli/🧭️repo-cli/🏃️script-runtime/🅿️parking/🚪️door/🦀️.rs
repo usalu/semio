@@ -17,9 +17,13 @@ pub fn requester() -> Option<(String, String)> {
 const FULL: (&str, &str) = ("This session already has {limit} requests waiting for host capacity; wait for one to finish or cancel one, then ask again", "Diese Sitzung hat bereits {limit} Anfragen, die auf Rechnerkapazität warten; eine abwarten oder abbrechen und dann erneut anfragen");
 const PARKED: (&str, &str) = ("Waiting for host capacity before starting (no runtime is running for this request yet)", "Warte auf Rechnerkapazität vor dem Start (für diese Anfrage läuft noch keine Laufzeit)");
 
+const UNAVAILABLE: (&str, &str) = ("Could not publish the host-capacity waiting ticket. Try again when the capacity ledger is writable.", "Das Warteticket für Rechnerkapazität konnte nicht veröffentlicht werden. Erneut versuchen, wenn das Kapazitätsregister beschreibbar ist.");
+
+const UNREADABLE: (&str, &str) = ("Could not read the host-capacity waiting queue within its limits.", "Die Warteschlange für Rechnerkapazität konnte innerhalb ihrer Grenzen nicht gelesen werden.");
+
 fn say(language: &str, text: (&str, &str)) -> String { if language == "de" { text.1 } else { text.0 }.to_owned() }
 
-/// 🅿️ Parks the request when the queue is full of waiting runtimes; `Some(code)` ends the command (refused past the session cap, cancelled, or the requester is gone), `None` lets the runtime start.
+/// 🅿️ Parks the request when runtime waiters fill the queue and returns a terminal code if the request cannot proceed.
 pub fn park(owner: Option<&str>, args: &[String], env: &dyn Fn(&str) -> Option<String>, cancelled: &dyn Fn() -> bool) -> Option<i32> {
     let protocol = constants();
     let names = Names { grant: name(&protocol, "grantEnvironment"), handover: name(&protocol, "handoverEnvironment") };
@@ -35,9 +39,13 @@ pub fn park(owner: Option<&str>, args: &[String], env: &dyn Fn(&str) -> Option<S
     let language = env("SEMIO_LANGUAGE").unwrap_or_default();
     let announced = std::cell::Cell::new(false);
     let ledger = Ledger { root: directory, alive: &alive, parent: &current, started_under: parent, announce: &|| if !announced.replace(true) { eprintln!("{}", say(&language, PARKED)); } };
-    match super::wait(&ledger, &limits, &me, cancelled) {
-        Outcome::Go => None,
-        Outcome::Refused { limit } => { eprintln!("{}", say(&language, FULL).replace("{limit}", &limit.to_string())); Some(75) }
-        Outcome::Cancelled | Outcome::Abandoned => Some(130),
-    }
+    let message = match super::wait(&ledger, &limits, &me, cancelled) {
+        Outcome::Go => return None,
+        Outcome::Refused { limit } => say(&language, FULL).replace("{limit}", &limit.to_string()),
+        Outcome::PublicationFailed => say(&language, UNAVAILABLE),
+        Outcome::ObservationFailed => say(&language, UNREADABLE),
+        Outcome::Cancelled | Outcome::Abandoned => return Some(130),
+    };
+    eprintln!("{message}");
+    Some(75)
 }

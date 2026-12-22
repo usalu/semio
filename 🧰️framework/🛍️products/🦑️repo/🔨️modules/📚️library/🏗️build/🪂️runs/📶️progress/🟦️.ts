@@ -25,7 +25,7 @@ export function appendProgress(path: string, progress: DetachedProgressV1): void
 /** 🔢️ Translates native driver, Cargo and Bazel progress into observed counts. */
 export function compileOutputProgressV1(line: string): DetachedProgressV1 | undefined {
  const plain = line.replace(/\x1b\[[0-?]*[ -/]*[@-~]/gu, "").trim();
- const native = /(?:^|:\s+)\[native-build\] (\d+) unit\(s\) compiled, /u.exec(plain);
+ const native = /(?:^|:\s+)\[native-build\] (\d+) unit\(s\) (?:compiled|processed), /u.exec(plain);
  if (native && Number.isSafeInteger(Number(native[1])))
   return {phase:"compile", completed:Number(native[1]), total:null, detail:null};
  const counted = /^(?:Building\s+\[[^\]]*\]\s*(\d+)\s*\/\s*(\d+):?\s*|\[([\d,]+)\s*\/\s*([\d,]+)\]\s*)(.*)$/u.exec(plain);

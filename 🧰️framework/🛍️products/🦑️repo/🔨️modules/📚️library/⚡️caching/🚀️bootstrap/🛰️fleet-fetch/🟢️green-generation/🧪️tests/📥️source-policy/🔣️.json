@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "source": "",
+      "expected": {
+        "adopt": false,
+        "wait": false,
+        "waive": false,
+        "refuse": false,
+        "replay": true
+      }
+    },
+    {
+      "source": "green",
+      "expected": {
+        "adopt": true,
+        "wait": true,
+        "waive": false,
+        "refuse": false,
+        "replay": true
+      }
+    },
+    {
+      "source": "green-only",
+      "expected": {
+        "adopt": true,
+        "wait": true,
+        "waive": false,
+        "refuse": true,
+        "replay": false
+      }
+    },
+    {
+      "source": "live",
+      "expected": {
+        "adopt": false,
+        "wait": false,
+        "waive": false,
+        "refuse": false,
+        "replay": true
+      }
+    },
+    {
+      "source": "adopt",
+      "expected": {
+        "adopt": true,
+        "wait": true,
+        "waive": true,
+        "refuse": true,
+        "replay": false
+      }
+    },
+    {
+      "source": "heal",
+      "expected": {
+        "adopt": true,
+        "wait": false,
+        "waive": false,
+        "refuse": false,
+        "replay": true
+      }
+    },
+    {
+      "source": "unexpected",
+      "expected": {
+        "adopt": false,
+        "wait": false,
+        "waive": false,
+        "refuse": false,
+        "replay": true
+      }
+    }
+  ]
+}

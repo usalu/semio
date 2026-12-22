@@ -66,10 +66,13 @@ export interface ShootingDrawing {
   fillOpacity: number;
   visibleLines: boolean;
   hiddenLines: boolean;
+  outlineLines: boolean;
   visibleColor: string;
   hiddenColor: string;
+  outlineColor: string;
   visibleWidth: number;
   hiddenWidth: number;
+  outlineWidth: number;
   lineEasing: number;
   mergeLines: boolean;
 }
@@ -248,8 +251,8 @@ export function parseShootingShot(value: unknown, at = "$"): ShootingShot {
 /** ✒️ Parses the persisted drawing controls and their numeric domains. */
 export function parseShootingDrawing(value: unknown, at = "$"): ShootingDrawing {
   const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, [
-    "background", "fill", "fillColor", "fillOpacity", "visibleLines", "hiddenLines",
-    "visibleColor", "hiddenColor", "visibleWidth", "hiddenWidth", "lineEasing", "mergeLines",
+    "background", "fill", "fillColor", "fillOpacity", "visibleLines", "hiddenLines", "outlineLines",
+    "visibleColor", "hiddenColor", "outlineColor", "visibleWidth", "hiddenWidth", "outlineWidth", "lineEasing", "mergeLines",
   ]);
   const flag = (key: string) => shootingShootingArtifactGuardBoolean(row[key], `${at}.${key}`);
   const color = (key: string) => shootingShootingArtifactGuardString(row[key], `${at}.${key}`, { pattern: "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$" });
@@ -265,10 +268,13 @@ export function parseShootingDrawing(value: unknown, at = "$"): ShootingDrawing 
     fillOpacity: number("fillOpacity", 1),
     visibleLines: flag("visibleLines"),
     hiddenLines: flag("hiddenLines"),
+    outlineLines: flag("outlineLines"),
     visibleColor: color("visibleColor"),
     hiddenColor: color("hiddenColor"),
+    outlineColor: color("outlineColor"),
     visibleWidth: width("visibleWidth"),
     hiddenWidth: width("hiddenWidth"),
+    outlineWidth: width("outlineWidth"),
     lineEasing: number("lineEasing", 10),
     mergeLines: flag("mergeLines"),
   };
@@ -277,8 +283,8 @@ export function parseShootingDrawing(value: unknown, at = "$"): ShootingDrawing 
 /** 🖌️ Parses sparse drawing edits, including an explicitly cleared fill color. */
 export function parseShootingDrawingPatch(value: unknown, at = "$"): ShootingDrawingPatch {
   const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, [
-    "background", "fill", "fillColor", "fillOpacity", "visibleLines", "hiddenLines", "visibleColor",
-    "hiddenColor", "visibleWidth", "hiddenWidth", "lineEasing", "mergeLines", "restoreAbsent",
+    "background", "fill", "fillColor", "fillOpacity", "visibleLines", "hiddenLines", "outlineLines", "visibleColor",
+    "hiddenColor", "outlineColor", "visibleWidth", "hiddenWidth", "outlineWidth", "lineEasing", "mergeLines", "restoreAbsent",
   ]);
   const flag = (key: string) => row[key] === undefined ? undefined : shootingShootingArtifactGuardBoolean(row[key], `${at}.${key}`);
   const color = (value: unknown, where: string) => shootingShootingArtifactGuardString(value, where, { pattern: "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$" });
@@ -296,10 +302,13 @@ export function parseShootingDrawingPatch(value: unknown, at = "$"): ShootingDra
     fillOpacity: number("fillOpacity", 1),
     visibleLines: flag("visibleLines"),
     hiddenLines: flag("hiddenLines"),
+    outlineLines: flag("outlineLines"),
     visibleColor: optionalColor("visibleColor"),
     hiddenColor: optionalColor("hiddenColor"),
+    outlineColor: optionalColor("outlineColor"),
     visibleWidth: width("visibleWidth"),
     hiddenWidth: width("hiddenWidth"),
+    outlineWidth: width("outlineWidth"),
     lineEasing: number("lineEasing", 10),
     mergeLines: flag("mergeLines"),
     restoreAbsent: flag("restoreAbsent"),

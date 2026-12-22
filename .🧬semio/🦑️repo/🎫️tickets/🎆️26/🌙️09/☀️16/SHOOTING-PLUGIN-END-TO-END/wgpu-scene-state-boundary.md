@@ -1,0 +1,7 @@
+# WGPU scene-state boundary
+
+The held `aef996` source admission reports 4,264 active lines against the scene-state limit of 4,000. The scene-state crate includes `🪣️pending-raster/🖼️escaped-source.rs` through its `pending-raster` module. This child has 301 physical lines, approximately 262 nonblank noncomment lines, no scene-state references, and imports only the raster MIME, framework JSON, framework value and source-turn owners.
+
+The existing `semio-renderer-wgpu-raster-decode` lower package already owns the paged decoded URI and MIME and is already a dependency of scene-state. Moving the escaped owner into this package adds only the existing internal JSON package dependency. Its existing `PendingRasterSurface::close_escaped_source` ladder can move as an associated lower-owner operation taking `&mut Option<EscapedRasterSource>` and the original `StepContext`; the surface retains a short delegate. This moves another 39 nonblank noncomment lines. Together the split removes approximately 300 active lines before a few facade and delegation lines, exceeding the observed deficit without a dependency cycle. Exact managed admission remains the authority on the active-line count.
+
+The row owner has about 358 nonblank noncomment lines but directly accesses the scene-state surface type and both original ownership maps; moving it wholesale into the decode package would form a dependency cycle. No source was changed during this audit.

@@ -69,6 +69,7 @@ extern crate semio_os_kernel as store;
                     }
                 }
             }
+            #[cfg(feature = "dwg")]
             #[path = "."]
             pub mod dwg {
                 #[path = "."]
@@ -84,6 +85,7 @@ extern crate semio_os_kernel as store;
         }
     }
 
+#[cfg(feature = "dwg")]
 use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
 use semio_s_artifact_stdio_semio_base::SemioConversion;
 use semio_plugin::{deserializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
@@ -109,6 +111,7 @@ fn register() {
 /// 🧊️ `bytes` in `format` read into a mesh through this subset's own import leaves (png has none: a
 /// picture of a mesh carries no geometry).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+#[cfg(feature = "dwg")]
 pub fn decode_mesh(bytes: &[u8], format: SemioMeshFormat) -> Result<semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot, String> {
     use {crate::deserializers::artifacts::dwg::v_ac1024::any::SemioMeshFromDwg, crate::deserializers::artifacts::gltf::v2_0::any::SemioMeshFromGltf, crate::deserializers::artifacts::las::v1_0::any::SemioMeshFromLas, crate::deserializers::artifacts::obj::v3_0::any::SemioMeshFromObj, crate::deserializers::artifacts::ply::v1_0::any::SemioMeshFromPly, crate::deserializers::artifacts::stl::v_ascii::any::SemioMeshFromStl};
     use semio_plugin::{ ArtifactDeserializer};

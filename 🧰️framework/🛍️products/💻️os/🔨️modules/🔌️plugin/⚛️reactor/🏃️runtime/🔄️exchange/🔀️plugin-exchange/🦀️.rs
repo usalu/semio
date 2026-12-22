@@ -299,7 +299,23 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
                                 if !cx.with_original_retirement(|cx|owner.close_original_media_archive_producer(cx))? { return Ok(true); }
                                 if !owner.close_original_media_source(cx)? { return Ok(true); }
                                 let seq = match owner.original_command() { Some(protocol::AppCommand::MediaIn { seq, .. }) => *seq, _ => return Err(semio_framework_value::ValueError::invariant("archive source lost its command").into()) };
-                                if !owner.admit_archive_abandon(std::mem::size_of::<ArchiveAbandon<PA>>(), || semio_plugin_runtime_ops::ops_wire_limits::runtime_instance_cell(runtime, instance_id).map_err(Into::into), |cell| Box::new(ArchiveAbandon { cell, operation: seq, admitted: false }), cx)? { return Ok(true); }
+                                if !owner.admit_archive_abandon(
+                                    std::mem::size_of::<ArchiveAbandon<PA>>(),
+                                    || {
+                                        let registry = runtime.instances.try_borrow()
+                                            .map_err(|_| plugin_internal_fault("runtime instance authority is busy"))?;
+                                        let cell = std::cell::Ref::filter_map(registry, |registry| registry.get(instance_id))
+                                            .map_err(|_| plugin_internal_fault(format!("unknown instance: {instance_id}")))?;
+                                        Ok(move || Box::new(ArchiveAbandon {
+                                            cell: std::sync::Arc::clone(&cell),
+                                            operation: seq,
+                                            admitted: false,
+                                        }) as Box<dyn semio_plugin_reactor_app::OriginalArchiveAbandon>)
+                                    },
+                                    cx,
+                                )? {
+                                    return Ok(true);
+                                }
                                 let (_, _, _, progress) = owner.media_import_parts()?;
                                 let paid = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: std::mem::size_of::<bool>(), ..Default::default() };
                                 if cx.should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !paid.fits(cx.retained_grant()) { return Ok(true); }

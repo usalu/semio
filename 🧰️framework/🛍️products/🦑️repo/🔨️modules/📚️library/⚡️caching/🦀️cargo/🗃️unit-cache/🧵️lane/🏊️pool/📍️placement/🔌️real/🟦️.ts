@@ -1,6 +1,6 @@
-import{}from"node:fs";
+import{existsSync,readFileSync}from"node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import{join}from"node:path";
+import{dirname,join}from"node:path";
 import{nativeImageShardFoldV1,readNativeImageShardLedgerV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{repositoryCacheBudgetV1}from"../../../../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import{claimHeldV1}from"../../../../🔒️lock/🟦️.ts";
@@ -49,12 +49,28 @@ export async function relieveHomeStoreV1(store:string,needBytes:number,signal?:A
 /** 🛟️ `relieveHomeStoreV1` for the home image of a workspace's rust partition. */
 export const relieveHomeImagePressureV1=(workspace:string,needBytes:number,signal?:AbortSignal):Promise<number>=>relieveHomeStoreV1(join(homeDirectoryV1(workspace),"m"),needBytes,signal);
 
-/** 📏️ Grows the idle shard image of lane `lane` to a right size for `projectedBytes` of new growth before its command waits for room that cannot appear in a shard too small for it: the image is stretched (a fresh larger copy, see `ensureLaneImageV1`) while nothing holds it, so the command starts at once. Returns whether the image grew; false for a held, off or unchanged image. Never raises except for a cancellation. */
-export async function growIdleShardForProjectionV1(workspace:string,lane:string,projectedBytes:number,signal?:AbortSignal):Promise<boolean>{
+/** 🧱️ Why a cache root has no lane image to grow: a root inside a fixed funded compiler image (`<image>/m/u` beside the `image.json` of its funding) lives in a child image the storage journal cannot regrow (it regrows only artifact-publication allocations), so the detail names its fixed size and the way out instead of a bare "no lane image". Pure apart from reading that file; never raises.
+ * @see ../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts (`regrowNativeStorageAllocationV1`) */
+export function noLaneImageDetailV1(root:string,exists:(path:string)=>boolean=existsSync,read:(path:string)=>string=path=>readFileSync(path,"utf8")):string{
+ try{
+  const file=join(dirname(dirname(root)),"image.json");
+  if(exists(file)){const bytes=(JSON.parse(read(file)) as {filesystemBytes?:unknown}).filesystemBytes;if(typeof bytes==="number"&&Number.isFinite(bytes)&&bytes>0){const size=Math.round(bytes/1048576);return`the compiler image is a fixed funded child of ${size} MiB that cannot be regrown in place (the storage journal regrows only artifact-publication allocations); a larger compiler image has to be funded anew while it is idle / das Compiler-Image ist ein festes finanziertes Kind-Image mit ${size} MiB, das nicht an Ort und Stelle vergrößert werden kann (das Speicherjournal vergrößert nur Artefakt-Veröffentlichungen); ein größeres Compiler-Image muss im Leerlauf neu finanziert werden`;}}
+ }catch{}
+ return"no lane image / kein Lane-Image";
+}
+
+/** 📈️ Stretches the shard image of lane `lane` of `workspace` so the lane has `minimumFreeBytes` free (see `ensureLaneImageV1`, which grows an existing image the plan admits against the host keep and the commitment budget while no other process holds it): whether the image grew and, when it did not, the reason the lifecycle gave (`busy`, `at-cap`, `host-short`, ...). Never raises except for a cancellation.
+ * @see ../../🧩️image/🟦️.ts */
+export async function growLaneImageV1(workspace:string,lane:string,minimumFreeBytes:number|undefined,signal?:AbortSignal):Promise<Readonly<{grown:boolean;detail:string}>>{
  try{
   const root=join(homeDirectoryV1(workspace),"m","u"),ports=await laneImagePortsV1(root,signal);
-  if(ports===undefined)return false;
-  const made=await ensureLaneImageV1(root,lane,ports,undefined,laneProjectedMinimumBytesV1({projectedBytes}));
-  return made.kind==="grown";
- }catch(error){signal?.throwIfAborted();return false;}
+  if(ports===undefined)return{grown:false,detail:noLaneImageDetailV1(root)};
+  const made=await ensureLaneImageV1(root,lane,ports,undefined,minimumFreeBytes);
+  return{grown:made.kind==="grown",detail:made.detail??made.kind};
+ }catch(error){signal?.throwIfAborted();return{grown:false,detail:String((error as Error)?.message??error).slice(0,300)};}
+}
+
+/** 📏️ Grows the idle shard image of lane `lane` to a right size for `projectedBytes` of new growth before its command waits for room that cannot appear in a shard too small for it: the image is stretched (a fresh larger copy, see `ensureLaneImageV1`) while nothing holds it, so the command starts at once. Returns whether the image grew; false for a held, off or unchanged image. Never raises except for a cancellation. */
+export async function growIdleShardForProjectionV1(workspace:string,lane:string,projectedBytes:number,signal?:AbortSignal):Promise<boolean>{
+ return(await growLaneImageV1(workspace,lane,laneProjectedMinimumBytesV1({projectedBytes}),signal)).grown;
 }

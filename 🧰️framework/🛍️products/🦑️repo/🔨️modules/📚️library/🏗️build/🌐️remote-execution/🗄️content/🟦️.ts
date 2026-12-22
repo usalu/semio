@@ -56,8 +56,8 @@ async function pauseV1(milliseconds:number,signal:AbortSignal|undefined,sleep:(m
  signal?.throwIfAborted();
 }
 
-function chunksOf(body:ReadableStream<Uint8Array>,signal:AbortSignal,release:()=>void):AsyncGenerator<Uint8Array>{
- const reader=body.getReader();
+function chunksOf(body:ReadableStream<Uint8Array>,signal:AbortSignal,release:()=>void,parent?:AbortSignal):AsyncGenerator<Uint8Array>{
+ const reader=body.getReader(),check=()=>{if(signal.aborted){parent?.throwIfAborted();throw new RemoteExecutionContentErrorV1(14,"Content stream deadline expired");}};
  let finished=false;
  const finish=()=>{
   if(finished)return;
@@ -71,7 +71,7 @@ function chunksOf(body:ReadableStream<Uint8Array>,signal:AbortSignal,release:()=
  else signal.addEventListener("abort",finish,{once:true});
  const chunks=(async function*(){
   try{
-   for(;;){signal.throwIfAborted();const {done,value}=await reader.read();signal.throwIfAborted();if(done)return;yield value;}
+   for(;;){check();let part:ReadableStreamReadResult<Uint8Array>;try{part=await reader.read();}catch(error){check();throw new RemoteExecutionContentErrorV1(14,`Content stream interrupted: ${error instanceof Error?error.message:String(error)}`);}check();if(part.done)return;yield part.value;}
   }finally{finish();}
  })();
  const close=chunks.return.bind(chunks);
@@ -202,7 +202,7 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
   async stream(instance,digest,signal){
    if(digest.size===0&&digest.hash===EMPTY)return (async function*(){})();
    const transfer=await send("GET",url(instance,"cas",digest.hash),signal),{response}=transfer;
-   if(response.status===200&&response.body!==null)return chunksOf(response.body,transfer.signal,transfer.release);
+   if(response.status===200&&response.body!==null)return chunksOf(response.body,transfer.signal,transfer.release,signal);
    try{
     await response.body?.cancel();
     if(response.status===404)return undefined;

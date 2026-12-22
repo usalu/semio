@@ -54,7 +54,8 @@ pub struct FlowEvalSessionState {
     pub neural_cache: Option<SharedOwner<NeuralCache>>,
     pub(super) previous_snapshot: Option<SharedOwner<TreeSnapshot>>,
     pub(super) previous_channels: Option<SharedOwner<EvalChannels>>,
-    pub eval_json: Option<SharedOwner<String>>,
+    pub(super) eval_json: Option<SharedOwner<String>>,
+    pub(super) scene_eval_paired: bool,
     /// 🖼️ Live evaluation with unanswered nodes filled from the last converged evaluation.
     /// Once the walk converges it matches [`FlowEvalSessionState::eval_json`].
     pub painted_eval_json: String,
@@ -279,6 +280,7 @@ pub(super) struct SessionResetSources {
 
 impl SessionResetSources {
     pub(super) fn take(state:&mut FlowEvalSessionState,reset_latches:bool)->Self {
+        state.scene_eval_paired=false;
         Self{eval:state.eval_json.take(),baseline:FlowBaselineLeases{snapshot:state.previous_snapshot.take(),channels:state.previous_channels.take(),current:None},fields:SessionResetFields{
             invocation_growth:state.invocation_origin_growth.take(),invocations:std::mem::take(&mut state.invocation_origins),
             painted:std::mem::take(&mut state.painted_eval_json),converged:std::mem::take(&mut state.converged_eval_json),previous_converged:std::mem::take(&mut state.previous_converged_eval_json),status:std::mem::take(&mut state.status_json),

@@ -176,12 +176,12 @@ test("recording merges published content by path and a task without a receipt re
  await expect(recordStoreContentV1({environment:{[policy.environment]:file},workspaceRoot:root,paths:[join(root,"store/site")]})).rejects.toThrow();
 });
 
-test("a mixed receipt refuses unsupported native Rust locators without changing its workspace receipt",async()=>{
+test("a mixed receipt refuses invalid native Rust locators without changing its workspace receipt",async()=>{
  const root=workspace(),file=join(root,"proj",receiptName("build")),environment={[policy.environment]:file,SEMIO_TASK_PROJECT:"fixture/project",SEMIO_TASK_TARGET:"build"};
  await recordStoreContentV1({environment,workspaceRoot:root,paths:[join(root,"store/site")]});
  const before=readFileSync(file,"utf8");let visited=0;
- const rustReader=async()=>{visited++;};
- await expect(recordStoreContentV1({environment,workspaceRoot:root,paths:[join(root,"store/bin/proctor")],rustPaths:["published/owned/prototype"],rustReader})).rejects.toThrow("Native Rust store receipt locators are not supported");
+ const rustReader=async<T>(_locator:string,visit:(directory:string)=>Promise<T>)=>{visited++;return visit(root);};
+ await expect(recordStoreContentV1({environment,workspaceRoot:root,paths:[join(root,"store/bin/proctor")],rustPaths:["published/owned/prototype"],rustReader})).rejects.toThrow("Closed native Rust store locator and scoped reader required");
  expect(readFileSync(file,"utf8")).toBe(before);expect(visited).toBe(0);
  await recordStoreContentV1({environment:{},workspaceRoot:root,paths:[join(root,"missing")],rustPaths:["published/owned/prototype"],rustReader});
  expect(visited).toBe(0);expect(readFileSync(file,"utf8")).toBe(before);

@@ -187,6 +187,11 @@ pub(super) fn intensity_centroid_angle(level: &ImageGray, cx: f32, cy: f32, radi
             m01 += fy * intensity;
         }
     }
+    centroid_orientation(m01, m10)
+}
+
+/// 🧿️ Orientation in radians of the intensity centroid with first moments `(m10, m01)`.
+pub(super) fn centroid_orientation(m01: f32, m10: f32) -> f32 {
     m01.atan2(m10)
 }
 

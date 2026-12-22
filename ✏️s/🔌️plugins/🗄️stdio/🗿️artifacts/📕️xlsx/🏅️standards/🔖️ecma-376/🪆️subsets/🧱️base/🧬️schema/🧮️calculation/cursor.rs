@@ -8,8 +8,8 @@ type Cells<'a> = Vec<BTreeMap<(u32, u32), &'a XlsxCellValue>>;
 /// 🗂️ Builds the per-sheet cell lookup of both workbooks one sheet per step so a caller can yield between sheets.
 pub struct XlsxCalculationIndex<'a> {
     before: &'a XlsxWorkbook,
-    workbook: &'a XlsxWorkbook,
-    cells: Cells<'a>,
+    pub(super) workbook: &'a XlsxWorkbook,
+    pub(super) cells: Cells<'a>,
     before_cells: Cells<'a>,
     next: usize,
 }
@@ -57,8 +57,8 @@ impl<'a> XlsxCalculationCursor<'a> {
     pub fn after_edit(index: XlsxCalculationIndex<'a>, old_names: &[XlsxDefinedName], names: &'a [XlsxDefinedName], arrays: &'a [XlsxArrayFormulaRange], refreshed: &'a [usize], array_mode: bool) -> Option<Self> {
         if !index.is_complete() { return None; }
         let XlsxCalculationIndex { before, workbook, cells, before_cells, .. } = index;
-        let unchanged_bindings = old_names == names && before.sheets.iter().map(|sheet| &sheet.name).eq(workbook.sheets.iter().map(|sheet| &sheet.name));
-        let calc = Calc { workbook, before: Some(before), names, unchanged_bindings, arrays, refreshed, cells, before_cells, memo: Default::default(), visiting: Default::default(), visiting_names: Default::default() };
+        let unchanged_bindings = old_names == names && before.date_1904 == workbook.date_1904 && before.sheets.iter().map(|sheet| &sheet.name).eq(workbook.sheets.iter().map(|sheet| &sheet.name));
+        let calc = Calc { workbook, before: Some(before), names, unchanged_bindings, arrays, refreshed, cells, before_cells, memo: Default::default(), visiting: Default::default(), visiting_names: Default::default(), origin: Default::default(), lambda_depth: Default::default(), budget: None };
         Some(Self { calc, arrays: array_mode, sheet: 0, cell: 0 })
     }
 

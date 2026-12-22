@@ -49,6 +49,7 @@ export async function retireObsoleteRepositoryDependencyGenerationsV1(invocation
    }
   }
  }catch(error){
+  if(graphRefusalV1(error)){sayCachingV1("dependency-store.graph-unknown",{retired:retired.length},"warn");return Object.freeze(retired);}
   if(rosterRefusalV1(error)){sayCachingV1("dependency-store.roster-unknown",{detail:String((error as Error).message).replace(/^.*?required:?\s*/u,"").slice(0,200),retired:retired.length},"warn");return Object.freeze(retired);}
   if(isRepoErrorV1(error)&&error.key==="caching.dependency-store.busy-timeout"){sayCachingV1("dependency-store.retirement-deferred",{seconds:Number(error.values.seconds),retired:retired.length},"warn");return Object.freeze(retired);}
   throw error;
@@ -57,6 +58,9 @@ export async function retireObsoleteRepositoryDependencyGenerationsV1(invocation
 
 /** 🧾️ Whether a refusal says that the dependency store holds a name that is no generation or capsule: retiring obsolete generations is best effort, so it is told and left for a later setup instead of failing the whole stage. */
 export function rosterRefusalV1(error:unknown):boolean{return error instanceof AggregateError?error.errors.some(rosterRefusalV1):error instanceof Error&&/Exact known current dependency generation roster required/u.test(error.message);}
+
+/** 🕸️ Whether a refusal says that a live generation of the dependency store references a generation the store does not know: retiring obsolete generations is best effort, so it is told and left for a later setup (which replans from the store) instead of failing the whole stage; the refusal is recognised also inside an AggregateError, and nothing else is. */
+export function graphRefusalV1(error:unknown):boolean{return error instanceof AggregateError?error.errors.some(graphRefusalV1):isRepoErrorV1(error)&&error.key==="caching.storage.unknown-or-obsolete-live-dependency-reference-retained";}
 
 /** 🌀️ Returns the stale binding refusal when every reported failure permits a fresh retirement plan. */
 export function bindingsMovedV1(error:unknown):RepoErrorV1|null{

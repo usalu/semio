@@ -56,8 +56,20 @@ const PRESSURE:[&str;3]=["normal","warn","critical"];
 fn scale(bytes:Option<u64>)->Option<u64>{bytes.map(|bytes|bytes/MIB)}
 fn round(value:f64)->f64{(value*100.+0.5).floor()/100.}
 
+/// 🔁️ The previous swap-out counter and the time it was read: the baseline of the swap-out rate, the twin of `previous` in the TypeScript warden sampler.
+/// @see ../🛡️warden/🔁️loop/🟦️.ts
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
+pub struct SwapBaseline { pub at_ms:Option<u64>, pub swapped_out_megabytes:Option<u64> }
+
+impl SwapBaseline {
+    /// 📼️ Reads the baseline of a recorded sample (`host.atMs`, `swappedOutMegabytes`); a record without them yields no rate.
+    pub fn from_record(record:&Value)->Self{
+        Self { at_ms:record["host"]["atMs"].as_u64(), swapped_out_megabytes:record["swappedOutMegabytes"].as_u64() }
+    }
+}
+
 /// 🌡️ Measures the running host, using the platform counters and declaration from the same observation.
-pub fn sample(policy:&Value, previous:&Value, total:Option<u64>, cores:Option<u64>, now:&dyn Fn()->u64, query:&Probe<'_>,cancelled:&dyn Fn()->bool)->Option<Sample>{
+pub fn sample(policy:&Value, previous:SwapBaseline, total:Option<u64>, cores:Option<u64>, now:&dyn Fn()->u64, query:&Probe<'_>,cancelled:&dyn Fn()->bool)->Option<Sample>{
     if cancelled(){return None;}
     let facts=platform::facts(query,cancelled)?;
     if cancelled(){return None;}
@@ -67,7 +79,7 @@ pub fn sample(policy:&Value, previous:&Value, total:Option<u64>, cores:Option<u6
     Some(Sample { host, swapped_out_megabytes })
 }
 
-fn reduce(policy:&Value,facts:Facts,available_bytes:u64,previous:&Value,total:Option<u64>,cores:Option<u64>,now:u64)->Value{
+fn reduce(policy:&Value,facts:Facts,available_bytes:u64,previous:SwapBaseline,total:Option<u64>,cores:Option<u64>,now:u64)->Value{
     let c=facts.counters;
     let physical=facts.physical/MIB;
     let total=physical.min(total.unwrap_or(physical)).min(scale(c.limit).unwrap_or(physical));
@@ -85,7 +97,7 @@ fn reduce(policy:&Value,facts:Facts,available_bytes:u64,previous:&Value,total:Op
     let from_compressed=if share>=level("availableWarnBasisPoints"){0}else if squeeze>=level("compressedCriticalBasisPoints"){2}else if squeeze>=level("compressedWarnBasisPoints"){1}else{0};
     let probed=c.pressure.and_then(|pressure|PRESSURE.iter().position(|&word|word==pressure)).or(from_stall).unwrap_or_default();
     let traffic=scale(c.traffic);
-    let rate=previous["host"]["atMs"].as_u64().zip(previous["swappedOutMegabytes"].as_u64()).zip(traffic)
+    let rate=previous.at_ms.zip(previous.swapped_out_megabytes).zip(traffic)
         .and_then(|((last,counter),current)|now.checked_sub(last).filter(|time|*time>0).map(|time|round((current as f64-counter as f64)*1000./time as f64).max(0.)));
     let worst=probed.max(from_available).max(from_compressed).max(from_swap).max(from_backing);
     let reclaimable=policy["memory"]["compressedReclaimBasisPoints"].as_u64().zip(scale(c.compressed)).filter(|_|worst==0&&facts.platform!="darwin").map_or(0,|(basis,compressed)|compressed*basis/10_000);

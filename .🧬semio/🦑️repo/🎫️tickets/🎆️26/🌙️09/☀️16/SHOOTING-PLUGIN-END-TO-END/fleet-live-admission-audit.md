@@ -1,0 +1,5 @@
+# Fleet live admission audit
+
+The fleet Wasm log repeated preparing pins and lock through 22 minutes without naming a lock owner. A contemporaneous `repo leases status --json` snapshot showed 338 MB managed headroom and no reported deadlocks. Memory waiters included cargo PID 32543 (1472 MB, 3050 seconds), cargo PID 67315 (3584 MB, 209 seconds), and tool-query PID 75694 (512 MB, 1344 seconds). This snapshot alone does not establish which PID corresponds to either specific build.
+
+Dependency sync PID 81847 held the exclusive JavaScript dependency-build lease; its standing reported active preservation-ownership progress at 154048 items, with an estimated minute remaining. Parent PID 81753 held a 4096 MB dependency admission reservation. Allow that progressing owner to finish, then inspect leases and capacity again and correlate the blocked request with its actual process tree before taking further action. No process, configuration or build was changed. The repo command reported that implementation promotion was in flight and served its earlier promoted snapshot.

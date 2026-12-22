@@ -139,6 +139,9 @@ pub(super) fn remodeling_retained_extent(command: &RemodelingCommand, snapshot: 
     (items <= REMODELING_RETAINED_WORK_ITEMS).then_some(1)
 }
 
+/// 📊️ The tables the Report window offers.
+const REMODELING_REPORT_TABLES: [&str; 6] = ["frames", "cameras", "tracks", "gcps", "qcStages", "matches"];
+
 pub(super) fn remodeling_window_config_mutation(
     command: &RemodelingCommand,
     snapshot: Option<&semio_plugin::WindowConfigSnapshot>,
@@ -156,7 +159,7 @@ pub(super) fn remodeling_window_config_mutation(
                 "sparse" => config.layers.sparse = payload.visible,
                 "cameras" => config.layers.cameras = payload.visible,
                 "gcps" => config.layers.gcps = payload.visible,
-                _ => {}
+                layer => return Err(Fault::new(FaultOrigin::App, FaultCode::new("remodeling.view.unknown-layer"), format!("no model layer \"{layer}\""))),
             }
             model::windows::model::config::addressed_layers(view, config.layers).map(Some)
         }
@@ -166,6 +169,9 @@ pub(super) fn remodeling_window_config_mutation(
             capture::windows::frames::config::addressed(view, config).map(Some)
         }
         RemodelingCommand::SetReportTable(payload) => {
+            if !REMODELING_REPORT_TABLES.contains(&payload.table.as_str()) {
+                return Err(Fault::new(FaultOrigin::App, FaultCode::new("remodeling.view.unknown-table"), format!("no report table \"{}\"", payload.table)));
+            }
             let mut config = analyze::windows::report::config::from_snapshot(snapshot);
             config.report_table = payload.table.clone();
             analyze::windows::report::config::addressed(view, config).map(Some)

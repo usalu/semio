@@ -755,10 +755,15 @@ pub struct Patch {
     pub data: Vec<f32>,
 }
 
+/// 🎡️ Sine and cosine that steer a patch sampling grid by `rotation` radians.
+pub fn patch_steering(rotation: f32) -> (f32, f32) {
+    rotation.sin_cos()
+}
+
 /// 🧩️ Bilinearly samples a square patch centered at `(cx, cy)`, with the sampling grid rotated by `rotation` radians (counter-clockwise offset `(dx, dy)` maps to `(cx + dx cos − dy sin, cy + dx sin + dy cos)`).
 pub fn extract_patch(img: &ImageGray, cx: f32, cy: f32, radius: u32, rotation: f32) -> Patch {
     let side = (2 * radius + 1) as usize;
-    let (sin, cos) = rotation.sin_cos();
+    let (sin, cos) = patch_steering(rotation);
     let r = radius as i64;
     let mut data = Vec::with_capacity(side * side);
     for dy in -r..=r {

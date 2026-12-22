@@ -473,3 +473,637 @@ The actual retained Hub cleared its compiler disk check and reached Rust source 
 The original preview did uncover the three standalone CLI manifest roots, now repaired. The normal preview retry passed the workspace manifest and command import gates and proceeded to graph planning. See [the native command verification](native-command-package-verification.md) and [the binary facade audit](cli-package-boundary-audit.md). Native CLI compilation is pending. The launcher had already started its own automatic reinstall, so there is no competing installer from this coordinator.
 
 The GIS2D preparation child and the native receipt watcher independently hit the missing scheduler output capture module. Map restored that owner and the missing receipt inspection export, verified direct admission imports, and ran the existing scheduler source-proof tests. GIS3D entered source-cut preparation, hit a concrete root lock change, and its own supervisor recaptured on the normal retry path. The current native Cargo run is active in the shared image. Receipt-driven smoke, both browser surfaces, both mounted Map tests and signed archive acceptance are still pending.
+
+### 10:33 UTC native Cargo projection and retained diagnostic verification
+
+The admitted native MCP attempt found a stale projected Cargo lock. Its projection was keyed by the generated manifest and seeded lock, while selected crates were linked to the checkout and could change underneath it. The language-neutral regression failed before the repair. All 16 closure tests and 421 assertions passed after the repair. The new native smoke initialized and awaits GIS tool discovery in `20261220T103202407Z-34162-tgvhkl`. See [the projection and native smoke evidence](native-cargo-projection-and-gis-mcp.md).
+
+The full Rust manifest gate passed on its first attempt in `20261220T103129001Z-31477-f9m45e`. A separate scan counted 1,791 manifests and found zero unresolved direct parent imports at standalone crate roots in `20261220T103017470Z-26994-g20plx`. The standalone cache-status and build-request owners removed the two source-preparation failures found since the earlier manifest report.
+
+The typed list-delta view exposes the borrowed ordered edit sections through the generated native delta types. SQLite independently reproduced the neutral vector with removal, insertion, a move and a nested update in `20261220T103232785Z-36659-w94n6e`. A focused Rust test is queued. The funded retained diagnostic now includes explicit text and number targets, detail composition, and streamed address lists. The standalone list, parts, and text-reader owners are connected. The source walker parsed 21 affected files in `20261220T102606208Z-13287-3qfxkm`. The owning Rust integration suite and native release build remain pending. See [the retained diagnostic implementation notes](retained-diagnostic-list-progress.md).
+
+### 10:37 UTC GIS2D compiles and the local Map fallback remains queued
+
+GIS2D sealed source cut `ed837ed23895` and entered the normal Surface WASM build. The managed process inspection `20261220T103709204Z-57770-3juz3i` observed wasm-pack and Cargo with active compiler scheduler children. No serving origin has been announced. GIS3D waits for generated-stage admission and the signed Hub awaits its inner command grant.
+
+The fleet accepted the mounted Map operation on g1-m14, then finished with an infrastructure failure and no Rust test verdict. Subsequent workers declined admission. The exact local mounted Map run remains in the queue. The fleet readback is `20261220T100139488Z-26113-46ipzr`.
+
+### 10:43 UTC matching GIS3D runtime route and numeric oracle
+
+Terrain independently checked the held GIS2D cut's generated catalog. GIS2D and GIS3D on this cut both require GIS and Stdio components and the Surface, Editor and Graph renderers. The existing `--serve-existing` GIS3D path can acquire the same source hold and validate qualified completions, models, and the host contract. It becomes a candidate once the current build has actually published those artifacts. The normal GIS3D admission remains queued.
+
+The held GIS2D source also contains the live exact imported-polygon regression and its feature command in `20261220T103823248Z-67056-wdpa8l`. Its observed job context owner and child match live bytes in `20261220T104213984Z-94599-5ryc2z`. CPython independently validated all 26 IEEE-754 formatting cases for retained diagnostics in `20261220T104230345Z-96277-j6k0zq`. This is a fixture oracle. The Rust lifecycle and normal GIS browser checks remain pending.
+
+### 10:50 UTC native ledger blocker
+
+The active repository installer completed its first real native compile attempt and found an unmounted grant-ladder reader. The narrow repair reconnected the reader, restored its missing Rust tests, and put the existing closed definition in the native runtime subset. Focused binding tests and the independent SQLite vectors passed. The [native capacity ledger evidence](native-capacity-ledger-ladder-repair.md) records the still-pending native verdict and the two pre-existing schema differences.
+
+### 10:59 UTC Map lock repair and native rollout
+
+The local mounted Map laws received their 1,132 MB grant in `20261220T082723104Z-97913-e8329y`. Cargo refused the nested Map lock before compiling. An independent TOML audit of 950 local manifests found two missing mandatory path edges. The lock now records the existing paged-text dependency for retained diagnostics and the native decoding continuation for the store test prelude. The repeated scan found zero missing mandatory path edges in `20261220T105530834Z-80329-mscp32`. The first post-fix Cargo invocation stopped before Rust compilation because the installed reader could not read ledger format 11.
+
+Signed Hub cleared its queued parent setup and started retained source overlay preparation in `supervisor-1797763981280-69330-hub.log`. GIS2D continues its retained renderer build. GIS3D and native MCP hit the same format transition. The existing installer compiled the ladder mount and then found an incomplete decision-context wiring. The queue and both light-lane branches now pass the shared context and original cancellation probe. Its current compiler cut predates that wiring, so a newer attempt remains required.
+
+### 11:05 UTC active retained compiler and reader transition
+
+The active signed Hub reached real compiler unit admissions after overlay preparation. Its held source still has the format-11 growth writer and owns the transient newer rows seen by the installed format-10 reader. The retained writer was confirmed by process custody in `20261220T110530963Z-17866-ltgxfl`. The held signed process remains active, and no ledger row was edited or removed.
+
+The current native smoke `20261220T110524772Z-17422-3lmc3y` automatically retries only confirmed mixed-reader staging refusals. It observed and retried an actual interactive-service refusal. The direct driver tests cover both command and interactive-service refusal with unrelated error preservation, and all eight passed in `20261220T110524462Z-17398-yrxjw1`. The normal installer has a fresh managed retry and its exact tooling-freshness request was moved to the top of the queue in `20261220T110401563Z-11616-hea2g3`.
+
+### 11:12 UTC signed acceptance moved to the shared retained cut
+
+The previous signed Hub was the recurring producer of format-11 growth grants, which refused native installer bootstrap, native MCP, GIS3D admission and local Cargo in the installed format-10 reader. The supervisor received a normal interrupt and exited 130 so its owned processes could close. The replacement signed launch `20261220T111155620Z-43471-1hnffl` explicitly requests GIS2D’s already-held `ed837ed238959131595e2691d46b760621fe97de52d1225d6270a1769b5ceeba`. The held snapshot uses format 10 and contains the Hub bootstrap owner and generated catalog. The exact hold is established in `20261220T104341707Z-4620-64x0oy` and the snapshot capability inputs were confirmed in `20261220T111136061Z-42110-96t3mj`. Its signed and browser verdicts remain pending.
+
+### 11:21 UTC Surface browser tests and the maintenance writer
+
+The GIS2D build on the shared retained cut compiled Surface WebAssembly. The generated Surface browser suite passed all six cases and the launch advanced to a 153-unit Wasm component build. The playground origin and mounted GIS2D browser workflow are still pending.
+
+GIS3D retry 4 stopped at the native reader after a fresh format-11 row. The next occurrence was sampled with its full process ancestry in `20261220T111707657Z-68598-ugqc0e`. PID 68981 wrote a maintenance grant through the Warden's automatic `repo cache gc` command, using sealed digest `8a10c839f520`. The normal cache promotion subsequently selected `59f7225274c9`. An independent JSON and Base64 check confirmed that the predecessor contained format 11 and the new capture contains format 10 in `20261220T112020612Z-85062-5gsj40`. The Warden and cache promotion remained in place, and the next sample found no newer live grant.
+
+The managed installer was admitted with 2048 MB after promotion and reached `repository:build` neutral-child. Native MCP initialized again and is polling its actual artifact startup. The signed Hub retry waits for its nested reservation. Two mounted Map tests and the targeted ListDelta, retained-diagnostic and ledger Rust checks remain queued.
+
+### 11:35 UTC compiler progress and release receipt guard
+
+The current native installer is compiling the held `750d05e39c03` snapshot with the restored queue context and ladder module. It passed 262 reported release artifacts. GIS2D completed Editor WebAssembly and is compiling the next component from the shared held cut. The signed Hub's nested build reservation, native MCP artifact staging and the mounted Map laws remain queued. A further worker check reported no fresh replica cut with an eligible idle candidate, so the active builds continue locally.
+
+The release producer now records the capacity reader format from its sealed compact contract and the installed-release verifier binds it to the active frontend. The 20 release and installation tests passed. The live installed binary's embedded row schema around format 10 was independently compared with the staged current source. Ajv agreed that the common row is accepted by both and that each newly added row field must be treated as a format transition. See [the ledger repair record](native-capacity-ledger-ladder-repair.md).
+
+### 11:48 UTC shared-cut compilers and lighter MCP startup
+
+The signed supervisor was moved to the front of the reservation queue in `20261220T113729432Z-77526-x9ihb5`. It was admitted with 1024 MB and is compiling Hub on the shared retained GIS cut. Its owned log is `supervisor-1797766669237-79730-hub.log`. The current native release compiler passed 375 reported artifacts at 11:45. The retained-diagnostic check was admitted and is progressing through dependency compilation. The GIS2D Graph Wasm stage retried a two-minute compiler admission timeout and retained completed units. No GIS2D completion receipt or browser origin has been published, so the GIS3D same-cut receiver remains staged.
+
+The existing MCP clients queued repeated generation-sized grants for an already-current catalog. A new catalog check requests 512 MB and replays the exact publication before launching generation. The stage and result tests passed and a fresh configured desktop client reached the live 512 MB reservation queue. See [the catalog startup record](mcp-catalog-startup-capacity.md).
+
+### 11:52 UTC source regression sweep
+
+The full GIS and GIS Hub source suite passed all 61 tests and 744 assertions in `20261220T115152643Z-80890-kpcayz`. The catalog and playground-stage suites passed all 20 tests and 157 assertions in `20261220T115225534Z-84796-5g6uxj`. The retained-diagnostic check's first compiler round exited after explicit temporary compiler-admission refusals. Its original managed owner automatically restarted and retained the completed units. No end-to-end browser, signed archive, or native GIS operation verdict has been published yet.
+
+### 12:01 UTC live catalog verification and the fleet checkout
+
+The exact managed catalog check completed successfully in `20261220T114433224Z-23902-dmaj6p`. It reserved 512 MB and confirmed the expected composition catalog as current. The native release compiler reached 510 Rust artifacts. Hub continues on the shared retained cut. GIS2D's Graph leaf retried its 3072 MB reservation with temporary exit 75, which preserves completed units. No Graph completion receipt has been published.
+
+The shared store is again present and mounted in `20261220T120032630Z-51943-dmdlfj`. The preceding replica status reported no running daemon and its local cut marker remains old. Existing local owners continue. The GIS3D agent is checking for a qualified shared artifact with the exact source cut.
+
+### 12:17 UTC native broker repair and installer retry
+
+The native release passed the earlier capacity crates and reached its Cargo broker. Two identical wire constants were declared twice and the existing owned-growth file was absent from the module tree. The retained build stopped with two E0428 and nine E0433 diagnostics. Both live files matched the compiler's held source before the repair. The owned-growth module is now mounted at the public path the broker already calls, and the duplicate constants are removed. SQLite matched every existing wire fixture. See [the broker repair record](native-broker-growth-mount-repair.md).
+
+The new managed install owner captured cut `889e1c0cb3f0`. The repaired module and wire file, plus the already-authored growth implementation, are byte-identical between that held source and the live files in `20261220T121628434Z-78574-nre841`. The current release uses format 10 while the retained GIS jobs proceed. The Graph component and the source-identity step for the native MCP smoke are still waiting for sufficient memory.
+
+### 12:21 UTC Graph compilation and native MCP admission
+
+GIS2D’s Graph component obtained a 4954 MB grant after repeated temporary admission failures and completed Rust compilation and wasm-bindgen on the shared retained cut. The same owner is publishing the remaining managed artifacts. The standalone origin and full GIS2D capture remain pending. The GIS3D receiver continues to wait for the qualified shared publication.
+
+The native MCP driver received a real 1206 MB reservation for source identity after 3783 seconds in its queue. The protocol is still reporting a warming catalog while the owner prepares the artifact. Its admission evidence is in `20261220T122109663Z-8149-bsaf1a`. The repaired native installer has crossed source admission and is compiling cut `889e1c0cb3f0`.
+
+### 12:28 UTC signed Hub renderer repair
+
+The shared cut’s signed Hub reached the native renderer and stopped at Rust E0599. The renderer used an undeclared `ArtifactApp` method. It now calls the declared document/configuration topology callback and retains its paired-generation memo. The source probe was red on the previous body and green on the repair. A fresh signed retry started in `20261220T122658997Z-43453-zc6qed`. GIS2D had completed the three UI Wasm stages and entered native plugin descriptor publication. Native MCP is compiling its admitted publication and the managed repo installer reported 102 build artifacts. See [the renderer repair record](signed-hub-interaction-topology-repair.md).
+
+### 13:02 UTC fresh signed source cut
+
+The fresh signed supervisor obtained its 1,024 MB reservation and verified retained cut `7037eab161797443e409b00844485d0e05aed6f5c47f00ca5335a6cb369ab01c` with the renderer repair. The installer remains live past 533 artifacts. Native MCP is retrying its Cargo child within its existing staged owner and the tool catalog is still warming. GIS2D’s native publisher also retried on its original cut. Its earlier interleaved diagnostic excerpt does not establish a Rust source error or prove a fresh cut is necessary. Its three renderer receipts were verified at the retained cut and remain qualified only for that digest. No GIS2D browser origin or matching GIS3D adoption receipt exists yet.
+
+### 13:22 UTC broker and image recovery
+
+The managed installer failed after 572 artifacts on a second broker interface issue. Restored the six missing attempt-owner operations, verified eight independent SQLite cases and launched both the mounted Rust regression and the normal installer. The native MCP run stopped on the shared image lease. Its exact fresh-smoke retry now passes startup tests and is running. GIS2D’s plugin descriptor decline was confirmed as a 120-second managed 3,072 MB growth timeout with automatic retry. Its next round crossed the compiler-image headroom threshold. The repository’s collection owner removed the previous failed installer lane and raised compiler-image headroom to roughly 4.98 GiB. GIS2D, GIS3D adoption, signed shell/index/archives and native GIS operation acceptance remain pending.
+
+### 13:35 UTC final CLI repair and retry
+
+The repaired broker compiled from `22c67dd7ccfc`. The managed installer reached 611 artifacts and exposed three CLI owner mismatches. Reconnects for service-start routing, launcher command words and held-source verification are in place. Eight SQLite argument cases and the 34 service and catalog tests passed. The managed installer restarted in `20261220T133530691Z-672-zi1ejm`. The signed Hub from `7037eab16179` continues compiling plugin packages. No live GIS acceptance verdict has landed. See [the final CLI repair record](native-cli-final-owner-repair.md).
+
+### 13:50 UTC CLI compilation and GIS2D lease timeout
+
+The fresh managed installer captured `6a23fb789069` and compiled the final CLI crate with all three prior repairs. Its binaries are still pending. The GIS2D launcher exited 1 after the image lease timeout in its descriptor prerequisite. The exact `ed837ed2` cut, three qualified renderer packages and partial descriptor lane remain available. No descriptor binary, GIS or Stdio completion receipt, browser origin or acceptance verdict was produced. Its supported exact-cut retry is ready when the compiler image meets the 4.25 GiB headroom gate. The signed Hub continues compiling on its separate repaired cut. Native MCP passed one source-identity reservation and is waiting for its publication-build reservation.
+
+### 14:00 UTC released dormant install reservation
+
+The signed Hub compiled the repaired renderer and progressed into Stdio binary and document artifact crates. Native CLI reached binary compilation, exposed one final stale guard call, and has the correction sealed in `e1b525891e28`. The latest installer was waiting for compiler-image headroom with a 2,048 MB reservation and no Rust compile active. It was cancelled normally so the existing signed Hub and GIS publication paths could use that reservation. The old failed installer lane was collected through the repository owner, but the image remains below the 4.25 GiB gate for new GIS2D preparation. Native MCP remains in publication admission.
+
+### 14:31 UTC native MCP physical image refusal
+
+The second native GIS smoke acquired its publication grant and then exited on the compiler-image admission threshold. The host still had 28.62 GiB free, while the managed compiler image had 3.56 GiB against 4.25 GiB required. The signed Hub remains the active compiler using that image. The exact GIS2D cut and partial descriptor build, the paused installer cut and the warmed native MCP lane are preserved for retries after the image has room. No live GIS acceptance verdict has landed.
+
+### 14:42 UTC exact GIS2D compiler finding
+
+The Map owner recovered the first kernel diagnostic from the GIS2D descriptor Cargo artifact log. The kernel wrapper had returned `admission-tempfail` and explicitly reported that Rust was not run after 193 seconds. Earlier cancellation-retirement text was interleaved output from another unit. The exact evidence is `20261220T144145246Z-25967-qh89zx`. No kernel code change was indicated. The signed Hub passed approximately 1,000 compiled artifacts. The current GIS source suite passed all 61 tests and 744 assertions in `20261220T143233435Z-84152-uhclwg`.
+
+### 14:46 UTC GIS2D cut replacement and recovered disk admission
+
+The original GIS2D source snapshot `ed837ed2` disappeared after its owner exited. The exact reopen contract requires an existing managed generation. The overlapping signed cut `7037eab1` remains held, and a 1,152-file GIS byte comparison against live matched every Map file. The GIS bridge and Terrain Cargo lockfiles were the two differing files. After confirming the original descriptor lane was idle and every one of its 2,281 referenced compiler objects existed in independent host CAS storage, the authored lane collector reclaimed 1,392,971,776 physical bytes. The Map owner started exact `7037eab1` preparation in PTY 87002, and native MCP restarted in `20261220T144633326Z-47236-d0hfrk`. The retained-diagnostic Rust check was admitted. No native GIS tools or browser workflow are verified yet.
+
+### 14:59 UTC retained shared cut and native publication owner
+
+An independent lightweight checkout hold acquired the exact `7037eab1` cut in `20261220T145806657Z-29903-v7akbz`, so the signed and playground paths do not depend on a single build owner's lifetime for that source. The live Terrain and GIS bridge Cargo locks were corrected to match the held mandatory paged-text dependency. The focused retained diagnostic Cargo check restarted automatically after admission-only compiler refusals. The single managed native MCP publication owner entered real Rust compilation while the separate native smoke stayed attached to the same publication demand. At 14:59 its Cargo child compiled OS history, channel archive and UI schema/builder dependencies (`20261220T145925227Z-38967-worcqa`). No qualified native executable or GIS tools had appeared.
+
+## 15:52 UTC live regression and retained retries
+
+The 27-file GIS and GIS Hub suite again passed 61 tests and 744 assertions in `20261220T154825470Z-98254-lv8sgt`. This includes the language-neutral geographic, SQLite, schema and cold source oracles. Full native and browser acceptance remain separate from this source suite.
+
+The repaired signed route captured source cut `8bc8fc587e732bf77381ad33f4a6a937de0749500eaf33e93f06d719e0ffd0e7`. The graph rebase owner and repaired XLSX trait scope matched current live source. The cut was sealed before a required retained-diagnostic transfer module became available. The owned snapshot ledger identified the signed process as a holder of that exact cut, and a direct file check confirmed the missing module. The coordinator cancelled only that obsolete signed preparation before Rust compilation and resubmitted it as `20261220T155122035Z-4795-pnbohh` with the original queue age.
+
+Real `readRustSourceClosureV1` admitted the newly available transfer child in `20261220T155103452Z-4186-l1mofi`. The native MCP smoke `20261220T155016055Z-1728-drllat` initialized protocol `2025-06-18` and is warming the native publication. Both standalone browser chains await a fresh verified cut.
+
+## 16:19 UTC fleet verification and current custody
+
+Darwin worker g1-m02 accepted the mounted Map `panels_tests` run `20261220T160420618Z-30716-qep5iq`. It compiled dependencies and exited on Rust E0433 in `semio-os-store-text-io`, missing the decoding-loan direct edge at source snapshot `4e706e848a2d`. The current Map lock and source manifest both contain the edge. Terrain independently repaired the missing Hub lock edge and verified that all 28 nonoptional direct dependencies of text-io match every reachable Hub, root, GIS Bridge, Map and Terrain lock in `20261220T161705211Z-59222-nh5hbp`.
+
+The Darwin Map feature attempt reproduced a local cache-relay reconnect storm after the worker declined the test. The complete transport suites passed 15 tests and 219 assertions with the repair. See [Fleet Cache Relay Socket Failure](fleet-cache-relay-socket-loss.md). Panel and feature retries with the existing relay opt-out received fleet readiness or headroom refusals. The latest signed and native runs continued to wait locally before compiler admission. The native MCP transport stayed initialized with an empty warming catalog.
+
+Only the dormant locally queued Map and diagnostic runs were canceled after verifying no Cargo children. The retained outputs remained in custody. The replica is running; it has a large apply backlog and is verifying the checkout. The latest health record says the manifest gap was requeued and shows no pending deletions. The exact release-component offload was retried after observing a newly published cut.
+
+## 16:27 UTC scheduler compile failure and retries
+
+After the first 32-minute wait, the normal native MCP lane acquired its 2,048 MB reservation and started the native publication. In `20261220T155016055Z-1728-drllat`, the scheduler bootstrap compiled real Rust and failed with E0425 because the admission caller referenced a nonexistent `owned_growth::reserved_argument`. No GIS tools were published. The signed Hub had acquired its 1,024 MB reservation and begun source capture. Its temporary cut contained the broken scheduler caller and matched the live owned-growth module byte for byte (`20261220T162546523Z-77020-nua380)). The coordinator canceled only the unusable signed capture before any compiler write.
+
+The scheduler now takes the reserved selector from the existing typed delivery owner, preserving the existing checks and private-entry refusal. Signed `20261220T162636035Z-78356-gai3nf` retained its original queue age. Native `20261220T162635646Z-78355-tkfud4` initialized MCP and passed the first gate into source identity. The separate dormant 1,906 MB scheduler test was canceled before it started a compiler so the ordinary native route can provide the first real compilation result.
+
+The release-component fleet fallback reached exact workspace metadata after the replica cut recovered. The action `20261220T161741556Z-61198-9r3577` then exited because no compatible worker could execute. The only memory-eligible candidate was absent. No component bytes were materialized. The fleet progress parser also now keeps byte counts out of item ETA, with a producer-backed example and independent SQLite verification `20261220T162343627Z-73111-krzw2h`.
+
+## 16:34 UTC genuine Cargo progress and stage ownership
+
+Native retry `20261220T162635646Z-78355-tkfud4` passed the scheduler bootstrap and entered real Cargo compilation in the existing `qf3ff80` lane. Its active `cargo-artifacts-1r30fI.log` showed the retained diagnostic, replication, Pack and UI contract crates compiling beyond the earlier startup faults. The native MCP gateway was still warming its catalog.
+
+The native stage held an independent 1,858 MB grant, but its wrapper growth requests targeted the outer 851 MB stdio grant. Repository dev MCP now binds the admitted stage to the issued invocation for held and live native staging, source capture and the held model compiler. A language-neutral fixture and independent SQLite oracle verify that contained descendants see the stage grant, concurrent outside activity sees the parent grant, and the parent grant is restored afterward. Four tests and 31 assertions passed in `20261220T163328773Z-96222-ju4dbe`. The current native run started before this edit and continued compiling, so it was left running. Its eventual tool result still needs verification.
+
+The signed retry completed its 512 MB preflight and remained queued for the 1,024 MB build reservation. The latest independent Map feature attempt `20261220T163355008Z-97695-o0uf0h` stopped at the fleet readiness reader deadline. No mounted feature verdict or signed browser result was produced.
+
+## 16:45 UTC exact repaired source cut
+
+The prior native run compiled through the retained diagnostic, replication, Pack, UI, and OS-store crates before failing on E0061 in the boxed snapshot receiver. The caller now forwards its existing validation checkpoint to the receiving constructor. The existing box fixture asserts the supplied checkpoint is retained, and an independent SQLite source-level law passed in `20261220T164247548Z-19582-ty9j8v`. The real native retry is `20261220T164053392Z-15386-mj7bkj`; it initialized MCP and still needs an executable publication and GIS tools.
+
+The signed Hub captured `9aaf28194e644f393136a2dbda5e8865bdd690f0bfd56bf4a42f688e5875872c` under its owned process 14353. The coordinator verified the managed origin, 189,104 captured files, nine repaired source files matching the live bytes, both mandatory text-io lock edges, the renderer and XLSX trait scope, the scheduler selector and exact checkpoint forwarding in `20261220T164507063Z-25783-q6hnu6`. The independent source lease acquired that exact digest in `20261220T164511080Z-25916-5aksse`. Both standalone browser owners were given this same cut so signed and standalone verification share the repaired input. No browser verdict is implied by custody.
+
+## 17:07 UTC restored startup binding and renewed acceptance
+
+The signed `9aaf28194e64` build stopped in locked Hub workspace fetch because its source lacked the real glTF formats manifest. GIS2D planned the same workspace, so its queued generation was canceled before it compiled. The new formats producer, direct consumer manifests and repaired Hub lock all now resolve in the live tree. The independent all-Hub path scan and actual Cargo failure are detailed in [Held Hub Workspace glTF Formats](held-hub-workspace-gltf-formats.md). The exact old root lease was released after its owners ended.
+
+The subsequent signed launch `20261220T165531488Z-72883-q8n6y6` exhausted source loading retries on the missing retained factory claim export. The new export uses the actual held factory plan, native batch custody, validated claim seal and scoped borrow. The factory issuer tests passed two tests and 38 assertions in `20261220T170724450Z`. The current signed run is `20261220T170709110Z-10323-8agqze` and keeps the original queue age.
+
+The previous native run confirmed correct stage ownership in real compiler growth, then stopped after a peer separated the scheduler delivery module. The independently authored selector now remains read through `reserved_argument` in the active owner. The scoped source law failed against the mismatched caller in `20261220T170449957Z-93794-nvk8o9` and passed in `20261220T170459028Z-93995-p4dhnq`. A further startup failure showed that the compute budget reader still referenced the old schema field. The actual field now opts into the declared 30,000 ms compute budget independently of admission. The two timing suites were red in `20261220T170626501Z-4789-rlu40b` and green with 14 assertions and SQLite comparisons in `20261220T170633591Z-5559-cpj47n`. The warm native lane and completed units remain in custody. The new native retry is `20261220T170643447Z-6946-qkw49c`.
+
+The latest complete GIS source regression passed 61 tests and 744 assertions in `20261220T164943049Z-39343-k64o2c`. Browser and live GIS-tool verdicts remain pending.
+
+
+## 17:18 UTC native archive contract and signed cut
+
+The warm native retry `20261220T170643447Z-6946-qkw49c` built the OS kernel, plugin job receiving and Wasmtime dependencies before Cargo reported E0425 and E0405 in the shared ArtifactApp declaration. The original-media archive target and producer are referenced by the trait but absent from scope. Exact rustc lines and the native staging exit are preserved in `20261220T171755137Z-67685-zc9cth`.
+
+The signed supervisor was admitted at 17:17:19. The active source capture had already copied the byte-identical ArtifactApp source that failed native compilation. The staging comparison is in `20261220T171833451Z-70380-r8r7nu`. The coordinator canceled only the affected signed supervisor before retained compilation. No new digest was distributed to either browser owner. The archive contract repair is in progress.
+
+The mounted Map panel run `20261220T171611564Z-59657-645a1w` reached the Darwin worker route, then was refused with a worker queue timeout. A lightweight triage did not establish a causal link with the worker's separately recorded policy error. See [g1-m17 fleet timeout triage](g1-m17-fleet-timeout-triage.md). The panel and feature target verdicts remain pending.
+
+
+## 17:23 UTC archive contract restored and retried
+
+The shared ArtifactApp declaration now exports the borrowed mounted target and the original archive producer contract used by production. The producer receives the target with the document ID, dialect, optional existing store owner, and incarnation-and-generation witness. Its test producer now implements the same advance and retirement methods. The language-neutral contract fixture and SQLite comparison passed five assertions in `20261220T172058430Z-79197-axszep`. The repaired declaration and active caller were independently read in `20261220T172118562Z-81588-4megsr` and `20261220T172131890Z-83248-4p8rsc`.
+
+The fresh signed retry `20261220T172105273Z-79603-qm1j4n` admitted both capacities and is capturing source. All 19 critical staged files were byte-equal to live, including the archive declaration, consumer and fixture in `20261220T172327521Z-95257-x71hto`. Snapshot sealing and browser verdicts remain pending. The warm native retry `20261220T172108536Z-79857-t7zqml` initialized its MCP transport and is waiting to start the actual native compiler.
+
+The g1-m02 feature attempt `20261220T171937564Z-73862-zwzayc` was excluded by worker headroom. The any-worker panel attempt `20261220T171952916Z-74558-w533pl` recorded two timeout refusals and two unavailable alternatives. The CLI dropped the timer detail in those refusals. The formatter now preserves the existing reason and exposes its schema-closed connect, queue or requeue timer. The bilingual neutral fixture and SQLite comparison passed 58 assertions in `20261220T172320286Z`.
+
+
+## 17:28 UTC fresh sealed cut
+
+The signed supervisor captured `5d447644b4ffa38b97a086d1eb1998e3dd6b205449475241238d53d46effd466` with 189,223 input files. The exact independent proof `20261220T172751893Z-26105-rq2h5f` verified the archived changes, locked dependency edges and retained factory custody sequence. All 19 critical source files matched live bytes. The entire held Hub Cargo path audit visited 4,389 manifests and 86,695 path edges with zero faults in `20261220T172827018Z-31152-vazewb`.
+
+The independent managed cut hold acquired the exact digest in `20261220T172756435Z-27256-vp2a4u`. GIS2D began its normal exact-cut owner and is waiting for its initial memory grant. GIS3D confirmed matching held inputs and is checking exact-cut GIS and Stdio receipts for the no-build receiver. The signed supervisor moved into the retained overlay preflight. The warm native lane reached actual Cargo again in `cargo-artifacts-O5qxIu.log`, which includes the repaired shared ArtifactApp declaration. Full acceptance remains pending.
+
+
+## 17:31 UTC native paged-parent blocker
+
+The native run `20261220T172108536Z-79857-t7zqml` passed the shared archive declaration failure, then stopped on two E0282 diagnostics from untyped native retirement outputs in `semio-plugin-document-media`. The real compiler proof is `20261220T173043593Z-37740-w842iy`. The exact source hashes and held Hub dependency reachability were verified in `20261220T173059924Z-38202-k26n05`; the module is compiled unconditionally as verified in `20261220T173107044Z-38414-ffrbgd`.
+
+The signed supervisor had reached overlay proof with no Cargo fetch or compilation, verified in `20261220T173125573Z-39016-rejz4e`. Only the affected signed and standalone owners were stopped. Both standalone launches had reached queued generated-stage reservations without a browser origin. After they ended, the coordinator released the independent hold for the now-invalid `5d447644b4ff` cut. The scoped paged-parent fix is in progress.
+
+
+## 17:38 UTC typed archive polls and new attempts
+
+The two paged-parent receiving calls now explicitly use the framework's original native decode source outcome. The independent held-to-live comparison `20261220T173236855Z-40150-mgxwog` verified that the two local type annotations are the only source changes. The live retry is `20261220T173221870Z-39771-1swhut` and is in managed staging admission behind the health build.
+
+The signed retry `20261220T173813737Z-50585-fc1gc5` was submitted with a new queue position so it does not overtake native staging. It is waiting for its initial memory reservation. No replacement source cut or browser origin has been issued.
+
+The latest 27-file source regression repeated the full 61 tests and 744 assertions in `20261220T173617242Z-46525-zlf43s`. The fleet feature attempt `20261220T173253728Z-40550-bwjrv1` found no ready g1-m13 checkout and did not execute. The repository-supported local command can run both exact mounted Rust targets together under one shared-store Cargo invocation when capacity is available.
+
+
+## 17:47 UTC archive completion variant synchronized
+
+The warm native launch compiled the repaired paged-parent owner, then stopped because the mounted operation matched an archive completion absent from the declaration at compile time. The actual E0599 is captured in `20261220T174631788Z-68002-s0y9g7`. The held and live comparison `20261220T174723603Z-69152-hu3mh1` confirmed that the shared worktree received the actual canonical archive variant after this Rust exit. Existing production construction and consumers already require that exact original-media, output-pack, and operation identity shape. No local enum or consumer edit was needed.
+
+The signed supervisor `20261220T173813737Z-50585-fc1gc5` admitted main memory at 17:46:51 after the variant arrived and began the new sealed capture. The managed warm native retry `20261220T174730089Z-69220-akvttu` started on the updated live tree. The next cut must prove the enum, its production constructor, mounted consumption and both paged-parent type annotations before standalone activation.
+
+The g1-m14 panel retry `20261220T174214162Z-58164-xmot4s` was refused because the pinned worker did not have an eligible checkout. No mounted test executed there.
+
+
+## 17:50 UTC second repaired source cut
+
+The signed supervisor captured `c20c93bd58114350b8870e8950fa9713f0a979c9c6393f3da099b1f0b0abe739` with 189,293 inputs. The exact proof `20261220T174934514Z-74019-exvvi3` verified both paged-parent annotations, the original archive declaration, enum constructor, mounted consumer and retained build repairs. All 23 critical files matched the live bytes. The entire held Hub audit visited 4,390 manifests and 86,708 path edges with zero faults in `20261220T174959923Z-74960-l3s982`.
+
+The managed independent hold acquired the cut in `20261220T174939254Z-74176-rkptqf`. Both normal standalone browser owners were launched and wait for initial memory. The signed and native runs remain active, with no browser or native tool verdict.
+
+The compiler backing remained mounted while native cache collection `20261220T174716753Z-68975-lz0gf6` removed the two idle lane directories, including qf3ff80. The authored collector and independent mount evidence explain the available space increase to 8.01 GiB. Portable cache state survived, with specific replay hits still to be verified. See [compiler cache retirement triage](compiler-cache-retirement-triage.md).
+
+
+## 17:55 UTC signed Hub source boundary
+
+The `c20c93bd5811` signed Hub completed retained overlay selection and advanced to the actual 1,642-unit Cargo source graph. The old missing glTF manifest no longer stopped workspace selection. At unit 507, `semio-hub-document-routes` exceeded the declared 262,144-byte boundary, reaching 269,060 bytes in fifteen files. The secondary pair-blob file admission correctly refused its 10,544 bytes against the remaining 3,628 bytes. The exact native-build diagnostics are in `20261220T175548598Z-92163-3itjdv` and the signed supervisor exited with status 1 before readiness.
+
+A scoped semantic repair to the route crate is underway. The independent cut lease is still active while standalone owners establish whether their selected build graph reaches the same failing crate. The native MCP retry remains independently active.
+
+
+## 17:59 UTC pair-blob routes source owner split
+
+The pair-blob HTTP handlers moved under the dedicated `semio-hub-pair-blob-routes` Cargo owner while their handler source remained byte-identical. The Hub router depends on that package directly. The workspace and lock register the new owner, and document-routes no longer includes the pair-blob source as a local module. The failed-cut accounting therefore drops by 10,544 bytes to 258,516 under the unchanged cap. Python tomllib and independent Bun TOML both verified direct source ownership and lock edges in `20261220T175843537Z` and `20261220T175857760Z`. The real signed retry `20261220T175854072Z-3794-c8o0ko` is queued.
+
+Both standalone component targets select Hub GIS and Stdio components, whose locked closure excludes the failing Hub document-routes crate. Independent checks are `20261220T175624341Z-93842-ugdt9t`, `20261220T175614184Z-93368-86590j` and `20261220T175637537Z-94432-y6nxrk`. Both normal standalone owners and the independent `c20c93bd5811` hold remain active. Exact mounted and browser verdicts remain pending.
+
+The native MCP run admitted its stage and opened actual Cargo again in the regenerated qf3ff80 lane. By `20261220T175821237Z-1477-vm9zw0` it was compiling OS stores, component receipts, Pack and retained actors. Native publication and actual GIS tools remain pending.
+
+
+## 18:12 UTC native Cargo cancellation provenance
+
+Native Cargo attempt `cargo-artifacts-kzHeCV.log` ended with SIGKILL around 18:05:13 as recorded in `20261220T180605755Z-28749-1z344v`. The process journal attributes the verified tree signals to PID 69246, the live repository native MCP build owner. The journal does not preserve the precise reason that reached its shared cancellation branch. The existing runner reopened Cargo as `cargo-artifacts-Uk6us4.log` without restarting the outer MCP run.
+
+The production capture owner now publishes an exact bounded reason before the same tree termination. The smoke harness accepts only that validated machine progress category. The four reasons distinguish source drift, control abort, deadline and capture failure. The final stderr frame remains available after resource control ends. The neutral fixture, emitter, schema and independent SQLite comparison passed 23 assertions in `20261220T181405396Z`. The in-flight native build was left intact and will only use the new telemetry on its next normal launch.
+
+By `20261220T181227618Z-55091-g67b5g`, actual compilation was writing plugin actor, declaration and window packages. The signed retry completed its 512 MB preflight and waits for 1,024 MB. Both standalone owner roots have received their initial grants and are queued at their generated stages.
+
+
+## 18:13 UTC duplicate archive declarations identified
+
+The native retry reached the ArtifactApp declaration and stopped with E0428 and conflicting derive diagnostics for duplicate original-media archive producer and target types. In `20261220T181331282Z-58800-7vfcbt`, the affected crate root matched the sealed `c20c93bd5811` source byte for byte and contained both the earlier local repair and the separately authored canonical pair. Our prior source proof verified presence without checking uniqueness, so it did not catch the duplicate. The next cut proof now requires exactly one definition of each.
+
+Both browser owners were still queued at their generated stages. Only those two affected owners were canceled, and the independent `c20c93bd5811` hold was released normally after they exited. The split-route signed retry remains queued before its source capture. The scoped repair keeps the documented canonical pair and removes only the redundant earlier definitions.
+
+
+## 18:24 UTC live proof and catalog admission audit
+
+The live source preflight verified 29 critical relationships, including unique archive types and exact pair-blob package edges, in `20261220T182319066Z-90375-l77jr3`. The current Hub all-path scan traversed 4,391 manifests and 86,718 dependency paths with zero faults in `20261220T182323800Z-90639-biphjc`. The signed and native retries still wait for managed admission. The native lane remains present with 4.94 GiB free on the compiler backing.
+
+The latest mounted feature attempt `20261220T181900232Z-75553-ej8kpz` stopped at a stale replica cut before contacting a test worker. The replica daemon remains active and is verifying the worktree manifest; no fleet verdict was produced.
+
+The three observed catalog startup jobs share a workspace and configured catalog presentation. The current authenticated catalog selector resolves publication identity only inside the admitted stage. Moving that dynamic selection before admission lacked a cancellable work bound; serializing by workspace would combine potentially different providers. The existing grant and catalog behavior were preserved. The audit is recorded in [the GIS2D browser route report](gis2d-current-browser-route-2026-12-20.md).
+
+
+## 18:34 UTC corrected cut and native compile progress
+
+The signed supervisor admitted its main grant and captured `8d4766cf9b666779cce3fadd6313656054dadcc7e4c2e99e0bd80fc2d3e7e56a` with 189,299 inputs. The exact proof `20261220T183325564Z-27739-mbqt9l` verified single archive declarations, original media handling, both typed paged-parent calls and the dedicated pair-blob package under the unchanged Hub source policy. All 29 critical files matched live. The independent all-Hub path scan visited 4,391 manifests and 86,718 path edges with zero faults in `20261220T183348807Z-29178-28pvyw`.
+
+The independent source hold acquired the exact digest in `20261220T183330758Z-28144-vkoisc`. Both normal standalone owners were launched on that digest. The signed, GIS2D and GIS3D runtime verdicts remain pending.
+
+The native retry `20261220T181423750Z-61311-rok2fn` admitted its stage after 726 seconds and reused the still-present lane. Its actual `cargo-artifacts-QnipMW.log` compiled the shared ArtifactApp declaration, document media and retained command owner, then moved into dependent reactor and MCP schema crates by `20261220T183318318Z-27179-h44wqr`. Native publication and actual GIS tools remain pending.
+
+
+## 18:40 UTC signed route boundary passed
+
+The real signed source admission measured document-routes at 258,438 bytes against the unchanged 262,144-byte budget and 3,872 lines against 4,000. The owner emitted advisory warnings and continued beyond the prior terminal refusal in `20261220T184001444Z-58506-2n8zpf`. The current cut and source split are verified by the actual ingress. Hub compilation, archives and browsers still need their own verdicts.
+
+
+## 18:45 UTC duplicate guest inference bindings
+
+Native Cargo advanced to the MCP workspace crate before reporting E0428 and E0252 for a duplicate guest inference module and reexports, and E0062 for a duplicate initializer. Exact compiler diagnostics are in `20261220T184429479Z-77002-r1b870`. The held-source comparison confirmed the same duplicates. The scoped repair preserves one genuine guest inference source and one initializer.
+
+The signed Hub build uses MCP workspace only through a dev dependency of `semio-hub`, while the GIS and Stdio component dependency closures exclude it. The exact locked graph and manifest checks are `20261220T184443859Z-77883-e15enl` and `20261220T184506142Z-79403-xmk95v`. The actual signed Cargo and both normal standalone owners remain active on `8d4766cf9b66`.
+
+
+## 18:46 UTC native guest inference source repaired
+
+The native inference facade now declares and exports the genuine retained guest-results owner once. The gateway initializes its retained guest-inference state once with the typed default. The focused source test reproduced both duplicates and passed after the repair in `20261220T184551132Z-82394-pw0p6h`. The real native retry `20261220T184548270Z-82103-evmg94` is active. The signed compiler is independently producing artifacts from the held cut. Both standalone browser owners retain their valid cut.
+
+
+## 19:02 UTC current signed artifacts and automatic disk relief
+
+The latest 27-file source regression passed 61 tests and 744 assertions in `20261220T185341723Z-23035-gv35a0`. The real signed compiler continues to emit held-cut artifacts through the OS archive and history packages. The GIS2D owner received its first grant after 1,483 seconds and has queued its generated stage.
+
+At 19:02 the mounted compiler image had 7.28 GiB free, up from 3.44 GiB, and the active signed lane remained intact. The authored collector `20261220T190027271Z-59119-ain0h9` reported retiring the idle qf3ff80 lane while the next native run waited for admission. That outer run remains active and can recreate its lane after admission; no particular portable replay is claimed.
+
+
+## 19:16 UTC signed compiler and fleet cut status
+
+The held-cut signed Hub supervisor had emitted 570 Cargo compiler-artifact records and no terminal Cargo result in observation `20261220T191544045Z-47422-z3af4h`. The two normal standalone owners reached their generated stage and are waiting for 1,792 MB reservations. The native MCP gateway is initialized and registered for the 1,024 MB artifact staging request. No browser origin or native executable receipt has been published.
+
+The replica daemon reported public convergence and continued verifying the shared source at 19:13. At that observation its source trust receipt still had no verified timestamp. The last fleet request refused before worker dispatch because the initiating host had no live replica cut.
+
+
+## 19:18 UTC mounted Map fleet admission
+
+The fleet client reads the validated applied-cursor record at `.cache/f/replica-cut.json` before worker dispatch. The bound schema accepts it for 30 seconds. The record's timestamp and the broader replica trust status are separate. The observed cut aged from 9.7 to 36.0 seconds between reads, so one mounted Map features request waited for a new timestamp and dispatched at age 1.6 seconds with 23 cursors. In `20261220T191754337Z-59474-ks6g2k`, the verified client passed the previous local cut refusal. The selected g1-m11 advertised 1,279 of the requested 1,280 MB, and the other nominated workers had no advertised capacity record. No remote test executed. At 19:18 the fleet host view reported 50 remote requests queued.
+
+Relevant owners are the remote-operation client's `no-cut` branch, the replica live-cut shape and age validation, and the native daemon's `LiveCut::tick` at the end of the replica turn. Local source, signed compilation and browser owners are independent of this fleet dispatch attempt.
+
+
+## 19:41 UTC native capacity regression and signed compiler retry
+
+The full GIS source suite reran at `20261220T192519307Z-4594-kund1f`, with 61 passing tests and 744 assertions. A separate gate regression proved that an MCP source fingerprint can reserve its own capacity while the same manifest has a native staging holder. The prior publication key, source proof and post-preparation recheck are preserved. The broader six-file MCP admission and shared-flight suite passed 10 tests and 90 assertions at `20261220T193945802Z-87882-hgv5f3`; the ticket's MCP probe report describes the neutral fixture corrections.
+
+Signed Cargo emitted 751 compiler artifacts before the wrapper for `semio-plugin-actor-input-wire` exited 75. Its owned log classified the event as an admission timeout, with 127 seconds waiting for parent memory and no Rust diagnostic for that crate. The Cargo child exited 101. Exact evidence is in `20261220T193936404Z-87115-b1pju4`. The same signed supervisor automatically opened `cargo-artifacts-byntQT.log` in the same q38d739 lane, replayed existing records and reached that crate again in `20261220T194049545Z-93563-9828no`. Both normal standalone requests and the native staging request stayed active.
+
+
+## 19:50 UTC signed retry advances into Stdio
+
+The warm retry genuinely completed `semio-plugin-actor-input-wire`, emitting two fresh release-profile files in `20261220T194449560Z-16716-x2lfvc`. The held signed build progressed into the Stdio contract, Binary snapshot and Binary editor. The Binary editor then reached the parent-memory wait bound after 120 seconds and its Cargo subprocess exited 101. Exact capacity classification is `20261220T194919890Z-41749-7u18rc`. The same supervisor automatically opened `cargo-artifacts-avJSwn.log` in q38d739 and reached the Binary editor again at `20261220T195020602Z-46844-e3yvv2`.
+
+The held crate path lacked local fleet facts, while the live checkout had current validated endpoint metadata. The machine-state investigation in `held-offload-machine-state.md` traces the separate host facts, machine identity and authorization paths. The actual held retry continues through the normal local compiler route.
+
+
+## 20:02 UTC Binary editor admitted after browser staging was serialized
+
+The held Stdio Binary editor reached the bounded memory refusal four times before Rust started. Its initial 3,791 MB request is a prior measured unpressured release peak plus configured headroom, documented in `signed-binary-editor-capacity.md`. Both normal standalone browser owners were still waiting for their first 1,792 MB generated-stage grants and held roughly 1,741 MB of unrealized parent reservations combined. Their scoped cancellation released those reservations without dropping the shared source lease, browser test scripts or any compiler work. The exact process censuses were `20261220T195927037Z-95921-h2vqzj` for Terrain and `20261220T200049209Z-2367-0zk0v1` for Map. The browser launches will resume as capacity becomes available.
+
+The signed supervisor continued in its existing q38d739 lane with `cargo-artifacts-YTgwO3.log`. Its authenticated compiler grant grew from 1,024 to 3,791 MB after 72 seconds and subsequently to 4,952 MB after 29 seconds. A real owned rustc process, PID 7437, was compiling `semio_s_artifact_stdio_binary_editor` in observation `20261220T200218829Z-8215-wflgn4`. No compiler result or native publication was available at that observation.
+
+
+## 20:06 UTC signed Binary editor compiler verdict
+
+The managed Cargo attempt produced two release-profile artifacts for `semio_s_artifact_stdio_binary_editor` in observation `20261220T200608649Z-22482-1muyh4`. Both came from the real compilation on the held cut. The same signed attempt advanced to `semio-s-artifact-stdio-binary-io-registry` in `20261220T200608631Z-22483-o0qrbl`. It continued to hold active compiler growth grants, so browser staging was left paused.
+
+
+## 20:14 UTC mounted Map dispatched and native compiler active
+
+A single mounted Map features request waited for a valid local replica record, dispatched with 23 cursors at age 2.143 seconds, and was accepted by g1-m15 in `20261220T201254508Z-47950-4gn6eb`. The fleet readiness read immediately before dispatch reported no remote queue and fresh test workers, including g1-m15. The mounted test had no verdict at acceptance. The independent panel target was submitted with the same fresh-cut guard and a single pinned candidate.
+
+The shared native staging reservation was granted to PID 50982. Its qf3ff80 lane is building `semio-os-mcp` in `cargo-artifacts-EV9YyQ.log`. The owned smoke is following catalog publication while its identical staging class shows occupied. The signed q38d739 build independently crossed Binary I/O and Deflate and is compiling XML snapshot crates. The approved compiler-volume audit measured 5.72 GiB free in `20261220T201422278Z-53455-j3ziuw`; neither native executable nor signed browser origin had been published.
+
+
+## 20:22 UTC mounted Map compiler verdict and held source comparison
+
+The g1-m15 mounted feature invocation reached Cargo and exited with E0432 in `semio-framework-value-snapshot-projection`: the worker could not import `SharedRootCursor` or `SharedTypedRoot` from its retained-clone dependency. The remote result is bound to source snapshot `11c31e025d23` in `20261220T201254508Z-47950-4gn6eb`. The available result does not contain the worker dependency artifact digest.
+
+The projection and retained-clone crate facades, both implementations and the direct dependency declarations match between the live tree and the held signed cut. The genuine types are publicly exported. The signed compiler has emitted artifacts for both crates from held cut `8d4766cf9b66`, and the active local native Cargo also passed both dependency starts, as observed in `20261220T202100339Z-78302-k7o0v4`. No source rewrite was warranted from the available evidence. The ticket note `map-shared-root-import.md` records this comparison.
+
+The g1-m22 panel attempt refused before execution with `loop-failed`, in `20261220T201407210Z-52525-hhvu05`. A separate panel offer on g1-m11 waited for a valid local replica record in `20261220T202133916Z-80410-i3xp41`.
+
+
+## 20:31 UTC signed and native warm retries
+
+The held signed build crossed the ZIP editor and reached Stdio JSON. Its attempt then ended on a memory-admission refusal at `semio-s-artifact-stdio-json-mutations-2` after 120 seconds, before rustc ran. Cargo exited 101 and the wrapper exited 75 in `20261220T202908739Z-10674-6fzhd2`. The same supervisor resumed q38d739 with `cargo-artifacts-DQveyb.log`.
+
+Native Cargo attempt `EV9YyQ` ended with SIGKILL and the verified signal journal correlates the termination to the same staging owner, PID 50982. The initiating reason is unknown. Its next attempt `OgDa9f` retained qf3ff80 and continued through OS store crates. See `native-cargo-signal-provenance.md`. Both lane observations and 4.72 GiB available on the compiler image are in `20261220T203105637Z-19184-b24jo8`.
+
+The g1-m11 panel attempt accepted a fresh replica cut at age 1.133 seconds but ended during its worker queue timer, before any test ran, in `20261220T202133916Z-80410-i3xp41`.
+
+
+## 20:52 UTC existing signed and native compiler lanes advance
+
+The held signed build emitted two release-profile artifacts for JSON mutations in `20261220T203618457Z-42315-kdlm8s` and two for JSON I/O in `20261220T203851573Z-54653-1jx02t`. It subsequently crossed UTF-8 Stdio and reached raw-media runtime operations. The 27-file live GIS source regression passed 61 tests and 744 assertions in `20261220T203644603Z-44279-jwf4bg`.
+
+The second owned native Cargo termination occurred at 20:36:50 UTC. The same staging owner restarted qf3ff80 in `cargo-artifacts-ZRXYrF.log`, then reached plugin declaration media. A fixed cancellation interval or initiating branch has not been established. At 20:51:56 the two compiler lanes were active, with 3.83 GiB free in the dedicated compiler image and no native executable receipt or browser origin. Durable observation `20261220T204622942Z-88027-3pyfqo`.
+
+
+## 21:15 UTC held release native smoke prepared
+
+The active prototype staging owner recovered from further Cargo terminations and remained in qf3ff80. The separate owned prototype smoke had been waiting behind that staging reservation with no executable or tool catalog. It was cancelled in `20261220T184548270Z-82103-evmg94`. The prototype staging owner and signed build continued.
+
+The normal release stdio route prepares its catalog, acquires an authenticated held checkout, and uses that checkout for the release executable and components. Its conditions and separate publication identity are recorded in `mcp-release-held-smoke.md`. The first release start `20261220T211344405Z-96462-2l3cw4` found orphan ESM imports in the ticket harness. The repair aligned the imports and catch branches with the available typed dependency-store retry. Node and SQLite exercised the classifier and current module exports in `20261220T211508919Z-1652-3hfjy5`, with three tests passing. The repaired release smoke started through the normal launcher in `20261220T211522144Z-2359-rsw5ze` and is waiting for its initial interactive-service grant. No held checkout or release executable has been published by this run yet.
+
+
+## 21:43 UTC release snapshot queued and prototype lane recovered
+
+The held-release stdio owner received its 1,015 MB interactive-service reservation after 1,287 seconds. Its mode-specific `mcp source snapshot` request for 1,024 MB remained queued in `20261220T213732672Z-85162-tp82jm`. The real checkout capture and release executable are pending.
+
+The running prototype staging owner advanced to the kernel crate and its `OtuCTH` Cargo attempt then ended with SIGKILL. The issuing branch remains unknown for this attempt. Managed storage recovery removed the now idle prototype lane while the signed owner continued. Available space rose from 3.30 GiB in `20261220T214056585Z-98568-mealz2` to 6.58 GiB. The prototype owner recreated qf3ff80 and began `cargo-artifacts-WPnkMq.log` in `20261220T214309183Z-6541-5rft7g`. The signed owner remained active in `cargo-artifacts-my76ut.log`, reached plugin instance dispatch, and kept its held source lease.
+
+
+## 22:04 UTC release capture deferred while compilers continue
+
+The reconstructed signed lane reached the Binary I/O registry and repeatedly waited for 2,360 MB of grant growth, from 1,024 to an estimated 3,384 MB. The compiler classifies these runs as bounded memory refusals. The earlier optimized artifact is present in the signed log, while the subsequent host compilation still requires its own reservation. Exact observation `20261220T215620892Z-52191-e1d4hh`.
+
+The owned release smoke had acquired its service reservation, but source-snapshot capture had still not started after 1,610 seconds in its stage queue. It was cancelled in `20261220T211522144Z-2359-rsw5ze` to release its idle service reservation. The host census `20261220T220443195Z-80231-xc7o3w` confirmed that PID 2377 and its snapshot request were gone. The held release command and its repaired harness are retained for re-entry. Neither active compiler nor the independent shared source lease was stopped. At this observation the prototype staging grant was held by PID 64647.
+
+
+## 22:09 UTC active prototype given the next compiler slot
+
+After several warm signed attempts returned to the same Binary I/O registry admission refusal, the supervisor was stopped during its retry gap in `20261220T175854072Z-3794-c8o0ko`. The current Cargo attempt ended at the wrapper's 120-second admission limit and had no Rust process executing that unit. The observed rustc arguments for these attempts specified optimization level 3 and eight codegen units in `20261220T220521468Z-81813-3qag65`. The shared compiler backing had 5.86 GiB available before the supervisor was stopped.
+
+Both compiler lane records and the existing held source directory still existed after the scoped stop. PID 64647 remained active, and the signed supervisor and its capacity process had exited. Exact census `20261220T220902598Z-91881-zt30q4`. The source-cut lease remains held for a controlled signed restart. The prototype compiler continues uninterrupted.
+
+
+## 22:14 UTC local mounted tests require the current Cargo ingress
+
+The repository Cargo command refused the combined mounted Map targets before compiler dispatch with `stale-binary-contract`. The current checkout requires a newer Cargo ingress than the installed repo binary. There was no test execution in this attempt. A managed `test-file --dry-run` still maps the source files to the exact `features_tests` and `panels_tests` targets through that same ingress, in `20261220T221412723Z-2967-n39inf`.
+
+The current `repo-mcp:install` request, PID 90440, was independently present in the capacity queue, requesting 2,048 MB, in `20261220T221351912Z-2316-v37ztx` and remained queued at `20261220T221910308Z-15188-gkcb3f`. The reinstall log named by the refusal was from an older attempt that exited 75. The already running prototype compiler was unaffected and continued through pack I/O and locale. Files and compiler state were left in repository custody.
+
+
+## 22:24 UTC tooling install state and owned readiness check
+
+The previously queued install PID 90440 briefly held a grant in `20261220T222232674Z-23187-ejf770`. It subsequently disappeared from both the capacity and process registries. The active repo executable and the reinstall log retained their prior timestamps, and no completion receipt was available for that PID. The repo version string does not verify the Cargo ingress contract. The direct repository install and its machine-wide flight guard are recorded in [stale-repo-binary-readiness.md](stale-repo-binary-readiness.md).
+
+The owned install dry run `20261220T222427200Z-27934-48weg5` opened a current-implementation promotion before resolving the target. Its 444 MB reservation was admitted and its growth to 2,048 MB remained queued at this observation. No mounted test had run. The concurrent prototype MCP compiler still advanced through the UI contracts.
+
+
+The promotion wait passed its 120-second limit. The scoped dry-run process was stopped, its durable command ended 130, and no new tooling generation or mounted test result was obtained. Prototype Cargo remained active and advanced to `semio-os-vcs`. The real install remains the supported path once an adequate reservation can be granted.
+
+
+## 22:34 UTC fleet readiness install starts promotion
+
+The fleet readiness supervisor owns the new foreground `repo run repo-mcp:install` invocation. Its wrapper and exact ancestry are recorded in `20261220T223350809Z-52135-wr0eoh`. The current readiness log records a successful 444 to 2,048 MB reservation growth after 28 seconds, the sealed preflight snapshot `201f8ac03175`, and continuing promotion. The prior readiness log records the older attempt's real terminal failure, exit 1, after live promotion and adoption of a usable green generation both failed. Exact current and previous log tails are in `20261220T223402046Z-52576-w3he44`. At this checkpoint the old executable was still active and mounted tests had not dispatched. The prototype Cargo command progressed through OS store packages as the readiness install advanced.
+
+
+## 22:41 UTC tooling source captured and compiler request queued
+
+The readiness install captured source snapshot `d5452a4fc227`, 189,369 inputs and 1,812 MiB, in 65 seconds after two observations. Its check compiler child requested 2,909 MB in the admitted install's job tree and remained queued for memory. Exact source receipt and ancestry are visible in `20261220T223629049Z-59370-2dc5dd`; the active request is present in `20261220T224107533Z-73706-bsyoc4`. No compatible fleet executable was available, so the managed install is building the local source. The active generation remains `1ae43ede178e`. Prototype continues with the OS state and UI contract dependencies, with the compiler backing at about 5.21 GiB free.
+
+
+## 22:46 UTC prototype resumed from the warm compiler lane
+
+The prototype's `WPnkMq` Cargo attempt terminated with SIGKILL. The host journal attributes the verified Cargo group stop at 22:45:28.592–.601 UTC to its own service PID 64647. The wrapper recorded the signal at 22:45:28.751. The journal category establishes ownership of the stop but does not attribute its trigger. The same service began `c5IBlj` in the same compiler lane at 22:45:42 and had reached OS store member-open by `20261220T224622982Z-90103-hpc7mz`. Publication remained absent. The independent signed source hold, signed cache lane, and running repo tooling install remained untouched. The tooling install's 2,909 MB check request was still queued and the shared compiler backing retained about 5.13 GiB of free space.
+
+
+## 22:52 UTC held browser scope and fleet route rechecked
+
+The current-versus-held Map audit compared 649 scoped source, manifest, and fixture files. The Terrain audit compared 405 scoped files and the surrounding GIS component, bridge, and variant manifests. They found one shared Cargo dependency edge accounting for the observed lockfile deltas, with the receiving owner's Rust and tests unchanged. The Map already reached the byte-identical loan crate through the earlier graph and the loan manifest defines no features. The audits identified no scoped Map or Terrain behavior delta. The browser verdict still requires real runtime checks. See [Map source audit](gis2d-current-browser-route-2026-12-20.md) and [Terrain source audit](gis3d-admission-2026-12-20.md).
+
+An independent fleet readiness refresh near 22:49:40 UTC found the readiness store unreadable, prior worker g1-m15 refusing for headroom with four queued, and g1-m11 refusing for headroom with one running. Other workers advertised headroom without verified replica cuts or Cargo readiness. No additional fleet request was submitted. Meanwhile the native service reused qf3ff80 after two additional Cargo SIGKILLs, `c5IBlj` around 22:47 and `Wl3bxY` at 22:50. The `ughw74` retry advanced through the next dependencies, with about 4.92 GiB available and the tooling check still waiting for its own memory allocation in `20261220T225058333Z-4880-93mtgt`.
+
+
+## 23:04 UTC the admitted prototype continues below the fresh-lane threshold
+
+Prototype Cargo retried from the same qf3ff80 lane following the `ughw74` and `efOlGf` interruptions. The `yLhu4n` attempt compiled onward through Wasmtime environment and plugin declaration units, and reached `encoding_rs`. New prototype and signed artifacts have yet to publish. The compiler volume decreased from 4.65 GiB at 22:53 to 3.92 GiB at 23:03 as this already-admitted attempt continued. No manual cache deletion was made. The signed lane and exact held source were still present. The tooling install remained at its previous generation with a live 2,909 MB compiler wait; its smaller source promotion was already complete. Evidence `20261220T230003849Z-34529-lldz23`, plus the paired native/tooling observer `20261220T230350125Z-46819-00b8bi`.
+
+
+## 23:16 UTC verified fleet worker refused both mounted tests at its queue
+
+A fresh host report identified g1-m16 with execution headroom. The targeted readiness query confirmed current setup and scheduler registration, providing a different basis from the 22:49 audit. The other checked candidates lacked verified setup or readable readiness. One normal fleet request submitted both mounted Map files, `panels.rs` and `features.rs`, with a genuine 23-cursor local cut aged 1,815 ms. The worker declined with `queue-timeout` at the execution queue before a compiler dispatched. No test result was produced and no repeated offer was issued. Exact command and result `20261220T231625633Z-85514-t1ooy4`. Prototype qf3ff80 continued on `yLhu4n`, reaching HTTP dependencies with about 3.35 GiB of compiler backing available, in `20261220T231633021Z-85941-e8cg3g`. The real tooling check remained queued at the prior active generation.
+
+
+## 23:24 UTC prototype compiling MCP plugin runtime
+
+The warm prototype reached the `semio-os-mcp-hub-remote` and `semio-os-mcp-plugin-runtime` compile stages after the HTTP and plugin interpreter dependencies. The compiler backing reported 2,902,269,952 bytes free. The same read measured 3,571 MiB allocated to the active prototype lane and 1,833 MiB to the paused signed lane. The original signed source hold remains live. The published compiler-volume contents contained an older repo tooling executable and no GIS MCP publication. Exact disk and publication reads are `20261220T232312683Z-8564-n01liu` and `20261220T232323421Z-9058-4kjnw4`. Fleet queue evidence is tracked in blocker `g1-m07-456`. No signed or standalone acceptance ran in this interval.
+
+
+## 23:38 UTC native MCP reached executable code generation
+
+Prototype Cargo advanced through the inference and gateway tools to the root `semio-os-mcp` crate in `20261220T233407126Z-38268-d0yivd`. The next child PID 46647 was verified as the executable's unit-cache wrapper with `--crate-type bin --emit=dep-info,link` in `20261220T233731204Z-47514-zj0cqt` and `20261220T234137475Z-58840-eluk0v`. It remained under Cargo PID 17484 and the same staging owner PID 64647. The authenticated publication was still pending and the backing retained approximately 2.28 GiB free. No GIS smoke call had been attempted against the unready executable.
+
+
+## 23:53 UTC native prototype published and scoped GIS smoke started
+
+Cargo `yLhu4n` finished the actual prototype build with exit 0 after 57m11s. Evidence `20261220T235211302Z-88658-3pqjhr`. During final publication the repository collector automatically retired the inactive signed cache lane, raising free compiler space from 1.86 to 3.68 GiB before publication. The held signed source directory and its independent lease continued. The native MCP prototype published at 23:52:31 UTC with a 451,930,224-byte executable, standard artifact receipt, and source provenance file. Exact receipt and retained-cut census `20261220T235257389Z-91554-xenpzv`, and space transition `20261220T234806097Z-76321-zlgejp`. About 3.25 GiB remained after publication.
+
+The actual scoped GIS MCP harness started in `20261220T235234901Z-90016-clphvq` once publication appeared. Its interactive-service reservation of 1,015 MB was admitted. Capability discovery, artifact creation, inference, and persisted outputs had yet to return at this observation. The signed, standalone browser and mounted law verdicts remain pending.
+
+
+## 23:58 UTC normal publication admission verified and GIS model preparation started
+
+The first ordinary smoke run `20261220T235234901Z-90016-clphvq` could not admit the published executable. Its outer capture aggregate dropped the underlying error details. A bounded nested diagnostic was added and verified in `20261220T235546981Z-2436-n869jp`. The admission failure did not recur on the next ordinary attempt.
+
+An isolated supported override against the same published binary in `20261220T235410039Z-95731-p6xlg1` and the subsequent ordinary admitted run `20261220T235535970Z-1560-x2rjw5` both loaded 75 catalog entries, exposed 29 scoped MCP tools, found and described Map and Terrain capabilities, and discovered the typed Map inference declaration. The ordinary run reported authenticated publication digest `3f06307508455177c8dad3011ce26dabdc2bcd12f57e18a1e54142aaeddb5ade` for the 451,930,224-byte executable. Its first artifact creation stopped before writing during component resolution because GIS had no published component model. Both processes exited 1, and neither created artifacts or ran inference.
+
+The smoke had closed the gateway when it saw that temporary refusal, which can cancel the gateway's own model preparation. The harness now retries only the exact GIS component-preparation response on the same connection and preserves unrelated, uncertain and terminal creation failures. The neutral fixture reproduced the missing behavior in `20261220T235705312Z-7619-bl68s6`. The SQLite oracle and the combined startup, canonical-pair, progress and timeout checks passed all 18 tests in `20261220T235748442Z-10223-ycbsfo`. In parallel, the normal `semio-hub-gis-component:component-model:prototype` producer was started once under the repository scheduler. Its published model receipt is required before the next artifact smoke.
+
+
+## December 21, 00:12 UTC GIS component target admitted
+
+The portable GIS component target waited 666 seconds for its initial 640 MB reservation. After admission the manifest check and 4,447 command-import checks passed. The repository graph service planned one target using graph `440cffa5563d`. The real component reservation is visible in `20261221T001146478Z-63261-zyj6yu`. The component executable and model receipt had not yet published. The existing tooling check was still waiting for its separate 2,909 MB request. The earlier smaller GIS queue case is tracked in blocker `g1-m07-457`.
+
+The managed compiler store recovered to about 4.27 GiB free with the real MCP executable still published, in `20261221T000751734Z-50005-4ys14c`. The gateway's on-demand launcher uses the same normal component target under its own admission. The dedicated component producer remains the only explicitly started GIS model build.
+
+
+## 00:14 UTC direct model command reached the parent-invocation gate
+
+The admitted outer project target subsequently waited for a 2,695 MB graph-slice reservation with a 2,048 MB minimum before Cargo dispatch. Its declared command resolves to the component-model driver. The driver owns the fresh pinned emitter prerequisite when needed and requires an issued parent Script invocation.
+
+The owner stopped its single scoped pre-Cargo graph-slice wait. PIDs 3557 and 4018 and their queue and grant rows were absent afterward, in `20261221T001415269Z`. The declared direct invocation was then tried as PTY 38422. It exited before compiler or source work with `Original parent Script process invocation required`. The repository target issues this invocation. Calling its child script directly did not. No published model or existing artifact was modified. The route requires the authored parent or the ordinary project target before execution can proceed.
+
+
+The installed `repo run` exposes a manifest-only execution route through `--exclude-dependencies`. It admits the named task and issues the normal invocation and store authority without inferring the graph. The component driver independently ensures the fresh emitter prerequisite when needed. The owner submitted `repo run semio-hub-gis-component:component-model:prototype --exclude-dependencies --output=stream` under that route in `20261221T001516512Z-77279-bqcu9s`, PTY 30741. The rejected direct child invocation had already exited.
+
+
+## 00:38 UTC manifest-only planner retried a silent worker
+
+The manifest-only command received its initial 640 MB reservation after 609 seconds and then requested a graph slice for selected-owner planning. Current code restricts owner and dependency scope for that mode and can still instantiate a graph worker. The audit is in [gis-direct-graph-slice.md](gis-direct-graph-slice.md).
+
+A graph-plan reservation was active in `20261221T003129171Z-37247-at8lbo`. The admitted worker PID 24627 had consumed 4.99 seconds of CPU at 8m46 elapsed in `20261221T003637735Z-55823-8f2hlw`. The graph pool then hit its authored 600-second silence bound and retried the worker immediately under the original component request. Component Cargo had not dispatched and no model receipt had published. No planner process was interrupted manually.
+
+
+## 00:59 UTC drained and restarted the idle graph service after three silences
+
+The manifest-only GIS target `20261221T001516512Z-77279-bqcu9s` ended with exit 1 after three consecutive 600-second graph-worker silences. It did not dispatch Cargo and produced no model receipt. Official status `20261221T005853082Z-42695-ka916f` showed old graph host PID 56641 with queue 0, in-flight 0, no slice workers, one status client, and zero computed plans.
+
+The documented local graph service drained and stopped cleanly in `20261221T005858167Z-42977-gll8er`. It restarted in `20261221T005905331Z-43372-pvl0qj` and reported ready PID 43811 with a different sealed implementation, `af7aeabff62a` replacing `632d5d0d4664`, in `20261221T005925063Z-44563-axysci`. The owner started exactly one fresh manifest-only GIS model request, PTY 7343. The native MCP publication, held signed source, and earlier expired model worker attempts were left in repository custody. The tool update's 2,909 MB request remained queued.
+
+
+## 01:14 UTC isolated graph-image custody and started the authored recovery
+
+The native current-only graph query refused `.cache/b/r/image.json` in `20261221T010620536Z-71893-0vcnqw`. The real MCP compiler backing is separate; that receipt absence is specific to the installed reader. The active graph workers in both graph host generations opened the same exclusive queue record. Comparing the ordinary authored image resource identifiers established that the matching record is `native-fixed-image:<checkout>/.cache/b/g` in `20261221T011040501Z-88378-y861oa`. The graph mount directory is empty and detached. Its 64 MiB image file was created during the first silent worker, at 00:28:11, without a completed `image.json` receipt. Exact metadata `20261221T011107407Z-90078-3a7qwa`. The observed state identifies the resource and an incomplete graph image, with the specific blocked operation still unproven.
+
+The fresh host reproduced the real 600-second worker silence. The owner canceled only its GIS request before Cargo, and no active graph requests, queued jobs, or workers remained in `20261221T011329683Z-99806-e1b1fv`. The exact authored `repo run repo-cache-reset:cache-reset-graph` route was started in `20261221T011333255Z-152-8rdx9p`. It targets only the recomputable inactive graph partition through native custody checks. It captured source and entered its own resource queue. No raw image, lock file, or compiler backing was manually moved or deleted.
+
+
+## 01:30 UTC graph reset expired and the tooling compiler advanced
+
+The first graph-only reset remained in its generic 2,304 MB run queue without entering the reset body. It was stopped before any mutation in `20261221T011333255Z-152-8rdx9p`. The admitted recovery path was corrected to use the established maintenance class, preserving the original native custody checks and skipping graph-plan estimates. A focused neutral and isolated broker test passed in `20261221T011851715Z-20458-20ihxd`. The explicit live repository entry then ran the same protected reset, received maintenance admission immediately, and reached the scoped graph opening step. The idle local graph service remained stopped for this operation. See [cache-reset capacity tests](cache-reset-capacity-class.md).
+
+The authorized recovery owner blocked in a synchronous filesystem open. At more than 600 seconds the original detached graph backing and empty mount directory were unchanged, with the child live and idle in `20261221T012903567Z-54573-a3edt8`. Only that expired recovery was canceled through its owning terminal. It exited 130 and released its leases. No graph image receipt or GIS model was published. The read-only disk-image roster found no attachment of this exact image in `20261221T012608330Z-44871-gf59jt`. The sampled open pathname was unavailable. See [graph custody audit](gis-direct-graph-slice.md).
+
+Independently, the repo installer received its 2,909 MB compiler reservation and began checking its authenticated held source `d5452a4fc227`, with real compiler artifacts visible in `20261221T012655128Z-47497-oygwly` and `20261221T012939164Z-56513-1ifei4`. Its installed generation remains `1ae43ede178e` pending completion. The native MCP executable remains available, its capability smoke passed through discovery, and the mounted tests, model-backed smoke, and browser acceptance remain pending.
+
+
+## 01:38 UTC native MCP reached the direct live model stage
+
+The focus test was red with one failure and two passes before wiring. After the change all three passed with the SQLite reference in 20261221T013656155Z-80797-x9an5m. Normal authenticated native smoke 20261221T013733227Z-82744-57b8ze is running against the existing published native executable, serving digest 3f06307508455177c8dad3011ce26dabdc2bcd12f57e18a1e54142aaeddb5ade. Native PID83530 loaded 75 catalog entries, discovered and described Map and Terrain, and exposed the typed Map inference declaration. Scoped create entered `resolving-component` and held the same actual gateway open. The launcher reported `building the component model of plugin gis` and `inspecting generated model inputs`; its independent 1,792 MB generated stage queued under current capacity. The live route was reached without a graph-target launch. Model, artifact creation, inference, and browser behavior remain unverified in this run.
+
+See [live route audit](mcp-live-gis-route-audit.md), [implementation verification](mcp-live-model-route.md), and [graph reset syscall audit](graph-reset-open-syscall-audit.md).
+
+Combined MCP routing, gateway, catalog staging, and receiver coverage passed all 107 tests (409 assertions) in 20261221T014330137Z-6848-zgxk91. The prior 106/107 run exposed two stale calls to the held receiver that omitted its binding-digest parameter. The corrected fixtures use the existing issued test parent and confirm that a runtime-digest mismatch reaches the original authority check.
+
+
+## 01:46 UTC graph backing became absent
+
+A read-only check at 01:46 found the graph directory, mountpoint, backing, and receipt absent (`20261221T014624740Z-20071-qsiqtr`). The graph service still reported unavailable (`20261221T014624530Z-20070-fqcix9`). The parent cache directory had last changed at 01:40:35 (`20261221T014636336Z-20996-rp9gbn`). The owner of that state transition was not established. The prior graph-reset cancellation and its unchanged-backing observation remain recorded at their original timestamps. No additional write, restart, or graph recovery was performed here. The physical Products mount remains valid with 23.91 GiB free; the distinct compiler image held about 3.56 GiB free while two compiler lanes advanced (`20261221T014616533Z-19466-iqu46p`, `20261221T014616515Z-19467-32p1z3`).
+
+
+## 01:55 UTC scheduler status recovered while both fleet commands stopped before compilation
+
+The host feed again reported a responding scheduler with eleven registered workers. It listed g1-m11 idle with zero queued jobs and g1-m14 idle with two queued jobs. The exact combined mounted request 20261221T015444316Z-57832-skb75v was initially accepted by g1-m11, then exited 2 with `not-ready` and `no-idle-machine` before execution. The separate scoped GIS wasm32-wasip2 build 20261221T015510743Z-59933-v6a2aa exited 1 in requester-side lock metadata because the installed repo contract is stale. It did not reach g1-m14 or return an artifact. One non-compiling, local, authenticated root Script Cargo metadata probe remains queued as a separate fallback. The installer and the ordinary live GIS MCP request remain active. No new mounted or WebAssembly verdict was obtained.
+
+
+## 02:01 UTC a separate compiler wrapper entered an asynchronous wait
+
+The existing background native qf Cargo run last logged the GIS-independent `semio-os-mcp-plugin-runtime` compile unit. It did not emit new Cargo output for over five minutes. Child PID64147 was its authenticated Bun unit-cache wrapper with about 2.76 seconds total CPU and no observed rustc child. A two-second sample recorded 1,619 of 1,620 main-thread samples inside `kevent64` (`20261221T020054136Z-85498-hj2tqx`). Its only observed network descriptor was an established connection to fleet-cache port 6094 (`20261221T020114573Z-86867-4c5kg8`). These observations do not identify the RPC or its deadline. The process was left intact. The separate repo tooling check continued compiling, while the ticket-owned normal GIS smoke held its queued generated stage.
+
+
+## 02:05 UTC fixed the tooling installer’s missing log sync operation
+
+The frozen release preflight reached Rust check and exited 101 because the live reinstall caller used `Log::sync` without its implementation (`20261221T020225522Z-91579-65wk5k`). The machine-wide installer ended exit 1 in `20261220T223309232Z-50065-cbs5gw`. Live caller and diagnostics bytes initially matched the failed held source (`20261221T020242460Z-92549-kr6ntq`). The live log now synchronizes the open file through the standard library and returns the existing closed-log refusal when no file is open. The rotation test uses the neutral fixture and reads the current log after syncing it. An independent SQLite fixture and OS fsync reference passed in `20261221T020415727Z`. The old source cut was left intact. The next normal install needs a fresh verified cut to compile the repair. Native Rust acceptance of the repaired log awaits that compile.
+
+The late-phase background native wrapper subsequently started actual Rust compilation of `semio_os_mcp_plugin_runtime` (observed child 87626 in `20261221T020413966Z-98271-ik4ja2`). The authored remote cache uses a bounded header/body deadline that scales with admitted blob size, so the earlier asynchronous socket sample did not prove a missing deadline. See [unit-cache timeout audit](unit-cache-remote-timeouts.md).
+
+
+## 02:09 UTC the normal installer restarted and catalog queue cleared
+
+The standard readiness supervisor started a single new machine-wide install after the log fix (`20261221T020833433Z-14359-iah42m`). It waited for a quiet period after a peer Cargo manifest edit, then PID15070 reached the authored tooling freshness check and requested growth from 423 MB to 2,048 MB (`20261221T020930752Z-17920-t8or98`). Both previously queued catalog stages cleared. The GIS generated stage still requested 1,792 MB on the existing normal authenticated connection. The non-compiling local Script-root metadata probe subsequently returned `Cargo runs only through the native repo binary` after both its fingerprint and metadata admission, so it cannot substitute for the authenticated native CLI. Mounted laws still await the native contract activation.
+
+
+## 02:14 UTC the separate native refresh released a final-unit attempt
+
+The separate qf refresh compiled the native libraries and reached the final binary. Cargo ended 101 after the unit wrapper returned capacity status 75. Its authored diagnostics state that the final `semio_os_mcp` binary was not run and that parent admission exceeded 142 seconds, following a short unclaimed fleet queue (`20261221T021431194Z-36808-mbv6pc`). This was a resource refusal. The normal GIS smoke still uses the previously published executable and reports the same model warming state on its existing connection. The generated stage still requests 1,792 MB, with the fresh installer growth requesting 2,048 MB (`20261221T021436817Z-37208-4gk3s6`).
+
+
+## 02:18 UTC the native GIS scan completed and handed off to the model build
+
+The existing normal MCP run admitted the 1,792 MB generated-input stage after 2,408 seconds in the machine queue. It exited successfully, and the same launcher reported that it was staging the selected component model. The exact authored request owned by the launcher passed `stage=model-passes`, `profile=prototype`, `facet=model`, one selected plugin `gis`, and `generated=[]` (`20261221T021830975Z-53096-v0kfo0`). The new child PID52080 requested 1,536 MB and remains queued as of `20261221T021819158Z-52237-2lu1et`. No generated-input target needs to invoke the project graph for this request. A model receipt or successful artifact operation has yet to be observed.
+
+The audited service capacity port does not expose a paired funded command-wait handoff, so no change to the original parent grant was introduced. See [MCP capacity wait audit](mcp-serving-capacity-child-wait.md).
+
+At 02:24, the admitted model stage had captured a source image (`0b53df77f69e` short namespace observed) and started real Cargo PID73779 on the native descriptor emitter. Its managed unit-cache children were active (`20261221T022422272Z-74356-jzbg5f`). This is the model build’s compiler prerequisite. The GIS Wasm and model publication remain downstream.
+
+At 02:32, the authorized compiler cache dry-run `20261221T023234604Z-6887-lahhh5` succeeded and selected no removal. It reported both q44c0ae (this model’s descriptor emitter) and qf3ff80 (the separate gateway refresh) held by active compilers, with no eligible idle lane or stale hash. It measured about 2.9 GiB free in the compiler image. No removal was attempted.
+
+
+## 02:48 UTC the model retry is waiting for physical compiler headroom
+
+After the native descriptor Cargo attempt requested 2,560 MB of additional compiler capacity and returned 101, its unheld compiler lane was reclaimed by the managed storage path. The current model-stage process still retains the same source cut. Its live lease standing reports `repo:compiler-writer:headroom`. The registered prototype compiler allocation is 4,294,967,296 bytes, while the actual mounted compiler image reported 3,809,009,664 bytes available (`20261221T024757335Z-68428-sgapkz`). The admission deficit was 485,957,632 bytes. The existing recovery loop measures the physical image, runs its bounded collector, preserves held lanes, and polls with a 30-minute upper bound. See [model compiler headroom audit](model-compiler-headroom-wait.md).
+
+The prior tooling install attempt `20261221T020843867Z-15054-w6wfhq` ended 143 before source capture while waiting for capacity. The standard supervisor started its next single install attempt `20261221T024839901Z-70967-b90b70`, lock owner PID70716, initially waiting for 434 MB to promote the live implementation (`20261221T024847015Z-71490-rqz8ol`). The existing GIS MCP connection remains live and has no model or artifact success to report.
+
+At 03:00 the source audit distinguished the registered 4 GiB workspace allocation from the initial image probe. The initial probe checks that allocation plus its authored 256 MiB admission margin. Both the initial probe and the shared writer use the same headroom phase label, so that label alone does not distinguish an exact threshold of 4 GiB from 4.25 GiB. The observed 3.55 GiB was below either threshold (`20261221T030001968Z-15082-9mkxvy`).
+
+
+## 03:05 UTC compiler space recovered and the GIS emitter restarted
+
+The separate qf native refresh reached its final package again, then its Cargo process ended with SIGKILL (`20261221T030456783Z-34767-wvjiyd`). No signal was issued by this ticket. The qf lane was subsequently absent, and the mounted compiler volume rose from about 3.2 GiB free to 7.08 GiB (`20261221T030511095Z-35693-ut6nrq`, `20261221T030515088Z-36038-d13z2v`). The same owned GIS model stage PID52080 exited its writer headroom wait and started managed Cargo PID36792 against the native descriptor-emitter manifest (`20261221T030524773Z-36658-2flm9j`). The fresh tooling installer had also obtained a real check reservation for PID93631. The normal authenticated GIS gateway remains connected and has not yet admitted an artifact or completed inference.
+
+At 03:11, the managed descriptor emitter retry on lane q44c0ae completed Cargo with exit 0 (`20261221T031146452Z-65181-3a6jfk`). The checked compiler lane contains its executable at `prototype/semio-plugin-describe`, 15,810,184 bytes and mode 0755 (`20261221T031344838Z-78063-kvnhrv`). The active model stage still holds its Cargo and source scopes and has not produced a GIS model receipt. Separately, the tooling installer’s captured source `bcabe950faef` contains the verified fixed `Log::sync` code and has active native Cargo check output.
+
+
+## 03:20 UTC the native descriptor emitter was published
+
+The mounted Products root now has the ordinary prototype descriptor emitter at `browser/prototype/tools/descriptor-emitter/darwin`, with `.semio-artifact.json`, `compilation/index.json` and the compilation receipt. Its 15,810,184-byte executable digest is `3dd583ac9c54395b36f88f8e296a83bd8a3888fffdc92db237cd663ba46bb0ff`, exactly matching the executable emitted by the owned Cargo lane (`20261221T032045874Z-21415-ix6g8h`). The ordinary GIS model and successful artifact operations are still downstream. The separately rebuilt repository CLI crate and its prior failing build-request dependency emitted real non-fresh compiler records from the fixed source cut, but tooling activation is still pending.
+
+
+## 03:30 UTC GIS WebAssembly build and renewed source holds
+
+The active normal MCP model launch produced generation `wZ46Jr0`. Its captured Cargo unit graph contains 1,063 units and roots at `semio_hub_gis_component` for `wasm32-wasip2` in build mode against source `0b53df77f69eb7401c4c083ab952f8fca76a774627a064d1d0d6cfcb2280b8a9` (`20261221T032918792Z-53953-xowcbu`, `20261221T032929820Z-54585-tmxenr`). The graph and build reservation are present. A GIS component executable and receipt are still pending.
+
+The independently verified standalone browser source is held in `20261221T032950221Z-55785-ovb766`, and the retained signed source `8d4766cf9b666779cce3fadd6313656054dadcc7e4c2e99e0bd80fc2d3e7e56a` is held in `20261221T033013341Z-57191-er4ic6`. Both replacement holds authenticated before their earlier holders exited. A three-second CPU sample showed both earlier Bun holders consuming almost one core each with no timer, and the replacement at zero CPU over the interval (`20261221T033003649Z-56565-0bpzm3`). The standalone browser source matches the published emitter’s 2,167 tracked sources and has no stale Cargo inputs in the qualified receipt (`20261221T032448697Z`, `20261221T032608684Z`).
+
+
+## 03:35 UTC GIS Cargo is compiling and the tooling installer needs storage
+
+The owned stage launched real Cargo PID61021 with `-p semio-hub-gis-component --target wasm32-wasip2 --profile prototype` on the held checkout (`20261221T033149255Z-62711-3uvujd`). Cargo emitted 143 non-fresh compiler artifacts with zero error-level diagnostics by 03:34:49 (`20261221T033449714Z-72282-odztzn`). The normal MCP connection remains open for disposable Map and Terrain creation and Map inference.
+
+The third tooling reinstall completed its repaired CLI check, then ended exit 1 during release build preparation. The authored growth decision refused lane `qfd76c5`: the requested growth was 1.8 GiB, running lanes reserved 4.8 GiB, and reclaim left a 2.5 GiB deficit (`20261221T033428171Z`). Installed generation stays `1ae43ede178e`. The compiled GIS stage still holds its own lane, so another installer attempt was deferred. A general host GC preview identified about 0.34 GiB of loose eligible data and no dedicated compiler-lane recovery (`20261221T033308382Z-67562-4vesgh`, `20261221T033422324Z-71355-33t3d7`). Both repo MCP and the repo CLI reported the shared fleet store unreadable, with the detailed worker section timing out, while native Cargo continued (`20261221T033214602Z-64410-5de3k2` records native progress after the fleet check).
+
+
+## 03:49 UTC scoped cache recovery preserved the active GIS build
+
+The competing native gateway refresh ended with SIGKILL and its Cargo process was absent. Its parent gateway remained live (`20261221T034908922Z-14119-y6p4d4`). The first authored unit-cache preview selected no compilers for removal while both were held (`20261221T033640609Z-77643-urd0li`). After the competing Cargo lane released, a fresh `repo cache gc --area=unit-cache --reclaim=2GiB --dry-run` selected only idle lane `qf3ff80` and held active GIS lane `p0b0480` (`20261221T034840024Z-12715-frwaim`). The matching actual command rechecked custody and retired only the idle lane, reporting 6.1 GiB logical size (`20261221T034854764Z-13573-m7u2pv`). Actual free compiler space increased from about 2.63 to 5.78 GiB. GIS Cargo remained active, with 606 artifact records and no error-level diagnostics (`20261221T034920577Z-14734-b6ucyd`). No build process was signalled for cache recovery.
+
+
+## 04:19 UTC the WebAssembly build reached GIS Map
+
+The same Cargo process has 932 compiler artifact records and no error-level diagnostics (`20261221T041940233Z-84435-n9acs9`). Finished artifacts include GIS Map demo assets, snapshot records, snapshot, mutation contracts, configuration and tile coordinates. The process tree shows real wrappers for GIS Map windows and mutations and an active `rustc` for GIS Map windows (`20261221T041949880Z-84814-jsqff2`). The normal MCP session still reports component warming, and the independent source holds for standalone and signed browser verification are live. Compiler space is about 4.13 GiB, with new broker requests held for memory/swap activity at this sample.
+
+
+## 04:24 UTC the held model exposed stale Map operation traits
+
+The owned 0b53 WASI build reached the GIS Map viewer and emitted exactly `E0277` for missing `ArtifactOperationTargets` and `E0599` for the `NativeReceive<DslValue>` bound on `with_original_receiving` (`20261221T042242795Z-91305-190ewn`). The current shared mutation source already has both changes and the neutral Rust conformance law. Its digest is `05c15b29f2e0ed2ced812435dd3e8d8d8b1396d003226bb84a48824d2be5130c`; both held browser cuts 0b53 and 8d46 share the earlier digest `9917d72ba6dbcc65f2100250c6e1ec44f371162bb8b5c463bce188fe828c7dd3` and lack both declarations (`20261221T042310473Z-92527-kglc95`, `20261221T042426009Z-95492-6i7ols`). Neither held cut qualifies for another final GIS browser attempt. The Map viewer source itself matches the failing cut. The Terrain mutation owner already has both traits and both Terrain files matched held and live source, but the Cargo lane had not compiled Terrain at the time of the check. The normal live launcher remains connected and can retry from a new authenticated snapshot after the failed keep-going compilation settles.
+
+
+## 04:34 UTC lock repairs and registered catalog refresh
+
+Held Cargo ended 101 on the stale Map traits. Smoke `20261221T042913794Z-7099-9ccuh6` discovered both kinds, then reported `Current selected catalog receipt required`. The smoke now forwards the registered catalog target. Nine harness tests and 13 provider tests passed (`20261221T043336913Z`, `20261221T043351176Z`). Ordinary smoke `20261221T043350187Z-15663-cabzb3` is underway with that target.
+
+Restored Hub pair/blob route workspace membership and dependency. Corrected ten obsolete PNG-to-ZIP edges per affected lock in Hub, Map, Terrain, GIS bridge, GIS services, and dev composition. Real repo limits checks passed (`20261221T043158687Z`, `20261221T043239038Z`, `20261221T043355909Z`, plus the Map and Terrain reports). SQLite independently verified 18 Map action mappings and the three collection fixture values (`20261221T042436541Z`). Native runtime and browser acceptance remain pending.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "scope": "Dec 20 Raster work; historical writes, not current byte ownership",
+  "scope": "Dec 20–21 Raster work; historical writes, not current byte ownership",
   "limitations": [
     "candidate state comparison is not authorship",
     "reports identify additional groups without exact enumerated paths",
@@ -23,6 +23,15 @@
         {
           "category": "ticket-work-report-or-input",
           "evidence": "archive-cancellation-browser-preflight-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/archive-command-wire-probe.ts",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T042023477Z-44655-c1vd83"
         }
       ]
     },
@@ -81,11 +90,38 @@
       ]
     },
     {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/browser-existing-route-0239-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "browser-existing-route-0239-2026-12-21.md"
+        }
+      ]
+    },
+    {
       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/build-recovery-authorship-inventory-2026-12-20.md",
       "evidence": [
         {
           "category": "ticket-work-report-or-input",
           "evidence": "build-recovery-authorship-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/canonical-capacity-0042-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "canonical-capacity-0042-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/closed-cargo-provenance-audit-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
         }
       ]
     },
@@ -113,6 +149,24 @@
         {
           "category": "ticket-work-report-or-input",
           "evidence": "compiler-alternate-capacity-review.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/compiler-headroom-0130-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "compiler-headroom-0130-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/compiler-headroom-0139-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "compiler-headroom-0139-2026-12-21.md"
         }
       ]
     },
@@ -149,6 +203,15 @@
         {
           "category": "ticket-work-report-or-input",
           "evidence": "compiler-storage-fallback-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/component-head-0233-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "component-head-0233-2026-12-21.md"
         }
       ]
     },
@@ -306,6 +369,15 @@
       ]
     },
     {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/late-archive-browser-audit-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "late-archive-browser-audit-2026-12-21.md"
+        }
+      ]
+    },
+    {
       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/lease-linkage-1701-2026-12-20.md",
       "evidence": [
         {
@@ -351,6 +423,33 @@
         {
           "category": "ticket-work-report-or-input",
           "evidence": "media-bridge-restoration-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/mesh-feature-contract.json",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "mesh-feature-contract.json"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/mesh-feature-contract.py",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "mesh-feature-contract.py"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/model-provenance-recovery-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "model-provenance-recovery-2026-12-21.md"
         }
       ]
     },
@@ -445,6 +544,24 @@
       ]
     },
     {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/post-fix-mounted-acceptance-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "mounted acceptance audit"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/provenance-test-route-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
+        }
+      ]
+    },
+    {
       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/publication-loan-lock-edge.py",
       "evidence": [
         {
@@ -454,11 +571,141 @@
       ]
     },
     {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/published-repo-mcp-stdio-2357.py",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "published-repo-mcp-stdio-2357.py"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-broker-wait-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "raster-broker-wait-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-compile-admission-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "raster-compile-admission-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-compiler-image-growth-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "raster-compiler-image-growth-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-component-pass-types-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "raster-component-pass-types-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-demo-archive-shell-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T042431084Z-53879-ue94o4"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-emitter-lease-order-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "raster-emitter-lease-order-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-mesh-feature-resolution-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "raster-mesh-feature-resolution-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-native-transpile-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "raster-native-transpile-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-restart-hold-source-retirement-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "raster-restart-hold-source-retirement-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-root-birth-duplicate-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "raster-root-birth-duplicate-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-transpile-admission-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "raster-transpile-admission-2026-12-21.md"
+        }
+      ]
+    },
+    {
       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/raster-verification-2026-12-20.md",
       "evidence": [
         {
           "category": "ticket-work-report-or-input",
           "evidence": "session inventory and topic reports"
+        },
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T042321238Z-51573-7ce6tu"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/react-0237-browser-preflight-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "react-0237-browser-preflight-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/react-0413-empty-example-probe-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T041700422Z-35940-uepjg7"
         }
       ]
     },
@@ -499,11 +746,83 @@
       ]
     },
     {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/react-2201-activation-recovery-audit-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "react-2201-activation-recovery-audit-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/react-2201-postlink-audit-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "react-2201-postlink-audit-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/relocate-completed-raster-cargo-logs-2332.py",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "relocate-completed-raster-cargo-logs-2332.py"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/repo-mcp-front-2350-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "repo-mcp-front-2350-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/repo-mcp-front-promotion-audit-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "repo-mcp-front-promotion-audit-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/repo-mcp-front-source-audit-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "repo-mcp-front-source-audit-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/restart-stalled-host-warden-2327.ts",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "restart-stalled-host-warden-2327.ts"
+        }
+      ]
+    },
+    {
       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retained-build-space-2051-2026-12-20.md",
       "evidence": [
         {
           "category": "ticket-work-report-or-input",
           "evidence": "retained-build-space-2051-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retained-d236-browser-route-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "retained-d236-browser-route-2026-12-21.md"
         }
       ]
     },
@@ -526,6 +845,15 @@
       ]
     },
     {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retire-completed-wasm-tool-build-products-2321.ts",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "retire-completed-wasm-tool-build-products-2321.ts"
+        }
+      ]
+    },
+    {
       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retire-obsolete-raster-emitter-lane-2116.ts",
       "evidence": [
         {
@@ -540,6 +868,33 @@
         {
           "category": "ticket-work-report-or-input",
           "evidence": "retire-obsolete-raster-emitter-lane-2127.ts"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retire-obsolete-raster-lane-p503883.ts",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "retire-obsolete-raster-lane-p503883.ts"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/retire-stale-host-warden-2326.py",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "retire-stale-host-warden-2326.py"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/run-raster-provenance-recovery.py",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
         }
       ]
     },
@@ -607,6 +962,51 @@
       ]
     },
     {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/source-cut-a80-model-audit-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T024905116Z-39066-3otlaz"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/source-cut-cf2e-audit-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T025558975Z-50496-47xi7o"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/source-cut-d236-audit-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T030103960Z-59556-f06x65"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/stage-headroom-2320-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "stage-headroom-2320-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/stale-warden-2326-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "stale-warden-2326-2026-12-20.md"
+        }
+      ]
+    },
+    {
       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/storage-adjacent-test-audit-2026-12-20.md",
       "evidence": [
         {
@@ -639,6 +1039,15 @@
         {
           "category": "ticket-work-report-or-input",
           "evidence": "session inventory and topic reports"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/synchronize-headroom-0245-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T024610263Z-34343-hm3uno"
         }
       ]
     },
@@ -688,11 +1097,64 @@
       ]
     },
     {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/transpile-admission-2323-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "transpile-admission-2323-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/transpile-fleet-route-2026-12-20.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "transpile-fleet-route-2026-12-20.md"
+        }
+      ]
+    },
+    {
       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/typed-ops-scoped-check-2026-12-20.md",
       "evidence": [
         {
           "category": "ticket-work-report-or-input",
           "evidence": "typed-ops-scoped-check-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/verify-raster-browser-receipt.py",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "verify-raster-browser-receipt.py"
+        },
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T042321238Z-51573-7ce6tu"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/verify-raster-published-provenance-0025.py",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "verify-raster-published-provenance-0025.py"
+        },
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/warm-retry-0125-2026-12-21.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "warm-retry-0125-2026-12-21.md"
         }
       ]
     },
@@ -724,6 +1186,15 @@
       ]
     },
     {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/watch-raster-browser-acceptance.py",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
+        }
+      ]
+    },
+    {
       "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/windows-filetime-link-2026-12-20.md",
       "evidence": [
         {
@@ -747,6 +1218,60 @@
         {
           "category": "ticket-work-report-or-input",
           "evidence": "xml-dependency-closure-evidence.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/📜️typecheck-diagnostic.mjs",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "🔎️cargo-closure-source-provenance.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/🔎️cargo-closure-source-provenance.md",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "🔎️cargo-closure-source-provenance.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/🔎️hub-lock-activation-churn.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "🔎️hub-lock-activation-churn.md"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/🔎️raster-demo-archive-history.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T041742796Z-37952-b5uk4e"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/🔎️stdio-feature-audit.md",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T025558975Z-50496-47xi7o"
+        }
+      ]
+    },
+    {
+      "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/🔬️raster-archive-history-probe.ts",
+      "evidence": [
+        {
+          "category": "ticket-work-report-or-input",
+          "evidence": "20261221T041818085Z-39509-okxvqh"
         }
       ]
     },
@@ -2986,6 +3511,51 @@
       ]
     },
     {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+      "evidence": [
+        {
+          "category": "shared-manifest-repair",
+          "evidence": "20261221T025558975Z-50496-47xi7o"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+      "evidence": [
+        {
+          "category": "shared-manifest-repair",
+          "evidence": "20261221T025558975Z-50496-47xi7o"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🧩️composition/🔗️conversions/🟦️.ts",
+      "evidence": [
+        {
+          "category": "shared-generation-repair",
+          "evidence": "20261221T025558975Z-50496-47xi7o"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🧩️composition/🔗️conversions/🧪️tests/feature-edges.json",
+      "evidence": [
+        {
+          "category": "focused-behavior-testing",
+          "evidence": "20261221T025558975Z-50496-47xi7o"
+        }
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🧩️composition/🔗️conversions/🧪️tests/feature-edges.test.ts",
+      "evidence": [
+        {
+          "category": "focused-behavior-testing",
+          "evidence": "20261221T025558975Z-50496-47xi7o"
+        }
+      ]
+    },
+    {
       "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/Cargo.lock",
       "evidence": [
         {
@@ -3376,6 +3946,10 @@
         {
           "category": "confirmed-owner-write",
           "evidence": "natural-publication-media-dependency-2026-12-20.md"
+        },
+        {
+          "category": "guarded-cargo-lock-resolution",
+          "evidence": "20261221T030121806Z-60638-khlwie"
         }
       ]
     },
@@ -3786,6 +4360,64 @@
         {
           "category": "confirmed-owner-write",
           "evidence": "early-work-inventory-2026-12-20.md"
+        },
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts",
+      "evidence": [
+        {
+          "category": "storage-reconciliation-owner-work",
+          "evidence": "raster-component-pass-types-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/availability-reconcile.test.ts",
+      "evidence": [
+        {
+          "category": "storage-reconciliation-owner-work",
+          "evidence": "raster-component-pass-types-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🦀️invocation-provenance.test.ts",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🧫️projection.json",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🧬️projection.schema.json",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
         }
       ]
     },
@@ -3795,6 +4427,15 @@
         {
           "category": "confirmed-owner-write",
           "evidence": "verified live lease diagnostic importer 20261220T155913990Z-21289-owgo04"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🟦️.ts",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
         }
       ]
     },
@@ -4045,6 +4686,15 @@
       ]
     },
     {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🔣️.json",
+      "evidence": [
+        {
+          "category": "verified-task-write",
+          "evidence": "20261221T041945993Z-43230-h4qn7u"
+        }
+      ]
+    },
+    {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs",
       "evidence": [
         {
@@ -4054,11 +4704,42 @@
       ]
     },
     {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🧪️tests/🪪️documentless/🦀️.rs",
+      "evidence": [
+        {
+          "category": "verified-task-write",
+          "evidence": "20261221T042349461Z-52595-eodiu5"
+        }
+      ]
+    },
+    {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs",
       "evidence": [
         {
           "category": "confirmed-owner-write",
           "evidence": "archive-abandon-source-2026-12-20.md"
+        },
+        {
+          "category": "verified-task-write",
+          "evidence": "20261221T042138216Z-47559-onlaag"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/🧪️tests/held-driver.json",
+      "evidence": [
+        {
+          "category": "focused-behavior-testing",
+          "evidence": "20261221T024610263Z-34343-hm3uno"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/🧪️tests/held-scheduler.test.ts",
+      "evidence": [
+        {
+          "category": "focused-behavior-testing",
+          "evidence": "20261221T024610263Z-34343-hm3uno"
         }
       ]
     },
@@ -4273,6 +4954,15 @@
       ]
     },
     {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts",
+      "evidence": [
+        {
+          "category": "startup-predicate-repair",
+          "evidence": "🟦️.ts"
+        }
+      ]
+    },
+    {
       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/📌️pins/🔒️lock/🟦️.ts",
       "evidence": [
         {
@@ -4345,6 +5035,15 @@
         {
           "category": "report-corroborated-candidate",
           "evidence": "touched-path-inventory-2026-12-20.md"
+        }
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🕸️planning/🟦️.ts",
+      "evidence": [
+        {
+          "category": "provenance-recovery-owner-work",
+          "evidence": "closed-cargo-provenance-audit-2026-12-21.md and provenance-test-route-2026-12-21.md"
         }
       ]
     },

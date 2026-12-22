@@ -7,7 +7,7 @@ use json_lexer_and_schema_types::{
     GlbAccessorSchema, GlbImageSchema, GlbJsonAtom, GlbJsonToken, GlbJsonTokenCursor,
     GlbMaterialSchema, GlbMeshSchema, GlbNodeSchema, GlbNumericArray, GlbNumericArrayKind,
     GlbPrimitiveSchema, GlbSamplerSchema, GlbSceneSchema, GlbTextureSchema, GlbViewSchema,
-    GLB_FACE_ID_ATTRIBUTE, GLB_SCHEMA_ITEM_CAPACITY, GLB_SCHEMA_OUTPUT_BYTES,
+    GLB_FACE_ID_ATTRIBUTE, GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY, GLB_SCHEMA_ITEM_CAPACITY, GLB_SCHEMA_OUTPUT_BYTES,
     GLB_VERTEX_ID_ATTRIBUTE,
 };
 
@@ -23,13 +23,17 @@ mod schema_token_application;
 mod schema_finishing_and_plan_types;
 pub use schema_finishing_and_plan_types::GlbMatrix;
 use schema_finishing_and_plan_types::{
-    GlbInstanceOutput, GlbInstancePlanCursor, GlbNodePlanFrame, GlbPlanMode,
+    GlbInstanceOutput, GlbInstancePlanCursor, GlbLineInstance, GlbNodePlanFrame, GlbPlanMode,
 };
 
 #[path = "📐️instance-plan-math-and-outline/🦀️.rs"]
 mod instance_plan_math_and_outline;
-use instance_plan_math_and_outline::{glb_normalize, glb_transform_normal, glb_transform_point};
-pub use instance_plan_math_and_outline::{GlbOutlineAccumulator, GLB_OUTLINE_SCALE};
+use instance_plan_math_and_outline::{glb_normalize, glb_oriented_index, glb_reflected, glb_transform_normal, glb_transform_point};
+pub use instance_plan_math_and_outline::GlbOutlineAccumulator;
+
+#[path = "📏️line-primitives/🦀️.rs"]
+mod line_primitives;
+pub use line_primitives::{glb_line_segment_count, glb_line_vertices};
 
 #[path = "🧵️materialize-cursor-step/🦀️.rs"]
 mod materialize_cursor_step;

@@ -5,10 +5,23 @@ use super::*;
 //#region 📡️RendererAssetAuthority
 impl GlbSchemaCursor {
     pub(super) fn apply_token(&mut self, token: GlbJsonToken) -> Result<(), &'static str> {
+        if self.section == GlbSchemaSection::Extensions && self.depth == 2 && self.pending_key.as_ref().is_some_and(|key| key.equals("SEMIO_brep")) && !matches!(&token, GlbJsonToken::ObjectStart) {
+            return Err("GLB BRep extension was not an object");
+        }
+        if self.brep_open && self.depth == 3 && self.expecting_value && !matches!(&token, GlbJsonToken::Number(_)) {
+            return Err("GLB BRep extension requires an integer bufferView");
+        }
         match token {
             GlbJsonToken::ObjectStart => {
                 let next_depth = self.depth.checked_add(1).ok_or("GLB JSON depth overflowed")?;
-                if self.section == GlbSchemaSection::Accessors && self.depth == 2 {
+                if self.depth == 1 && self.pending_key.as_ref().is_some_and(|key| key.equals("extensions")) {
+                    self.section = GlbSchemaSection::Extensions;
+                } else if self.section == GlbSchemaSection::Extensions && self.depth == 2 && self.pending_key.as_ref().is_some_and(|key| key.equals("SEMIO_brep")) {
+                    if self.output.brep_view.is_some() {
+                        return Err("GLB contained duplicate BRep extensions");
+                    }
+                    self.brep_open = true;
+                } else if self.section == GlbSchemaSection::Accessors && self.depth == 2 {
                     self.current_accessor = Some(GlbAccessorSchema::default());
                 } else if self.section == GlbSchemaSection::Views && self.depth == 2 {
                     self.current_view = Some(GlbViewSchema::default());
@@ -44,7 +57,14 @@ impl GlbSchemaCursor {
                 if self.depth == 0 {
                     return Err("GLB JSON object depth underflowed");
                 }
-                if self.section == GlbSchemaSection::Accessors && self.depth == 3 {
+                if self.brep_open && self.depth == 3 {
+                    if self.output.brep_view.is_none() {
+                        return Err("GLB BRep extension had no embedded bufferView");
+                    }
+                    self.brep_open = false;
+                } else if self.section == GlbSchemaSection::Extensions && self.depth == 2 {
+                    self.section = GlbSchemaSection::None;
+                } else if self.section == GlbSchemaSection::Accessors && self.depth == 3 {
                     self.finish_accessor()?;
                 } else if self.section == GlbSchemaSection::Views && self.depth == 3 {
                     self.finish_view()?;
@@ -181,7 +201,12 @@ impl GlbSchemaCursor {
 
     fn apply_unsigned(&mut self, value: GlbJsonAtom) -> Result<(), &'static str> {
         let Some(key) = self.pending_key.as_ref() else { return Ok(()) };
-        if self.section == GlbSchemaSection::Accessors && self.depth == 3 {
+        if self.brep_open && self.depth == 3 {
+            if !key.equals("bufferView") || self.output.brep_view.is_some() {
+                return Err("GLB BRep extension had an unknown or duplicate field");
+            }
+            self.output.brep_view = Some(u16::try_from(value.unsigned()?).map_err(|_| "GLB BRep bufferView overflowed")?);
+        } else if self.section == GlbSchemaSection::Accessors && self.depth == 3 {
             let value = value.unsigned()?;
             let accessor = self.current_accessor.as_mut().ok_or("GLB accessor scalar arrived without an owner")?;
             if key.equals("bufferView") {

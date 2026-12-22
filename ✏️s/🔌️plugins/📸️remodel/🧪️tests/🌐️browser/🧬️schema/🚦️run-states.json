@@ -1,0 +1,40 @@
+{
+  "type": "array",
+  "minItems": 18,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "locale",
+      "status",
+      "states"
+    ],
+    "properties": {
+      "locale": {
+        "enum": [
+          "en",
+          "de"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "minLength": 1
+      },
+      "states": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "enum": [
+            "started",
+            "running",
+            "paused",
+            "resumed",
+            "complete",
+            "finalized",
+            "aborted"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 {
   "maxElements": 64,
+  "maxCensusElements": 65536,
   "maxAttributes": 16,
   "maxValueChars": 8192,
   "maxObservationChars": 262144,

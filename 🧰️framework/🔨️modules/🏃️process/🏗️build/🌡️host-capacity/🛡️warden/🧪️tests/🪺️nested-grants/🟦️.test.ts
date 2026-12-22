@@ -1,5 +1,6 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
+import windowsBirth from "./windows-birth.json";
 import {classifyWardenSubjectsV1,grantedWardenSubjectsV1,type HostWardenRowV1} from "../../🟦️.ts";
 
 const workspace="/ws",bun="/rt/bun",stage=`${bun} ${workspace}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧱️stages/📜️script.ts /tmp/request.json /tmp/result.json`;
@@ -52,4 +53,9 @@ test("a holder that is no subject carries its tree without the trees of descenda
   expect(byPid(granted,21).megabytes).toBe(800);
   expect(byPid(granted,21).grantMegabytes).toBe(800);
  }finally{database.close();}
+});
+
+
+test("Windows grants follow exact census process birth, not zero elapsed time",()=>{
+ const db=new Database(":memory:");try{for(const entry of windowsBirth){const actual={...row(42,1,128,"bun"),start:"",elapsedSeconds:0,...entry.birth===null?{}:{birthEpochMs:entry.birth}};const oracle=db.query("select ?1 is not null and ?1=?2 as accepted").get(entry.birth,entry.start) as {accepted:number};expect(Boolean(oracle.accepted),entry.name).toBe(entry.expected);const grants=[{id:"windows",pid:42,reservedMegabytes:256,startMs:entry.start}];expect(grantedWardenSubjectsV1([actual],[],grants,100000).some(value=>value.pid===42),entry.name).toBe(entry.expected);}}finally{db.close();}
 });

@@ -1,0 +1,95 @@
+[
+  {
+    "value": "=1+SUMIF(A1)",
+    "caret": 6,
+    "names": [
+      "SUM",
+      "SUMIF",
+      "AVERAGE"
+    ],
+    "expected": {
+      "start": 3,
+      "end": 8,
+      "candidates": [
+        "SUM",
+        "SUMIF"
+      ]
+    }
+  },
+  {
+    "value": "=IF(\"SUM\",A1)",
+    "caret": 7,
+    "names": [
+      "SUM",
+      "SUMIF",
+      "AVERAGE"
+    ],
+    "expected": null
+  },
+  {
+    "value": "=A12",
+    "caret": 2,
+    "names": [
+      "SUM",
+      "SUMIF",
+      "AVERAGE"
+    ],
+    "expected": null
+  },
+  {
+    "value": "=SUM(AV",
+    "caret": 7,
+    "names": [
+      "SUM",
+      "SUMIF",
+      "AVERAGE"
+    ],
+    "expected": {
+      "start": 5,
+      "end": 7,
+      "candidates": [
+        "AVERAGE"
+      ]
+    }
+  },
+  {
+    "value": "=SUM('Su'!A1)",
+    "caret": 8,
+    "names": [
+      "SUM",
+      "SUMIF",
+      "AVERAGE"
+    ],
+    "expected": null
+  },
+  {
+    "value": "=_xlfn._xlws.FIL",
+    "caret": 16,
+    "names": [
+      "FILTER",
+      "FIND"
+    ],
+    "expected": {
+      "start": 13,
+      "end": 16,
+      "candidates": [
+        "FILTER"
+      ]
+    }
+  },
+  {
+    "value": "=_xlfn.FILter(",
+    "caret": 10,
+    "names": [
+      "FILTER",
+      "FIND"
+    ],
+    "expected": {
+      "start": 7,
+      "end": 13,
+      "candidates": [
+        "FILTER"
+      ]
+    }
+  }
+]

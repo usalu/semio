@@ -1,0 +1,10 @@
+{
+ "prefix": "[replica] ",
+ "everyMilliseconds": 5000,
+ "line": "waiting {seconds}s for the replica to reach the cut of the requester: {detail} ({left}s left)",
+ "rule": {"pattern": "^\\[replica\\] waiting (\\d+)s for the replica to reach the cut of the requester: (.+) \\((\\d+)s left\\)$", "state": "waiting-on-worker", "step": "checkout", "groups": ["seconds", "detail", "left"]},
+ "text": {
+  "en": "its replica is behind the cut of this machine: {detail}",
+  "de": "sein Replikat liegt hinter dem Stand dieser Maschine: {detail}"
+ }
+}

@@ -1,0 +1,6 @@
+{
+  "start": 500,
+  "intervalMilliseconds": 10000,
+  "units": [{"exit":0,"cache":{"key":"a","recorded":true}},{"exit":0},{"exit":1},{"exit":0,"cache":{"key":"b","recorded":false}}],
+  "samples": [{"at":1000,"length":1,"settled":false,"expected":"1:0:0"},{"at":1200,"length":2,"settled":false,"expected":null},{"at":11000,"length":3,"settled":false,"expected":"1:1:1"},{"at":11100,"length":4,"settled":true,"expected":"2:1:1"},{"at":11200,"length":4,"settled":true,"expected":null}]
+}

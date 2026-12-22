@@ -1,7 +1,7 @@
 {
-  "toolchain": "1111111111111111111111111111111111111111111111111111111111111111",
-  "machineA": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "machineB": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "toolchain": "native-rust-toolchain-fixture",
+  "machineA": "1234567890abcdef1234567890abcdef12345678",
+  "machineB": "abcdef0123456789abcdef0123456789abcdef01",
   "cases": [
     {
       "platform": "darwin",
@@ -26,12 +26,12 @@
     {
       "platform": "linux",
       "mode": "auto",
-      "pin": "B"
+      "pin": null
     },
     {
       "platform": "win32",
       "mode": "auto",
-      "pin": null
+      "pin": "B"
     }
   ]
 }

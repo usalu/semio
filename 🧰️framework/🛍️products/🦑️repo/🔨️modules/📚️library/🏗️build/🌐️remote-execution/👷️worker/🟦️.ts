@@ -20,7 +20,7 @@ import {RETAINED_RUST_TRANSPORT_POLICY_V1,retainedRustActionInputV1,retainedRust
 import {snapshotPreparationCarryV1} from "../../📸️snapshot/🪶️preparation/🟦️.ts";
 import {createCheckoutTestChunkWriterV1} from "../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
 import type {CheckoutTestBeginV1,RemoteExecutionCheckoutTestsV1} from "../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
-import {createRemoteExecutionMeterV1,remoteExecutionProcessTableV1} from "./📏️task-memory/🟦️.ts";
+import {createRemoteExecutionMeterV1,remoteExecutionTreeFootprintV1} from "./📏️task-memory/🟦️.ts";
 import {remoteExecutionCodegenArgumentsV1,remoteExecutionCodegenSerialRequestedV1,withRemoteExecutionCodegenPoolV1} from "./🧵️codegen/🟦️.ts";
 import type {RemoteExecutionAdmissionV1,RemoteExecutionHeldUnitV1,RemoteExecutionWorkerStateV1} from "../🌡️load/🟦️.ts";
 import {type RemoteExecutionDemandV1,remoteExecutionPeakEntryV1,remoteExecutionThreadsEntryV1,readRemoteExecutionPolicyV1,remoteExecutionHostPropertiesV1,remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,remoteExecutionDigestV1,requireRemoteExecutionShapeV1,type RemoteExecutionConfinementV1,type RemoteExecutionDigestV1,type RemoteExecutionNetworkV1,type RemoteExecutionHeartbeatAnswerV1,type RemoteExecutionPollAnswerV1,type RemoteExecutionPropertyV1,type RemoteExecutionRefusalV1,type RemoteExecutionSandboxV1,type RemoteExecutionTaskResultV1,type RemoteExecutionTaskStatusV1,type RemoteExecutionTaskV1,type RemoteExecutionWorkerRegisteredV1} from "../🟦️.ts";
@@ -28,6 +28,8 @@ import {runtimeIdentityV1} from "../../../../../../../📦️packages/🟦️typ
 import {OFFLOAD_REFUSAL_PREFIX_V1} from "../🚀️offload/🩺️failure/🟦️.ts";
 import {workerRustSourceRemapV1} from "../🚀️offload/🧰️toolchain/🟦️.ts";
 import {casObjectPathV1,casRootV1} from "../../🗄️cas/🗃️store/🟦️.ts";
+import {remoteStateNoteLineV1} from "../🚀️offload/🛰️remote-operation/🚦️states/🟦️.ts";
+import {RemoteBoundedCaptureV1,remoteDroppedMarkerV1,remoteExitCodeOfV1,type RemoteCaptureV1} from "../🚀️offload/🛰️remote-operation/🩻️cause/🟦️.ts";
 import {casReserveBytesV1,measureCasPartitionV1} from "../../🗄️cas/🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1} from "../../🗄️cas/🧬️schema/🟦️.ts";
 import executionSchema from "../../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};
@@ -368,12 +370,12 @@ function resolveExecutable(first:string,env:Readonly<Record<string,string>>,root
  return undefined;
 }
 
-type Collected={exitCode:number;stdout:Uint8Array;stderr:Uint8Array;timedOut:boolean;cancelled:boolean};
+type Collected={exitCode:number;stdout:Uint8Array;stderr:Uint8Array;timedOut:boolean;cancelled:boolean;signal?:string|null;capture?:RemoteCaptureV1};
 const LIMIT=64*1048576;
 
 function execute(argv:readonly string[],env:Readonly<Record<string,string>>,cwd:string,timeoutMilliseconds:number,signal:AbortSignal,onSpawn?:(pid:number)=>void,onStderr?:(chunk:Buffer)=>void,retainedRust?:Readonly<{stdin:Uint8Array;snapshotDescriptor:number}>):Promise<Collected>{
  return new Promise(resolve=>{
-  const out:Buffer[]=[],err:Buffer[]=[];let outSize=0,errSize=0,timedOut=false,cancelled=false,settled=false,timer:ReturnType<typeof setTimeout>|undefined,force:ReturnType<typeof setTimeout>|undefined;
+  const out:Buffer[]=[],outCap=new RemoteBoundedCaptureV1(LIMIT),errCap=new RemoteBoundedCaptureV1(LIMIT);let outSize=0,signalName:string|null=null,timedOut=false,cancelled=false,settled=false,timer:ReturnType<typeof setTimeout>|undefined,force:ReturnType<typeof setTimeout>|undefined;
   let child:ReturnType<typeof spawn>;
   const stop=():void=>{
    if(!retainedRust){killTree(child.pid);return;}
@@ -384,8 +386,8 @@ function execute(argv:readonly string[],env:Readonly<Record<string,string>>,cwd:
   const abort=():void=>{cancelled=true;stop();};
   const finish=(exitCode:number,extra?:string):void=>{
    if(settled)return;settled=true;if(timer!==undefined)clearTimeout(timer);if(force!==undefined)clearTimeout(force);signal.removeEventListener("abort",abort);
-   if(extra)err.push(Buffer.from(extra));
-   resolve({exitCode,stdout:Buffer.concat(out),stderr:Buffer.concat(err),timedOut,cancelled});
+   if(extra)errCap.push(Buffer.from(extra));
+   resolve({exitCode,stdout:retainedRust?Buffer.concat(out):outCap.bytes(remoteDroppedMarkerV1),stderr:errCap.bytes(remoteDroppedMarkerV1),timedOut,cancelled,signal:signalName,capture:{stdoutBytes:retainedRust?outSize:outCap.seen,stderrBytes:errCap.seen,droppedStdoutBytes:retainedRust?0:outCap.dropped,droppedStderrBytes:errCap.dropped}});
   };
   if(signal.aborted){cancelled=true;finish(1);return;}
   try{child=spawn(argv[0]!,argv.slice(1),{cwd,env:{...env},stdio:retainedRust?["pipe","pipe","pipe",retainedRust.snapshotDescriptor]:["ignore","pipe","pipe"],detached:process.platform!=="win32",windowsHide:true});}
@@ -395,14 +397,15 @@ function execute(argv:readonly string[],env:Readonly<Record<string,string>>,cwd:
   signal.addEventListener("abort",abort,{once:true});
   const outputLimit=retainedRust?RETAINED_RUST_TRANSPORT_POLICY_V1.maximumReceiptBytes+1:LIMIT;
   child.stdout!.on("data",(chunk:Buffer)=>{
+   if(!retainedRust){outCap.push(chunk);return;}
    if(outSize<outputLimit){
-    const part=retainedRust?chunk.subarray(0,outputLimit-outSize):chunk;
+    const part=chunk.subarray(0,outputLimit-outSize);
     out.push(part);outSize+=part.length;
    }
   });
-  child.stderr!.on("data",(chunk:Buffer)=>{if(!retainedRust&&errSize<LIMIT){err.push(chunk);errSize+=chunk.length;}onStderr?.(chunk);});
+  child.stderr!.on("data",(chunk:Buffer)=>{if(!retainedRust)errCap.push(chunk);onStderr?.(chunk);});
   child.on("error",error=>{finish(127,`Cannot start ${argv[0]}: ${error.message}\n`);});
-  child.on("close",(code,received)=>{killTree(child.pid);finish(code??(received?128+((({SIGHUP:1,SIGINT:2,SIGQUIT:3,SIGABRT:6,SIGKILL:9,SIGSEGV:11,SIGPIPE:13,SIGTERM:15}) as Record<string,number>)[received]??0):1));});
+  child.on("close",(code,received)=>{signalName=received;killTree(child.pid);finish(remoteExitCodeOfV1(code,received));});
   if(retainedRust){
    const header=Buffer.alloc(4);
    header.writeUInt32BE(retainedRust.stdin.byteLength);
@@ -548,13 +551,13 @@ export async function executeRemoteExecutionActionV1(input:RemoteExecutionExecut
    args[0]=tool.path;readable.push(...tool.readable);
    if(toolName==="rustc")args.push(...workerRustSourceRemapV1(tool.path,args.slice(1)));
   }
-  let checkoutRun:Extract<CheckoutTestBeginV1,{kind:"run"}>|undefined;
+  let early:ReturnType<typeof createCheckoutTestChunkWriterV1>|undefined,checkoutRun:Extract<CheckoutTestBeginV1,{kind:"run"}>|undefined;
   if(retainedRust||checkoutTestProgramIsV1(command.arguments[0])){
    const inputPath=retainedRust?RETAINED_RUST_TRANSPORT_POLICY_V1.requestFile:CHECKOUT_TEST_POLICY_V1.request.path;
    const bytes=await readFile(join(root,...inputPath.split("/"))).catch(()=>new Uint8Array());
    const begun=retainedRust?
     await run.checkoutTests!.beginRetainedRust!(bytes,{...retainedTarget!,seconds:run.timeoutSeconds,reservation:run.reservation},run.signal):
-    await run.checkoutTests!.begin(bytes,run.signal,path=>readFile(join(root,...path.split("/"))));
+    await run.checkoutTests!.begin(bytes,run.signal,path=>readFile(join(root,...path.split("/"))),(row,who)=>{early??=createCheckoutTestChunkWriterV1({nonce:who.nonce,origin:who.origin,write:(index,chunk)=>run.content.writeActionResult(run.instance,checkoutTestChunkKeyV1(chunk.nonce,index),encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:encodeCheckoutTestChunkV1(chunk),exit_code:0}),run.signal)});early.push(Buffer.from(remoteStateNoteLineV1(row)));});
    if(begun.kind==="refuse")return {outcome:"refused",status:{code:8,message:begun.message},actionResult:null,refusal:begun.reason};
    if(begun.kind==="fail")return fail(begun.code,begun.message);
    if(retainedRust!==!!begun.retainedRust||retainedRust&&begun.answer!==undefined){begun.dispose();return fail(9,"Retained Rust worker child handoff required");}
@@ -563,7 +566,7 @@ export async function executeRemoteExecutionActionV1(input:RemoteExecutionExecut
   const first=args[0]!,executable=checkoutRun===undefined?resolveExecutable(first,env,root,cwd):undefined,executionStart=Date.now();
   const linked=executable!==undefined&&toolName==="rustc"&&offloadCrateTypesOfV1(args).includes("cdylib"),asked=linked&&!remoteExecutionCodegenSerialRequestedV1(args)?Math.max(1,Math.floor(await run.threads?.().catch(()=>1)??1)):1;
   let granted=1,taskPid:number|undefined;
-  const chunks=checkoutRun===undefined||retainedRust?undefined:createCheckoutTestChunkWriterV1({nonce:checkoutRun.nonce,origin:checkoutRun.origin,write:(index,chunk)=>run.content.writeActionResult(run.instance,checkoutTestChunkKeyV1(chunk.nonce,index),encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:encodeCheckoutTestChunkV1(chunk),exit_code:0}),run.signal)});
+  const chunks=checkoutRun===undefined||retainedRust?undefined:early??createCheckoutTestChunkWriterV1({nonce:checkoutRun.nonce,origin:checkoutRun.origin,write:(index,chunk)=>run.content.writeActionResult(run.instance,checkoutTestChunkKeyV1(chunk.nonce,index),encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:encodeCheckoutTestChunkV1(chunk),exit_code:0}),run.signal)});
   const finishCheckout=async(raw:Collected):Promise<Collected>=>{
    if(raw.cancelled||raw.timedOut||run.signal.aborted)return raw;
    try{return {...raw,...await checkoutRun!.finish(raw)};}
@@ -710,7 +713,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  say("sandbox",`${sandbox.name} ${confinement==="full"?"confined":"UNCONFINED"} network ${network}`);
  ensureWardenV1();
  let registered:RemoteExecutionWorkerRegisteredV1|undefined,content=options.content;
- const meter=createRemoteExecutionMeterV1(remoteExecutionProcessTableV1,1000),running=new Map<string,AbortController>(),demands=new Map<string,number>(),grants=new Map<string,number>(),resumable=new Map<string,Readonly<{instance:string;action:{hash:string;size:number}}>>(),pending=new Set<Promise<void>>();
+ const meter=createRemoteExecutionMeterV1(remoteExecutionTreeFootprintV1,1000),running=new Map<string,AbortController>(),demands=new Map<string,number>(),grants=new Map<string,number>(),resumable=new Map<string,Readonly<{instance:string;action:{hash:string;size:number}}>>(),pending=new Set<Promise<void>>();
  const heldUnits=(tasks:readonly string[]):readonly RemoteExecutionHeldUnitV1[]=>{const used=new Map(meter.usage().map(row=>[row.task,row.megabytes]));return tasks.map(task=>({megabytes:demands.get(task)??0,usedMegabytes:used.get(task)??0}));};
  let registering:Promise<void>|undefined;
  const registerOnce=async(signal:AbortSignal):Promise<void>=>{

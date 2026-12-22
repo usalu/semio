@@ -20,3 +20,6 @@ geometry = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-s-artifact-remodel-remodeling-images = { workspace = true }
 semio-s-artifact-remodel-remodeling-spatial = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

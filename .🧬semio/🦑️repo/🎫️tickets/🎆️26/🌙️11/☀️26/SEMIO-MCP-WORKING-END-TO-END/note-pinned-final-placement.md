@@ -1,0 +1,9 @@
+# Note pinned final placement
+
+The narrowed replay reused compiler lane `p2a4e9b` and reached the final `semio_hub_note_component` unit. Its owned receipt at `.cache/b/r/m/u/x/offload.jsonl:6955–6956`, keyed to wrapper PID 11559, records infrastructure failure on `g1-server`, lifting the pin, followed by local fallback. The precise recorded detail is `Content store answered 507 (memo)` during the plan phase, after 1,282 ms. This evidence does not establish why the content store returned 507.
+
+This differs from the earlier final unit's queue-timeout/requeue, recorded at lines 6670–6671 of the same receipt. The new final unit did not reach that recorded phase before falling back. Three smaller units in this replay had previously returned from the pinned worker.
+
+At the subsequent observation, the process lineage was PID 48403 → Cargo 54712 → wrapper 11559 → `semio-build-scheduler` 13638. The scheduler had no rustc child at that instant. The capacity status identified the ancestor's `unit-growth` request as 4,455 MiB, with overall evaluated headroom at −1,641 MiB. This is a point-in-time observation, not a terminal result. No process or capacity state was changed.
+
+In the later retry, final wrapper PID 58045 in lane `p2a4e9b` was alive with no child at the sampled instant. `.cache/b/r/m/u/x/g.jsonl:10938–10939` records its remote cache miss and a granted cache-key claim in 26 ms. The claim is for unit-cache coordination (`unit-cache/🛰️fleet/⚙️core.ts:251–257`), not proof of a fleet worker accepting execution. At that observation no matching final outcome existed in `offload.jsonl`, nor a final-component entry in `offload.progress`; the active upload, queue or execution phase and worker placement therefore remained unverified. It had remained active longer than the earlier immediate 507 fallback.

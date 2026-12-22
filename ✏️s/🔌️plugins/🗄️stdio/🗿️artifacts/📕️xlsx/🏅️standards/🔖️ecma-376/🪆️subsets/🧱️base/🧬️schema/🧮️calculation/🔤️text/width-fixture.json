@@ -1,0 +1,185 @@
+{
+  "oracle": "LibreOffice XLSX cached results, Japanese conversion",
+  "cases": [
+    {
+      "function": "ASC",
+      "input": "ABC xyz 123",
+      "expected": "ABC xyz 123"
+    },
+    {
+      "function": "ASC",
+      "input": "￥＄￦＼～＂｀＇",
+      "expected": "\\$￦\\~\"`'"
+    },
+    {
+      "function": "ASC",
+      "input": "１２３　ＡＢＣ？！",
+      "expected": "123　ABC?!"
+    },
+    {
+      "function": "ASC",
+      "input": "「こんにちは」・ガパヴ",
+      "expected": "｢こんにちは｣･ｶﾞﾊﾟｳﾞ"
+    },
+    {
+      "function": "ASC",
+      "input": "ﾊﾟ･ｶﾞｳﾞ",
+      "expected": "ﾊﾟ･ｶﾞｳﾞ"
+    },
+    {
+      "function": "ASC",
+      "input": "ﾗｲﾄ",
+      "expected": "ﾗｲﾄ"
+    },
+    {
+      "function": "ASC",
+      "input": "ＡＢＣｱｲｳé😀",
+      "expected": "ABCｱｲｳé😀"
+    },
+    {
+      "function": "ASC",
+      "input": "\\¥$~",
+      "expected": "\\¥$~"
+    },
+    {
+      "function": "ASC",
+      "input": "¢£¥₩|",
+      "expected": "¢£¥₩|"
+    },
+    {
+      "function": "ASC",
+      "input": "゛゜ガヷヹヺ",
+      "expected": "ﾞﾟｶﾞﾜﾞヱﾞｦﾞ"
+    },
+    {
+      "function": "ASC",
+      "input": "｡｢｣､･",
+      "expected": "｡｢｣､･"
+    },
+    {
+      "function": "ASC",
+      "input": "ｶﾞｱﾞｶ ﾞｳﾟ",
+      "expected": "ｶﾞｱﾞｶ ﾞｳﾟ"
+    },
+    {
+      "function": "ASC",
+      "input": "ｺﾝﾆﾁﾊ",
+      "expected": "ｺﾝﾆﾁﾊ"
+    },
+    {
+      "function": "ASC",
+      "input": "㌀㈱Ⅳ",
+      "expected": "㌀㈱Ⅳ"
+    },
+    {
+      "function": "ASC",
+      "input": "한글 ﾊﾝｸﾞﾙ",
+      "expected": "한글 ﾊﾝｸﾞﾙ"
+    },
+    {
+      "function": "ASC",
+      "input": "",
+      "expected": ""
+    },
+    {
+      "function": "ASC",
+      "input": "ｳﾞﾊﾟﾎﾟｳﾞ",
+      "expected": "ｳﾞﾊﾟﾎﾟｳﾞ"
+    },
+    {
+      "function": "ASC",
+      "input": "=",
+      "expected": "="
+    },
+    {
+      "function": "JIS",
+      "input": "ABC xyz 123",
+      "expected": "ＡＢＣ ｘｙｚ １２３"
+    },
+    {
+      "function": "JIS",
+      "input": "￥＄￦＼～＂｀＇",
+      "expected": "￥＄￦＼～＂｀＇"
+    },
+    {
+      "function": "JIS",
+      "input": "１２３　ＡＢＣ？！",
+      "expected": "１２３　ＡＢＣ？！"
+    },
+    {
+      "function": "JIS",
+      "input": "「こんにちは」・ガパヴ",
+      "expected": "「こんにちは」・ガパヴ"
+    },
+    {
+      "function": "JIS",
+      "input": "ﾊﾟ･ｶﾞｳﾞ",
+      "expected": "パ・ガウ゛"
+    },
+    {
+      "function": "JIS",
+      "input": "ﾗｲﾄ",
+      "expected": "ライト"
+    },
+    {
+      "function": "JIS",
+      "input": "ＡＢＣｱｲｳé😀",
+      "expected": "ＡＢＣアイウé😀"
+    },
+    {
+      "function": "JIS",
+      "input": "\\¥$~",
+      "expected": "￥¥＄～"
+    },
+    {
+      "function": "JIS",
+      "input": "¢£¥₩|",
+      "expected": "¢£¥₩｜"
+    },
+    {
+      "function": "JIS",
+      "input": "゛゜ガヷヹヺ",
+      "expected": "゛゜ガヷヹヺ"
+    },
+    {
+      "function": "JIS",
+      "input": "｡｢｣､･",
+      "expected": "。「」、・"
+    },
+    {
+      "function": "JIS",
+      "input": "ｶﾞｱﾞｶ ﾞｳﾟ",
+      "expected": "ガア゛カ ゛ウ゜"
+    },
+    {
+      "function": "JIS",
+      "input": "ｺﾝﾆﾁﾊ",
+      "expected": "コンニチハ"
+    },
+    {
+      "function": "JIS",
+      "input": "㌀㈱Ⅳ",
+      "expected": "㌀㈱Ⅳ"
+    },
+    {
+      "function": "JIS",
+      "input": "한글 ﾊﾝｸﾞﾙ",
+      "expected": "한글 ハングル"
+    },
+    {
+      "function": "JIS",
+      "input": "",
+      "expected": ""
+    },
+    {
+      "function": "JIS",
+      "input": "ｳﾞﾊﾟﾎﾟｳﾞ",
+      "expected": "ウ゛パポウ゛"
+    },
+    {
+      "function": "JIS",
+      "input": "=",
+      "expected": "＝"
+    }
+  ]
+}

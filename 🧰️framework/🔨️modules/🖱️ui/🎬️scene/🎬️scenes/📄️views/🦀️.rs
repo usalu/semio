@@ -280,6 +280,8 @@ impl FromValue for TableScene {
 #[serde(rename_all = "camelCase")]
 pub struct IconRenderScene {
     pub request_json: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lanes: Vec<SceneLaneRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub footer: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -288,12 +290,30 @@ pub struct IconRenderScene {
 
 impl SceneDoc for IconRenderScene {
     const SCHEMA: &'static str = "icon-render@1";
+
+    fn split_lanes(&self) -> (Self, Vec<SceneLanePayload>) {
+        if self.request_json.len() <= 16 * 1024 { return (self.clone(), Vec::new()); }
+        let mut spine = self.clone();
+        let payload = std::mem::take(&mut spine.request_json);
+        spine.lanes = vec![SceneLaneRef { lane: "request".into(), bytes: payload.len() as u32, hash: scene_lane_hash(&payload) }];
+        (spine, vec![SceneLanePayload { key: ICON_RENDER_REQUEST_LANE_KEY, payload }])
+    }
+
+    fn merge_lane(&mut self, key: &str, payload: String) -> bool {
+        if key != ICON_RENDER_REQUEST_LANE_KEY { return false; }
+        self.request_json = payload;
+        true
+    }
 }
+
+/// 🖼️ The paged request body for an Icon-render scene.
+pub const ICON_RENDER_REQUEST_LANE_KEY: &str = "framework.scene.icon-render.request";
 
 impl ToValue for IconRenderScene {
     fn to_value(&self) -> DslValue {
         let mut entries = Vec::new();
         value_push(&mut entries, "requestJson", &self.request_json);
+        if !self.lanes.is_empty() { value_push(&mut entries, "lanes", &self.lanes); }
         value_push_option(&mut entries, "footer", &self.footer);
         value_push_option(&mut entries, "frameJson", &self.frame_json);
         DslValue::Object(entries)
@@ -305,6 +325,7 @@ impl FromValue for IconRenderScene {
         let entries = value.into_object()?;
         Ok(Self {
             request_json: value_decode(&entries, "requestJson")?,
+            lanes: value_decode_default(&entries, "lanes", Vec::new)?,
             footer: value_decode_option(&entries, "footer")?,
             frame_json: value_decode_option(&entries, "frameJson")?,
         })

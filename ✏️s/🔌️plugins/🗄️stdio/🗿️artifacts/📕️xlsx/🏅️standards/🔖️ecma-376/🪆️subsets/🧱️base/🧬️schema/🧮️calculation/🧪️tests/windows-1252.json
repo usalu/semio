@@ -1,0 +1,1277 @@
+[
+  {
+    "byte": 1,
+    "unicode": 1,
+    "defined": true
+  },
+  {
+    "byte": 2,
+    "unicode": 2,
+    "defined": true
+  },
+  {
+    "byte": 3,
+    "unicode": 3,
+    "defined": true
+  },
+  {
+    "byte": 4,
+    "unicode": 4,
+    "defined": true
+  },
+  {
+    "byte": 5,
+    "unicode": 5,
+    "defined": true
+  },
+  {
+    "byte": 6,
+    "unicode": 6,
+    "defined": true
+  },
+  {
+    "byte": 7,
+    "unicode": 7,
+    "defined": true
+  },
+  {
+    "byte": 8,
+    "unicode": 8,
+    "defined": true
+  },
+  {
+    "byte": 9,
+    "unicode": 9,
+    "defined": true
+  },
+  {
+    "byte": 10,
+    "unicode": 10,
+    "defined": true
+  },
+  {
+    "byte": 11,
+    "unicode": 11,
+    "defined": true
+  },
+  {
+    "byte": 12,
+    "unicode": 12,
+    "defined": true
+  },
+  {
+    "byte": 13,
+    "unicode": 13,
+    "defined": true
+  },
+  {
+    "byte": 14,
+    "unicode": 14,
+    "defined": true
+  },
+  {
+    "byte": 15,
+    "unicode": 15,
+    "defined": true
+  },
+  {
+    "byte": 16,
+    "unicode": 16,
+    "defined": true
+  },
+  {
+    "byte": 17,
+    "unicode": 17,
+    "defined": true
+  },
+  {
+    "byte": 18,
+    "unicode": 18,
+    "defined": true
+  },
+  {
+    "byte": 19,
+    "unicode": 19,
+    "defined": true
+  },
+  {
+    "byte": 20,
+    "unicode": 20,
+    "defined": true
+  },
+  {
+    "byte": 21,
+    "unicode": 21,
+    "defined": true
+  },
+  {
+    "byte": 22,
+    "unicode": 22,
+    "defined": true
+  },
+  {
+    "byte": 23,
+    "unicode": 23,
+    "defined": true
+  },
+  {
+    "byte": 24,
+    "unicode": 24,
+    "defined": true
+  },
+  {
+    "byte": 25,
+    "unicode": 25,
+    "defined": true
+  },
+  {
+    "byte": 26,
+    "unicode": 26,
+    "defined": true
+  },
+  {
+    "byte": 27,
+    "unicode": 27,
+    "defined": true
+  },
+  {
+    "byte": 28,
+    "unicode": 28,
+    "defined": true
+  },
+  {
+    "byte": 29,
+    "unicode": 29,
+    "defined": true
+  },
+  {
+    "byte": 30,
+    "unicode": 30,
+    "defined": true
+  },
+  {
+    "byte": 31,
+    "unicode": 31,
+    "defined": true
+  },
+  {
+    "byte": 32,
+    "unicode": 32,
+    "defined": true
+  },
+  {
+    "byte": 33,
+    "unicode": 33,
+    "defined": true
+  },
+  {
+    "byte": 34,
+    "unicode": 34,
+    "defined": true
+  },
+  {
+    "byte": 35,
+    "unicode": 35,
+    "defined": true
+  },
+  {
+    "byte": 36,
+    "unicode": 36,
+    "defined": true
+  },
+  {
+    "byte": 37,
+    "unicode": 37,
+    "defined": true
+  },
+  {
+    "byte": 38,
+    "unicode": 38,
+    "defined": true
+  },
+  {
+    "byte": 39,
+    "unicode": 39,
+    "defined": true
+  },
+  {
+    "byte": 40,
+    "unicode": 40,
+    "defined": true
+  },
+  {
+    "byte": 41,
+    "unicode": 41,
+    "defined": true
+  },
+  {
+    "byte": 42,
+    "unicode": 42,
+    "defined": true
+  },
+  {
+    "byte": 43,
+    "unicode": 43,
+    "defined": true
+  },
+  {
+    "byte": 44,
+    "unicode": 44,
+    "defined": true
+  },
+  {
+    "byte": 45,
+    "unicode": 45,
+    "defined": true
+  },
+  {
+    "byte": 46,
+    "unicode": 46,
+    "defined": true
+  },
+  {
+    "byte": 47,
+    "unicode": 47,
+    "defined": true
+  },
+  {
+    "byte": 48,
+    "unicode": 48,
+    "defined": true
+  },
+  {
+    "byte": 49,
+    "unicode": 49,
+    "defined": true
+  },
+  {
+    "byte": 50,
+    "unicode": 50,
+    "defined": true
+  },
+  {
+    "byte": 51,
+    "unicode": 51,
+    "defined": true
+  },
+  {
+    "byte": 52,
+    "unicode": 52,
+    "defined": true
+  },
+  {
+    "byte": 53,
+    "unicode": 53,
+    "defined": true
+  },
+  {
+    "byte": 54,
+    "unicode": 54,
+    "defined": true
+  },
+  {
+    "byte": 55,
+    "unicode": 55,
+    "defined": true
+  },
+  {
+    "byte": 56,
+    "unicode": 56,
+    "defined": true
+  },
+  {
+    "byte": 57,
+    "unicode": 57,
+    "defined": true
+  },
+  {
+    "byte": 58,
+    "unicode": 58,
+    "defined": true
+  },
+  {
+    "byte": 59,
+    "unicode": 59,
+    "defined": true
+  },
+  {
+    "byte": 60,
+    "unicode": 60,
+    "defined": true
+  },
+  {
+    "byte": 61,
+    "unicode": 61,
+    "defined": true
+  },
+  {
+    "byte": 62,
+    "unicode": 62,
+    "defined": true
+  },
+  {
+    "byte": 63,
+    "unicode": 63,
+    "defined": true
+  },
+  {
+    "byte": 64,
+    "unicode": 64,
+    "defined": true
+  },
+  {
+    "byte": 65,
+    "unicode": 65,
+    "defined": true
+  },
+  {
+    "byte": 66,
+    "unicode": 66,
+    "defined": true
+  },
+  {
+    "byte": 67,
+    "unicode": 67,
+    "defined": true
+  },
+  {
+    "byte": 68,
+    "unicode": 68,
+    "defined": true
+  },
+  {
+    "byte": 69,
+    "unicode": 69,
+    "defined": true
+  },
+  {
+    "byte": 70,
+    "unicode": 70,
+    "defined": true
+  },
+  {
+    "byte": 71,
+    "unicode": 71,
+    "defined": true
+  },
+  {
+    "byte": 72,
+    "unicode": 72,
+    "defined": true
+  },
+  {
+    "byte": 73,
+    "unicode": 73,
+    "defined": true
+  },
+  {
+    "byte": 74,
+    "unicode": 74,
+    "defined": true
+  },
+  {
+    "byte": 75,
+    "unicode": 75,
+    "defined": true
+  },
+  {
+    "byte": 76,
+    "unicode": 76,
+    "defined": true
+  },
+  {
+    "byte": 77,
+    "unicode": 77,
+    "defined": true
+  },
+  {
+    "byte": 78,
+    "unicode": 78,
+    "defined": true
+  },
+  {
+    "byte": 79,
+    "unicode": 79,
+    "defined": true
+  },
+  {
+    "byte": 80,
+    "unicode": 80,
+    "defined": true
+  },
+  {
+    "byte": 81,
+    "unicode": 81,
+    "defined": true
+  },
+  {
+    "byte": 82,
+    "unicode": 82,
+    "defined": true
+  },
+  {
+    "byte": 83,
+    "unicode": 83,
+    "defined": true
+  },
+  {
+    "byte": 84,
+    "unicode": 84,
+    "defined": true
+  },
+  {
+    "byte": 85,
+    "unicode": 85,
+    "defined": true
+  },
+  {
+    "byte": 86,
+    "unicode": 86,
+    "defined": true
+  },
+  {
+    "byte": 87,
+    "unicode": 87,
+    "defined": true
+  },
+  {
+    "byte": 88,
+    "unicode": 88,
+    "defined": true
+  },
+  {
+    "byte": 89,
+    "unicode": 89,
+    "defined": true
+  },
+  {
+    "byte": 90,
+    "unicode": 90,
+    "defined": true
+  },
+  {
+    "byte": 91,
+    "unicode": 91,
+    "defined": true
+  },
+  {
+    "byte": 92,
+    "unicode": 92,
+    "defined": true
+  },
+  {
+    "byte": 93,
+    "unicode": 93,
+    "defined": true
+  },
+  {
+    "byte": 94,
+    "unicode": 94,
+    "defined": true
+  },
+  {
+    "byte": 95,
+    "unicode": 95,
+    "defined": true
+  },
+  {
+    "byte": 96,
+    "unicode": 96,
+    "defined": true
+  },
+  {
+    "byte": 97,
+    "unicode": 97,
+    "defined": true
+  },
+  {
+    "byte": 98,
+    "unicode": 98,
+    "defined": true
+  },
+  {
+    "byte": 99,
+    "unicode": 99,
+    "defined": true
+  },
+  {
+    "byte": 100,
+    "unicode": 100,
+    "defined": true
+  },
+  {
+    "byte": 101,
+    "unicode": 101,
+    "defined": true
+  },
+  {
+    "byte": 102,
+    "unicode": 102,
+    "defined": true
+  },
+  {
+    "byte": 103,
+    "unicode": 103,
+    "defined": true
+  },
+  {
+    "byte": 104,
+    "unicode": 104,
+    "defined": true
+  },
+  {
+    "byte": 105,
+    "unicode": 105,
+    "defined": true
+  },
+  {
+    "byte": 106,
+    "unicode": 106,
+    "defined": true
+  },
+  {
+    "byte": 107,
+    "unicode": 107,
+    "defined": true
+  },
+  {
+    "byte": 108,
+    "unicode": 108,
+    "defined": true
+  },
+  {
+    "byte": 109,
+    "unicode": 109,
+    "defined": true
+  },
+  {
+    "byte": 110,
+    "unicode": 110,
+    "defined": true
+  },
+  {
+    "byte": 111,
+    "unicode": 111,
+    "defined": true
+  },
+  {
+    "byte": 112,
+    "unicode": 112,
+    "defined": true
+  },
+  {
+    "byte": 113,
+    "unicode": 113,
+    "defined": true
+  },
+  {
+    "byte": 114,
+    "unicode": 114,
+    "defined": true
+  },
+  {
+    "byte": 115,
+    "unicode": 115,
+    "defined": true
+  },
+  {
+    "byte": 116,
+    "unicode": 116,
+    "defined": true
+  },
+  {
+    "byte": 117,
+    "unicode": 117,
+    "defined": true
+  },
+  {
+    "byte": 118,
+    "unicode": 118,
+    "defined": true
+  },
+  {
+    "byte": 119,
+    "unicode": 119,
+    "defined": true
+  },
+  {
+    "byte": 120,
+    "unicode": 120,
+    "defined": true
+  },
+  {
+    "byte": 121,
+    "unicode": 121,
+    "defined": true
+  },
+  {
+    "byte": 122,
+    "unicode": 122,
+    "defined": true
+  },
+  {
+    "byte": 123,
+    "unicode": 123,
+    "defined": true
+  },
+  {
+    "byte": 124,
+    "unicode": 124,
+    "defined": true
+  },
+  {
+    "byte": 125,
+    "unicode": 125,
+    "defined": true
+  },
+  {
+    "byte": 126,
+    "unicode": 126,
+    "defined": true
+  },
+  {
+    "byte": 127,
+    "unicode": 127,
+    "defined": true
+  },
+  {
+    "byte": 128,
+    "unicode": 8364,
+    "defined": true
+  },
+  {
+    "byte": 129,
+    "unicode": 129,
+    "defined": false
+  },
+  {
+    "byte": 130,
+    "unicode": 8218,
+    "defined": true
+  },
+  {
+    "byte": 131,
+    "unicode": 402,
+    "defined": true
+  },
+  {
+    "byte": 132,
+    "unicode": 8222,
+    "defined": true
+  },
+  {
+    "byte": 133,
+    "unicode": 8230,
+    "defined": true
+  },
+  {
+    "byte": 134,
+    "unicode": 8224,
+    "defined": true
+  },
+  {
+    "byte": 135,
+    "unicode": 8225,
+    "defined": true
+  },
+  {
+    "byte": 136,
+    "unicode": 710,
+    "defined": true
+  },
+  {
+    "byte": 137,
+    "unicode": 8240,
+    "defined": true
+  },
+  {
+    "byte": 138,
+    "unicode": 352,
+    "defined": true
+  },
+  {
+    "byte": 139,
+    "unicode": 8249,
+    "defined": true
+  },
+  {
+    "byte": 140,
+    "unicode": 338,
+    "defined": true
+  },
+  {
+    "byte": 141,
+    "unicode": 141,
+    "defined": false
+  },
+  {
+    "byte": 142,
+    "unicode": 381,
+    "defined": true
+  },
+  {
+    "byte": 143,
+    "unicode": 143,
+    "defined": false
+  },
+  {
+    "byte": 144,
+    "unicode": 144,
+    "defined": false
+  },
+  {
+    "byte": 145,
+    "unicode": 8216,
+    "defined": true
+  },
+  {
+    "byte": 146,
+    "unicode": 8217,
+    "defined": true
+  },
+  {
+    "byte": 147,
+    "unicode": 8220,
+    "defined": true
+  },
+  {
+    "byte": 148,
+    "unicode": 8221,
+    "defined": true
+  },
+  {
+    "byte": 149,
+    "unicode": 8226,
+    "defined": true
+  },
+  {
+    "byte": 150,
+    "unicode": 8211,
+    "defined": true
+  },
+  {
+    "byte": 151,
+    "unicode": 8212,
+    "defined": true
+  },
+  {
+    "byte": 152,
+    "unicode": 732,
+    "defined": true
+  },
+  {
+    "byte": 153,
+    "unicode": 8482,
+    "defined": true
+  },
+  {
+    "byte": 154,
+    "unicode": 353,
+    "defined": true
+  },
+  {
+    "byte": 155,
+    "unicode": 8250,
+    "defined": true
+  },
+  {
+    "byte": 156,
+    "unicode": 339,
+    "defined": true
+  },
+  {
+    "byte": 157,
+    "unicode": 157,
+    "defined": false
+  },
+  {
+    "byte": 158,
+    "unicode": 382,
+    "defined": true
+  },
+  {
+    "byte": 159,
+    "unicode": 376,
+    "defined": true
+  },
+  {
+    "byte": 160,
+    "unicode": 160,
+    "defined": true
+  },
+  {
+    "byte": 161,
+    "unicode": 161,
+    "defined": true
+  },
+  {
+    "byte": 162,
+    "unicode": 162,
+    "defined": true
+  },
+  {
+    "byte": 163,
+    "unicode": 163,
+    "defined": true
+  },
+  {
+    "byte": 164,
+    "unicode": 164,
+    "defined": true
+  },
+  {
+    "byte": 165,
+    "unicode": 165,
+    "defined": true
+  },
+  {
+    "byte": 166,
+    "unicode": 166,
+    "defined": true
+  },
+  {
+    "byte": 167,
+    "unicode": 167,
+    "defined": true
+  },
+  {
+    "byte": 168,
+    "unicode": 168,
+    "defined": true
+  },
+  {
+    "byte": 169,
+    "unicode": 169,
+    "defined": true
+  },
+  {
+    "byte": 170,
+    "unicode": 170,
+    "defined": true
+  },
+  {
+    "byte": 171,
+    "unicode": 171,
+    "defined": true
+  },
+  {
+    "byte": 172,
+    "unicode": 172,
+    "defined": true
+  },
+  {
+    "byte": 173,
+    "unicode": 173,
+    "defined": true
+  },
+  {
+    "byte": 174,
+    "unicode": 174,
+    "defined": true
+  },
+  {
+    "byte": 175,
+    "unicode": 175,
+    "defined": true
+  },
+  {
+    "byte": 176,
+    "unicode": 176,
+    "defined": true
+  },
+  {
+    "byte": 177,
+    "unicode": 177,
+    "defined": true
+  },
+  {
+    "byte": 178,
+    "unicode": 178,
+    "defined": true
+  },
+  {
+    "byte": 179,
+    "unicode": 179,
+    "defined": true
+  },
+  {
+    "byte": 180,
+    "unicode": 180,
+    "defined": true
+  },
+  {
+    "byte": 181,
+    "unicode": 181,
+    "defined": true
+  },
+  {
+    "byte": 182,
+    "unicode": 182,
+    "defined": true
+  },
+  {
+    "byte": 183,
+    "unicode": 183,
+    "defined": true
+  },
+  {
+    "byte": 184,
+    "unicode": 184,
+    "defined": true
+  },
+  {
+    "byte": 185,
+    "unicode": 185,
+    "defined": true
+  },
+  {
+    "byte": 186,
+    "unicode": 186,
+    "defined": true
+  },
+  {
+    "byte": 187,
+    "unicode": 187,
+    "defined": true
+  },
+  {
+    "byte": 188,
+    "unicode": 188,
+    "defined": true
+  },
+  {
+    "byte": 189,
+    "unicode": 189,
+    "defined": true
+  },
+  {
+    "byte": 190,
+    "unicode": 190,
+    "defined": true
+  },
+  {
+    "byte": 191,
+    "unicode": 191,
+    "defined": true
+  },
+  {
+    "byte": 192,
+    "unicode": 192,
+    "defined": true
+  },
+  {
+    "byte": 193,
+    "unicode": 193,
+    "defined": true
+  },
+  {
+    "byte": 194,
+    "unicode": 194,
+    "defined": true
+  },
+  {
+    "byte": 195,
+    "unicode": 195,
+    "defined": true
+  },
+  {
+    "byte": 196,
+    "unicode": 196,
+    "defined": true
+  },
+  {
+    "byte": 197,
+    "unicode": 197,
+    "defined": true
+  },
+  {
+    "byte": 198,
+    "unicode": 198,
+    "defined": true
+  },
+  {
+    "byte": 199,
+    "unicode": 199,
+    "defined": true
+  },
+  {
+    "byte": 200,
+    "unicode": 200,
+    "defined": true
+  },
+  {
+    "byte": 201,
+    "unicode": 201,
+    "defined": true
+  },
+  {
+    "byte": 202,
+    "unicode": 202,
+    "defined": true
+  },
+  {
+    "byte": 203,
+    "unicode": 203,
+    "defined": true
+  },
+  {
+    "byte": 204,
+    "unicode": 204,
+    "defined": true
+  },
+  {
+    "byte": 205,
+    "unicode": 205,
+    "defined": true
+  },
+  {
+    "byte": 206,
+    "unicode": 206,
+    "defined": true
+  },
+  {
+    "byte": 207,
+    "unicode": 207,
+    "defined": true
+  },
+  {
+    "byte": 208,
+    "unicode": 208,
+    "defined": true
+  },
+  {
+    "byte": 209,
+    "unicode": 209,
+    "defined": true
+  },
+  {
+    "byte": 210,
+    "unicode": 210,
+    "defined": true
+  },
+  {
+    "byte": 211,
+    "unicode": 211,
+    "defined": true
+  },
+  {
+    "byte": 212,
+    "unicode": 212,
+    "defined": true
+  },
+  {
+    "byte": 213,
+    "unicode": 213,
+    "defined": true
+  },
+  {
+    "byte": 214,
+    "unicode": 214,
+    "defined": true
+  },
+  {
+    "byte": 215,
+    "unicode": 215,
+    "defined": true
+  },
+  {
+    "byte": 216,
+    "unicode": 216,
+    "defined": true
+  },
+  {
+    "byte": 217,
+    "unicode": 217,
+    "defined": true
+  },
+  {
+    "byte": 218,
+    "unicode": 218,
+    "defined": true
+  },
+  {
+    "byte": 219,
+    "unicode": 219,
+    "defined": true
+  },
+  {
+    "byte": 220,
+    "unicode": 220,
+    "defined": true
+  },
+  {
+    "byte": 221,
+    "unicode": 221,
+    "defined": true
+  },
+  {
+    "byte": 222,
+    "unicode": 222,
+    "defined": true
+  },
+  {
+    "byte": 223,
+    "unicode": 223,
+    "defined": true
+  },
+  {
+    "byte": 224,
+    "unicode": 224,
+    "defined": true
+  },
+  {
+    "byte": 225,
+    "unicode": 225,
+    "defined": true
+  },
+  {
+    "byte": 226,
+    "unicode": 226,
+    "defined": true
+  },
+  {
+    "byte": 227,
+    "unicode": 227,
+    "defined": true
+  },
+  {
+    "byte": 228,
+    "unicode": 228,
+    "defined": true
+  },
+  {
+    "byte": 229,
+    "unicode": 229,
+    "defined": true
+  },
+  {
+    "byte": 230,
+    "unicode": 230,
+    "defined": true
+  },
+  {
+    "byte": 231,
+    "unicode": 231,
+    "defined": true
+  },
+  {
+    "byte": 232,
+    "unicode": 232,
+    "defined": true
+  },
+  {
+    "byte": 233,
+    "unicode": 233,
+    "defined": true
+  },
+  {
+    "byte": 234,
+    "unicode": 234,
+    "defined": true
+  },
+  {
+    "byte": 235,
+    "unicode": 235,
+    "defined": true
+  },
+  {
+    "byte": 236,
+    "unicode": 236,
+    "defined": true
+  },
+  {
+    "byte": 237,
+    "unicode": 237,
+    "defined": true
+  },
+  {
+    "byte": 238,
+    "unicode": 238,
+    "defined": true
+  },
+  {
+    "byte": 239,
+    "unicode": 239,
+    "defined": true
+  },
+  {
+    "byte": 240,
+    "unicode": 240,
+    "defined": true
+  },
+  {
+    "byte": 241,
+    "unicode": 241,
+    "defined": true
+  },
+  {
+    "byte": 242,
+    "unicode": 242,
+    "defined": true
+  },
+  {
+    "byte": 243,
+    "unicode": 243,
+    "defined": true
+  },
+  {
+    "byte": 244,
+    "unicode": 244,
+    "defined": true
+  },
+  {
+    "byte": 245,
+    "unicode": 245,
+    "defined": true
+  },
+  {
+    "byte": 246,
+    "unicode": 246,
+    "defined": true
+  },
+  {
+    "byte": 247,
+    "unicode": 247,
+    "defined": true
+  },
+  {
+    "byte": 248,
+    "unicode": 248,
+    "defined": true
+  },
+  {
+    "byte": 249,
+    "unicode": 249,
+    "defined": true
+  },
+  {
+    "byte": 250,
+    "unicode": 250,
+    "defined": true
+  },
+  {
+    "byte": 251,
+    "unicode": 251,
+    "defined": true
+  },
+  {
+    "byte": 252,
+    "unicode": 252,
+    "defined": true
+  },
+  {
+    "byte": 253,
+    "unicode": 253,
+    "defined": true
+  },
+  {
+    "byte": 254,
+    "unicode": 254,
+    "defined": true
+  },
+  {
+    "byte": 255,
+    "unicode": 255,
+    "defined": true
+  }
+]

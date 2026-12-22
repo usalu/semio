@@ -14,7 +14,7 @@
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🔎️discovery/**/*",
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧩️contribution/🧬️schema/**/*",
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚀️local-hub/🧬️schema/**/*",
-        "{workspaceRoot}/🧰️framework/🔨️modules/📇️directory/🎫️local-session/🗄️broker/🧬️schema/**/*"
+        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🎫️local-session/🗄️broker/🧬️schema/**/*"
       ],
       "outputs": [],
       "options": {

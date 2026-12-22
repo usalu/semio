@@ -65,7 +65,7 @@ fn e12_03(c: &Case) -> R {
     Ok(vec![
         Outcome::info("delta_q1", "Compartment size factor δ_q1", "Abschnittsgrößenfaktor δ_q1", QuantityKind::Dimensionless, dq1).steps(format!("δ_q1({area:.0} m²) = {dq1:.4}.")).basis(&["ndp.en1991.e12.annex-e"]),
         Outcome::info("delta_n", "Active measures factor δ_n", "Faktor aktive Maßnahmen δ_n", QuantityKind::Dimensionless, dn).steps(format!("δ_n = {dn:.4}.")).basis(&["ndp.en1991.e12.annex-e"]),
-        Outcome::info("q_fd", "Design fire load q_f,d", "Bemessungsbrandlast q_f,d", QuantityKind::Energy, qfd).steps(format!("q_f,d = q_f,k({source})·m·δ_q1·δ_q2·δ_n = {:.3} MJ/m².", qfd / 1e6)).basis(&["ndp.en1991.e12.annex-e"]),
+        Outcome::info("q_fd", "Design fire load q_f,d", "Bemessungsbrandlast q_f,d", QuantityKind::EnergyPerArea, qfd).steps(format!("q_f,d = q_f,k({source})·m·δ_q1·δ_q2·δ_n = {:.3} MJ/m².", qfd / 1e6)).basis(&["ndp.en1991.e12.annex-e"]),
     ])
 }
 
@@ -94,7 +94,7 @@ fn german_fire_load(c: &Case) -> R {
         }
         source => return Err(format!("unknown fire load basis {source}")),
     };
-    Ok(vec![Outcome::info("q_fd", "Design fire load q_f,d", "Bemessungsbrandlast q_f,d", QuantityKind::Energy, qfd * 1.0e6)
+    Ok(vec![Outcome::info("q_fd", "Design fire load q_f,d", "Bemessungsbrandlast q_f,d", QuantityKind::EnergyPerArea, qfd * 1.0e6)
         .steps(steps)])
 }
 

@@ -1,6 +1,6 @@
 //! 📥️ Exact-request GLB delivery through the renderer's existing paged asset lane.
 use std::sync::{Mutex, OnceLock};
-use infinite_world::world::{World3dMeshAsset, WorldAssetFault, WorldAssetRequestKind, WorldAssetRequestToken};
+use infinite_world::world::{RetainedSource, World3dMeshAsset, WorldAssetFault, WorldAssetRequestKind, WorldAssetRequestToken};
 
 pub const CAPACITY: usize = 16;
 
@@ -48,9 +48,17 @@ pub struct IconExportAssetRequest {
 
 impl IconExportAssetRequest {
     pub fn new(url: &str) -> Result<Self, IconExportAssetFault> {
+        Self::reserve(|| crate::asset_authority::reserve_renderer_asset_request(WorldAssetRequestKind::Glb, url))
+    }
+
+    pub fn new_inline(handle: &str, source: RetainedSource) -> Result<Self, IconExportAssetFault> {
+        Self::reserve(|| crate::asset_authority::reserve_renderer_inline_glb(handle, source))
+    }
+
+    fn reserve(reserve: impl FnOnce() -> Result<WorldAssetRequestToken, WorldAssetFault>) -> Result<Self, IconExportAssetFault> {
         let mut slots = slots().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let index = slots.iter().position(Option::is_none).ok_or(IconExportAssetFault::Busy)?;
-        let token = crate::asset_authority::reserve_renderer_asset_request(WorldAssetRequestKind::Glb, url).map_err(IconExportAssetFault::Authority)?;
+        let token = reserve().map_err(IconExportAssetFault::Authority)?;
         slots[index] = Some(Slot { token, asset: None, fault: None, cancelled: false });
         Ok(Self { token: Some(token) })
     }

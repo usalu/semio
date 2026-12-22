@@ -1,0 +1,5 @@
+# Compiler root and descriptor lane
+
+No supported ordinary same-checkout dev selector for a separate funded compiler root was established. The Darwin funded compiler owner binds its exact reservation, child directory, geometry and issued custody. Backend selection uses the existing unique physical anchor: a conflicting explicit backend without reuse refuses, and reuse selects the anchor owner. A preference environment variable is not a conversion or independent funding authority. No alternate command or storage mutation was attempted.
+
+At 01:35:07 UTC, q6e1abb metadata named semio-plugin-describe, had no restart hold, empty live-marker directory and no exact lane claim file observed. Its recorded size was 3454476872 logical bytes; this is not physical reclaim proof. It is a recent retained product lane with an actual product receipt, so normal pressure collection must independently acquire and recheck the lane, preserve binding and receipt evidence, and decide eligibility. Other product lanes existed. The sample does not authorize removal and may become stale.

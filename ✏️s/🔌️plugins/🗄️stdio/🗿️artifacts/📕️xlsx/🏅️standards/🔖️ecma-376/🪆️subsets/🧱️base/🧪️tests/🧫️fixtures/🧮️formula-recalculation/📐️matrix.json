@@ -1,0 +1,100 @@
+{
+  "scalar": {
+    "cases": [
+      {
+        "id": "matrix-determinants",
+        "sheets": [
+          {
+            "name": "S",
+            "cells": {
+              "A1": "=MDETERM({1,2;3,4})",
+              "A2": "=MDETERM({0,1;2,3})",
+              "A3": "=MDETERM({1,2;2,4})",
+              "A4": "=MDETERM({1,2,3;4,5,6})",
+              "A5": "=MDETERM({1,\"x\";3,4})"
+            }
+          }
+        ],
+        "expected": {
+          "S!A1": -2,
+          "S!A2": -2,
+          "S!A3": 0,
+          "S!A4": {
+            "error": "#VALUE!"
+          },
+          "S!A5": {
+            "error": "#VALUE!"
+          }
+        }
+      }
+    ]
+  },
+  "arrays": [
+    {
+      "formula": "MUNIT(3)",
+      "result": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "formula": "MINVERSE({1,2;3,4})",
+      "result": [
+        [
+          -2,
+          1
+        ],
+        [
+          1.5,
+          -0.5
+        ]
+      ]
+    },
+    {
+      "formula": "MMULT({1,2,3;4,5,6},{7,8;9,10;11,12})",
+      "result": [
+        [
+          58,
+          64
+        ],
+        [
+          139,
+          154
+        ]
+      ]
+    },
+    {
+      "formula": "MINVERSE({1,2;2,4})",
+      "result": [
+        [
+          {
+            "error": "#NUM!"
+          }
+        ]
+      ]
+    },
+    {
+      "formula": "MMULT({1,2},{1,2})",
+      "result": [
+        [
+          {
+            "error": "#VALUE!"
+          }
+        ]
+      ]
+    }
+  ]
+}

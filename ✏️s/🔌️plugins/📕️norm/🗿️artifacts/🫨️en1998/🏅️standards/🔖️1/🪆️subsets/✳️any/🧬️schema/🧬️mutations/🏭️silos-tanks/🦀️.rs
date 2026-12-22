@@ -27,6 +27,7 @@ pub mod change_silo_content_category;
 
 pub use semio_s_artifact_norm_en1998_mut_silos_tanks_silo_tank::{change_silo_filling_ratio, change_silo_n_rd_n, change_silo_q_nominal, change_silo_v_rd_n, change_tank_filling_ratio, change_tank_v_rd_n};
 
+pub use semio_s_artifact_norm_en1998_mut_silos_tanks_tank::shell_events;
 pub use semio_s_artifact_norm_en1998_mut_silos_tanks_tank::{change_tank_content_category, change_tank_content_qk_n, change_tank_height_m, change_tank_permanent_gk_n, change_tank_radius_m, insert_tank, remove_tank};
 
 pub use semio_s_artifact_norm_en1998_mut_silos_tanks_shell::{change_tank_shell_t_m, change_tank_shell_str_mpa};

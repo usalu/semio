@@ -4,7 +4,7 @@
 
 extern crate infinite_canvas as infinite_world;
 use infinite_world::world::{
-    WorldAssetFault, WorldAssetFetchOwner, WorldAssetIoAuthority, WorldAssetMetadataId, WorldAssetRequestKind, WorldAssetRequestToken, WorldAssetResponsePage, WORLD_ASSET_REQUEST_CAPACITY, WORLD_ASSET_RESPONSE_PAGE_BYTES,
+    RetainedSource, WorldAssetFault, WorldAssetFetchOwner, WorldAssetIoAuthority, WorldAssetMetadataId, WorldAssetRequestKind, WorldAssetRequestToken, WorldAssetResponsePage, WORLD_ASSET_REQUEST_CAPACITY, WORLD_ASSET_RESPONSE_PAGE_BYTES,
     WORLD_ASSET_RESPONSE_PAGE_CAPACITY,
 };
 use semio_renderer_wgpu_contracts::AdmittedSurfaceToken;

@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "id": "euro-conversions",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "=EUROCONVERT(1.2,\"DEM\",\"EUR\")",
+            "A2": "=EUROCONVERT(1.2,\"DEM\",\"EUR\",TRUE)",
+            "A3": "=EUROCONVERT(100,\"EUR\",\"ITL\")",
+            "A4": "=EUROCONVERT(100,\"EUR\",\"DEM\")",
+            "A5": "=EUROCONVERT(100,\"DEM\",\"DEM\")",
+            "A6": "=EUROCONVERT(100,\"DEM\",\"FRF\",TRUE)",
+            "A7": "=EUROCONVERT(100,\"DEM\",\"FRF\",TRUE,3)",
+            "A8": "=EUROCONVERT(-100,\"EUR\",\"BEF\")",
+            "A9": "=EUROCONVERT(100,\"EUR\",\"PTE\")",
+            "A10": "=EUROCONVERT(100,\"EUR\",\"GRD\")",
+            "A11": "=EUROCONVERT(1.234,\"EUR\",\"EUR\")",
+            "A12": "=EUROCONVERT(1,\"USD\",\"EUR\")",
+            "A13": "=EUROCONVERT(1,\"EUR\",\"DEM\",TRUE,2)",
+            "A14": "=EUROCONVERT(1,\"FRF\",\"EUR\",TRUE,3)",
+            "A15": "=EUROCONVERT(1,\"FRF\",\"EUR\",FALSE,3)",
+            "A16": "=EUROCONVERT(1,\"FRF\",\"DEM\",TRUE,3)"
+          }
+        }
+      ],
+      "expected": {
+        "S!A1": 0.61,
+        "S!A2": 0.6135502574354622,
+        "S!A3": 193627,
+        "S!A4": 195.58,
+        "S!A5": 100,
+        "S!A6": 335.3854885138279,
+        "S!A7": 335.194027,
+        "S!A8": -4034,
+        "S!A9": 20048.2,
+        "S!A10": 34075.0,
+        "S!A11": 1.234,
+        "S!A12": {
+          "error": "#VALUE!"
+        },
+        "S!A13": {
+          "error": "#VALUE!"
+        },
+        "S!A14": 0.152,
+        "S!A15": 0.15,
+        "S!A16": 0.29728616
+      },
+      "date1904": false
+    }
+  ]
+}

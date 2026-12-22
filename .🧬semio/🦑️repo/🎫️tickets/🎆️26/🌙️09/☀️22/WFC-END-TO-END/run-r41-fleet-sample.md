@@ -1,0 +1,3 @@
+# Fleet capacity sample
+
+At 2026-12-21 01:50 UTC the read-only fleet status reports eight host-level free machines, but most have no execution record and that state does not establish a viable native route or a published current source cut. The execution fleet reports `g1-server` with headroom, width 4, and busy; `g1-m11` and `g1-m18` report one unit of width but are in a seven-second memory cooldown after refusals. Other registered macOS executors report zero width because of headroom or queued local work. The server host sample is itself busy at 94.5% CPU and load 58.35. This is a point-in-time observation, not proof that the Browser component can run remotely. No remote operation was submitted.

@@ -28,6 +28,7 @@ import Ajv from "ajv";
 import lifecycleSchema from "../../../../🔌️plugin/🧪️tests/🧫️fixtures/📄️natural-file-lifecycle/📄️lifecycle.schema.json";
 import { encodeAppCommand } from "@semio-tech/framework/app-channel";
 import { createTurnPump } from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts";
+import { createUnsolicitedHostEffectsV1 } from "../../🧱️elements/🔌️PluginRuntime/🏁️operation-completion/🟦️.ts";
 import type { WireTurnResult } from "../../🧱️elements/🔌️PluginRuntime/🪝️wire-codec/🟦️.ts";
 import { cleanup } from "@semio-tech/ui-react/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -143,6 +144,9 @@ describe("framework renderer hosts", () => {
     const observed: string[] = [];
     const acknowledgement = { kind: "message", payload: { source: { tag: "shell", val: instance }, payload: [1] } };
     let acknowledgedBeforeAbort = false;
+    const unsolicitedHostEffects = createUnsolicitedHostEffectsV1();
+    const unsolicited = vi.fn(() => true);
+    unsolicitedHostEffects.subscribe(instance, unsolicited);
     const publish = vi.fn((outcome: unknown) => {
       if (typeof outcome === "object" && outcome !== null && "error" in outcome) acknowledgedBeforeAbort = observed.includes("acknowledge");
     });
@@ -154,6 +158,7 @@ describe("framework renderer hosts", () => {
         closingInstances: new Set(),
         actorIdByInstance: new Map([[instance, actorId]]),
         documentBindings: new Map(),
+        unsolicitedHostEffects,
         turnOutcomes: { push: publish },
       } as unknown as Parameters<typeof createTurnPump>[0],
       {
@@ -193,6 +198,7 @@ describe("framework renderer hosts", () => {
     expect(publish.mock.calls).toEqual([[{ instanceId: instance, error: fixture.reason }], [{ instanceId: instance, frames: [] }]]);
     expect(observed).toEqual(fixture.expectedCrossings);
     expect(acknowledgedBeforeAbort).toBe(true);
+    expect(unsolicited).not.toHaveBeenCalled();
   });
 
   it("preserves the import failure when retiring the fresh owner also fails", async () => {

@@ -1,0 +1,114 @@
+{
+  "cases": [
+    {
+      "name": "complete release cache",
+      "entries": [
+        {
+          "name": ".fingerprint",
+          "kind": "directory",
+          "bytes": 20
+        },
+        {
+          "name": "build",
+          "kind": "directory",
+          "bytes": 80
+        },
+        {
+          "name": "deps",
+          "kind": "directory",
+          "bytes": 300
+        },
+        {
+          "name": "trunk.d",
+          "kind": "file",
+          "bytes": 10
+        },
+        {
+          "name": ".cargo-build-lock",
+          "kind": "file",
+          "bytes": 0
+        }
+      ],
+      "expected": [
+        ".fingerprint",
+        "build",
+        "deps"
+      ],
+      "bytes": 400
+    },
+    {
+      "name": "missing known directory",
+      "entries": [
+        {
+          "name": "deps",
+          "kind": "directory",
+          "bytes": 10
+        }
+      ],
+      "expected": [
+        "deps"
+      ],
+      "bytes": 10
+    },
+    {
+      "name": "symlink refused",
+      "entries": [
+        {
+          "name": "deps",
+          "kind": "symlink",
+          "bytes": 0
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "duplicate name refused",
+      "entries": [
+        {
+          "name": "deps",
+          "kind": "directory",
+          "bytes": 1
+        },
+        {
+          "name": "deps",
+          "kind": "directory",
+          "bytes": 1
+        }
+      ],
+      "error": true
+    },
+    {
+      "name": "unexpected directory refused",
+      "entries": [
+        {
+          "name": "other",
+          "kind": "directory",
+          "bytes": 2
+        }
+      ],
+      "error": true
+    }
+  ],
+  "stampCases": [
+    {
+      "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accepted": true
+    },
+    {
+      "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accepted": false
+    },
+    {
+      "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accepted": false
+    },
+    {
+      "actual": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+      "accepted": false
+    }
+  ]
+}

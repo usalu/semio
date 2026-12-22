@@ -1,0 +1,7 @@
+# Corrected source synchronization wait
+
+At 04:19 UTC on 2026-12-21, owned synchronization PID 2760 was running the bounded Repo preparation script for the Hub Process component. Its only child PID 2782 was the owned termination reaper, not a Cargo worker (`20261221T041839146Z-19149-a8lpeq`). Repo MCP lease status showed PID 2760 in `repo:compiler-writer:headroom` while holding its selected preparation scope. The compiler image had 2,804,715,520 bytes free at 04:19:35 (`20261221T041933034Z-21666-c6n9kd`), below the authenticated 4 GiB workspace writer admission. The visible main log continues reporting run-source activity and does not itself print the nested waiter message.
+
+`📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🧪️tests/🔬️script-commands/🟦️.ts` implements `BoundedSynchronizeScript`: selected Cargo dependency execution is wrapped in `withCompilerWorkspaceSharedWriteV1` before the child is launched. The reaper being idle is normal; the observed owner phase and physical sample identify an admission wait, not proof of deadlock. Existing schema limits the headroom wait and preserves cancellation and relief.
+
+The established `captureComponentRunSourceV1` path calls `prepareComponentOwnersV1` before sealing the source. No stock authenticated capture-before-synchronization ingress that avoids this prerequisite was established. Merely capturing the checkout through a different unverified interface would not prove the selected Cargo ownership and lock-settlement contract. No process, lease, source, cache or storage was changed.

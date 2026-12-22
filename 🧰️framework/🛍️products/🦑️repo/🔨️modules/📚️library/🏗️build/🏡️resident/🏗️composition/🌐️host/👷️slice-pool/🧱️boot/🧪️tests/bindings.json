@@ -1,0 +1,8 @@
+{
+  "bindings": [
+    "layerVerdictCountsV1",
+    "closureCollectionsV1",
+    "closureEntryCountsV1",
+    "flushClosureGraphsV1"
+  ]
+}

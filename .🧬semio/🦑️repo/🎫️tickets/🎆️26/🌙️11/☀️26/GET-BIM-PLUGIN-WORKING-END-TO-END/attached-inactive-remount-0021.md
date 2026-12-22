@@ -1,0 +1,9 @@
+# Attached but unmounted persistent image
+
+The shared reserved phase of an existing-image remount must observe without remounting. Previously an exactly attached image with no mounted entities fell into the mounted-association guard and aborted before the exclusive writer could use the existing stranded-image recovery.
+
+The reserved reader now classifies that state as inactive only when the image inventory is bounded and complete, every device entry is valid and unique, no entity is mounted, the observed mount and backing devices are identical, and the original underlying mount directory remains exact and empty. This classification conveys no permission to operate on a device: the existing exclusive writer reobserves and owns recovery. Multiple whole-disk entries remain permitted because APFS may expose synthesized devices. Foreign mounted entities are rejected.
+
+Red run 20261221T002007898Z-33782-8t8s7j; final green run 20261221T002129534Z-34776-2v3bn7, nine language-neutral cases and 18 assertions with a SQLite oracle. The fixture checks the classification, not a physical mount. Live browser/installer retries are owned by the parent. The source change adds no runtime imports and uses the existing command schema.
+
+The general opener also uses shared inspection, and the original recovery expression lacked a writer gate. The source now requires the actual writer proof before calling stranded-image recovery; all shared open modes may classify a strictly unmounted observation as inactive and leave exclusive recovery to the writer. Retirement remains excluded. Red 20261221T002237942Z-36060-9bye20, green 20261221T002259617Z-36461-k7alnl (11 cases, 22 assertions). Parent observed the real image mounted by the normal browser/installer wave; this fixture does not itself execute a mount or test an entire guard transition.

@@ -156,6 +156,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
 }
 
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> PluginApp for VcsArtifactApp<A, M> {
+    fn document_query(&self, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        let revision = u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().ok()?);
+        A::document_query(self.stores.store.snapshot_ref(), revision, capability, payload, output, admit)
+    }
 
     fn begin_projection_capture(&mut self, operation:u64, receipt:[u8;32], maximum_bytes:usize, cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         let instance=self.tools.live_runtime_instance_id.ok_or_else(|| plugin_sdk_fault("projection capture requires the live instance"))?;
@@ -499,7 +503,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let lw=(0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|i|self.tools.latest_wins_commands.entry(i)).map(|(id,p)|format!(" lw{id}:ctx/lookup/accepted/closing/key={:?}",(p.context_ready,p.lookup_started,p.accepted,p.closing,p.key_copy.as_ref().map(|k|(k.part,k.prefix,k.offset))))).unwrap_or_default();
         let command = format!("command idle={} shared pending={} reason={:?} route cache={} route delivery={} action delivery={} original emission={} original typed command={}", self.original_command_scope.is_idle(), self.lifecycle_ref().shared_command_source_pending(), self.lifecycle_ref().shared_command_source_pending_reason(), self.host_events.routes.cache_busy(), self.host_events.routes.delivering, !self.host_events.action_delivery.terminal_is_empty(), self.original_emission.pending(), self.original_typed_command.pending());
         let diagnostic = format!("{operations}{lw} | {command} | gates resumes={} delivering={} typing={} emission_host={} emission_input={} typed_input={} typed_receipt={} typed_meta={} typed_production={} action_source={} | lw={} ob={}/{}/{}/{} pr={} fa={} q={} ctor={} ext={} reserved={}/{} resumes_pending={} routes_pending={}", self.host_events.resumes.in_flight(), self.host_events.delivering, self.original_typing.pending(), self.original_emission.host_active(), self.original_emission.input.is_some(), self.original_typed_command.input_ready(), self.original_typed_command.receipt.is_some(), self.original_typed_command.metadata.is_some(), self.original_typed_command.production_pending(), self.ingress.action_source_pending(), self.tools.latest_wins_commands.len(), self.tools.typed_effect_outbox.len(), self.tools.typed_event_outbox.len(), self.tools.typed_ui_outbox.len(), self.tools.typed_completion_outbox.len(), self.tools.operation_progress_retired, self.child_composition.derivable_follow_awaits_retirement(&self.stores), self.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()),self.constructor.store_constructor_is_pending(),InstanceExtensions::has_pending_work(&self.extension_ref()),self.pending.reserved_commits.len(),self.pending.reserved_commit_outcome.is_some(),self.host_events.resumes.pending(),self.host_events.routes.pending());
-        format!("{diagnostic} | follow={:?} refold={}/{} | {} {} | close blockers: {}", self.tools.original_tool_follow.as_ref().map(|follow|follow.progress()), self.tool_machines.refold_owed, self.tool_machines.refold_request, semio_framework_job::StepLedger::silent_gate_text(), semio_framework_job::StepLedger::silent_gate_detail_text(), self.lifecycle_ref().close_blockers_debug().replace('\n', "; "))
+        let run_frontier = self.tool_runs.entries.first().map(|entry| { let (sequence,phase,bytes,page,op)=entry.native.diagnostic_frontier(); let (rank,group)=entry.trace.diagnostic_compaction(); format!("{}:{}:{sequence}:{phase}:{bytes}:{page}:{op}:{rank}:{group}",entry.slot.run,entry.slot.generation) }).unwrap_or_default();
+        #[cfg(feature = "artifact-app-testing")]
+        let run_domain = self.tool_runs.entries.first().map(|entry| (entry.operations.diagnostic_cursor(&self.stores.store, semio_framework_job::INTERACTIVE_LANE_FUEL), entry.operations.diagnostic_ingress(&self.stores.store, semio_framework_job::INTERACTIVE_LANE_FUEL)));
+        #[cfg(not(feature = "artifact-app-testing"))]
+        let run_domain: Option<()> = None;
+        format!("{diagnostic} | run_frontier={run_frontier} | run_domain={run_domain:?} | follow={:?} refold={}/{} | {} {} | close blockers: {}", self.tools.original_tool_follow.as_ref().map(|follow|follow.progress()), self.tool_machines.refold_owed, self.tool_machines.refold_request, semio_framework_job::StepLedger::silent_gate_text(), semio_framework_job::StepLedger::silent_gate_detail_text(), self.lifecycle_ref().close_blockers_debug().replace('\n', "; "))
     }
 
     fn has_pending_typed_operations(&self) -> bool {

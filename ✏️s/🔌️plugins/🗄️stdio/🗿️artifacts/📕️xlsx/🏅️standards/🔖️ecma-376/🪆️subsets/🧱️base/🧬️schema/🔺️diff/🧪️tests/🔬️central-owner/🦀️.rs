@@ -73,7 +73,7 @@ fn cell_xml(body: &str) -> XmlNode {
 }
 
 fn test_input(edit: WorkbookEdit) -> (XlsxSnapshot, XlsxDiff, String, semio_s_artifact_stdio_xml::schema::snapshot::XmlDocument) {
-    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
     if let WorkbookEdit::Calculation(case) = edit { return calculation_input(snapshot, case); }
     let path = snapshot.worksheet_part_paths().into_iter().next().unwrap();
     let cases: serde_json::Value = serde_json::from_str(include_str!("cases.json")).unwrap();

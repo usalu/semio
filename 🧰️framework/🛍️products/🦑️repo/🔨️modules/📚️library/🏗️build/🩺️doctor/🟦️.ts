@@ -60,7 +60,7 @@ export type GrantFactsV1=Readonly<{operation:string;pid:number;jobs:number;reser
 export type CapacityWaiterFactsV1=Readonly<{operation:string;pid:number;needMegabytes:number;waitedSeconds:number;reason:string;blocker?:string;holder?:"self"|"other"|"none"}>;
 export type CapacityFactsV1=Readonly<{headroomMegabytes:number;grants:readonly GrantFactsV1[];waiters:readonly CapacityWaiterFactsV1[]}>;
 export type SessionsFactsV1=Readonly<{live:number;idle:number;gone:number;damaged:number}>;
-export type GraphFactsV1=Readonly<{pointer:"present"|"absent"|"damaged";generation:number|null;manifest:"present"|"missing"|"damaged"|"none";owners:number|null;publishedAgeSeconds:number|null;implementationNewerSeconds:number|null}>;
+export type GraphFactsV1=Readonly<{pointer:"present"|"absent"|"damaged";generation:number|null;manifest:"present"|"missing"|"damaged"|"none";owners:number|null;publishedAgeSeconds:number|null;implementationNewerSeconds:number|null;missingImages?:readonly string[]}>;
 export type DependencyScopeFactsV1=Readonly<{scope:string;generation:string;directory:"ready"|"unready"|"missing";inputsNewer:string|null}>;
 export type DependenciesFactsV1=Readonly<{pointers:"present"|"absent";scopes:readonly DependencyScopeFactsV1[];orphans:number;orphanEstimatedBytes:number;unready:number;unreadyOldestSeconds:number|null}>;
 /** 🌐️ What the remote cache server last recorded about what it keeps (`.retention/status.json`): the puts of the last 24 h, the percent of them still stored and the two numbers of the remote cache policy that judge it. */

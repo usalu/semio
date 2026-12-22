@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-graph-producer",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261221T1200",
+ "origin": "g1-server",
+ "atMs": 1797895123874,
+ "digest": "0677534c2ce12fd4",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_framework_repo_graph_producer",
+  "message": "this function takes 3 arguments but 2 arguments were supplied",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs",
+  "line": 275
+ }
+}

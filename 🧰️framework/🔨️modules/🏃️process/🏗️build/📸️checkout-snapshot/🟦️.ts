@@ -530,7 +530,8 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
   const {files:fileCount,bytes:total}=table.totals();
   const receipt:ReceiptV1={version:1,origin,digest,files:fileCount,links:table.length-fileCount,bytes:total,selection};
   let displaced:string|undefined;
-  const reusable=holder.includes("-")&&await withGenerationV1(base,id,"shared",signal,async()=>{
+  const reusable=request.readOnly!==false&&await withGenerationV1(base,id,"shared",signal,async()=>{
+   if(!(await lstat(root).catch(()=>undefined))?.isDirectory())return false;
    const retained=await readWarmReceipt(root,origin,id,signal);
    if(!retained||retained.digest!==digest||!sameSelection(retained.selection,selection))return false;
    const verified=await verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true,signal,...request.fileObserver?{fileObserver:request.fileObserver(root)}:{}}).catch(()=>{signal.throwIfAborted();return;});
@@ -596,6 +597,7 @@ async function matchesCheckoutDirectories(root:string,expected:Set<string>,signa
   signal.throwIfAborted();
   for(const entry of await readdir(path,{withFileTypes:true})){
    if(!entry.isDirectory())continue;
+   if(protocol.excludeEverywhere.includes(entry.name)||path===root&&protocol.excludeRootEntries.includes(entry.name))continue;
    const directory=join(path,entry.name);
    if(!expected.delete(posix(relative(root,directory)))||!await walk(directory))return false;
   }

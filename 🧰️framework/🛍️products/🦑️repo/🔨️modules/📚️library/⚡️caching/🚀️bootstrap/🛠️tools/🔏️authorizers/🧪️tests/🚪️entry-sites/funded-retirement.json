@@ -1,0 +1,17 @@
+{
+  "dynamicImports": [
+    "./🪦️funded-retirement/🟦️.ts",
+    "./🪦️funded-retirement/📓️intent/🟦️.ts",
+    "./🪦️funded-retirement/🔣️schema.json",
+    "../../🟦️.ts",
+    "../../🌱️birth/🧾️claim/🟦️.ts"
+  ],
+  "exports": [
+    ["requirePersistentFundedRetirementSettledV1", "capturePersistentFundedRetirementRosterV1", "classifyPersistentFundedRetirementRosterV1", "requirePersistentFundedRetirementProjectedPathsV1"],
+    ["readFundedRetirementIntentV1", "publishFundedRetirementIntentV1", "markFundedRetirementIntentAbsentV1", "finishFundedRetirementIntentV1"],
+    [],
+    ["readNativeStorageChildRetirementAllocationV1", "requireNativeStorageSettledChildRetirementV1"],
+    ["captureRecoveredNativeCreatorClaimWitnessV1", "verifyRecoveredNativeCreatorClaimWitnessV1"]
+  ],
+  "protocolFields": ["quarantineSuffix", "recordSuffix", "pendingSuffix"]
+}

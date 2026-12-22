@@ -47,7 +47,7 @@ impl GlbSchemaCursor {
             return Err("GLB accessor omitted required fixed fields");
         }
         let slot = usize::from(self.output.accessor_len);
-        if slot == GLB_SCHEMA_ITEM_CAPACITY {
+        if slot == GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY {
             return Err("GLB accessor count exceeded fixed item credits");
         }
         self.output.accessors[slot] = Some(accessor);
@@ -61,7 +61,7 @@ impl GlbSchemaCursor {
             return Err("GLB bufferView omitted its byte length");
         }
         let slot = usize::from(self.output.view_len);
-        if slot == GLB_SCHEMA_ITEM_CAPACITY {
+        if slot == GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY {
             return Err("GLB bufferView count exceeded fixed item credits");
         }
         self.output.views[slot] = Some(view);
@@ -251,6 +251,15 @@ pub(super) struct GlbInstanceOutput {
     pub(super) vertex_count: u32,
     pub(super) index_count: u32,
     pub(super) explicit_normals: bool,
+    pub(super) reflected: bool,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct GlbLineInstance {
+    pub(super) primitive: u16,
+    pub(super) matrix: GlbMatrix,
+    pub(super) source_count: u32,
+    pub(super) segment_count: u32,
 }
 
 #[derive(Clone, Copy)]
@@ -271,6 +280,9 @@ pub(super) enum GlbPlanMode {
 pub(super) struct GlbInstancePlanCursor {
     pub(super) instances: Box<[Option<GlbInstanceOutput>; GLB_SCHEMA_ITEM_CAPACITY]>,
     pub(super) instance_len: u16,
+    pub(super) lines: Box<[Option<GlbLineInstance>; GLB_SCHEMA_ITEM_CAPACITY]>,
+    pub(super) line_len: u16,
+    pub(super) line_segments: u32,
     pub(super) stack: Box<[Option<GlbNodePlanFrame>; GLB_SCHEMA_ITEM_CAPACITY]>,
     pub(super) stack_len: u16,
     pub(super) mode: GlbPlanMode,

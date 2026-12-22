@@ -1,0 +1,64 @@
+{
+  "title": "Recover launcher namespace of another machine state",
+  "emoji": "🏘️",
+  "status": "closed",
+  "description": "Make a node_modules link into this checkout's store under another machine state recoverable in the launcher namespace classifier, with shared fixtures and bilingual remedy.",
+  "summary": "The launcher now refuses a root node_modules link into this checkout's store under another machine state with a bilingual namespaceForeignState failure naming SEMIO_MACHINE_STATE_DIRECTORY and repo dependencies sync --all; repair operations still run. Launcher test sandboxes no longer see the ambient machine state. Launcher Go package 140 passed, 0 failed; TypeScript oracle 5 passed. The installed retained launcher (1.0.0) is not rebuilt.",
+  "goal": "🎯repobinary",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 01:40:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "Make a node_modules link into this checkout's store under another machine state recoverable in the launcher namespace classifier, with shared fixtures and bilingual remedy.",
+      "llm": "sonnet-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-22 01:40:18",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "summary": "The launcher now refuses a root node_modules link into this checkout's store under another machine state with a bilingual namespaceForeignState failure naming SEMIO_MACHINE_STATE_DIRECTORY and repo dependencies sync --all; repair operations still run. Launcher test sandboxes no longer see the ambient machine state. Launcher Go package 140 passed, 0 failed; TypeScript oracle 5 passed. The installed retained launcher (1.0.0) is not rebuilt.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go/🏗️entry/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go/📦️workspace-namespace/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go/🗂️runtime-registry/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️workspaces/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️workspaces/🧫️fixtures/🏘️foreign-state.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🧪️tests/🏷️managed-workspaces/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🧪️tests/🏷️managed-workspaces/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🧪️tests/🗂️registry-contract/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🧪️tests/🧰️harness/🐹️.go"
+        }
+      ]
+    }
+  ]
+}

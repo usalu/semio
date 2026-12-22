@@ -1,8 +1,9 @@
 //! 🧭️ Selects native test runners from bounded, physically admitted inputs.
 
-use semio_framework_toml_syntax::{parse, Value as Toml};
+use semio_framework_toml_syntax::Value as Toml;
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::HashMap;
 
 #[path = "🗂️workspace/🦀️.rs"]
 pub(super) mod workspace;
@@ -43,21 +44,38 @@ pub(super) fn case_feature(file: &str, tests: &str) -> Option<String> {
 
 type Read<'a> = dyn FnMut(&str) -> Option<Option<String>> + 'a;
 
-pub(super) fn go(file: &str, name: &str, read: &mut Read<'_>) -> Option<Option<Selection>> {
-    let package = ancestors(file).next()?;
-    for directory in ancestors(file) {
-        let manifest = join(directory, name);
-        if read(&manifest)?.is_some() {
-            let argument = if package == directory { ".".to_owned() } else {
-                let below = if directory == "." { package } else { package.strip_prefix(directory)?.strip_prefix('/')? };
-                format!("./{below}")
+#[derive(Default)]
+pub(super) struct GoManifestObservations{
+    manifests:HashMap<String,bool>,
+}
+
+impl GoManifestObservations{
+    pub(super) fn select(&mut self,file:&str,name:&str,observe:&mut dyn FnMut(&str)->Option<bool>,cancelled:&dyn Fn()->bool)->Option<Option<Selection>>{
+        let package=ancestors(file).next()?;
+        for directory in ancestors(file){
+            if cancelled(){return None;}
+            let manifest=join(directory,name);
+            let found=match self.manifests.get(&manifest){
+                Some(found)=>*found,
+                None=>{
+                    if self.manifests.len()>=workspace::manifest_path_limit(){return None;}
+                    let found=observe(&manifest)?;
+                    self.manifests.insert(manifest.clone(),found);
+                    found
+                }
             };
-            return Some(Some(Selection::Go {
-                directory: directory.to_owned(), manifest, program: "go", arguments: vec!["test".into(), argument],
-            }));
+            if found{
+                let argument=if package==directory{".".to_owned()}else{
+                    let below=if directory=="."{package}else{package.strip_prefix(directory)?.strip_prefix('/')?};
+                    format!("./{below}")
+                };
+                return Some(Some(Selection::Go{
+                    directory:directory.to_owned(),manifest,program:"go",arguments:vec!["test".into(),argument],
+                }));
+            }
         }
+        Some(None)
     }
-    Some(None)
 }
 
 fn quoted_field<'a>(source: &'a str, header: &str, key: &str) -> Option<&'a str> {
@@ -76,7 +94,7 @@ fn quoted_field<'a>(source: &'a str, header: &str, key: &str) -> Option<&'a str>
 }
 
 /// 🌱️ Selects Cargo only when the physical manifest proves a single-package workspace and no competing test module can own the file.
-pub(super) fn cargo(file: &str, rules: &Value, read: &mut Read<'_>, absent: &dyn Fn(&str) -> bool, cancelled: &dyn Fn() -> bool) -> Option<Option<Selection>> {
+pub(super) fn cargo(file: &str, rules: &Value, evidence: &mut workspace::Evidence, read: &mut Read<'_>, absent: &dyn Fn(&str) -> bool, cancelled: &dyn Fn() -> bool) -> Option<Option<Selection>> {
     let manifest_name = rules["manifest"].as_str()?;
     let locations = rules["manifestLocations"].as_array()?;
     let mut found = None;
@@ -85,14 +103,14 @@ pub(super) fn cargo(file: &str, rules: &Value, read: &mut Read<'_>, absent: &dyn
             if cancelled() { return None; }
             let owner = if location == "." { directory.to_owned() } else { join(directory, location.as_str()?) };
             let manifest = join(&owner, manifest_name);
-            let Some(contents) = read(&manifest)? else { continue; };
-            let document = parse(&contents, cancelled).ok()?;
-            if document.get("package").absent() { continue; }
+            let Some(observation)=evidence.manifest_observation(&manifest,read,cancelled)? else{continue;};
+            if observation.document.get("package").absent() { continue; }
             if found.is_some() { return None; }
-            found = Some((manifest, owner, contents, document));
+            found=Some((manifest,owner,observation));
         }
     }
-    let Some((manifest, owner, contents, document)) = found else { return Some(None); };
+    let Some((manifest,owner,observation))=found else{return Some(None);};
+    let document=&observation.document;
     let package = document.get("package");
     let workspace = document.get("workspace");
     let members = workspace.get("members");
@@ -104,7 +122,7 @@ pub(super) fn cargo(file: &str, rules: &Value, read: &mut Read<'_>, absent: &dyn
         return None;
     }
     let crate_name = package.get("name").text()?;
-    if quoted_field(&contents, "[package]", "name") != Some(crate_name) { return None; }
+    if !observation.package_name_quoted{return None;}
     let lib = document.get("lib");
     let library_tests = lib.get("test");
     let autolib = package.get("autolib");
@@ -146,7 +164,7 @@ pub(super) fn cargo(file: &str, rules: &Value, read: &mut Read<'_>, absent: &dyn
             if !test.get("required-features").items().is_empty() { return None; }
             let name = test.get("name").text()?;
             let path = test.get("path").text()?;
-            if quoted_field(&contents, "[[test]]", "name") != Some(name) || quoted_field(&contents, "[[test]]", "path") != Some(path)
+            if !observation.test_name_quoted||!observation.test_path_quoted
                 || path.split('/').any(|piece| matches!(piece, "" | "." | "..")) || path.contains(['\\', ':'])
                 || join(&owner, path) != file { return None; }
             if library_root { return None; }

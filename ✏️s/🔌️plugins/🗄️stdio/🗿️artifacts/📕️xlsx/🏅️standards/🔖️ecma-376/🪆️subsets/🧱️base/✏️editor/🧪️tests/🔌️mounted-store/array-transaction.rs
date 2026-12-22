@@ -54,6 +54,7 @@ async fn creation_then_cache_is_one_undoable_store_gesture() {
     mounted_load_workbook_with(&mut app, &mounted, |snapshot| super::install_mounted_row(snapshot, sheet, "<row r=\"2\"><c r=\"A2\"><v>2</v></c></row>")).await;
     let before = app.0.snapshot().unwrap();
     let creation = XlsxMutation::CreateArrayFormula(CreateArrayFormula {
+        dynamic: false,
         worksheet: cell_address::xlsx_worksheet_address(&before, sheet).unwrap(), first_row: 2, first_col: 1, last_row: 2, last_col: 1,
         formula: fixture["formula"].as_str().unwrap().into(),
     });

@@ -1,0 +1,22 @@
+{
+  "type":"object",
+  "additionalProperties":false,
+  "required":["cases"],
+  "properties":{
+    "cases":{
+      "type":"array",
+      "minItems":1,
+      "items":{
+        "type":"object",
+        "additionalProperties":false,
+        "required":["id","url","output","valid"],
+        "properties":{
+          "id":{"type":"string","minLength":1},
+          "url":{"type":"string","minLength":1},
+          "output":{"type":["string","null"]},
+          "valid":{"type":"boolean"}
+        }
+      }
+    }
+  }
+}

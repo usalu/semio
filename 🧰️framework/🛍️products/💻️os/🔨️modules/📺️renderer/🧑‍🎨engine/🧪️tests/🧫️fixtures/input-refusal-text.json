@@ -1,0 +1,20 @@
+[
+  {
+    "name": "a fault diagnostic names its message",
+    "detail": "interactive-job.cancelled",
+    "diagnostic": { "code": "interactive-job.cancelled", "message": "latest-wins command admission cancelled or rejected before worker publication" },
+    "tail": " — interactive-job.cancelled: latest-wins command admission cancelled or rejected before worker publication"
+  },
+  {
+    "name": "a message equal to its code is not repeated",
+    "detail": "interactive-job.cancelled",
+    "diagnostic": { "code": "interactive-job.cancelled", "message": "interactive-job.cancelled" },
+    "tail": " — interactive-job.cancelled"
+  },
+  {
+    "name": "a detail that is not the diagnostic code stays alone",
+    "detail": "observed generation 2",
+    "diagnostic": { "code": "stale", "message": "moved" },
+    "tail": " — observed generation 2"
+  }
+]

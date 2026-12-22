@@ -604,6 +604,41 @@ fn draw_item_cap_faults_before_packet_publication() {
 }
 
 #[test]
+fn two_default_inputs_fence_a_third_until_one_is_closed() {
+    let _guard = prepared_process_guard();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️process-credits/🔣️.json")).unwrap();
+    assert_eq!(fixture["pageBytes"].as_u64().unwrap() as usize, PREPARED_RASTER_PAGE_BYTES);
+    assert_eq!(fixture["commandPages"].as_u64().unwrap() as usize, PREPARED_RENDER_COMMAND_PAGES);
+    assert_eq!(fixture["uploadBytes"].as_u64().unwrap() as usize, PreparedRenderLimits::default().max_upload_bytes);
+    let mut first = PreparedRenderInput::new(7, 3, DrawList::default(), None, 0.0);
+    let mut second = PreparedRenderInput::new(8, 4, DrawList::default(), None, 0.0);
+    let mut rejected = match PreparedRenderInput::try_new(9, 5, DrawList::default(), None, 0.0) {
+        Ok(_) => panic!("a third default input exceeded the shared page budget"),
+        Err(rejected) => rejected,
+    };
+    assert!(!fixture["thirdAdmitted"].as_bool().unwrap());
+    assert_eq!(rejected.fault(), "prepared render process permits exhausted");
+    for _ in 0..128 {
+        if rejected.terminal_is_empty() { break; }
+        rejected.close_step(semio_ui_prepared::testing::close_source::STOCK).unwrap();
+    }
+    assert!(rejected.terminal_is_empty());
+    let close = |input: &mut PreparedRenderInput| {
+        for _ in 0..128 {
+            if input.terminal_is_empty() { break; }
+            let grant = input.next_close_demands(16 * 1024).unwrap();
+            prepared_close_authored(grant, |effect| input.close_step(effect)).unwrap();
+        }
+        assert!(input.terminal_is_empty());
+    };
+    close(&mut first);
+    let mut third = PreparedRenderInput::new(9, 5, DrawList::default(), None, 0.0);
+    close(&mut second);
+    close(&mut third);
+    assert_eq!(PREPARED_RENDER_PROCESS_PERMITS.load(Ordering::Acquire), 0);
+}
+
+#[test]
 fn input_drop_hands_back_exact_process_permits_for_incremental_close() {
     let _guard = prepared_process_guard();
     drain_abandoned_preparations();
@@ -748,7 +783,7 @@ fn prepared_measurement_retains_scene_and_overlay_raster_cursors() {
 }
 
 #[test]
-fn prepared_packet_publishes_main_overlay_and_top_overlay_raster_owners() {
+fn prepared_packet_publishes_raster_draw_and_upload_owners() {
     let _guard = prepared_process_guard();
     let mut packet = packet(7, 3);
     packet.draw.push_raster_quad("main-image", [0.0, 0.0, 4.0, 4.0], [0.0, 0.0, 1.0, 1.0], 1.0);
@@ -758,6 +793,7 @@ fn prepared_packet_publishes_main_overlay_and_top_overlay_raster_owners() {
     let mut overlay = DrawList::default();
     overlay.push_raster_quad("top-overlay-image", [8.0, 0.0, 4.0, 4.0], [0.0, 0.0, 1.0, 1.0], 1.0);
     packet.overlay = Some(overlay);
+    assert!(packet.uploads.try_push(PreparedRenderUpload::Raster { key: "upload-only-image".into(), pixels: vec![0; 4], width: 1, height: 1 }).is_ok());
     let mut cursor = PreparedRasterKeepCursorV1::default();
     let mut keys = Vec::new();
     for _ in 0..64 {
@@ -767,7 +803,7 @@ fn prepared_packet_publishes_main_overlay_and_top_overlay_raster_owners() {
             PreparedRasterKeepStepV1::Complete => break,
         }
     }
-    assert_eq!(keys, ["main-image", "inline-overlay-image", "top-overlay-image"]);
+    assert_eq!(keys, ["main-image", "inline-overlay-image", "top-overlay-image", "upload-only-image"]);
     while !close_packet_step(&mut packet) {}
 }
 

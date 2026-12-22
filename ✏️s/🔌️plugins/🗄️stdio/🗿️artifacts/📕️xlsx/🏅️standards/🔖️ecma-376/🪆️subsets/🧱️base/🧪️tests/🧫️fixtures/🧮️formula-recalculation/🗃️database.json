@@ -1,0 +1,113 @@
+{
+  "cases": [
+    {
+      "id": "database-or-and-prefix",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "Fruit",
+            "B1": "Price",
+            "C1": "Qty",
+            "A2": "Apple",
+            "B2": 10,
+            "C2": 2,
+            "A3": "Banana",
+            "B3": 20,
+            "C3": 3,
+            "A4": "Apple Green",
+            "B4": 30,
+            "C4": 4,
+            "F1": "Fruit",
+            "G1": "Qty",
+            "F2": "Apple",
+            "G2": ">=3",
+            "F3": "Banana",
+            "J1": "Qty",
+            "J2": 4,
+            "L1": "Fruit",
+            "L2": "Pear",
+            "N1": "=DCOUNT(A1:C4,\"Price\",F1:G3)",
+            "N2": "=DCOUNTA(A1:C4,\"Fruit\",F1:G3)",
+            "N3": "=DSUM(A1:C4,\"Price\",F1:G3)",
+            "N4": "=DAVERAGE(A1:C4,2,F1:G3)",
+            "N5": "=DMAX(A1:C4,2,F1:G3)",
+            "N6": "=DMIN(A1:C4,2,F1:G3)",
+            "N7": "=DPRODUCT(A1:C4,2,F1:G3)",
+            "N8": "=DGET(A1:C4,2,F1:G3)",
+            "N9": "=DGET(A1:C4,2,J1:J2)",
+            "N10": "=DGET(A1:C4,2,L1:L2)",
+            "N11": "=DPRODUCT(A1:C4,2,L1:L2)",
+            "N12": "=DAVERAGE(A1:C4,2,L1:L2)",
+            "N13": "=DCOUNT(A1:C4,,F1:G3)",
+            "N14": "=DVAR(A1:C4,2,F1:G3)",
+            "N15": "=DVARP(A1:C4,2,F1:G3)",
+            "N16": "=DSTDEV(A1:C4,2,F1:G3)",
+            "N17": "=DSTDEVP(A1:C4,2,F1:G3)",
+            "N18": "=DVAR(A1:C4,2,J1:J2)",
+            "N19": "=DVARP(A1:C4,2,J1:J2)",
+            "N20": "=DSTDEVP(A1:C4,2,L1:L2)"
+          }
+        }
+      ],
+      "expected": {
+        "S!N1": 2,
+        "S!N2": 2,
+        "S!N3": 50,
+        "S!N4": 25,
+        "S!N5": 30,
+        "S!N6": 20,
+        "S!N7": 600,
+        "S!N8": {
+          "error": "#NUM!"
+        },
+        "S!N9": 30,
+        "S!N10": {
+          "error": "#VALUE!"
+        },
+        "S!N11": 0,
+        "S!N12": {
+          "error": "#DIV/0!"
+        },
+        "S!N13": 2,
+        "S!N14": 50,
+        "S!N15": 25,
+        "S!N16": 7.0710678118654755,
+        "S!N17": 5,
+        "S!N18": {
+          "error": "#DIV/0!"
+        },
+        "S!N19": 0,
+        "S!N20": {
+          "error": "#DIV/0!"
+        }
+      }
+    },
+    {
+      "id": "large-baseline-variance",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "Amount",
+            "A2": 1000000000001,
+            "A3": 1000000000002,
+            "A4": 1000000000003,
+            "C1": "Amount",
+            "C2": ">0",
+            "E1": "=DVAR(A1:A4,1,C1:C2)",
+            "E2": "=DVARP(A1:A4,1,C1:C2)",
+            "E3": "=DSTDEV(A1:A4,1,C1:C2)",
+            "E4": "=DSTDEVP(A1:A4,1,C1:C2)"
+          }
+        }
+      ],
+      "expected": {
+        "S!E1": 1,
+        "S!E2": 0.6666666666666666,
+        "S!E3": 1,
+        "S!E4": 0.816496580927726
+      }
+    }
+  ]
+}

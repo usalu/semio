@@ -6,6 +6,20 @@ const CASES: &str = include_str!("🔣️.json");
 const LAUNCH: &str = include_str!("../../../../🚀️launcher/🧫️fixtures/🔣️.json");
 
 #[test]
+fn only_nonpromoting_builds_can_use_pre_runtime_native_routes() {
+    let rows: Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🚪️entrypoint/seal-promotion.json")).unwrap();
+    let policy: Value = serde_json::from_str(include_str!("../../../../📚️library/🏗️build/🏛️sealed/🔣️.json")).unwrap();
+    let variable = policy["modeVariable"].as_str().unwrap();
+    for row in rows.as_array().unwrap() {
+        let env = |name: &str| (name == variable).then(|| row["value"].as_str().map(str::to_owned)).flatten();
+        assert_eq!(allows_native_build("build", &env), row["promotion"] != true, "{}", row["value"]);
+    }
+    for kind in ["workspace", "script"] {
+        assert!(!allows_native_build(kind, &|_| panic!("non-build route observed promotion")));
+    }
+}
+
+#[test]
 fn registry_bound_test_file_handoff_preserves_only_its_frontend() {
     let cwd=std::env::current_dir().unwrap();
     let root=version::required_root(&cwd).unwrap();

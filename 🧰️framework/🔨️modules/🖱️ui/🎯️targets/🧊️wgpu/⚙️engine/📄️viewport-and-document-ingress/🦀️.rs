@@ -215,7 +215,7 @@ impl Ui {
             return Err(UiDocumentPageRejection { fault: UiDocumentTreeFault::Generation, generation: page.generation(), revision: page.revision(), index: page.index(), record: page.into_record() });
         }
         let has_resource_marker = page.record().key.as_str().starts_with("framework.resource.");
-        let has_scene_resource_lane = matches!(&page.record().component, ui_contract::Component::Surface(props) if matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d));
+        let has_scene_resource_lane = matches!(&page.record().component, ui_contract::Component::Surface(props) if matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d | ui_contract::SurfaceKind::IconRender));
         ingress.document.try_push_page(page, ingress.next_page)?;
         ingress.has_resource_marker |= has_resource_marker;
         ingress.has_scene_resource_lane |= has_scene_resource_lane;
@@ -340,7 +340,7 @@ impl Ui {
         }
         window.candidate_preserves_prior_mounts = window.presented_ready && window.revision > window.presented_revision;
         window.candidate_resource_marker = document.nodes.values().any(|record| record.key.as_str().starts_with("framework.resource."));
-        window.candidate_scene_resource_lane = document.nodes.values().any(|record| matches!(&record.component, ui_contract::Component::Surface(props) if matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d)));
+        window.candidate_scene_resource_lane = document.nodes.values().any(|record| matches!(&record.component, ui_contract::Component::Surface(props) if matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d | ui_contract::SurfaceKind::IconRender)));
         window.retiring_document = window.tree.publish_document(document);
         window.intrinsic_content_height = f32::NAN;
         window.candidate_ready = false;

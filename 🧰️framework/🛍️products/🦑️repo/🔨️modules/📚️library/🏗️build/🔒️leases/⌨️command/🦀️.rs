@@ -12,10 +12,6 @@ use std::sync::LazyLock;
 use std::time::{Duration,Instant};
 
 static WORKER:LazyLock<Value>=LazyLock::new(||serde_json::from_str::<Value>(include_str!("../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📡️worker/🔣️.json")).unwrap()["definitions"]["Worker"]["const"].clone());
-const STATUS_SCHEMA:&str="🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/🧬️schema/🔣️.json";
-const ORDER_SCHEMA:&str="🧰️framework/🔨️modules/🏃️process/🔒️leases/🧭️order/🧬️schema/🔣️.json";
-const ORDER_POLICY:&str="🧰️framework/🔨️modules/🏃️process/🔒️leases/🧭️order/🔣️policy.json";
-const STANDING_SCHEMA:&str="🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/🧬️schema/🔣️.json";
 
 #[derive(Default)]
 struct Options<'a>{json:bool,all:bool,directory:Option<&'a str>,violations:Option<usize>}
@@ -52,16 +48,6 @@ fn absolute(path:&str)->Option<String>{
     out.into_os_string().into_string().ok()
 }
 
-fn authority(root:&Path)->Option<()>{
-    for (path,embedded) in [(STATUS_SCHEMA,&*lease_status::STATUS),(ORDER_SCHEMA,&*lease_status::ORDER),(ORDER_POLICY,&*lease_status::POLICY),(STANDING_SCHEMA,&*lease_status::STANDING)] {
-        let facts=root.join(path).symlink_metadata().ok()?;
-        if !facts.is_file()||facts.len()>1<<20{return None;}
-        let live:Value=serde_json::from_slice(&std::fs::read(root.join(path)).ok()?).ok()?;
-        if &live!=embedded{return None;}
-    }
-    Some(())
-}
-
 fn capacity(root:&Path,language:&str)->Result<Value,i32>{
     if let Some(snapshot)=semio_framework_repo_capacity_command::admission(root,language)?{return Ok(snapshot);}
     let mode=lease_status::text(&WORKER["admissionEnvironment"]);
@@ -88,7 +74,7 @@ fn capacity(root:&Path,language:&str)->Result<Value,i32>{
     Ok(value["admission"].clone())
 }
 
-/// 📋️ Runs the Rust report path when its on-disk policy matches this executable.
+/// 📋️ Runs the Rust report path; this executable's schemas are authoritative and incompatible lease records are reported, never interpreted.
 pub fn try_run(args:&[String])->Option<i32>{
     let options=arguments(args)?;
     let env=|name:&str|std::env::var(name).ok();
@@ -97,7 +83,6 @@ pub fn try_run(args:&[String])->Option<i32>{
         ||env("SEMIO_LEASE_ORDER").is_some_and(|mode|!matches!(mode.as_str(),""|"off"|"observe"|"enforce")){return None;}
     let start=version::start_directory(&env).ok()?;
     let root=version::paired_root(&start).ok()??;
-    authority(root)?;
     let registry=version::registry(root).ok()?;
     let protocol=version::language_protocol(root,&registry).ok()?;
     let language=version::language(&protocol,registry["languages"].as_array()?,args,&env,version::system_languages).ok()?;

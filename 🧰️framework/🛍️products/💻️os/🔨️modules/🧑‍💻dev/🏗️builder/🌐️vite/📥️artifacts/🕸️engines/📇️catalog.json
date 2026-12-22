@@ -57,7 +57,12 @@
     },
     {
       "sourceOwner": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎁️browser-package/📦️packages/🦀️rust",
-      "packageName": "@semio-tech/flow-core"
+      "compilerOwner": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust",
+      "packageName": "@semio-tech/flow-core",
+      "wasmBaseName": "flow_core",
+      "id": "flow-browser",
+      "delivery": "flow-browser",
+      "variants": ["flow"]
     },
     {
       "sourceOwner": "✏️s/🧑‍💻dev/📐️cad/📦️packages/🦀️rust",

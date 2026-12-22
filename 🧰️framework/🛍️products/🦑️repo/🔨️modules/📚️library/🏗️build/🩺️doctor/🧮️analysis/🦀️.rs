@@ -57,6 +57,13 @@ fn pick_holder(rows: &[Json]) -> Option<&Json> {
     holders.first().copied().or(rows.first())
 }
 
+/// 🧰️ The command that publishes the missing partition images on a platform, from the authored graph policy.
+fn provision_command(platform: &str) -> &'static str {
+    let commands = POLICY.g("graph").g("provisionCommands");
+    let row = commands.g(platform);
+    if row.is_null() { commands.g("default").s() } else { row.s() }
+}
+
 /// 🔬️ Derives the findings, the wait chains and the process phases from the facts.
 pub fn analyze(facts: &Json) -> Analysis {
     let policy = &*POLICY;
@@ -352,7 +359,9 @@ pub fn analyze(facts: &Json) -> Analysis {
     if !graph.is_null() {
         let slow = leases.g("waiters").as_array().iter().any(|row| row.g("owner").s() == "graph" && row.g("waitedSeconds").n() >= policy.g("leases").g("waitWarnSeconds").n());
         let manifest = graph.g("manifest").s();
+        let missing: Vec<&str> = graph.g("missingImages").as_array().iter().map(|row| row.s()).collect();
         match graph.g("pointer").s() {
+            _ if !missing.is_empty() => sink.add("graph.image-missing", "error", "graph", d(&[("partitions", Json::Str(missing.join(", "))), ("command", Json::Str(provision_command(facts.g("platform").s()).to_owned()))]), None),
             "absent" => sink.add("graph.unpublished", if slow { "error" } else { "warn" }, "graph", d(&[]), None),
             "damaged" => sink.add("graph.damaged", "error", "graph", d(&[("file", t("current.json"))]), None),
             _ if manifest == "missing" || manifest == "damaged" => sink.add("graph.damaged", "error", "graph", d(&[("file", t("manifest"))]), None),
@@ -482,4 +491,21 @@ pub fn build_report(facts: &Json, analysis: &Analysis, repairs: &[Json]) -> Json
     Json::obj().with("version", Json::Int(1)).with("atMs", facts.g("atMs").clone()).with("platform", facts.g("platform").clone()).with("verdict", t(verdict))
         .with("counts", Json::obj().with("error", Json::from(counts[0])).with("warn", Json::from(counts[1])).with("info", Json::from(counts[2])))
         .with("probes", facts.g("probes").clone()).with("findings", Json::Arr(analysis.findings.iter().map(|row| row.json.clone()).collect())).with("waits", Json::Arr(analysis.waits.clone())).with("processes", Json::Arr(analysis.processes.clone())).with("repairs", Json::Arr(repairs.to_vec()))
+}
+
+#[cfg(test)]
+mod provision_tests {
+    use super::*;
+
+    #[test]
+    fn the_image_finding_names_the_command_of_the_platform() {
+        let finding = |platform: &str| {
+            let graph = Json::obj().with("pointer", Json::str("absent")).with("generation", Json::Null).with("manifest", Json::str("none")).with("owners", Json::Null).with("publishedAgeSeconds", Json::Null).with("implementationNewerSeconds", Json::Null).with("missingImages", Json::arr([Json::str("rust"), Json::str("graph")]));
+            let facts = Json::obj().with("version", Json::Int(1)).with("atMs", Json::Int(0)).with("platform", Json::str(platform)).with("probes", Json::arr([])).with("graph", graph);
+            analyze(&facts).findings.into_iter().find(|row| row.id == "graph.image-missing").expect("image finding").json.g("fix").g("command").s().to_owned()
+        };
+        assert_eq!(finding("darwin"), "repo tools setup all");
+        assert_eq!(finding("linux"), "repo setup native");
+        assert_eq!(finding("freebsd"), "repo cache status");
+    }
 }

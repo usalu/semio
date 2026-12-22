@@ -7,7 +7,7 @@ use semio_s_artifact_cad_cad_kit::{cad_solid_export_effect, cad_spatial_export_e
 use semio_s_artifact_cad_cad_modes::{windows::config::cad_pane_from_view, windows::config::runtime_of};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import, decode_cad_import, CadImportDecoded, CadImportFormat, CadImportRefusal};
-use semio_s_artifact_cad_cad_io::{unwrap_spatial_load_payload, CAD_SOLID_EXPORT_DIALECT_OBJ, CAD_SOLID_EXPORT_DIALECT_STEP, CAD_SOLID_EXPORT_DIALECT_STL};
+use semio_s_artifact_cad_cad_io::{cad_solid_export_format_of_id, unwrap_spatial_load_payload, CAD_SOLID_EXPORT_DIALECT_STEP, CAD_SOLID_EXPORT_FORMATS};
 use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot};
 use semio_framework_value::DslValue;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
@@ -112,13 +112,12 @@ pub mod save_current {
 
     pub fn handle(payload: &SaveCurrent, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let format = match payload.format.as_deref() {
-            Some("obj") => CAD_SOLID_EXPORT_DIALECT_OBJ,
-            Some("stl") => CAD_SOLID_EXPORT_DIALECT_STL,
-            _ => CAD_SOLID_EXPORT_DIALECT_STEP,
+            None => &CAD_SOLID_EXPORT_FORMATS[0],
+            Some(id) => cad_solid_export_format_of_id(id).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("cad.export.unknown-format"), format!("the export format {id:?} is not one of the offered CAD export formats")).with_param("format", id))?,
         };
         let pane = cad_pane_from_view(ctx.view_state.as_ref().ok_or_else(|| Fault::from("cad.window.invalid: current export has no host view context"))?)?;
         let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), CadInteractionSnapshot::default());
-        let export = export_solid_for_pane(&view, pane, format).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("cad.export.empty-pane"), "The current pane has no solid to export."))?;
+        let export = export_solid_for_pane(&view, pane, format.dialect).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("cad.export.empty-pane"), "The current pane has no solid to export."))?;
         Ok(Emit::effect(cad_solid_export_effect(export)))
     }
 }

@@ -1,0 +1,11 @@
+# Readiness stage replay during degraded native recovery
+
+The local readiness supervisor selected `dependencies` while native recovery was backed off and `state.stages` was empty. Supervisor 28086 launched PID 84166 with no `launch` evidence in its running record. After supervisor reload, supervisor 92169 launched PID 94038 the same way. Earlier dependency commands exited successfully without authorizing a durable completion. The degraded stage policy excludes `dependencies` from its skip list. The physical launch schema still requires exact durable completions for every preceding stage and defines no independent launcher witness for this path.
+
+The supervisor checks the same predecessor rule as physical launch attribution. During degraded hold, an uncreditable dependency stage waits for its predecessor and exposes the native retry date. A stale recent-stage shortcut falls back to the earliest unfinished predecessor when a forward candidate lacks proof. Existing physical work is observed with its original identity.
+
+A managed stage whose new proof cannot be captured returns a typed deferral before any physical spawn. The supervisor releases its lease and remeasures at the existing observe interval. A different adopted stage's terminal result retains its physical timing. Updating failure state through the requested stage would pair the old stage name with the requested digest. Same-stage outcomes retain their existing handling.
+
+The neutral launch-selection vectors were checked independently with SQLite. The prior supervisor failed two new cases, selecting `dependencies` during degraded hold and `repo-mcp` ahead of its stale native proof. The physical binder also failed the new missing-proof case before the fix. The previously red foreign adopted exit-14 case reproduced with original selection restored in memory. The final completion and degraded suites passed 20 tests and 389 assertions. The degraded, source-quiet and lock-hold suites also passed 14 tests and 81 assertions before the final physical-launch guard was added. Existing native readiness, WGPU Shooting and Forms processes were left running.
+
+The adoption probe is in [readiness-adoption-diagnostic.ts](readiness-adoption-diagnostic.ts).

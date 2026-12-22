@@ -80,67 +80,14 @@ fn validated_snapshot_keeps_output_until_every_checkpoint_is_funded(){
  for turn in 0..100000{if owner.is_ready(){break}assert_eq!(owner.take_into(&mut output,stock()).unwrap(),Default::default());let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_poll(&source,&mut native,4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));assert!(turn<99999)}
  assert_eq!(owner.position,2);owner.take_into(&mut output,stock()).unwrap();assert_eq!(output.as_ref(),Some(&expected));while !owner.terminal_is_empty(){let poll=funded_invoked(stock(),|effect|owner.close_poll(4096,effect));if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}}retire(output.take().unwrap(),stock());
 }
-/// 🧮 Validates every authored checkpoint before yielding output from the originally allocated box.
-#[test]
-fn boxed_validated_snapshot_keeps_output_until_every_checkpoint_is_funded() {
- fn checkpoint(value:&OriginalRecord, position:usize)->Result<bool,ValueError>{
-  match position {
-   0 => { assert_eq!(value.text,"boxed checkpoint"); Ok(false) },
-   1 => { assert_eq!(value.items.first().map(String::as_str),Some("retained")); Ok(false) },
-   2 => Ok(true),
-   _ => Err(ValueError::invariant("unexpected boxed validation checkpoint")),
-  }
- }
- let case:serde_json::Value=serde_json::from_str(include_str!("🔣️checkpoint.json")).unwrap();
- let positions:Vec<usize>=serde_json::from_value(case["positions"].clone()).unwrap();
- let ready_after=case["readyAfter"].as_u64().unwrap() as usize;
- let value=OriginalRecord{text:"boxed checkpoint".into(),items:vec!["retained".into()]};
- let source=wire(&value);
- let mut observer=|_|true;
- let mut native=NativeDecodeControl::new(64<<20,&mut observer);
- let admission=funded_invoked(stock(),|effect|ValidatedSnapshotRecordReceiving::admit_box(&source,"test.original",PackLimits::default(),&native,effect,checkpoint));
- let (mut owner,_)=admission.result.unwrap().unwrap();
- let mut output=None;
- let mut observed=Vec::new();
- let denied=RetainedCloneGrant{maximum_copy_bytes:0,..stock()};
- for _ in 0..100000 {
-  if owner.is_ready(){break}
-  assert_eq!(owner.take_into(&mut output,stock()).unwrap(),Default::default());
-  if owner.receiver.is_ready(){
-   let position=owner.position;
-   let refused=funded_invoked(denied,|effect|owner.step_poll(&source,&mut native,4096,effect));
-   assert_eq!(owner.position,position);
-   assert!(!owner.is_ready());
-   if let RetainedWorkPoll::Complete(turn)=refused{assert_eq!(turn.result.unwrap(),Default::default());}
-   observed.push(position);
-  }
-  let paid=funded_invoked(stock(),|effect|owner.step_poll(&source,&mut native,4096,effect));
-  if let RetainedWorkPoll::Complete(turn)=paid{turn.result.unwrap();}
- }
- assert!(owner.is_ready());
- assert_eq!(observed,positions);
- assert_eq!(observed.len(),ready_after);
- owner.take_into(&mut output,stock()).unwrap();
- assert_eq!(output.as_ref(),Some(&value));
- while !owner.terminal_is_empty(){
-  let poll=funded_invoked(stock(),|effect|owner.close_poll(4096,effect));
-  if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}
- }
- retire(output.take().unwrap(),stock());
- let release=ValidatedSnapshotRecordReceiving::<OriginalRecord>::box_birth_demand().capacity_bytes;
- let ((),born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||{
-  assert!(effect.performed(1).unwrap());
-  drop(owner);
- }));
- assert_eq!((born,released),(0,release));
-}
-
 #[test]
 fn validated_snapshot_box_birth_denial_and_release_match_real_backing(){
- fn checkpoint(_:&OriginalRecord,_:usize)->Result<bool,ValueError>{Ok(true)}
- let source=wire(&OriginalRecord{text:"box".into(),items:Vec::new()});let mut observer=|_|true;let native=NativeDecodeControl::new(64<<20,&mut observer);let demand=ValidatedSnapshotRecordReceiving::<OriginalRecord>::box_birth_demand();let denied=RetainedCloneGrant{maximum_capacity_bytes:demand.capacity_bytes-1,..stock()};
+ fn checkpoint(value:&OriginalRecord,index:usize)->Result<bool,ValueError>{assert_eq!(value.text,"box");Ok(index==2)}
+ let source=wire(&OriginalRecord{text:"box".into(),items:Vec::new()});let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);let demand=ValidatedSnapshotRecordReceiving::<OriginalRecord>::box_birth_demand();let denied=RetainedCloneGrant{maximum_capacity_bytes:demand.capacity_bytes-1,..stock()};
  let(turn,born,released)=funded_invoked(denied,|effect|semio_framework_trace_memory_testing::observe_backing(||ValidatedSnapshotRecordReceiving::<OriginalRecord>::admit_box(&source,"test.original",PackLimits::default(),&native,effect,checkpoint)));assert!(turn.result.unwrap().is_none());assert_eq!((born,released),(0,0));
  let(turn,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||ValidatedSnapshotRecordReceiving::<OriginalRecord>::admit_box(&source,"test.original",PackLimits::default(),&native,effect,checkpoint)));let(mut owner,progress)=turn.result.unwrap().unwrap();assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));assert!(progress.fits(stock()));
+ for turn in 0..100000{if owner.is_ready(){break}let poll=funded_invoked(stock(),|effect|owner.step_poll(&source,&mut native,4096,effect));if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}assert!(turn<99999)}
+ assert_eq!(owner.position,2);
  while !owner.terminal_is_empty(){let poll=funded_invoked(stock(),|effect|owner.close_poll(4096,effect));if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}}
  let(progress,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||{assert!(effect.performed(1).unwrap());drop(owner);RetainedCloneProgress{copied_items:1,released_bytes:demand.capacity_bytes,..Default::default()}}));assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));
 }

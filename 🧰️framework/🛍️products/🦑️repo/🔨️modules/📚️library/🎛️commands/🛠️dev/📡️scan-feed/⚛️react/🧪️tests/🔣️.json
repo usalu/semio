@@ -48,5 +48,14 @@
   ],
   "expectedTargets": [
     "generated"
+  ],
+  "projects": [
+    {"name":"@fixture/s-dev","targets":{"claims":{"outputs":["{projectRoot}/generated.json"]},"unused":{}},"metadata":{"semio":{"playgroundGeneratedTargets":["claims"]}}},
+    {"name":"@fixture/other","targets":{"generate":{}}}
+  ],
+  "expectedProjectArguments": [["run","@fixture/s-dev:claims"]],
+  "projectReadiness": [
+    {"id":"warm-guest-cold-json","present":[],"expected":[["run","@fixture/s-dev:claims"]]},
+    {"id":"warm-guest-warm-json","present":["/workspace/s/generated.json"],"expected":[]}
   ]
 }

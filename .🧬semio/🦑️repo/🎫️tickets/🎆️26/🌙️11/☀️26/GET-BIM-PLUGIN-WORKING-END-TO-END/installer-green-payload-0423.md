@@ -1,0 +1,7 @@
+# Green installer payload at 04:23 UTC
+
+The production selector verified 24 signed receipts and selected payload identity `679771dedff779e3dbb911f32ac3b1294c5b5e7894bb93bdeb585dca7c42d206` under current contracts without waivers (`20261221T042036434Z-91179-yzdbch`). Its signed receipt names generation `2886ec299c05587aece069420281c869e6f51d07cea4a64eca94b40064c19274`. Payload identity is distinct from generation identity.
+
+The owner found the exact keyed install manifest (`20261221T042215350Z-95552-2j8qat`); the install-index reader validated its 380-byte compressed index (`20261221T042343375Z-98729-4pufxv`). The four referenced store blobs were read without extraction and matched their indexed sizes and SHA-256 digests (`20261221T042356690Z-99303-2y7uhg`). The frontend and dispatcher packed blobs were 39,617,059 and 737,487 bytes respectively. This establishes store reachability at observation time, not the installer's own restore, signature validation of the install manifest, smoke test or publication.
+
+The component-pass warm estimate separately sums the complete graph's historical footprints; its `present` set only records earlier batches of the same invocation. The persisted failed-run receipt does not issue the live `NativeBuildCompilationV1` WeakMap capability, and no cross-run owner was established that proves current Cargo freshness and safely credits prior physical outputs. No storage admission was weakened.

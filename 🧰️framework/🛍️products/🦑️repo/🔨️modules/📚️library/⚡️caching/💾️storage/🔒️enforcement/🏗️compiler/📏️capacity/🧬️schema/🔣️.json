@@ -38,7 +38,11 @@
         "nativePublicationMetadataBytes": 1048576,
         "admissionMarginBytes": 268435456,
         "maximumMaintenancePasses": 4,
-        "maximumOperations": 1024
+        "maximumOperations": 1024,
+        "pinRetired": {
+          "en": "Pressure relief retired the execution pin for {name}; {bytes} additional bytes are available.",
+          "de": "Zur Speicherentlastung wurde die Ausführungskopie von {name} entfernt. {bytes} weitere Byte sind verfügbar."
+        }
       }
     },
     "Wait": {

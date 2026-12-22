@@ -1,21 +1,23 @@
 //! 🖼️ Owns the exact SVG request and preview raster of each IconRender pane.
 
-use std::cell::RefCell;
+use std::{cell::RefCell, sync::Arc};
 
 use semio_framework_async::CancelToken;
 use semio_framework_pixels::RasterImage;
 use semio_renderer_wgpu_contracts::RasterUploadRefusal;
 use semio_renderer_wgpu_scene_state::RASTER_UPLOAD_BYTE_CAPACITY;
 
-use super::icon_export::{asset::{IconExportAssetFault, IconExportAssetRequest}, preview::IconSvgPreview, IconSvgRejected};
+use super::icon_export::{asset::{IconExportAssetFault, IconExportAssetRequest}, preview::IconSvgPreview, request::IconRenderRequestFields, IconExportAssetInput, IconSvgRejected};
 
 const PREVIEW_CAPACITY: usize = 16;
-const REQUEST_BYTE_CAPACITY: usize = 16 * 1024;
 const RETRY_DELAYS_SECONDS: [f64; 4] = [0.25, 0.5, 1.0, 2.0];
+const RESIDENCY_OBSERVATION_LIMIT: u8 = 2;
+const RESIDENCY_RETRY_LIMIT: u8 = 2;
 
 struct Request {
-    json: String,
-    url: String,
+    original: Arc<String>,
+    fields: Arc<IconRenderRequestFields>,
+    asset: IconExportAssetInput,
     raster_key: String,
 }
 
@@ -25,7 +27,8 @@ enum Work {
     Drawing(IconSvgPreview, CancelToken),
     Rejected(IconSvgRejected),
     Publishing(RasterImage),
-    Uploaded { painted: bool },
+    AwaitingResidency { misses: u8 },
+    Resident,
     Failed,
 }
 
@@ -54,6 +57,7 @@ struct Pane {
     work: Option<Work>,
     retiring: bool,
     retries: usize,
+    residency_retries: u8,
 }
 
 impl Pane {
@@ -83,39 +87,49 @@ pub(super) enum Paint {
     Failed,
 }
 
-pub(super) fn observe(host: &str, json: &str, url: &str) -> Paint {
-    if json.len() > REQUEST_BYTE_CAPACITY {
+pub(super) fn existing(host: &str, json: &str) -> Option<(Arc<IconRenderRequestFields>, Paint)> {
+    PREVIEWS.with_borrow(|previews| {
+        let pane = previews.panes.iter().find(|pane| pane.host == host)?;
+        let request = pane.request.as_ref().filter(|request| request.original.as_str() == json)?;
+        let paint = match &pane.work {
+            Some(Work::Resident) if !pane.retiring => Paint::Ready(request.raster_key.clone()),
+            Some(Work::Drawing(drawing, _)) if !pane.retiring => {
+                drawing.vector_progress().filter(|&(_, total)| total > 0).map_or(Paint::Rendering, |(done, total)| Paint::Drawing(done.saturating_mul(100) / total))
+            }
+            Some(Work::Failed | Work::Rejected(_)) if !pane.retiring => Paint::Failed,
+            _ => Paint::Rendering,
+        };
+        Some((request.fields.clone(), paint))
+    })
+}
+
+pub(super) fn observe(host: &str, json: &str) -> Paint {
+    if let Some((_, paint)) = existing(host, json) {
+        return paint;
+    }
+    let original = Arc::new(json.to_owned());
+    let Ok(asset) = IconExportAssetInput::from_request(original.clone()) else {
         cancel(host);
         return Paint::Failed;
-    }
+    };
+    let Ok(fields) = serde_json::from_str::<IconRenderRequestFields>(asset.settings()) else {
+        cancel(host);
+        return Paint::Failed;
+    };
     PREVIEWS.with_borrow_mut(|previews| {
         let pane = match previews.panes.iter().position(|pane| pane.host == host) {
             Some(index) => &mut previews.panes[index],
             None if previews.panes.len() < PREVIEW_CAPACITY => {
-                previews.panes.push(Pane { host: host.into(), request: None, work: None, retiring: false, retries: 0 });
+                previews.panes.push(Pane { host: host.into(), request: None, work: None, retiring: false, retries: 0, residency_retries: 0 });
                 previews.panes.last_mut().unwrap()
             }
             None => return Paint::Failed,
         };
-        if let Some(request) = &pane.request {
-            if request.json == json && request.url == url {
-                return match &mut pane.work {
-                    Some(Work::Uploaded { painted }) if !pane.retiring => {
-                        *painted = true;
-                        Paint::Ready(request.raster_key.clone())
-                    },
-                    Some(Work::Drawing(drawing, _)) if !pane.retiring => {
-                        drawing.vector_progress().filter(|&(_, total)| total > 0).map_or(Paint::Rendering, |(done, total)| Paint::Drawing(done.saturating_mul(100) / total))
-                    }
-                    Some(Work::Failed | Work::Rejected(_)) if !pane.retiring => Paint::Failed,
-                    _ => Paint::Rendering,
-                };
-            }
-        }
         let Some(serial) = previews.serial.checked_add(1) else { return Paint::Failed };
         previews.serial = serial;
-        pane.request = Some(Request { json: json.into(), url: url.into(), raster_key: format!("icon-svg-preview:{serial}") });
+        pane.request = Some(Request { original, fields: Arc::new(fields), asset, raster_key: format!("icon-svg-preview:{serial}") });
         pane.retries = 0;
+        pane.residency_retries = 0;
         pane.retiring = pane.work.is_some();
         if let Some(work) = &mut pane.work {
             work.cancel();
@@ -156,7 +170,7 @@ pub fn close_step(host: Option<&str>) -> bool {
 pub fn has_pending() -> bool {
     PREVIEWS.with_borrow(|previews| previews.panes.iter().any(|pane| match &pane.work {
         Some(Work::Drawing(drawing, _)) => !drawing.waits_for_raster(),
-        Some(Work::Loading(_) | Work::Retry(_) | Work::Uploaded { .. } | Work::Failed) => pane.retiring,
+        Some(Work::Loading(_) | Work::Retry(_) | Work::Resident | Work::Failed) => pane.retiring,
         _ => true,
     }))
 }
@@ -196,7 +210,7 @@ pub fn advance(
             if matches!(pane.work, Some(Work::Retry(due)) if now < due) { continue }
             let request = pane.request.as_ref().expect("active pane has a request");
             pane.work = Some(match pane.work.take() {
-                None | Some(Work::Retry(_)) => match IconExportAssetRequest::new(&request.url) {
+                None | Some(Work::Retry(_)) => match request.asset.open() {
                     Ok(load) => Work::Loading(load),
                     Err(fault) => pane.asset_failed(now, fault),
                 },
@@ -204,7 +218,7 @@ pub fn advance(
                     Some(Ok(asset)) => {
                         pane.retries = 0;
                         let cancel = CancelToken::root_now();
-                        match IconSvgPreview::new(&request.json, asset, cancel.clone(), RASTER_UPLOAD_BYTE_CAPACITY) {
+                        match IconSvgPreview::new(request.asset.settings(), asset, cancel.clone(), RASTER_UPLOAD_BYTE_CAPACITY) {
                             Ok(drawing) => Work::Drawing(drawing.with_waker(wake.clone()), cancel),
                             Err(rejected) => Work::Rejected(rejected),
                         }
@@ -228,7 +242,7 @@ pub fn advance(
                 },
                 Some(Work::Rejected(mut rejected)) => if rejected.close_step() { Work::Failed } else { Work::Rejected(rejected) },
                 Some(Work::Publishing(mut image)) => match publish(&pane.host, &request.raster_key, image.width, image.height, &mut image.pixels) {
-                    Ok(()) => Work::Uploaded { painted: false },
+                Ok(()) => Work::AwaitingResidency { misses: 0 },
                     Err(RasterUploadRefusal::Busy) if !image.pixels.is_empty() => Work::Publishing(image),
                     Err(_) => Work::Failed,
                 }
@@ -243,20 +257,39 @@ pub fn advance(
     })
 }
 
-/// 🔄️ Retries a previously painted upload if its candidate never made the texture resident.
+/// 🔄️ Acknowledges the exact committed preview and bounds retries when a frame leaves it unowned.
 pub fn reconcile(mut resident: impl FnMut(&str) -> bool) -> bool {
     PREVIEWS.with_borrow_mut(|previews| {
         let mut retry = false;
         for pane in &mut previews.panes {
             retry |= pane.retiring || pane.work.is_none();
-            let Some(Work::Uploaded { painted }) = &mut pane.work else { continue };
-            if !std::mem::take(painted) || pane.retiring {
+            if pane.retiring {
                 continue;
             }
-            if pane.request.as_ref().is_some_and(|request| !resident(&request.raster_key)) {
-                pane.work = None;
-                retry = true;
+            let Some(request) = pane.request.as_ref() else { continue };
+            match pane.work.as_mut() {
+                Some(Work::AwaitingResidency { misses }) => {
+                    if resident(&request.raster_key) {
+                        pane.work = Some(Work::Resident);
+                        retry = true;
+                        continue;
+                    }
+                    *misses += 1;
+                    if *misses < RESIDENCY_OBSERVATION_LIMIT {
+                        retry = true;
+                        continue;
+                    }
+                }
+                Some(Work::Resident) if !resident(&request.raster_key) => {}
+                _ => continue,
             }
+            if pane.residency_retries < RESIDENCY_RETRY_LIMIT {
+                pane.residency_retries += 1;
+                pane.work = None;
+            } else {
+                pane.work = Some(Work::Failed);
+            }
+            retry = true;
         }
         retry
     })
@@ -266,12 +299,20 @@ pub fn reconcile(mut resident: impl FnMut(&str) -> bool) -> bool {
 mod tests {
     use super::*;
 
+    fn request(url: &str, drawing: serde_json::Value) -> String {
+        serde_json::json!({
+            "assetUrl": url, "format": "svg", "width": 64, "height": 64,
+            "camera": {"position": [0,-5,0], "target": [0,0,0]},
+            "drawing": drawing,
+        }).to_string()
+    }
+
     #[test]
     fn svg_pane_retry_lifecycle() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️retry.json")).unwrap();
         let publish = |_: &str, _: &str, _: u32, _: u32, _: &mut Vec<u8>| panic!("no raster before a valid GLB");
         let mut now = 0.0;
-        observe("retry", "{}", "/retry.glb");
+        observe("retry", &request("/retry.glb", serde_json::json!({})));
         for delay in fixture["retryDelayMs"].as_array().unwrap() {
             assert!(advance(now, None, publish));
             let mut owner = crate::asset_authority::take_next_renderer_asset().unwrap();
@@ -291,8 +332,8 @@ mod tests {
 
     #[test]
     fn native_svg_pane_never_publishes_a_replaced_request() {
-        let first = r#"{"drawing":{"fill":true}}"#;
-        let next = r#"{"drawing":{"fill":false,"hiddenLines":true}}"#;
+        let first = request("fixture.glb", serde_json::json!({"fill": true}));
+        let next = request("fixture.glb", serde_json::json!({"fill": false, "hiddenLines": true}));
         let host = "fixture-host";
         let image = || RasterImage { width: 1, height: 1, pixels: vec![13, 49, 81, 128] };
         let finish_raster = || PREVIEWS.with_borrow_mut(|previews| {
@@ -301,7 +342,7 @@ mod tests {
             pane.request.as_ref().unwrap().raster_key.clone()
         });
 
-        assert_eq!(observe(host, first, "fixture.glb"), Paint::Rendering);
+        assert_eq!(observe(host, &first), Paint::Rendering);
         assert!(has_pending());
         let first_key = finish_raster();
         assert!(advance(0.0, None, |_, key, _, _, pixels| {
@@ -309,7 +350,7 @@ mod tests {
             assert_eq!(pixels.as_slice(), &[13, 49, 81, 128]);
             Err(RasterUploadRefusal::Busy)
         }));
-        assert_eq!(observe(host, next, "fixture.glb"), Paint::Rendering);
+        assert_eq!(observe(host, &next), Paint::Rendering);
         assert!(advance(0.0, None, |_, _, _, _, _| panic!("superseded raster must retire")));
         let next_key = finish_raster();
         assert_ne!(first_key, next_key);
@@ -318,10 +359,65 @@ mod tests {
             assert_eq!(std::mem::take(pixels), [13, 49, 81, 128]);
             Ok(())
         }));
-        assert_eq!(observe(host, next, "fixture.glb"), Paint::Ready(next_key.clone()));
+        assert_eq!(observe(host, &next), Paint::Rendering);
+        assert!(reconcile(|key| key == next_key));
+        assert_eq!(observe(host, &next), Paint::Ready(next_key.clone()));
         assert!(!reconcile(|key| key == next_key));
         assert!(!has_pending());
         assert!(close_step(Some(host)));
         assert!(!advance(0.0, None, |_, _, _, _, _| unreachable!()));
+    }
+
+    #[test]
+    fn svg_pane_waits_for_exact_committed_raster_and_retries_boundedly() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("residency.json")).unwrap();
+        assert_eq!(fixture["absenceLimit"], RESIDENCY_OBSERVATION_LIMIT);
+        assert_eq!(fixture["maxRetries"], RESIDENCY_RETRY_LIMIT);
+        let host = "residency-fixture";
+        let request = request("fixture.glb", serde_json::json!({}));
+        for case in fixture["cases"].as_array().unwrap() {
+            assert_eq!(observe(host, &request), Paint::Rendering);
+            let key = PREVIEWS.with_borrow_mut(|previews| {
+                let pane = &mut previews.panes[0];
+                pane.work = Some(Work::Publishing(RasterImage { width: 1, height: 1, pixels: vec![13, 49, 81, 128] }));
+                pane.request.as_ref().unwrap().raster_key.clone()
+            });
+            assert!(advance(0.0, None, |_, offered, _, _, pixels| {
+                assert_eq!(offered, key);
+                pixels.clear();
+                Ok(())
+            }));
+            assert_eq!(observe(host, &request), Paint::Rendering);
+            assert!(has_pending());
+            for (observation, expected) in case["observations"].as_array().unwrap().iter().zip(case["outcomes"].as_array().unwrap()) {
+                let resident_key = match observation.as_str().unwrap() {
+                    "exact" => Some(key.as_str()),
+                    "unrelated" => Some("unrelated-raster"),
+                    _ => None,
+                };
+                assert!(reconcile(|query| Some(query) == resident_key));
+                let state = PREVIEWS.with_borrow(|previews| match &previews.panes[0].work {
+                    Some(Work::Resident) => "ready",
+                    Some(Work::AwaitingResidency { .. }) => "rendering",
+                    None => "retry",
+                    _ => panic!("unexpected preview residency"),
+                });
+                assert_eq!(state, expected.as_str().unwrap());
+            }
+            assert!(close_step(Some(host)));
+        }
+        observe(host, &request);
+        for retry in 0..=RESIDENCY_RETRY_LIMIT {
+            PREVIEWS.with_borrow_mut(|previews| previews.panes[0].work = Some(Work::AwaitingResidency { misses: RESIDENCY_OBSERVATION_LIMIT - 1 }));
+            assert!(reconcile(|_| false));
+            PREVIEWS.with_borrow(|previews| {
+                let pane = &previews.panes[0];
+                assert_eq!(pane.residency_retries, (retry + 1).min(RESIDENCY_RETRY_LIMIT));
+                assert_eq!(matches!(&pane.work, Some(Work::Failed)), retry == RESIDENCY_RETRY_LIMIT);
+            });
+        }
+        assert_eq!(observe(host, &request), Paint::Failed);
+        assert!(!has_pending());
+        assert!(close_step(Some(host)));
     }
 }

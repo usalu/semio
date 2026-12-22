@@ -1,0 +1,91 @@
+[
+  {
+    "formula": "SUMSQ(3,4)",
+    "result": 25
+  },
+  {
+    "formula": "SUMSQ(A1:A3)",
+    "result": 20,
+    "oracleFormula": "SUMSQ(2,4)"
+  },
+  {
+    "formula": "AVEDEV(2,4,6)",
+    "result": 1.3333333333333333
+  },
+  {
+    "formula": "DEVSQ(2,4,6)",
+    "result": 8
+  },
+  {
+    "formula": "GEOMEAN(2,8)",
+    "result": 4
+  },
+  {
+    "formula": "GEOMEAN(2,0)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "HARMEAN(2,6)",
+    "result": 3
+  },
+  {
+    "formula": "HARMEAN(-1,5)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "STDEV.S(2,4,6)",
+    "result": 2
+  },
+  {
+    "formula": "STDEV.P(2,4,6)",
+    "result": 1.632993161855452
+  },
+  {
+    "formula": "STDEVP(2,4,6)",
+    "result": 1.632993161855452
+  },
+  {
+    "formula": "STDEV(2,4,6)",
+    "result": 2
+  },
+  {
+    "formula": "VAR.S(2,4,6)",
+    "result": 4
+  },
+  {
+    "formula": "VAR.P(2,4,6)",
+    "result": 2.6666666666666665
+  },
+  {
+    "formula": "VARP(2,4,6)",
+    "result": 2.6666666666666665
+  },
+  {
+    "formula": "VAR(2,4,6)",
+    "result": 4
+  },
+  {
+    "formula": "VAR.S(2)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "VAR.P(2)",
+    "result": 0
+  },
+  {
+    "formula": "SKEW(1,2,3,7)",
+    "result": 1.443058835531642
+  },
+  {
+    "formula": "SKEW.P(1,2,3,7)",
+    "result": 0.8331504071506616
+  },
+  {
+    "formula": "KURT(1,2,3,4,5)",
+    "result": -1.2
+  },
+  {
+    "formula": "KURT(1,1,1,1)",
+    "result": "#DIV/0!"
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "formula": "_xlfn.LET(x,5,SUM(x,1))",
+    "result": 6
+  },
+  {
+    "formula": "_xlfn.LET(x,7,y,x*2,y+x)",
+    "result": 21
+  },
+  {
+    "formula": "_xlfn.LET(x,7,_xlfn.LET(x,x+1,x*x)+x)",
+    "result": 71
+  },
+  {
+    "formula": "_xlfn.LET(Alpha,5,alpha+1)",
+    "result": 6
+  },
+  {
+    "formula": "_xlfn.LET(_xlpm.n,2,_xlpm.n*4)",
+    "result": 8
+  },
+  {
+    "formula": "_xlfn.LET(data,A1:A3,SUM(data))",
+    "result": 6
+  },
+  {
+    "formula": "_xlfn.LET(value,A1,value+1)",
+    "result": 3
+  },
+  {
+    "formula": "_xlfn.LET(missing,A4,ISBLANK(missing))",
+    "result": true
+  },
+  {
+    "formula": "_xlfn.LET(failed,1/0,IFERROR(failed,12))",
+    "result": 12
+  },
+  {
+    "formula": "_xlfn.LET(failed,1/0,5)",
+    "result": 5
+  }
+]

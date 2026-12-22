@@ -52,7 +52,7 @@ actual += s[first:s.index("    fn next_frame",first)]
 frame_type = s[s.index("enum OutboundFrame"):s.index("/// 🖥️ One attached view.")]
 rust = r'''
 use serde_json::{json,Value};
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::io;
 use std::sync::Arc;
 
@@ -89,12 +89,14 @@ impl Outputs for Source {
     fn next(&mut self)->Option<Vec<u8>> { self.output.pop_front() }
 }
 LIVE_FRAME_TYPE
+struct Watch { frame:Option<Arc<Vec<u8>>> }
 struct Client {
+    fleet:Option<Watch>,subs:BTreeMap<String, ()>,
     sent:usize,front:OutboundFrame,control:VecDeque<OutboundFrame>,agent_jobs_frame:Option<Vec<u8>>,resync:bool,stream:Stream,
 }
 impl Client {
-    fn list(&mut self, frames:Vec<Vec<u8>>) { self.control.extend(frames.into_iter().map(OutboundFrame::Owned)); }
-    fn next_frame(&mut self,outputs:&mut dyn Outputs)->io::Result<Option<Vec<u8>>> { Ok(outputs.next()) }
+    fn list_attached(&mut self, frames:Vec<Vec<u8>>) { self.control.extend(frames.into_iter().map(OutboundFrame::Owned)); }
+    fn next_frame(&mut self,outputs:&mut dyn Outputs,_:&mut Vec<String>)->io::Result<Option<Vec<u8>>> { Ok(outputs.next()) }
 LIVE_PUMP
 }
 fn frame(input:&Value)->Option<Vec<u8>> {
@@ -111,7 +113,7 @@ fn the_exact_headless_pump_limits_every_view_turn() {
         let frames=|name:&str|case[name].as_array().unwrap().iter().map(|row|frame(row).unwrap()).collect::<VecDeque<_>>();
         let mut client=Client{stream:Stream{left:0,largest_offer:0,accepted:Vec::new()},
             sent:case["sentKiB"].as_u64().unwrap() as usize*1024,front:OutboundFrame::Owned(frame(&case["front"]).unwrap_or_default()),
-            control:frames("control").into_iter().map(OutboundFrame::Owned).collect(),agent_jobs_frame:frame(&case["agent"]),resync:!case["resync"].is_null()};
+            control:frames("control").into_iter().map(OutboundFrame::Owned).collect(),agent_jobs_frame:frame(&case["agent"]),fleet:None,subs:BTreeMap::new(),resync:!case["resync"].is_null()};
         let mut source=Source{resync:frame(&case["resync"]).into_iter().collect(),output:frames("output")};
         let turns=case["transportKiB"].as_array().unwrap().iter().map(|capacity| {
             client.stream.left=capacity.as_u64().map_or(usize::MAX,|value|value as usize*1024);

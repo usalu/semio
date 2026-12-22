@@ -213,8 +213,9 @@ pub fn step_world3d_scene_bridge(state: &mut World3dState, context: &mut semio_f
                 return World3dSceneBridgeStep::Pending;
             };
             if !entry.has_inline_geometry() {
-                let (id, url, kind) = (entry.id.clone(), entry.url.clone(), entry.kind.clone());
-                declare_scene_mesh_source(&mut state.session, &mut state.authority, &mut state.retirement, &mut state.scene, &id, url.as_deref(), kind.as_deref());
+                let entry = &mut cursor.meshes[cursor.mesh_cursor];
+                let (id, url, kind) = (entry.id.clone(), entry.url.take(), entry.kind.clone());
+                declare_scene_mesh_source(&mut state.session, &mut state.authority, &mut state.retirement, &mut state.scene, &mut state.assets, &id, url, kind.as_deref());
                 cursor.mesh_cursor += 1;
                 cursor.retiring_mesh = false;
                 state.bridge.scene_bridge = Some(cursor);
@@ -301,6 +302,7 @@ pub fn sync_world3d_state(state: &mut World3dState, scene: &UiComponentSceneNode
     state.terrain.set_terrain_json(scene.world_3d.as_ref().and_then(|world| world.terrain_json.as_deref()));
     state.terrain.set_terrain_interaction(scene.world_3d.as_ref().and_then(|world| world.interaction_json.as_deref()));
     let Some(world) = scene.world_3d.as_ref() else {
+        sync_world3d_brush_mesh_feedback(&mut state.assets, None);
         state.bridge.scene_bridge_selected = false;
         state.session.snapshot_fault = Some(World3dSnapshotFault::Unavailable);
         return;

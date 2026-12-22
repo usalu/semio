@@ -13,8 +13,8 @@ export interface FlowTask<T = unknown> { readonly result: Promise<T>; cancel(): 
 export interface FlowWasmSession {
   alignSelection(mode: string): FlowTask<unknown>;
   alignSelection(args: { readonly mode: string }): FlowTask<unknown>;
-  applyEvalOutputsJson(json: string): FlowTask<unknown>;
-  applyEvalOutputsJson(args: { readonly json: string }): FlowTask<unknown>;
+  applyEvalOutputsJson(json: string): FlowTask<boolean>;
+  applyEvalOutputsJson(args: { readonly json: string }): FlowTask<boolean>;
   attachCanvas(canvas: HTMLCanvasElement, width: number, height: number, dpr: number): FlowTask<unknown>;
   catalogueJson(): FlowTask<unknown>;
   clearGhostWidget(): FlowTask<unknown>;

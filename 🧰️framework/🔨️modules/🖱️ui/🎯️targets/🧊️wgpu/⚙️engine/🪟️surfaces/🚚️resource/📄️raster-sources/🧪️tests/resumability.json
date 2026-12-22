@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "name": "invalid-escape-after-progress",
+      "wire": "[[\"layer\",\"data:image/\\qpng;base64,QQ==\"]]",
+      "valid": false,
+      "error": "InvalidEscape",
+      "partial": true
+    },
+    {
+      "name": "short-work-before-continuation",
+      "childWork": 31,
+      "escrowWork": 1,
+      "continuationWork": 1,
+      "availableWork": 32,
+      "advance": false
+    },
+    {
+      "name": "exact-work-before-continuation",
+      "childWork": 31,
+      "escrowWork": 1,
+      "continuationWork": 1,
+      "availableWork": 33,
+      "advance": true
+    }
+  ]
+}

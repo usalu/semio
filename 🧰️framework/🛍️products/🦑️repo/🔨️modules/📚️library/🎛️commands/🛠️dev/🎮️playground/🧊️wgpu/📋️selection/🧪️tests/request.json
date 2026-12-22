@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "variant": "stdio-pdf-1-7",
+      "selected": false
+    },
+    {
+      "renderer": "native",
+      "profile": "release",
+      "variant": "s",
+      "selected": false
+    },
+    {
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "variant": "s",
+      "selected": true
+    },
+    {
+      "renderer": "wgpu",
+      "profile": "release",
+      "variant": "cad",
+      "selected": true
+    }
+  ]
+}

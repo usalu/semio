@@ -1,0 +1,7 @@
+{
+  "schema": "icon-render@1",
+  "lane": "request",
+  "bodyKey": "framework.scene.icon-render.request",
+  "assetPrefix": "data:model/gltf-binary;base64,",
+  "repeat": 32768
+}

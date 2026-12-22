@@ -21,9 +21,9 @@ const GiB = 1024 ** 3, MiB = 1024 ** 2;
 const scratch = (): string => mkdtempSync(join(tmpdir(), "o26-"));
 
 test("runtime reserve identifies only the exclusively limiting compiler lane",async()=>{
- const rows=await Bun.file(new URL("./🧫️fixtures/runtime-lane.json",import.meta.url)).json() as {name:string;lane:string;home:string;host:number;need:number;mounts:{device:string;available:number}[];stage:boolean;effects?:boolean;device:string|null}[];
+ const rows=await Bun.file(new URL("./🧫️fixtures/runtime-lane.json",import.meta.url)).json() as {name:string;lane:string;home:string;hostDevice?:string;host:number;need:number;mounts:{device:string;available:number}[];stage:boolean;effects?:boolean;device:string|null}[];
  const {runtimeLaneShortfallDeviceV1}=await import("../🟦️.ts"),db=new Database(":memory:");
- try{const valid=new Ajv().compile(schema.definitions.RuntimeLaneShortfall);db.run("CREATE TABLE mount(device TEXT, available INTEGER)");for(const row of rows){db.run("DELETE FROM mount");for(const mount of row.mounts)db.run("INSERT INTO mount VALUES (?,?)",[mount.device,mount.available]);const oracle=db.query("SELECT ?1 <> ?2 AND ?3 >= ?4 AND NOT ?5 AND NOT ?6 AND EXISTS(SELECT 1 FROM mount WHERE device=?1 AND available<?4) AND NOT EXISTS(SELECT 1 FROM mount WHERE device<>?1 AND available<?4) AS accepted").get(row.lane,row.home,row.host,row.need,Number(row.stage),Number(row.effects??false)) as {accepted:number};const facts={laneDevice:row.lane,homeDevice:row.home,hostBytes:row.host,neededBytes:row.need,mounts:row.mounts,stageActive:row.stage,effectsStarted:row.effects??false};expect(valid(facts),row.name).toBe(true);const actual=runtimeLaneShortfallDeviceV1(facts)??null;expect(actual,row.name).toBe(row.device);expect(Number(actual!==null),row.name).toBe(oracle.accepted);}}finally{db.close();}
+ try{const valid=new Ajv().compile(schema.definitions.RuntimeLaneShortfall);db.run("CREATE TABLE mount(device TEXT, available INTEGER)");for(const row of rows){db.run("DELETE FROM mount");for(const mount of row.mounts)db.run("INSERT INTO mount VALUES (?,?)",[mount.device,mount.available]);const oracle=db.query("SELECT (?1 <> ?2 OR (?7 IS NOT NULL AND ?7 <> ?1)) AND ?3 >= ?4 AND NOT ?5 AND NOT ?6 AND EXISTS(SELECT 1 FROM mount WHERE device=?1 AND available<?4) AND NOT EXISTS(SELECT 1 FROM mount WHERE device<>?1 AND available<?4) AS accepted").get(row.lane,row.home,row.host,row.need,Number(row.stage),Number(row.effects??false),row.hostDevice??null) as {accepted:number};const facts={laneDevice:row.lane,homeDevice:row.home,...(row.hostDevice===undefined?{}:{hostDevice:row.hostDevice}),hostBytes:row.host,neededBytes:row.need,mounts:row.mounts,stageActive:row.stage,effectsStarted:row.effects??false};expect(valid(facts),row.name).toBe(true);const actual=runtimeLaneShortfallDeviceV1(facts)??null;expect(actual,row.name).toBe(row.device);expect(Number(actual!==null),row.name).toBe(oracle.accepted);}}finally{db.close();}
 });
 
 test("only a settled attributed pass retries once after owned lane growth",async()=>{
@@ -40,6 +40,31 @@ test("only a settled attributed pass retries once after owned lane growth",async
  expect(calls).toBe(1);expect(growths).toBe(1);
  calls=0;growths=0;await expect(retryNativeBuildLaneStorageV1(async()=>{calls++;throw failure;},{signal:new AbortController().signal,laneDevice:()=>"lane",recover:async()=>{growths++;return true;}})).rejects.toBe(failure);
  expect(calls).toBe(2);expect(growths).toBe(1);
+});
+
+test("provisional backing requires settled owner verification",async()=>{
+ const row=await Bun.file(new URL("./🧫️fixtures/provisional-backing.json",import.meta.url)).json(),valid=new Ajv().compile(schema.definitions.ProvisionalMountedBacking),db=new Database(":memory:");
+ try{expect(valid(row)).toBe(true);for(const verified of [undefined,false,true]){const {retryNativeBuildLaneStorageV1,NativeBuildReserveShortfallV1}=await import("../🟦️.ts"),failure=new NativeBuildReserveShortfallV1(3,4,undefined,row),events:string[]=[];let calls=0;const result=await retryNativeBuildLaneStorageV1(async()=>{events.push("run");try{if(++calls===1)throw failure;return "ok";}finally{events.push("settled");}},{signal:new AbortController().signal,laneDevice:()=>"3",recover:async()=>{events.push("recover");return true;},...(verified===undefined?{}:{verifyProvisional:async(value:unknown)=>{expect(value).toEqual(row);events.push("verify");return verified;}})}).catch(error=>error);const oracle=db.query("SELECT CASE WHEN ? THEN 2 ELSE 1 END AS runs").get(Number(verified===true)) as {runs:number};expect(calls).toBe(oracle.runs);expect(result).toBe(verified===true?"ok":failure);if(verified!==undefined)expect(events.indexOf("settled")).toBeLessThan(events.indexOf("verify"));if(verified===true)expect(events.indexOf("verify")).toBeLessThan(events.indexOf("recover"));}}finally{db.close();}
+});
+
+test("provisional backing waits only under owner verification",async()=>{
+ const row=await Bun.file(new URL("./🧫️fixtures/provisional-backing.json",import.meta.url)).json(),{retryNativeBuildLaneStorageV1,NativeBuildReserveShortfallV1}=await import("../🟦️.ts"),failure=new NativeBuildReserveShortfallV1(3,4,undefined,row),reason=Error("cancelled");
+ for(const mode of ["relieved","expired","cancelled"]){const controller=new AbortController(),events:string[]=[];let calls=0;const actual=await retryNativeBuildLaneStorageV1(async()=>{events.push("run");if(++calls===1)throw failure;return "ok";},{signal:controller.signal,laneDevice:()=>"3",verifyProvisional:async()=>{events.push("verify");return true;},recover:async()=>{events.push("recover");return false;},waitProvisional:async()=>{events.push("wait");if(mode==="cancelled")controller.abort(reason);return mode!=="expired";}}).catch(error=>error);expect(actual).toBe(mode==="relieved"?"ok":mode==="cancelled"?reason:failure);expect(calls).toBe(mode==="relieved"?2:1);expect(events.slice(0,4)).toEqual(["run","verify","recover","wait"]);}
+});
+
+test("provisional backing changed during recovery never replays",async()=>{
+ const row=await Bun.file(new URL("./🧫️fixtures/provisional-backing.json",import.meta.url)).json(),{retryNativeBuildLaneStorageV1,NativeBuildReserveShortfallV1}=await import("../🟦️.ts"),failure=new NativeBuildReserveShortfallV1(3,4,undefined,row);let calls=0,checks=0;
+ const actual=await retryNativeBuildLaneStorageV1(async()=>{calls++;throw failure;},{signal:new AbortController().signal,laneDevice:()=>"3",verifyProvisional:async()=>++checks===1,recover:async()=>true}).catch(error=>error);expect(actual).toBe(failure);expect(calls).toBe(1);expect(checks).toBe(2);
+});
+
+test("actual provisional owner checks original storage before physical facts",async()=>{
+ const row=await Bun.file(new URL("./🧫️fixtures/provisional-backing.json",import.meta.url)).json(),path=new URL("../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",import.meta.url),source=ts.createSourceFile(path.pathname,readFileSync(path,"utf8"),ts.ScriptTarget.Latest,true);let declaration:ts.VariableDeclaration|undefined;const visit=(node:ts.Node)=>{if(ts.isVariableDeclaration(node)&&node.name.getText(source)==="verifyProvisional")declaration=node;ts.forEachChild(node,visit);};visit(source);if(!declaration?.initializer)throw Error("Actual provisional owner required");const code=ts.transpileModule("return "+declaration.initializer.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ for(const mode of ["valid","changed","host-short","owner-failure"]){const events:string[]=[],marker=Error("original owner failure"),control={},store={control,storage:{backing:{root:row.root,identity:row.backingIdentity},recheck:async()=>{events.push("recheck");if(mode==="owner-failure")throw marker;}}},ports={control,store,lane:{build:row.mounts[0].path},checkResourceLeaseControl:()=>{},readNativeStorageReservationPolicyV1:()=>({root:row.root}),observeProvisionalMountedBackingV1:()=>{events.push("observe");return mode==="changed"?{...row,backingInode:"other"}:row;},nativeImageBackingFilenameV1:()=>"fixed.dmg",nativeStatfsSyncV1:()=>({bavail:mode==="host-short"?3:8,bsize:1}),requireNativeStoragePathV1:()=>{}};const verify=Function(...Object.keys(ports),code)(...Object.values(ports)) as (value:unknown)=>Promise<boolean>;const actual=await verify(row).catch(error=>error);expect(actual,mode).toBe(mode==="owner-failure"?marker:mode==="valid");expect(events[0],mode).toBe("recheck");if(mode!=="owner-failure")expect(events[1],mode).toBe("observe");}
+});
+
+test("actual provisional wait is bounded and rechecks before every recovery",async()=>{
+ const row=await Bun.file(new URL("./🧫️fixtures/provisional-backing.json",import.meta.url)).json(),path=new URL("../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",import.meta.url),source=ts.createSourceFile(path.pathname,readFileSync(path,"utf8"),ts.ScriptTarget.Latest,true);let declaration:ts.VariableDeclaration|undefined;const visit=(node:ts.Node)=>{if(ts.isVariableDeclaration(node)&&node.name.getText(source)==="waitProvisional")declaration=node;ts.forEachChild(node,visit);};visit(source);if(!declaration?.initializer)throw Error("Actual provisional wait required");const code=ts.transpileModule("return "+declaration.initializer.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ for(const mode of ["relieved","changed","expired"]){let now=0,checks=0,recoveries=0;const events:string[]=[],ports={Date:{now:()=>now},COMPONENT_STORAGE_GATE_POLICY_V1:{provisionalWaitMilliseconds:10,pollMilliseconds:5},say:()=>{},language:"en",control:{signal:new AbortController().signal},checkResourceLeaseControl:()=>null,waitTimerV1:async(ms:number)=>{events.push("wait");now+=ms;},verifyProvisional:async()=>{events.push("verify");checks++;return mode!=="changed";},lane:{recoverStorage:async()=>{events.push("recover");recoveries++;return mode==="relieved";}}};const wait=Function(...Object.keys(ports),code)(...Object.values(ports)) as (observation:unknown,minimum:number)=>Promise<boolean>;expect(await wait(row,4)).toBe(mode==="relieved");expect(checks).toBe(mode==="expired"?2:1);expect(recoveries).toBe(mode==="changed"?0:mode==="expired"?2:1);expect(events.slice(0,2)).toEqual(["wait","verify"]);expect(now).toBe(mode==="expired"?10:5);}
 });
 
 test("owned preflight lane shortfalls retry only after proven growth",async()=>{
@@ -103,6 +128,12 @@ test("the real warden and generic full-disk wrappers preserve a runtime reserve 
   const result=await retryNativeBuildLaneStorageV1(run,{signal,laneDevice:()=>"lane",recover:async()=>{growths++;return true;}}).catch(error=>error);
   expect(result).toBe(failure);expect(reclaims).toBe(0);expect(growths).toBe(device?1:0);expect(runs).toBe(device?2:1);
  }
+});
+
+test("preflight same backing requires an independently healthy host",async()=>{
+ const rows=await Bun.file(new URL("./🧫️fixtures/preflight-lane.json",import.meta.url)).json() as {name:string;facts:{laneDevice:string;homeDevice:string;hostDevice?:string;hostBytes:number;neededBytes:number;started:number;serial:boolean;mounts:{device:string;available:number}[]};device:string|null}[];
+ const valid=new Ajv().compile(schema.definitions.LaneShortfall),db=new Database(":memory:");
+ try{db.run("CREATE TABLE mount(device TEXT, available INTEGER)");for(const row of rows){const f=row.facts;db.run("DELETE FROM mount");for(const mount of f.mounts)db.run("INSERT INTO mount VALUES (?,?)",[mount.device,mount.available]);const expected=db.query("SELECT CASE WHEN ?1=1 AND ?2=0 AND (?3<>?4 OR (?5 IS NOT NULL AND ?5<>?3)) AND ?6>=?7 AND EXISTS(SELECT 1 FROM mount WHERE device=?3 AND available<?7) AND NOT EXISTS(SELECT 1 FROM mount WHERE device<>?3 AND available<?7) THEN ?3 ELSE NULL END AS device").get(Number(f.serial),f.started,f.laneDevice,f.homeDevice,f.hostDevice??null,f.hostBytes,f.neededBytes) as {device:string|null};expect(valid(f),row.name).toBe(true);expect(expected.device,row.name).toBe(row.device);expect(laneStorageShortfallDeviceV1(f)??null,row.name).toBe(row.device);}}finally{db.close();}
 });
 
 test("only a quiet owned lane that uniquely constrains the pass can request growth", () => {
@@ -267,7 +298,8 @@ test("the growth ledger raises but never discounts the computed footprint; torn 
 test("unverified old output never reduces a batch prediction", () => {
   const validate = new Ajv({strict:true}).compile({...schema, $ref:"#/definitions/UnverifiedPresentCase"});
   const driver = readFileSync(new URL("../../🟦️.ts", import.meta.url), "utf8");
-  expect(driver).toContain("batches = planned;");
+  expect(driver).toContain("retainedBatchBytesV1(row, retainedContext, retained.ledger.attempt, observeRetainedFileV1)");
+  expect(driver).not.toContain("batches = planned;");
   expect(driver).not.toContain("creditPresentBytesV1");
   for (const row of scenarios.unverifiedPresent) {
     expect(validate(row)).toBe(true);

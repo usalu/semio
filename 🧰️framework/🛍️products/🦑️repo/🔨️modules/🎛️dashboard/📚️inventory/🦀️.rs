@@ -4,7 +4,10 @@
 //!
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/🦀️.rs
 
+#![cfg_attr(windows, feature(windows_process_extensions_raw_attribute))]
+
 use crate::command_tree::LauncherRow;
+use dashboard_registry::Locale;
 use dashboard_registry::{graph_file, segment_key, Facts, Fingerprint, GraphBasis, LocalizedText, PlaygroundFacts, Problem, ProjectFacts, Registry, TargetFacts, TicketFacts, GRAPH_OWNERS, PLAYGROUND_SOURCE, TICKET_COMMANDS};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,6 +16,9 @@ use std::sync::{atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering}, mpsc::{self
 
 #[path = "../🌳️command-tree/🦀️.rs"]
 pub mod command_tree;
+
+#[path = "🌱️catalog-refresh/🦀️.rs"]
+mod catalog_refresh;
 
 // #region 🔖️Snapshot
 const SNAPSHOT_VERSION: u32 = 9;
@@ -414,13 +420,13 @@ fn gather(root: &Path, previous: Option<&Snapshot>, cancelled: &AtomicBool, prog
 
 /// 🧭️ Discovers the registry of a workspace from its sources alone: nothing is read from or
 /// written to the snapshot.
-pub fn discover(root:&Path,cancelled:&AtomicBool)->Registry{let publication=dashboard_core::catalog::configured_catalog_root().expect("Command catalog location refused");discover_with_catalog(root,cancelled,publication.as_deref())}
+pub fn discover(root:&Path,cancelled:&AtomicBool)->Registry{let publication=dashboard_core::catalog::configured_catalog_root(root).expect("Command catalog location refused");discover_with_catalog(root,cancelled,publication.as_deref())}
 /// 📥️ Discovers using exactly the supplied publication owner.
 pub fn discover_with_catalog(root:&Path,cancelled:&AtomicBool,publication:Option<&Path>)->Registry{gather(root,None,cancelled,&Progress::default(),&mut |_,_,_|{},publication).map_or_else(||seed_with_catalog(root,publication),|snapshot|snapshot.registry())}
 
 /// 🌱️ The commands known without the graph, the walk or the ticket index: the playgrounds and
 /// what the root manifest declares.
-pub fn seed(root:&Path)->Registry{let publication=dashboard_core::catalog::configured_catalog_root().expect("Command catalog location refused");seed_with_catalog(root,publication.as_deref())}
+pub fn seed(root:&Path)->Registry{let publication=dashboard_core::catalog::configured_catalog_root(root).expect("Command catalog location refused");seed_with_catalog(root,publication.as_deref())}
 /// 🎲️ Seeds the root commands and explicitly supplied playground contribution.
 pub fn seed_with_catalog(root:&Path,publication:Option<&Path>)->Registry{
     let mut snapshot = Snapshot { version: SNAPSHOT_VERSION, root: root.to_path_buf(), ..Default::default() };
@@ -434,7 +440,7 @@ pub fn seed_with_catalog(root:&Path,publication:Option<&Path>)->Registry{
 pub fn registry(root: &Path) -> Registry { registry_at(root, &cache_path(root)) }
 
 /// 🗄️ [`registry`] with the snapshot at an explicit place.
-pub fn registry_at(root:&Path,snapshot_path:&Path)->Registry{let publication=dashboard_core::catalog::configured_catalog_root().expect("Command catalog location refused");registry_at_with_catalog(root,snapshot_path,publication.as_deref())}
+pub fn registry_at(root:&Path,snapshot_path:&Path)->Registry{let publication=dashboard_core::catalog::configured_catalog_root(root).expect("Command catalog location refused");registry_at_with_catalog(root,snapshot_path,publication.as_deref())}
 /// 📸️ Binds snapshot freshness to the actual supplied catalog file and its fingerprint.
 pub fn registry_at_with_catalog(root:&Path,snapshot_path:&Path,publication:Option<&Path>)->Registry{
     let previous = read_snapshot(snapshot_path, root);
@@ -479,21 +485,22 @@ pub fn start(root: &Path, refresh: bool) -> Job { start_at(root.to_path_buf(), c
 
 /// 🗃️ [`start`] with the snapshot at an explicit place.
 pub fn start_at(root: PathBuf, snapshot_path: PathBuf, refresh: bool) -> Job {
-    start_projected_at(root, snapshot_path, refresh, |registry, _| Some(Arc::new(crate::command_tree::launcher(&registry))))
+    start_projected_at(root, snapshot_path, refresh, None, |registry, _| Some(Arc::new(crate::command_tree::launcher(&registry))))
 }
 
 /// 🧩️ Prepares each published registry for a consumer on the discovery worker.
 pub fn start_projected<T: Send + Sync + 'static>(
     root: &Path,
     refresh: bool,
+    locale: Locale,
     project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<Arc<T>> + Send + 'static,
 ) -> Job<T> {
-    start_projected_at(root.to_path_buf(), cache_path(root), refresh, project)
+    start_projected_at(root.to_path_buf(), cache_path(root), refresh, Some(locale), project)
 }
 
 /// 🎟️ Rechecks ticket declarations using the latest completed inventory without walking project sources.
 pub fn refresh_ticket_commands<T: Send + Sync + 'static>(root: &Path, project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<Arc<T>> + Send + 'static) -> Job<T> {
-    start_projected_job(root.to_path_buf(), cache_path(root), Scope::Tickets, project)
+    start_projected_job(root.to_path_buf(), cache_path(root), Scope::Tickets, None, project)
 }
 
 #[derive(PartialEq, Eq)]
@@ -503,10 +510,11 @@ fn start_projected_at<T: Send + Sync + 'static>(
     root: PathBuf,
     snapshot_path: PathBuf,
     refresh: bool,
+    locale: Option<Locale>,
     project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<Arc<T>> + Send + 'static,
-) -> Job<T> { start_projected_job(root, snapshot_path, if refresh { Scope::All } else { Scope::Cached }, project) }
+) -> Job<T> { start_projected_job(root, snapshot_path, if refresh { Scope::All } else { Scope::Cached }, locale, project) }
 
-fn start_projected_job<T: Send + Sync + 'static>(root: PathBuf, snapshot_path: PathBuf, scope: Scope, project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<Arc<T>> + Send + 'static) -> Job<T> {
+fn start_projected_job<T: Send + Sync + 'static>(root: PathBuf, snapshot_path: PathBuf, scope: Scope, locale: Option<Locale>, project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<Arc<T>> + Send + 'static) -> Job<T> {
     let (sender, receiver) = mpsc::channel();
     let (cancelled, progress, registry) = (Arc::new(AtomicBool::new(false)), Arc::new(Progress::default()), Arc::new(Mutex::new(None)));
     let (signal, observed, slot) = (cancelled.clone(), progress.clone(), registry.clone());
@@ -520,7 +528,7 @@ fn start_projected_job<T: Send + Sync + 'static>(root: PathBuf, snapshot_path: P
             sender.send(Update::Ready(projection.clone(), phase.key().into())).ok()?;
             Some(projection)
         };
-        let publication = match dashboard_core::catalog::configured_catalog_root() {
+        let publication = match dashboard_core::catalog::configured_catalog_root(&root) {
             Ok(publication) => publication,
             Err(error) => {
                 let _ = sender.send(Update::Failed(error));
@@ -549,6 +557,10 @@ fn start_projected_job<T: Send + Sync + 'static>(root: PathBuf, snapshot_path: P
             let _ = sender.send(Update::Finished);
             return;
         };
+        if let Some(locale) = locale.filter(|_| publication.is_some() && std::env::var_os("SEMIO_PLUGIN_CATALOG").is_none()) {
+            observed.phase.store(Phase::Sources as u8, Ordering::Relaxed);
+            if let Err(error) = catalog_refresh::refresh_playgrounds(&root, locale.as_str(), &signal) { let _ = sender.send(Update::Failed(error)); }
+        }
         let gathered = gather(&root, previous.as_ref(), &signal, &observed, &mut |snapshot, phase, changed| {
             if changed {
                 if let Some(next) = publish(snapshot.registry(), phase) { latest = next; }

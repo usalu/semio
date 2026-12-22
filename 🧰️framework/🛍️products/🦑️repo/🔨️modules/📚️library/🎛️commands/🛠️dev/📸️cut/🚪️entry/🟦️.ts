@@ -31,14 +31,25 @@ export function rootReceivedPlaygroundV1(invocation:ScriptInvocation):RootPlaygr
  return scope;
 }
 
-/** 🐍️ Resolves the captured dependency declaration against the original managed toolchain. */
-export function admitRootReceivedPlaygroundDependenciesV1(invocation:ScriptInvocation):boolean{
- const scope=rootReceivedPlaygroundV1(invocation);
- if(!scope)return false;
- const {root,workspace}=scope;
+/** 🐍️ Resolves captured dependency declarations against the original managed toolchain. */
+function admitCapturedDependenciesV1(root:string,workspace:string):true{
  if(!lstatSync(join(root,"node_modules"),{throwIfNoEntry:false})?.isDirectory())throw refuseDevV1("invalid","cut.captured-workspace-dependency-bindings-required");
  const project=existsSync(join(root,"pyproject.toml")),lock=existsSync(join(root,"uv.lock"));
  if(project!==lock)throw refuseDevV1("invalid","cut.complete-captured-python-dependency-declaration-required");
  if(project&&!existsSync(pythonEnvironmentInterpreterV1(pythonEnvironmentOfProjectV1(root,"workspace",toolchainRootsV1(workspace)))))throw refuseDevV1("invalid","cut.prepared-python-environment-for-captured-workspace-lock");
  return true;
+}
+
+/** 🐍️ Admits the exact received product overlay only after its captured dependencies are ready. */
+export function admitRootReceivedPlaygroundDependenciesV1(invocation:ScriptInvocation):boolean{
+ const scope=rootReceivedPlaygroundV1(invocation);
+ return scope?admitCapturedDependenciesV1(scope.root,scope.workspace):false;
+}
+
+/** 🪟️ Admits the verified bound runtime with the same captured dependency checks. */
+export async function admitRootBoundPlaygroundDependenciesV1(root:string,argv:readonly string[],invocation:ScriptInvocation):Promise<boolean>{
+ let workspace:string;
+ try{workspace=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot;}catch{return false;}
+ const {requireHeldBoundRuntimePlaygroundV1}=await import("../🌱️bootstrap/🟦️.ts");
+ return requireHeldBoundRuntimePlaygroundV1(invocation,root,workspace,argv)?admitCapturedDependenciesV1(root,workspace):false;
 }

@@ -6,12 +6,16 @@
 {"method":"resources/read","params":{"uri":"semio://workspace/artifacts"},"expect":"ok"}
 {"method":"resources/read","params":{"uri":"semio://artifact/surface-note-${run}"},"expect":"ok"}
 {"method":"resources/read","params":{"uri":"semio://artifact/surface-note-${run}/history"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/surface-note-${run}/validation"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/surface-note-${run}/inference"},"expect":"ok"}
+{"method":"resources/read","params":{"uri":"semio://artifact/surface-note-${run}/inference/missing-service"},"expect":"NOT_FOUND"}
 {"method":"resources/read","params":{"uri":"semio://job/missing-${run}"},"expect":"NOT_FOUND"}
 {"method":"resources/read","params":{"uri":"semio://window"},"expect":"PLUGIN_UNAVAILABLE"}
 {"method":"resources/read","params":{"uri":"semio://window/missing-window-${run}"},"expect":"PLUGIN_UNAVAILABLE"}
 {"method":"resources/read","params":{"uri":"semio://ui/active-context"},"expect":"PLUGIN_UNAVAILABLE"}
 {"method":"resources/read","params":{"uri":"semio://ui/agent-messages"},"expect":"PLUGIN_UNAVAILABLE"}
 {"method":"resources/read","params":{"uri":"semio://ui/selection"},"expect":"PLUGIN_UNAVAILABLE"}
+{"method":"resources/read","params":{"uri":"semio://ui/selection/missing-window-${run}"},"expect":"PLUGIN_UNAVAILABLE"}
 {"method":"prompts/get","params":{"name":"explore_workspace","arguments":{"locale":"en"}},"expect":"ok"}
 {"method":"prompts/get","params":{"name":"inspect_artifact","arguments":{"locale":"de"}},"expect":"ok"}
 {"method":"prompts/get","params":{"name":"safe_mutation","arguments":{"locale":"en"}},"expect":"ok"}

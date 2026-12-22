@@ -31,7 +31,7 @@ import {selectNativeSourceFileReaderV1,SOURCE_DIGEST_WORKER_V1} from "../../../.
 import {profileMarkV1} from "../../../../📚️library/🏗️build/⏱️profile/🟨️.mjs";
 import {builtArtifactsIdentityV1,readBuiltArtifactsManifestV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts";
 import {fleetFetchContextV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
-import {GREEN_GENERATION_POLICY_V1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
+import {GREEN_GENERATION_POLICY_V1,greenInstallSourcePolicyV1,runGreenInstallSourceV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {homedir} from "node:os";
 import {releaseArtifactSigningV1,shareReleaseArtifactsV1,signedReleaseBinaryV1} from "./🔏️signed/🟦️.ts";
 import {nativeFallbackArgumentsV1,nativeFallbackBuildV1,nativeFallbackDecisionV1} from "./🛟️native-fallback/🟦️.ts";
@@ -233,7 +233,8 @@ export async function buildFrozenRepoReleaseV1(options:FrozenReleaseOptions):Pro
  const {binary,owner}=repoReleasePlacementV1(workspace,invocation,control,options.destination);
  return withReleaseLeaseNamespaceV1(workspace,invocation,control,async()=>{
   const prior=priorRepoReleaseForSourceVerificationV1();
-  if(replay){
+   const source=process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"",sourcePolicy=greenInstallSourcePolicyV1(source);
+   if(replay&&sourcePolicy.replay){
    await withExistingCheckoutSnapshotV1(workspace,replay.root,control.signal,async snapshot=>{
     if(snapshot.digest!==replay.digest)throw Error("Frozen release replay requires its exact source digest");
     const state=machinePathV1(workspace,checkoutSnapshotProtocolV1().stateDirectory);
@@ -241,23 +242,17 @@ export async function buildFrozenRepoReleaseV1(options:FrozenReleaseOptions):Pro
    });
    return;
   }
-  const source=process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"";
-  if([GREEN_GENERATION_POLICY_V1.sourceGreen,GREEN_GENERATION_POLICY_V1.sourceHeal,GREEN_GENERATION_POLICY_V1.sourceAdopt].includes(source)){
-   const {adoptGreenRepoReleaseV1,requireGreenAdoptionV1}=await import("../🟢️green/🟦️.ts");
-   const check=()=>checkResourceLeaseControl(control),context=fleetFetchContextV1(process.env,workspace),adopt=async()=>{
+  const check=()=>checkResourceLeaseControl(control);let context:ReturnType<typeof fleetFetchContextV1>|undefined;const fleet=()=>context??=fleetFetchContextV1(process.env,workspace),adopt=async()=>{
+    const {adoptGreenRepoReleaseV1}=await import("../🟢️green/🟦️.ts");
     const signing=releaseArtifactSigningV1({check});
     if(signing===undefined)return {state:"build" as const,reason:"Machine signing identity unavailable / Signaturidentität dieses Rechners nicht verfügbar"};
-    return adoptGreenRepoReleaseV1({binary,publication:{owner,leaseDirectory:repositoryLeaseDirectoryV1(workspace),control},context,home:homedir(),check,stale:source===GREEN_GENERATION_POLICY_V1.sourceHeal,source,...signing.verify===undefined?{}:{verifyArtifact:signing.verify}});
-   };
-   let adoption=await adopt();
-   if(adoption.state==="build"&&source!==GREEN_GENERATION_POLICY_V1.sourceHeal){
+    return adoptGreenRepoReleaseV1({binary,publication:{owner,leaseDirectory:repositoryLeaseDirectoryV1(workspace),control},context:fleet(),home:homedir(),check,stale:source===GREEN_GENERATION_POLICY_V1.sourceHeal,source,...signing.verify===undefined?{}:{verifyArtifact:signing.verify}});
+  };
+  return runGreenInstallSourceV1(source,{adopt,heal:async adoption=>{
     const {awaitGreenHealInstallV1}=await import("../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩹️green-heal/🔌️real/🟦️.ts");
-    const waited=await awaitGreenHealInstallV1({root:workspace,storeRoot:context.storeRoot,source,adopt,check:()=>checkResourceLeaseControl(control),say:line=>console.log(line)});
-    if(waited.adoption!==undefined)adoption=waited.adoption;
-   }
-   if(requireGreenAdoptionV1(source,adoption))return;
-  }
-  await produceReleaseWithFallbackV1(options,prior);
+    const waited=await awaitGreenHealInstallV1({root:workspace,storeRoot:fleet().storeRoot,source,adopt,check:()=>checkResourceLeaseControl(control),say:line=>console.log(line)});
+    return waited.adoption??adoption;
+   },accept:async adoption=>(await import("../🟢️green/🟦️.ts")).requireGreenAdoptionV1(source,adoption),build:()=>produceReleaseWithFallbackV1(options,prior)});
  });
 }
 

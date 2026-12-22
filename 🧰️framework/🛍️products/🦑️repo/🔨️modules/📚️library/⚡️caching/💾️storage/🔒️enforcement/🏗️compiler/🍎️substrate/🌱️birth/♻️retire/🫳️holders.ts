@@ -6,8 +6,16 @@ import {nativeStorageMappingResourceV1} from "../../../../../../../../../../../�
 import {nativeImageRootV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import {HOST_COMMITMENT_HOLDERS_V1,type HostCommitmentHolderV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🚧️refusal.ts";
 import {compilerStoreProcessAliveV1} from "./🔒️usage.ts";
+import {compilerImageMountedV1} from "./🩻️image.ts";
 
 const OPEN_FILE_SCAN_MILLISECONDS=60000;
+
+/** 🗃️ The `lsof` arguments naming the processes with a file open in a compiler image directory. A mounted image is asked as a filesystem (`+f --` on its mount root): a directory scan (`+D`) stops at the mount boundary and would name nobody while compilers hold the whole store open. Pure and language-agnostic.
+ * @see ../🧪️tests/open-files.json
+ * @see https://lsof.readthedocs.io/en/latest/manpage/ */
+export function compilerOpenFileArgumentsV1(directory:string,mounted:boolean):readonly string[]{
+ return mounted?["-F","pc","+f","--",nativeImageRootV1(directory)]:["-F","pc","+D",directory];
+}
 
 /** 🔌️ Where a leftover is observed to be held: the holder of a lease resource (registry, queue ticket or open lease database), the live lane locks below it, the processes with a file open in it, whether a pid lives, and the clock. */
 export type CompilerHolderPortsV1=Readonly<{lease:(leaseDirectory:string,resource:string)=>Readonly<{pid:number;command?:string;heldSeconds?:number}>|undefined;laneLocks:(directory:string)=>readonly Readonly<{pid:number;seconds:number}>[];openFiles:(directory:string)=>readonly Readonly<{pid:number;command?:string}>[];alive:(pid:number)=>boolean}>;
@@ -39,7 +47,7 @@ export const realHolderPortsV1:CompilerHolderPortsV1=Object.freeze({
  },
  openFiles:directory=>{
   if(process.platform==="win32"||lstatSync(directory,{throwIfNoEntry:false})===undefined)return [];
-  const result=spawnSync("lsof",["-F","pc","+D",directory],{encoding:"utf8",timeout:OPEN_FILE_SCAN_MILLISECONDS});
+  const result=spawnSync("lsof",[...compilerOpenFileArgumentsV1(directory,compilerImageMountedV1(directory))],{encoding:"utf8",timeout:OPEN_FILE_SCAN_MILLISECONDS});
   if(result.error||result.signal)return [];
   const rows:{pid:number;command?:string}[]=[];
   for(const line of result.stdout.split("\n")){

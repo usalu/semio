@@ -382,8 +382,18 @@ fn newest_implementation(ctx: &Ctx) -> Option<f64> {
     newest
 }
 
+/// 🖼️ The partitions whose published image a graph read needs and this machine lacks: the graph partition and every essential one outside the short root, in authored order.
+fn missing_graph_images(ctx: &Ctx) -> Vec<Json> {
+    BUDGET.g("partitions").entries().iter()
+        .filter(|(id, row)| (id == "graph" || row.g("essential").as_bool() == Some(true)) && row.g("placement").as_str() != Some("short-root"))
+        .filter(|(_, row)| !partition_directory(&ctx.root, row.g("directory").s()).join("image.json").is_file())
+        .map(|(id, _)| Json::str(id.as_str())).collect()
+}
+
 fn graph_probe(ctx: &Ctx, _: &Input) -> Read {
-    let mount = BUDGET.g("partitions").g("graph").g("directory").s().split('/').fold(ctx.root.clone(), |path, part| path.join(part)).join("m");
+    let mount = partition_directory(&ctx.root, BUDGET.g("partitions").g("graph").g("directory").s()).join("m");
+    let missing = missing_graph_images(ctx);
+    if !missing.is_empty() { return Ok(Outcome::Sections(vec![("graph", Json::obj().with("pointer", Json::str("absent")).with("generation", Json::Null).with("manifest", Json::str("none")).with("owners", Json::Null).with("publishedAgeSeconds", Json::Null).with("implementationNewerSeconds", Json::Null).with("missingImages", Json::Arr(missing)))])); }
     if !mount.exists() { return Ok(Outcome::Unavailable("The graph directory was never created".into())); }
     let (store, now) = (mount.join("generations"), ports::now() as f64);
     let pointer_path = store.join("current.json");

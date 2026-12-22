@@ -10,6 +10,7 @@ import { join, resolve } from "node:path";
 import { BundleScript, ScriptRouter } from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { serveVite, closeServiceSession, openServiceSession, publishServiceReady, readServiceSession } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎮️playground/🟦️.ts";
 import { PLAY_RUNTIME_TARGETS, playRuntimeComponentIds, playRuntimeModuleLayout, playScopeTargets } from "./🟦️.ts";
+import {playFlowSelectionV1} from "./🌊️flow/🟦️.ts";
 import { PLAY_SELECTION_RULES, selectPlayScopeV1, type PlaySelectionV1 } from "../🎯️selection/🟦️.ts";
 import { activationTargetV1, parseChangedPathsV1, playSelectionGraphOfV1, runActivationsV1 } from "../🎯️selection/🔌️adapters/🟦️.ts";
 import { EXTENSION_TARGETS, PLUGIN_BUILD_TARGETS } from "@semio-tech/s-dev-catalog-ts/generated/plugins";
@@ -52,7 +53,7 @@ class ServeScript extends BundleScript {
     const interrupt = (): void => { process.exitCode = 130; controller.abort(); }, terminate = (): void => { process.exitCode = 143; controller.abort(); };
     process.once("SIGINT", interrupt); process.once("SIGTERM", terminate);
     try {
-      await serveVite({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: readBuildMode(process.env.SEMIO_BUILD_MODE), artifactInputs: frameworkOsViteArtifactInputsV1(repositoryCachePartitionRootV1(this.repoRoot, "products"), {version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE),renderer:"react",command:"serve",engines:scope === undefined ? "play" : "renderer"}), root, config: join(root, "🏗️builder/🌐️vite/🟦️.ts"), configLoader: "native", host: process.env.DEVCONTAINER === "true" ? "0.0.0.0" : "127.0.0.1", port: Number(process.env.SEMIO_TECH_PLAY_PORT ?? 6033), signal: this.invocation.control.signal, ready: url => console.log(`Play ready: ${url}`) });
+      await serveVite({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: readBuildMode(process.env.SEMIO_BUILD_MODE), artifactInputs: frameworkOsViteArtifactInputsV1(repositoryCachePartitionRootV1(this.repoRoot, "products"), {version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE),renderer:"react",command:"serve",engines:scope === undefined ? "play" : "renderer",...playFlowSelectionV1(playScopeTargets(scope))}), root, config: join(root, "🏗️builder/🌐️vite/🟦️.ts"), configLoader: "native", host: process.env.DEVCONTAINER === "true" ? "0.0.0.0" : "127.0.0.1", port: Number(process.env.SEMIO_TECH_PLAY_PORT ?? 6033), signal: this.invocation.control.signal, ready: url => console.log(`Play ready: ${url}`) });
     } finally { process.removeListener("SIGINT", interrupt); process.removeListener("SIGTERM", terminate); }
   }
 }
@@ -119,7 +120,7 @@ class ServeTestScript extends BundleScript {
     try {
       readPlayActivation(this.repoRoot, scope);
       process.env.SEMIO_TECH_PLAY_FROZEN = "true";
-      await serveVite({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: readBuildMode(process.env.SEMIO_BUILD_MODE), artifactInputs: frameworkOsViteArtifactInputsV1(repositoryCachePartitionRootV1(this.repoRoot, "products"), {version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE),renderer:"react",command:"serve",engines:scope === undefined ? "play" : "renderer"}), root, config: join(root, "🏗️builder/🌐️vite/🟦️.ts"), configLoader: "native", host: "127.0.0.1", port: 0, signal: this.invocation.control.signal, session, ready: async url => { await publishServiceReady(sessionRoot, session, url, controller.signal); console.log(`Play E2E ready: ${url}`); } });
+      await serveVite({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: readBuildMode(process.env.SEMIO_BUILD_MODE), artifactInputs: frameworkOsViteArtifactInputsV1(repositoryCachePartitionRootV1(this.repoRoot, "products"), {version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE),renderer:"react",command:"serve",engines:scope === undefined ? "play" : "renderer",...playFlowSelectionV1(playScopeTargets(scope))}), root, config: join(root, "🏗️builder/🌐️vite/🟦️.ts"), configLoader: "native", host: "127.0.0.1", port: 0, signal: this.invocation.control.signal, session, ready: async url => { await publishServiceReady(sessionRoot, session, url, controller.signal); console.log(`Play E2E ready: ${url}`); } });
     } finally { process.removeListener("SIGINT", interrupt); process.removeListener("SIGTERM", terminate); await closeServiceSession(sessionRoot, session); }
   }
 }

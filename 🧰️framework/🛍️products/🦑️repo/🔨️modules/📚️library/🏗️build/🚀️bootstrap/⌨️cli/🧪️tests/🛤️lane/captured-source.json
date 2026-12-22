@@ -1,0 +1,215 @@
+[
+  {
+    "name": "same source",
+    "capture": "live",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": false,
+    "expected": "frontend",
+    "role": "frontend"
+  },
+  {
+    "name": "lane implementation for live workspace",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": false,
+    "expected": "frontend",
+    "role": "frontend"
+  },
+  {
+    "name": "live implementation for lane workspace",
+    "capture": "live",
+    "workspace": "lane",
+    "lane": true,
+    "declared": true,
+    "changed": false,
+    "expected": "frontend",
+    "role": "frontend"
+  },
+  {
+    "name": "changed workspace authority is refused",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": true,
+    "expected": "refused",
+    "role": "frontend"
+  },
+  {
+    "name": "undeclared authority is refused",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": false,
+    "changed": false,
+    "expected": "refused",
+    "role": "frontend"
+  },
+  {
+    "name": "workspace same source",
+    "capture": "live",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": false,
+    "expected": "native-dependencies",
+    "role": "dependencies"
+  },
+  {
+    "name": "workspace lane implementation for live workspace",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": false,
+    "expected": "native-dependencies",
+    "role": "dependencies"
+  },
+  {
+    "name": "workspace live implementation for lane workspace",
+    "capture": "live",
+    "workspace": "lane",
+    "lane": true,
+    "declared": true,
+    "changed": false,
+    "expected": "native-dependencies",
+    "role": "dependencies"
+  },
+  {
+    "name": "workspace changed workspace authority is refused",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": true,
+    "expected": "refused",
+    "role": "dependencies"
+  },
+  {
+    "name": "workspace undeclared authority is refused",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": false,
+    "changed": false,
+    "expected": "refused",
+    "role": "dependencies"
+  },
+  {
+    "name": "terminal same source",
+    "capture": "live",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": false,
+    "expected": "terminal-hook",
+    "role": "terminal"
+  },
+  {
+    "name": "terminal lane implementation for live workspace",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": false,
+    "expected": "terminal-hook",
+    "role": "terminal"
+  },
+  {
+    "name": "terminal live implementation for lane workspace",
+    "capture": "live",
+    "workspace": "lane",
+    "lane": true,
+    "declared": true,
+    "changed": false,
+    "expected": "terminal-hook",
+    "role": "terminal"
+  },
+  {
+    "name": "terminal changed workspace authority is refused",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": true,
+    "expected": "refused",
+    "role": "terminal"
+  },
+  {
+    "name": "terminal undeclared authority is refused",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": false,
+    "changed": false,
+    "expected": "refused",
+    "role": "terminal"
+  },
+  {
+    "name": "frontend changed lane authority is refused",
+    "capture": "live",
+    "workspace": "lane",
+    "lane": true,
+    "declared": true,
+    "changed": true,
+    "expected": "refused",
+    "role": "frontend"
+  },
+  {
+    "name": "dependencies changed lane authority is refused",
+    "capture": "live",
+    "workspace": "lane",
+    "lane": true,
+    "declared": true,
+    "changed": true,
+    "expected": "refused",
+    "role": "dependencies"
+  },
+  {
+    "name": "terminal changed lane authority is refused",
+    "capture": "live",
+    "workspace": "lane",
+    "lane": true,
+    "declared": true,
+    "changed": true,
+    "expected": "refused",
+    "role": "terminal"
+  },
+  {
+    "name": "frontend missing workspace authority is refused",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": false,
+    "expected": "refused",
+    "role": "frontend",
+    "missing": true
+  },
+  {
+    "name": "dependencies missing workspace authority is refused",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": false,
+    "expected": "refused",
+    "role": "dependencies",
+    "missing": true
+  },
+  {
+    "name": "terminal missing workspace authority is refused",
+    "capture": "lane",
+    "workspace": "live",
+    "lane": false,
+    "declared": true,
+    "changed": false,
+    "expected": "refused",
+    "role": "terminal",
+    "missing": true
+  }
+]

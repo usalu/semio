@@ -40,6 +40,13 @@ test("Cargo planning passes --unit-graph exactly once whether or not the caller 
  }
 });
 
+test("Expanded selectors reach the actual unit graph capture unchanged",async()=>{
+ registerCargoLockEnsurerV1(async()=>"current");const row=fixture.expandedProjectionCases[0]!,args=["build",...Array(row.declared-1).fill("--locked"),...Array.from({length:row.selectors},(_,index)=>["--config",`profile.prototype.package.p${index}.opt-level=1`]).flat()],seen:string[][]=[];
+ const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>{},yieldContinuation:async()=>{}};
+ await captureCargoCompilationGraphV1({workspaceRoot:"/x",cwd:"/x",program:"cargo",prefix:[],args,environment:{},maximumOutputBytes:1024},control,{capture:async(_program:string,argv:readonly string[])=>{seen.push([...argv]);return{};}} as unknown as CargoCompilerPlanningPortV1).catch(()=>null);
+ const graph=seen.find(argv=>argv.includes("--unit-graph"));expect(graph?.slice(0,args.length)).toEqual(args);expect(graph?.slice(args.length)).toEqual(["--offline","--unit-graph","-Zunstable-options"]);
+});
+
 test("Cargo test and release build planning capture the whole resolved workspace metadata under the shared ceiling",()=>{
  expect(cargoPlanningOutputBytesV1).toBeGreaterThan(16777216);
  const modules=join(import.meta.dirname,"../../../../../");
@@ -59,9 +66,16 @@ test("A stale private resolver lock is a concurrent edit that the build retry se
  expect(value).toBe(2);
 });
 
+test("Expanded issued Cargo selectors survive planning projection",()=>{
+ const oracle=new Ajv({strict:true}).compile(fixture.projectionArgumentsSchema);
+ for(const row of fixture.expandedProjectionCases){const args=["build",...Array(row.declared-1).fill("--locked"),...Array.from({length:row.selectors},(_,index)=>["--config",`profile.prototype.package.p${index}.opt-level=1`]).flat()];expect(args.length,row.name).toBe(row.expected);expect(oracle(args),row.name).toBe(true);expect(projectCargoCompilerPlanningArgumentsV1(args,{}),row.name).toEqual(args);}
+ expect(()=>projectCargoCompilerPlanningArgumentsV1(["build","é".repeat(2049)],{})).toThrow("reason=length");
+ expect(()=>projectCargoCompilerPlanningArgumentsV1(["build",...Array(300).fill("x".repeat(4096))],{})).toThrow("reason=bytes");
+});
+
 test("Projection refusal reports bounded facts without argument values",()=>{
  const oracle=new Ajv({strict:true}).compile(fixture.projectionArgumentsSchema);expect(oracle(["build","--locked"])).toBe(true);
- for(const row of fixture.projectionRefusals){const args:unknown[]=row.kind==="empty"?[]:row.kind==="count"?Array(513).fill("build"):row.kind==="length"?["build","x".repeat(4097)]:row.kind==="nul"?["build","a\0b"]:["build",null];expect(oracle(args),row.name).toBe(false);let message="";try{projectCargoCompilerPlanningArgumentsV1(args as string[],{});}catch(error){message=(error as Error).message;}expect(message,row.name).toContain(`reason=${row.kind}`);expect(message).toContain(`count=${row.count}`);expect(message).toContain(`maxLength=${row.max}`);expect(message).not.toContain("xxx");}
+ for(const row of fixture.projectionRefusals){const args:unknown[]=row.kind==="empty"?[]:row.kind==="count"?Array(1537).fill("build"):row.kind==="length"?["build","x".repeat(4097)]:row.kind==="nul"?["build","a\0b"]:["build",null];expect(oracle(args),row.name).toBe(false);let message="";try{projectCargoCompilerPlanningArgumentsV1(args as string[],{});}catch(error){message=(error as Error).message;}expect(message,row.name).toContain(`reason=${row.kind}`);expect(message).toContain(`count=${row.count}`);expect(message).toContain(`maxLength=${row.max}`);expect(message).not.toContain("xxx");}
 });
 
 test("Frozen authored planning never closes or repairs a stale lock",async()=>{

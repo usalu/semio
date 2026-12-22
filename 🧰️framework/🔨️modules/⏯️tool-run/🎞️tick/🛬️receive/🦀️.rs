@@ -54,6 +54,8 @@ impl ToolRunTickNativeCursor{
   self.parser=Some(parser);self.source=(source.identity(),source.byte_len());self.offset=0;self.page=0;self.page_offset=0;self.sealed=false;self.pending=None;self.depth=0;self.bytes=Default::default();self.owned.tick=Some(tick);self.trace_pending=false;self.complete=false;self.closing=false;self.closed=false;Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
  }
  pub fn consumed_bytes(&self)->usize{self.offset}
+ /// 🔢️ Sequence retained by this original wire receiver.
+ pub fn diagnostic_sequence(&self)->u64{self.owned.tick.as_ref().map_or(0,|tick|tick.sequence)}
  pub fn frame_pending(&self)->bool{self.frame.phase()!=NativeReceivingEffectPhase::Empty}
  /// 🧾️ Settles a frame left resident by a refused or suspended receiving turn under the decoder control that issued it.
  pub fn settle_frame(&mut self,control:&mut NativeDecodeControl<'_>)->Result<(),ValueError>{

@@ -1,0 +1,34 @@
+[
+  {
+    "kind_id": "s.stdio.gltf.standard.2-0.representation.document",
+    "short_id": "gltf",
+    "aliases": [],
+    "extensions": [
+      ".gltf"
+    ],
+    "mimes": [
+      "model/gltf+json"
+    ],
+    "name": "glTF",
+    "full_name": "glTF artifact definition.",
+    "neutral": true,
+    "dir_name": "🧊️gltf",
+    "is_binary": false
+  },
+  {
+    "kind_id": "s.stdio.gltf.standard.2-0.representation.binary",
+    "short_id": "glb",
+    "aliases": [],
+    "extensions": [
+      ".glb"
+    ],
+    "mimes": [
+      "model/gltf-binary"
+    ],
+    "name": "glTF",
+    "full_name": "glTF artifact definition.",
+    "neutral": true,
+    "dir_name": "🧊️gltf",
+    "is_binary": true
+  }
+]

@@ -10,7 +10,7 @@ const output=join(import.meta.dir,"🗑️generated","browser-export");
 mkdirSync(output,{recursive:true});
 const lines=[],downloads=[];
 const {chromium}=await loadPlaywrightV1(findWorkspaceRoot());
-const browser=await chromium.launch({...browserLaunchOptionsV1(),downloadsPath:output});
+const browser=await chromium.launch({...browserLaunchOptionsV1(),channel:"chromium",downloadsPath:output});
 const page=await browser.newPage({viewport:{width:1600,height:1000},acceptDownloads:true,locale:"en-US"});
 page.on("console",message=>lines.push(message.type()+" "+message.text()));
 page.on("pageerror",error=>lines.push("pageerror "+error.message));
@@ -51,8 +51,12 @@ const invoke=async(label)=>{
  const buttons=page.getByRole("button",{name:label,exact:true});
  if(await buttons.count())await buttons.first().click();
  else{
-  await page.keyboard.press(process.platform==="darwin"?"Meta+k":"Control+k");
-  await page.getByRole("combobox").last().fill(label);
+  const search=page.locator("[role='dialog'] [data-slot='command-input']").first();
+  if(!await search.isVisible()){
+   await page.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();document.body.focus();});
+   await page.keyboard.press(process.platform==="darwin"?"Meta+p":"Control+p");
+  }
+  await search.fill(label);
   await page.getByText(label,{exact:true}).last().click();
  }
 };
@@ -72,6 +76,7 @@ try{
    return ready !== null || fault !== null ? { ready, fault } : null;
  }, undefined, {timeout: 180_000});
  const {ready, fault} = await boot.jsonValue();
+ if(fault)console.error(JSON.stringify({console:lines,body:await page.locator("body").innerText(),shellErrors:await page.locator("[data-shell-error]").evaluateAll(rows=>rows.map(row=>({code:row.getAttribute("data-shell-error"),text:row.textContent})))},null,2));
  assert.equal(fault, null, `Shooting boot reported ${fault}`);
  assert.equal(ready, "shooting", "Shooting reaches the ready beacon");
  await page.waitForFunction(()=>[...document.querySelectorAll("[data-surface-id]")].some(host=>host.querySelector("canvas")),{},{timeout:90000});
@@ -147,7 +152,7 @@ try{
    await page.getByRole("option", {name: option, exact: true}).click();
  };
  const editSetting = async (label, value) => {
-   const control = page.getByLabel(label, {exact: true});
+   const control = page.getByLabel(label, {exact: true}).and(page.locator("input"));
    await control.fill(value);
    await control.press("Enter");
  };
@@ -186,6 +191,25 @@ try{
  }, exportedSvg);
  assert.equal(layers["visible-lines"], "2.5");
  assert.equal(layers["hidden-lines"], "1.5");
+ if (process.env.SEMIO_SVG_GEOMETRY_ORACLE) {
+   const oracle = JSON.parse(readFileSync(process.env.SEMIO_SVG_GEOMETRY_ORACLE, "utf8"));
+   const observed = await page.evaluate(source => {
+     const svg = new DOMParser().parseFromString(source, "image/svg+xml");
+     return Object.fromEntries(["visible-lines", "hidden-lines"].map(id => [id, [...svg.querySelectorAll(`#${id} path`)].map(path => path.getAttribute("d"))]));
+   }, exportedSvg);
+   for (const [layer, expected] of Object.entries(oracle.paths)) {
+     assert.ok(observed[layer], `missing ${layer} layer`);
+     for (const path of expected) assert.ok(observed[layer].some(value => value?.includes(path)), `${layer} missing ${path}: ${JSON.stringify(observed[layer])}`);
+   }
+   const {data, info} = await sharp(drawingFile).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+   for (const probe of oracle.probes) {
+     const offset = (probe.y * info.width + probe.x) * info.channels;
+     assert.ok(probe.x >= 0 && probe.y >= 0 && probe.x < info.width && probe.y < info.height, "probe is within image");
+     const actual = [...data.subarray(offset, offset + 4)];
+     actual.forEach((value, index) => assert.ok(Math.abs(value - probe.rgba[index]) <= (probe.tolerance ?? 0), `pixel ${probe.x},${probe.y}: ${actual} expected ${probe.rgba}`));
+   }
+ }
+
  await page.waitForFunction(source => {
    const signature = markup => {
      const image = new DOMParser().parseFromString(markup, "image/svg+xml");
@@ -238,17 +262,33 @@ try{
  const hiddenAlpha = hiddenPixels.filter((_, index) => index % 4 === 3);
  assert.ok(hiddenAlpha.some(value => value === 0) && hiddenAlpha.some(value => value > 0));
 
+ const exportEvidence={images:results,mutation,drawing:{shotId:shot.id,layers,manualZoom:1.75,hiddenOnly:true},notices:[...notices]};
+ writeFileSync(join(output,"editor-report.json"),JSON.stringify(exportEvidence,null,2));
  const viewer=page.locator('[id="playground.navbar.roles.viewer"]').first();
  await viewer.click({force:true});
  await page.waitForFunction(()=>[...document.querySelectorAll("[data-surface-id]")].some(host=>(host.getAttribute("data-surface-id")??"").includes("shooting-view-scene")&&host.querySelector("canvas")&&JSON.parse(host.getAttribute("data-meshes-json")??"[]").length>0),{},{timeout:90000});
  const viewerState=await page.locator('[data-surface-id*="shooting-view-scene"]').first().evaluate(host=>({surfaceId:host.getAttribute("data-surface-id"),meshes:JSON.parse(host.getAttribute("data-meshes-json")??"[]").length,canvases:host.querySelectorAll("canvas").length}));
  assert.ok(viewerState.meshes>0&&viewerState.canvases>0,"viewer receives a nonempty scene and renders its canvas");
+ await viewer.and(page.locator('[aria-pressed="true"]')).waitFor({state:"visible"});
+ const editor=page.locator('[id="playground.navbar.roles.editor"]').first();
+ await editor.click();
+ await editor.and(page.locator('[aria-pressed="true"]')).waitFor({state:"visible"});
+ const restored=await snapshot("roundtrip-editor");
+ assert.deepEqual(restored,isolated,"Editor → Viewer → Editor preserves the edited operation document");
+ if(await catalogue.getAttribute("aria-pressed")!=="true")await catalogue.click();
+ await page.getByRole("treeitem").filter({hasText:"PNG Rectangle"}).first().click();
+ if(await artifact.getAttribute("aria-pressed")!=="true")await artifact.click();
+ await page.waitForFunction(expected=>[...document.querySelectorAll('[role="treeitem"]')].filter(row=>/Overview (?:Png|Svg)|Shot \d+/.test(row.textContent??"")).length===expected,restored.shots.length+1,{timeout:15000});
+ const resumed=await snapshot("roundtrip-edited");
+ assert.equal(resumed.shots.length,restored.shots.length+1,"the returned editor can persist another shot");
+ assert.equal(resumed.savedCameras.length,restored.savedCameras.length+1);
+
  const faults=await page.locator("[data-status-json]").evaluateAll(hosts=>hosts.flatMap(host=>{const status=JSON.parse(host.getAttribute("data-status-json")??"null");return status?.fault?[status.fault]:[]}));
  assert.deepEqual(faults,[],"all viewer surfaces are fault-free");
  await flushNotices();
  assert.deepEqual(failedNotices(),[],"no late visible image-export failure notice");
  assert.equal(lines.filter(line=>/pageerror|icon render export failed|image export failed|trapped|panicked|shell fault/i.test(line)).length,0);
- writeFileSync(join(output,"report.json"),JSON.stringify({images:results,mutation,viewer:viewerState,notices},null,2));
+ writeFileSync(join(output,"report.json"),JSON.stringify({...exportEvidence,viewer:viewerState,roundTrip:{preserved:true,resumedShots:resumed.shots.length},notices},null,2));
  console.log("[DEBUG] shooting exports",JSON.stringify(results));
 }finally{
  try{

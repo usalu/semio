@@ -31,7 +31,7 @@
       }
     },
     "Vectors": {
-      "description": "`../🧪️tests/🔣️.json`: `wire` cases (what the Python server must see for a request: method, target, headers, body digest, answer), `reuse` cases (requests in sequence or parallel and the number of connections the Python server accepted) and `relayPaths` (the socket name of a workspace root)."
+      "description": "`../🧪️tests/🔣️.json`: `wire` cases (what the Python server must see for a request: method, target, headers, body digest, answer), `reuse` cases (requests in sequence or parallel and the number of connections the Python server accepted) `relayPaths` (the socket name of a workspace root) and `relayUnavailable` (concurrent requests fall back to the direct transport after a socket-open failure, with no uncaught errors)."
     }
   }
 }

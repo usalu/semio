@@ -4,7 +4,7 @@ import {createReadStream} from "node:fs";
 import {lstat,mkdir,readdir,readFile,realpath,rename,rm,writeFile} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 
-const schema=JSON.parse(capturePhysicalSourceTextV1(new URL("./🧬️schema/🔣️.json",physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL)),65536)),policy=schema.definitions.Policy.const,repair=schema.definitions.Repair.const,entryPath=new RegExp(schema.definitions.Entry.properties.path.pattern,"u"),targetName=new RegExp(schema.definitions.Target.pattern,"u"),repairTask=new RegExp(repair.task,"u"),digestPattern=new RegExp(schema.definitions.Entry.properties.sha256.pattern,"u");
+const schema=JSON.parse(capturePhysicalSourceTextV1(new URL("./🧬️schema/🔣️.json",physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL)),65536)),policy=schema.definitions.Policy.const,repair=schema.definitions.Repair.const,entryPath=new RegExp(schema.definitions.Entry.properties.path.pattern,"u"),targetName=new RegExp(schema.definitions.Target.pattern,"u"),repairTask=new RegExp(repair.task,"u"),digestPattern=new RegExp(schema.definitions.Entry.properties.sha256.pattern,"u"),rustPath=new RegExp(schema.definitions.RustPath.pattern,"u");
 const posix=value=>value.split(sep).join("/"),text=value=>Buffer.from(value,"utf8");
 
 /** 🧾️ Names the declared receipt output of one target, relative to its project root. */
@@ -88,8 +88,8 @@ export function requireStoreReceiptV1(value){
  if(!object||!keys(value,["version","project","target","entries","links"])||value.version!==1||typeof value.project!=="string"||!value.project||value.project.length>256||typeof value.target!=="string"||!targetName.test(value.target)||!Array.isArray(value.entries)||!value.entries.length||value.entries.length>policy.maximumEntries||!Array.isArray(value.links)||value.links.length>policy.maximumLinks)throw Error("Closed store receipt required");
  const seen=new Set();
  for(const entry of value.entries){
-  if(!keys(entry,["path","kind","bytes","files","sha256"])||typeof entry.path!=="string"||!entryPath.test(entry.path)||entry.path.length>policy.maximumPathLength||!["file","directory"].includes(entry.kind)||!Number.isSafeInteger(entry.bytes)||entry.bytes<0||!Number.isSafeInteger(entry.files)||entry.files<0||typeof entry.sha256!=="string"||!digestPattern.test(entry.sha256)||entry.kind==="file"&&entry.files!==1||seen.has(entry.path))throw Error("Closed store receipt entry required");
-  seen.add(entry.path);
+  if(!(entry?.store===undefined?keys(entry,["path","kind","bytes","files","sha256"]):keys(entry,["path","store","kind","bytes","files","sha256"])&&entry.store==="rust"&&rustPath.test(entry.path)&&entry.kind==="directory")||typeof entry.path!=="string"||!entryPath.test(entry.path)||entry.path.length>policy.maximumPathLength||!["file","directory"].includes(entry.kind)||!Number.isSafeInteger(entry.bytes)||entry.bytes<0||!Number.isSafeInteger(entry.files)||entry.files<0||typeof entry.sha256!=="string"||!digestPattern.test(entry.sha256)||entry.kind==="file"&&entry.files!==1||seen.has((entry.store??"workspace")+":"+entry.path))throw Error("Closed store receipt entry required");
+  seen.add((entry.store??"workspace")+":"+entry.path);
  }
  const bound=new Set();
  for(const link of value.links){
@@ -105,9 +105,9 @@ export function parseStoreReceiptV1(source){
  return requireStoreReceiptV1(JSON.parse(source));
 }
 
-/** 🖋️ Encodes a receipt canonically: entries sorted by path, two-space indent, trailing newline. */
+/** 🖋️ Encodes a receipt canonically: entries sorted by path then store, two-space indent, trailing newline. */
 export function encodeStoreReceiptV1(receipt){
- const sorted={version:1,project:receipt.project,target:receipt.target,links:[...receipt.links].sort((left,right)=>Buffer.compare(text(left.path),text(right.path))).map(({path,target})=>({path,target})),entries:[...receipt.entries].sort((left,right)=>Buffer.compare(text(left.path),text(right.path))).map(({path,kind,bytes,files,sha256})=>({path,kind,bytes,files,sha256}))};
+ const sorted={version:1,project:receipt.project,target:receipt.target,links:[...receipt.links].sort((left,right)=>Buffer.compare(text(left.path),text(right.path))).map(({path,target})=>({path,target})),entries:[...receipt.entries].sort((left,right)=>Buffer.compare(text(left.path),text(right.path))||Buffer.compare(text(left.store??""),text(right.store??""))).map(({path,store,kind,bytes,files,sha256})=>({path,...store?{store}:{},kind,bytes,files,sha256}))};
  requireStoreReceiptV1(sorted);return JSON.stringify(sorted,null,2)+"\n";
 }
 
@@ -126,15 +126,16 @@ async function withReceiptLock(receipt,body){
 }
 
 /** 🧷️ Records published store content into the receipt the running task declared; a task without a declared receipt records nothing. */
-export async function recordStoreContentV1({environment=process.env,workspaceRoot,paths=[],links=[],rustPaths=[]}){
+export async function recordStoreContentV1({environment=process.env,workspaceRoot,paths=[],links=[],rustPaths=[],rustReader}){
  const receipt=environment[policy.environment];if(receipt===undefined)return;
- if(!Array.isArray(rustPaths)||rustPaths.length)throw Error("Native Rust store receipt locators are not supported");
+ if(!Array.isArray(rustPaths)||rustPaths.some(path=>typeof path!=="string"||!rustPath.test(path))||rustPaths.length&&typeof rustReader!=="function")throw Error("Closed native Rust store locator and scoped reader required");
  const project=environment.SEMIO_TASK_PROJECT,target=environment.SEMIO_TASK_TARGET;
  if(typeof project!=="string"||typeof target!=="string"||!isAbsolute(receipt))throw Error("Declared store receipt requires its task identity");
  const observed=[];for(const path of paths)observed.push(await observeStoreContentV1(workspaceRoot,path));
+ for(const path of rustPaths)observed.push(await rustReader(path,async directory=>{const facts=await lstat(directory);if(!facts.isDirectory())throw Error("Native Rust store content must be a directory");return {path,store:"rust",kind:"directory",...await storeTreeDigestV1(directory)};}));
  await withReceiptLock(receipt,async()=>{
   let entries=observed,bound=links;
-  try{const existing=parseStoreReceiptV1(await readFile(receipt,"utf8"));if(existing.project===project&&existing.target===target){entries=[...existing.entries.filter(entry=>!observed.some(row=>row.path===entry.path)),...observed];bound=[...existing.links.filter(link=>!links.some(row=>row.path===link.path)),...links];}}catch(error){if(error?.code!=="ENOENT"&&!(error instanceof SyntaxError)&&!String(error?.message).startsWith("Closed store receipt"))throw error;}
+  try{const existing=parseStoreReceiptV1(await readFile(receipt,"utf8"));if(existing.project===project&&existing.target===target){entries=[...existing.entries.filter(entry=>!observed.some(row=>row.path===entry.path&&row.store===entry.store)),...observed];bound=[...existing.links.filter(link=>!links.some(row=>row.path===link.path)),...links];}}catch(error){if(error?.code!=="ENOENT"&&!(error instanceof SyntaxError)&&!String(error?.message).startsWith("Closed store receipt"))throw error;}
   const temporary=receipt+"."+process.pid+".tmp";await writeFile(temporary,encodeStoreReceiptV1({project,target,entries,links:bound}));await rename(temporary,receipt);
  });
 }
@@ -166,19 +167,19 @@ async function verifyEntry(workspaceRoot,entry,mode){
 }
 
 /** ✅️ Checks every receipt entry against the store: `stat` compares kind and size, `digest` also compares content. */
-export async function verifyStoreReceiptV1(workspaceRoot,receipt,mode="digest"){
+export async function verifyStoreReceiptV1(workspaceRoot,receipt,mode="digest",rustReader){
  if(!["stat","digest"].includes(mode))throw Error("Store receipt verification mode required");
  requireStoreReceiptV1(receipt);const findings=[];
- for(const entry of receipt.entries){const finding=await verifyEntry(workspaceRoot,entry,mode);if(finding)findings.push(finding);}
+ for(const entry of receipt.entries){let finding;if(entry.store==="rust"){if(typeof rustReader!=="function")finding={path:entry.path,reason:"unreadable"};else try{finding=await rustReader(entry.path,directory=>verifyEntry(directory,{...entry,path:"."},mode));}catch(error){finding={path:entry.path,reason:error?.code==="ENOENT"||error?.code==="ENOTDIR"?"absent":"unreadable"};}if(finding)finding={...finding,path:entry.path};}else finding=await verifyEntry(workspaceRoot,entry,mode);if(finding)findings.push(finding);}
  for(const link of receipt.links){const finding=await verifyLink(workspaceRoot,link);if(finding)findings.push(finding);}
  return {state:findings.length?"invalid":"valid",findings};
 }
 
 /** 🗂️ Verifies the receipt file one task left behind: missing is `unwritten`, unreadable is `malformed`. */
-export async function checkStoreReceiptFileV1(workspaceRoot,file,mode="digest"){
+export async function checkStoreReceiptFileV1(workspaceRoot,file,mode="digest",rustReader){
  let source;
  try{source=await readFile(file,"utf8");}catch(error){if(error?.code==="ENOENT")return {state:"unwritten",findings:[]};throw error;}
  let receipt;try{receipt=parseStoreReceiptV1(source);}catch{return {state:"malformed",findings:[]};}
- return verifyStoreReceiptV1(workspaceRoot,receipt,mode);
+ return verifyStoreReceiptV1(workspaceRoot,receipt,mode,rustReader);
 }
 

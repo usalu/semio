@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-dashboard-terminal-core",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261221T1200",
+ "origin": "g1-m16",
+ "atMs": 1797872047535,
+ "digest": "9bb9b4a2c254fd33",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_framework_repo_dashboard_terminal_core",
+  "message": "cannot find module or crate `serde_json` in this scope",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧱️core/../📊️fleet/🦀️.rs",
+  "line": 280
+ }
+}

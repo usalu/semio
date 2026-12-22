@@ -162,6 +162,38 @@ fn payload_json(params: Value) -> String {
     to_json_string(&ModuleRenderPayload { example_id: "hexagonal-mushroom-column".into(), params: json_to_dsl_value(&params), authored_params: DslValue::Null, question_id: "q".into(), controller_id: "forms-play".into(), surface: "try".into(), interactive: true })
 }
 
+#[test]
+fn glb_progress_controls_target_only_the_originating_preview_window() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧊️glb-preview/🔣️.json")).unwrap();
+    assert_eq!(<ModuleApp as ArtifactApp>::operation_progress_scope(), semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![BODY_PREVIEW.into(), BODY_PROCEDURAL_PREVIEW.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false });
+    for case in fixture["progressCases"].as_array().unwrap() {
+        let operation = semio_plugin::ArtifactOperationProgress {
+            tool_id: case["tool"].as_str().unwrap().into(), actor: "local".into(), app_instance_id: 7,
+            window_id: case["operationWindow"].as_str().map(str::to_owned), operation_id: 42, generation: 3,
+            label: LocalizedLabel::native("Export Preview GLB", "Vorschau als GLB exportieren"), completed_units: 9, cancelling: false,
+        };
+        let node = with_glb_progress(text_node("preview").unwrap(), &[operation], case["window"].as_str(), Locale::En).unwrap();
+        let rendered = artifact_app_laws::project_and_retire_fixture_tree(built_to_component_tree(node)).unwrap();
+        let tree: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+        if case["visible"] == true {
+            let group = &tree["children"][0]["children"][0];
+            assert!(group.to_string().contains("Completed units: 9"));
+            let binding = &group["children"][2]["bindings"][0];
+            assert_eq!(binding["action"]["scope"], MODULE_APP_ID);
+            assert_eq!(binding["action"]["name"], "cancelTypedOperation");
+            assert_eq!(binding["args"]["operationId"], "000000000000002a");
+            assert_eq!(binding["args"]["generation"], "0000000000000003");
+        } else { assert!(tree.to_string().contains("preview")); assert!(!tree.to_string().contains("cancelTypedOperation")); }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn glb_preview_mounts_with_its_registered_tool_factory() {
+    let mut app = new_app().await;
+    assert_eq!(module_retained_command_id(&Command::ExportPreviewGlb), ACTION_EXPORT_PREVIEW_GLB);
+    artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
+}
+
 #[semio_framework_async_macros::async_test]
 async fn module_app_declares_window_kinds() {
     let app = create_module_app().await.expect("MODULE_APP_ID must be a canonical surface id");

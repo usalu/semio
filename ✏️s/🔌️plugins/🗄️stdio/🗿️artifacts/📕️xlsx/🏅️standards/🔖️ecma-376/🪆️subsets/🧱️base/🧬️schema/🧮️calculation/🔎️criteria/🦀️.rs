@@ -4,6 +4,8 @@ use super::{parse_number, Eval, Fail, Val, ERROR_LITERALS};
 use std::borrow::Cow;
 use std::cmp::Ordering;
 
+mod aggregates;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Comparison {
     Equal,
@@ -121,13 +123,13 @@ impl Criterion {
 }
 
 #[derive(Clone, Copy)]
-enum Token {
+pub(super) enum Token {
     Literal(char),
     One,
     Many,
 }
 
-fn tokens(value: &str) -> Vec<Token> {
+pub(super) fn tokens(value: &str) -> Vec<Token> {
     let lowercase = value.to_lowercase();
     let mut chars = lowercase.chars().peekable();
     let mut pattern = Vec::new();

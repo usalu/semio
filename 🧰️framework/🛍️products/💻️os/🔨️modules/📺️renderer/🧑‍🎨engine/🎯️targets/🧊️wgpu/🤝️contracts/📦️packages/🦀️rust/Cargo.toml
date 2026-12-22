@@ -28,7 +28,8 @@ testkit = []
 semio-renderer-wgpu-thread-isolation = { path = "../../../🔒️thread-isolation/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../../../../📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
-semio-framework-value-native-clone-engine = { path = "../../../../../../../../../../🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/📦️packages/🦀️rust" }
+semio-framework-value-control-contract = { workspace = true }
+semio-framework-value-native-storage = { workspace = true }
 semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 serde = { version = "1.0.219", features = ["derive"] }

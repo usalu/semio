@@ -11,7 +11,7 @@ fn physical_charges_preserve_the_decision_and_exclude_simulated_grants() {
         let ledger = case["ledger"].as_array().unwrap();
         let waiters = case["waiters"].as_array().cloned().unwrap_or_default();
         let plain = evaluate(policy, &host, ledger, &waiters, now, &|| false).unwrap();
-        let mut detailed = evaluate_in(policy, &host, ledger, &waiters, EvaluationContext { now, cancelled: &|| false, charges: true }).unwrap();
+        let mut detailed = evaluate_with_charges(policy, &host, ledger, &waiters, now, &|| false).unwrap();
         let charges = detailed.as_object_mut().unwrap().remove("grantCharges").unwrap();
         assert_eq!(plain, detailed, "{}", case["name"]);
         let rows = charges["rows"].as_array().unwrap();
@@ -25,6 +25,6 @@ fn physical_charges_preserve_the_decision_and_exclude_simulated_grants() {
     }
     let cap = CONTRACT["definitions"]["StatusReader"]["const"]["maximumRosterEntries"].as_u64().unwrap() as usize;
     let oversized = vec![json!({"id":"overflow"}); cap + 1];
-    assert!(evaluate_in(policy, &host, &oversized, &[], EvaluationContext { now, cancelled: &|| false, charges: true }).is_none());
-    assert!(evaluate_in(policy, &host, &[], &[], EvaluationContext { now, cancelled: &|| true, charges: true }).is_none());
+    assert!(evaluate_with_charges(policy, &host, &oversized, &[], now, &|| false).is_none());
+    assert!(evaluate_with_charges(policy, &host, &[], &[], now, &|| true).is_none());
 }

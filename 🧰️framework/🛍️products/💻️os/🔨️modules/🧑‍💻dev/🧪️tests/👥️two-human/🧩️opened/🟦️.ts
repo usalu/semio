@@ -5,6 +5,8 @@ export type OpenedElementV1 = Readonly<{ text: string; visible: boolean; attribu
 export interface OpenedUiV1 {
   observe(selector: string, attributes: readonly string[], readText?: boolean): Promise<readonly OpenedElementV1[]>;
   canvas(selector: string): Promise<Readonly<{ width: number; height: number; visiblePixels: number; colors: number }> | null>;
+  /** 🧮️ Summarizes every match without returning them: how many, how many render text, and a digest of one attribute in document order. */
+  census(selector: string, attribute: string): Promise<Readonly<{ count: number; rendered: number; digest: string }>>;
   click(selector: string): Promise<void>;
   press(selector: string, key: string): Promise<void>;
   chooseFiles(selector: string, paths: readonly string[]): Promise<void>;
@@ -40,7 +42,22 @@ export function openedPhasesPassV1(required: readonly Readonly<{ id: string; pha
 }
 
 /** 🔗 The exact shared document opened by both real sessions. */
-export type OpenedArtifactV1 = Readonly<{ spaceId: string; documentId: string; locale: "en" | "de"; signal: AbortSignal; a: OpenedUiV1; b: OpenedUiV1 }>;
+export type OpenedArtifactV1 = Readonly<{ spaceId: string; documentId: string; locale: "en" | "de"; signal: AbortSignal; a: OpenedUiV1; b: OpenedUiV1; reload?(actor: OpenedActorV1): Promise<void> }>;
+
+/** 🧍️ One of the two humans of the opened artifact. */
+export type OpenedActorV1 = "a" | "b";
+
+/** 🔄️ The ordered steps that unload one human's page and bring the same hosted document back in the same profile. */
+export type OpenedReloadStepsV1 = Readonly<Record<"reload" | "boot" | "openSpace" | "findDocument" | "openDocument" | "awaitMounted" | "awaitBound", () => Promise<unknown>>>;
+
+/** 🔄️ Reloads in order; a failed step or a cancellation stops the sequence. */
+export async function reloadOpenedDocumentV1(steps: OpenedReloadStepsV1, signal: AbortSignal): Promise<void> {
+  for (const step of ["reload", "boot", "openSpace", "findDocument", "openDocument", "awaitMounted", "awaitBound"] as const) {
+    signal.throwIfAborted();
+    await steps[step]();
+  }
+  signal.throwIfAborted();
+}
 
 /** ✅ Requires each declared check once, successful, with nonempty evidence. */
 export function openedChecksPassV1(required: readonly string[], checks: readonly OpenedCheckV1[]): boolean {

@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "kind": "typed",
+      "accepted": true
+    },
+    {
+      "kind": "plain",
+      "accepted": false
+    },
+    {
+      "kind": "lookalike",
+      "accepted": false
+    }
+  ]
+}

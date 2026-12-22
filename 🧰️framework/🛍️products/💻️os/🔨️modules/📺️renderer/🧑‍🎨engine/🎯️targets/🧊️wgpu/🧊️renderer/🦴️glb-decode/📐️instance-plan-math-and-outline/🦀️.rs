@@ -1,13 +1,14 @@
 //! 📐️ Instance plan, math and outline: the instance plan cursor, the world frame and matrix math, the transform helpers and the outline edge accumulator. See [`super`].
 
 use super::*;
+use std::collections::VecDeque;
 
 //#region 📡️RendererAssetAuthority
 impl GlbInstancePlanCursor {
     pub(super) fn new(schema: &GlbSchemaOutput) -> Self {
         let scene = schema.default_scene.or((schema.scene_len != 0).then_some(0));
         let mode = if schema.node_len == 0 { GlbPlanMode::Fallback { primitive: 0 } } else { GlbPlanMode::Roots { scene, index: 0 } };
-        Self { instances: semio_framework_async_slots::boxed_fixed_slots(|| None), instance_len: 0, stack: semio_framework_async_slots::boxed_fixed_slots(|| None), stack_len: 0, mode, vertex_count: 0, index_count: 0, has_uvs: false,has_tangents:false, has_colors: false, face_id_instances: 0, vertex_id_instances: 0, output_bytes: 0 }
+        Self { instances: semio_framework_async_slots::boxed_fixed_slots(|| None), instance_len: 0, lines: semio_framework_async_slots::boxed_fixed_slots(|| None), line_len: 0, line_segments: 0, stack: semio_framework_async_slots::boxed_fixed_slots(|| None), stack_len: 0, mode, vertex_count: 0, index_count: 0, has_uvs: false,has_tangents:false, has_colors: false, face_id_instances: 0, vertex_id_instances: 0, output_bytes: 0 }
     }
 
     /// 🎯️ Whether EVERY instantiated primitive carries `_FACE_ID`; a table with gaps would mix producer ids with anonymous ones, so a mixed bank publishes none.
@@ -107,11 +108,22 @@ impl GlbInstancePlanCursor {
 
     fn admit_instance(&mut self, schema: &GlbSchemaOutput, primitive: u16, matrix: GlbMatrix) -> Result<(), &'static str> {
         let primitive_schema = schema.primitives.get(usize::from(primitive)).and_then(Option::as_ref).ok_or("GLB plan referenced a missing primitive")?;
-        if !matches!(primitive_schema.mode, 4..=6) {
+        if !(1..=6).contains(&primitive_schema.mode) {
             return Ok(());
         }
+        if usize::from(self.instance_len) + usize::from(self.line_len) == GLB_SCHEMA_ITEM_CAPACITY {
+            return Err("GLB instantiated primitive count exceeded fixed item credits");
+        }
         let position = schema.accessor(primitive_schema.position)?;
-        let source_indices = primitive_schema.indices.map(|index| schema.accessor(index).map(|accessor| accessor.count)).transpose()?.unwrap_or(position.count);
+        let source_indices = schema.primitive_source_count(primitive_schema, position)?;
+        if primitive_schema.mode < 4 {
+            let segment_count = glb_line_segment_count(primitive_schema.mode, source_indices)?;
+            let line_segments = self.line_segments.checked_add(segment_count).ok_or("GLB instantiated line count overflowed")?;
+            self.lines[usize::from(self.line_len)] = Some(GlbLineInstance { primitive, matrix, source_count: source_indices, segment_count });
+            self.line_len += 1;
+            self.line_segments = line_segments;
+            return Ok(());
+        }
         let index_count = match primitive_schema.mode {
             4 => source_indices,
             5 | 6 => source_indices.saturating_sub(2).checked_mul(3).ok_or("GLB triangle expansion overflowed")?,
@@ -137,10 +149,7 @@ impl GlbInstancePlanCursor {
             return Err("GLB instantiated output exceeded fixed byte credits");
         }
         let slot = usize::from(self.instance_len);
-        if slot == GLB_SCHEMA_ITEM_CAPACITY {
-            return Err("GLB instantiated primitive count exceeded fixed item credits");
-        }
-        self.instances[slot] = Some(GlbInstanceOutput { primitive, matrix, vertex_base, index_base, vertex_count: position.count, index_count, explicit_normals: primitive_schema.normal.is_some() });
+        self.instances[slot] = Some(GlbInstanceOutput { primitive, matrix, vertex_base, index_base, vertex_count: position.count, index_count, explicit_normals: primitive_schema.normal.is_some(), reflected: glb_reflected(matrix) });
         self.instance_len += 1;
         self.face_id_instances += u16::from(primitive_schema.face_id.is_some());
         self.vertex_id_instances += u16::from(primitive_schema.vertex_id.is_some());
@@ -204,6 +213,15 @@ fn glb_trs(translation: [f32; 3], rotation: [f32; 4], scale: [f32; 3]) -> GlbMat
     ]
 }
 
+pub(super) fn glb_reflected(matrix: GlbMatrix) -> bool {
+    let [[a, b, c, _], [d, e, f, _], [g, h, i, _], _] = matrix.map(|column| column.map(f64::from));
+    a * (e * i - f * h) - d * (b * i - c * h) + g * (b * f - c * e) < 0.0
+}
+
+pub(super) fn glb_oriented_index(reflected: bool, index: u32) -> u32 {
+    if reflected { match index % 3 { 1 => index + 1, 2 => index - 1, _ => index } } else { index }
+}
+
 pub(super) fn glb_transform_point(matrix: GlbMatrix, point: [f32; 3]) -> [f32; 3] {
     [
         matrix[0][0] * point[0] + matrix[1][0] * point[1] + matrix[2][0] * point[2] + matrix[3][0],
@@ -238,89 +256,99 @@ pub(super) fn glb_normalize(value: [f32; 3]) -> [f32; 3] {
     }
 }
 
-pub const GLB_OUTLINE_SCALE: f32 = 1.001;
-
 #[derive(Clone, Copy, Hash, PartialEq, Eq)]
 struct GlbOutlineEdgeKey {
-    pub(super) instance: u16,
-    pub(super) from: [i64; 3],
-    to: [i64; 3],
+    instance: u16,
+    from: [u32; 3],
+    to: [u32; 3],
 }
 
-#[derive(Clone, Copy)]
 struct GlbOutlineEdgeRecord {
-    pub(super) points: [[f32; 3]; 2],
-    pub(super) matrix: GlbMatrix,
-    pub(super) normal: [f32; 3],
-    live: bool,
+    points: [[f32; 3]; 2],
+    normal: [f64; 3],
+    additional_normals: Vec<[f64; 3]>,
+    shared: bool,
+    crease: bool,
 }
 
 pub struct GlbOutlineAccumulator {
     lookup: HashMap<GlbOutlineEdgeKey, usize>,
-    records: Vec<GlbOutlineEdgeRecord>,
+    records: VecDeque<GlbOutlineEdgeRecord>,
     pub segments: Vec<[[f32; 3]; 2]>,
     pub(super) maximum_edges: usize,
-    flush: usize,
 }
 
 impl GlbOutlineAccumulator {
-    pub fn new(maximum_edges: usize) -> Result<Self, &'static str> {
+    pub fn new(maximum_topology: usize, authored_segments: usize) -> Result<Self, &'static str> {
+        let maximum_edges = maximum_topology.checked_add(authored_segments).ok_or("GLB outline count overflowed")?;
         let mut lookup = HashMap::new();
-        let mut records = Vec::new();
+        let mut records = VecDeque::new();
         let mut segments = Vec::new();
-        lookup.try_reserve(maximum_edges).map_err(|_| "GLB outline lookup exceeded allocation credits")?;
-        records.try_reserve_exact(maximum_edges).map_err(|_| "GLB outline records exceeded allocation credits")?;
+        lookup.try_reserve(maximum_topology).map_err(|_| "GLB outline lookup exceeded allocation credits")?;
+        records.try_reserve_exact(maximum_topology).map_err(|_| "GLB outline records exceeded allocation credits")?;
         segments.try_reserve_exact(maximum_edges).map_err(|_| "GLB outline segments exceeded allocation credits")?;
-        Ok(Self { lookup, records, segments, maximum_edges, flush: 0 })
+        Ok(Self { lookup, records, segments, maximum_edges })
     }
 
-    fn point_key(point: [f32; 3]) -> Result<[i64; 3], &'static str> {
-        if !point.iter().all(|value| value.is_finite()) {
-            return Err("GLB outline position was not finite");
-        }
-        let scaled = point.map(|value| (f64::from(value) * 10_000.0 + 0.5).floor());
-        if !scaled.iter().all(|value| *value >= i64::MIN as f64 && *value <= i64::MAX as f64) {
-            return Err("GLB outline position exceeded weld-key credits");
-        }
-        Ok(scaled.map(|value| value as i64))
+    fn point_key(point: [f32; 3]) -> [u32; 3] {
+        point.map(|value| if value == 0.0 { 0 } else { value.to_bits() })
     }
 
-    fn transformed(matrix: GlbMatrix, point: [f32; 3]) -> [f32; 3] {
-        glb_transform_point(matrix, point.map(|value| value * GLB_OUTLINE_SCALE))
+    /// 📏️ Stores an exact line in the same world frame as decoded face vertices.
+    pub(super) fn push_segment(&mut self, matrix: GlbMatrix, points: [[f32; 3]; 2]) -> Result<(), &'static str> {
+        self.push_world_segment(points.map(|point| glb_transform_point(matrix, point)))
     }
 
-    fn push_segment(&mut self, matrix: GlbMatrix, points: [[f32; 3]; 2]) -> Result<(), &'static str> {
-        if self.segments.len() == self.maximum_edges {
-            return Err("GLB outline output exceeded fixed edge credits");
+    fn push_world_segment(&mut self, points: [[f32; 3]; 2]) -> Result<(), &'static str> {
+        if points[0] == points[1] {
+            return Ok(());
         }
-        self.segments.push([Self::transformed(matrix, points[0]), Self::transformed(matrix, points[1])]);
+        if self.segments.len() == self.maximum_edges || !points.iter().flatten().all(|value| value.is_finite()) {
+            return Err("GLB outline output exceeded its edge or coordinate credits");
+        }
+        self.segments.push(points);
         Ok(())
     }
 
     pub fn push_triangle(&mut self, instance: u16, matrix: GlbMatrix, points: [[f32; 3]; 3]) -> Result<(), &'static str> {
-        let keys = [Self::point_key(points[0])?, Self::point_key(points[1])?, Self::point_key(points[2])?];
-        if keys[0] == keys[1] || keys[1] == keys[2] || keys[2] == keys[0] {
+        let points = points.map(|point| glb_transform_point(matrix, point));
+        if !points.iter().flatten().all(|value| value.is_finite()) {
+            return Err("GLB outline position was not finite");
+        }
+        let keys = points.map(Self::point_key);
+        let a: [f64; 3] = std::array::from_fn(|axis| f64::from(points[1][axis]) - f64::from(points[0][axis]));
+        let b: [f64; 3] = std::array::from_fn(|axis| f64::from(points[2][axis]) - f64::from(points[0][axis]));
+        let cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        let length = cross[0].hypot(cross[1]).hypot(cross[2]);
+        if length == 0.0 {
             return Ok(());
         }
-        let a = [points[1][0] - points[0][0], points[1][1] - points[0][1], points[1][2] - points[0][2]];
-        let b = [points[2][0] - points[0][0], points[2][1] - points[0][1], points[2][2] - points[0][2]];
-        let normal = glb_normalize([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]);
-        let threshold = 1.0_f32.to_radians().cos();
+        let normal = cross.map(|coordinate| coordinate / length);
+        let threshold = 1.0_f64.to_radians().cos();
         for edge in 0..3 {
             let next = (edge + 1) % 3;
-            let key = GlbOutlineEdgeKey { instance, from: keys[edge], to: keys[next] };
-            let reverse = GlbOutlineEdgeKey { instance, from: keys[next], to: keys[edge] };
-            if let Some(index) = self.lookup.get(&reverse).copied().filter(|index| self.records[*index].live) {
-                if normal.iter().zip(self.records[index].normal.iter()).map(|(left, right)| *left * *right).sum::<f32>() <= threshold {
-                    self.push_segment(matrix, [points[edge], points[next]])?;
+            let (from, to, orientation) = if keys[edge] < keys[next] { (edge, next, 1.0) } else { (next, edge, -1.0) };
+            let key = GlbOutlineEdgeKey { instance, from: keys[from], to: keys[to] };
+            let oriented = normal.map(|coordinate| coordinate * orientation);
+            if let Some(&index) = self.lookup.get(&key) {
+                let record = &mut self.records[index];
+                record.shared = true;
+                if !record.crease {
+                    let normals = std::iter::once(&record.normal).chain(&record.additional_normals);
+                    record.crease = normals.clone().any(|other| -other.iter().zip(oriented).map(|(left, right)| left * right).sum::<f64>() <= threshold);
+                    if !record.crease && !normals.clone().any(|other| *other == oriented) {
+                        if record.additional_normals.len() == 64 {
+                            return Err("GLB outline incidence exceeded fixed normal credits");
+                        }
+                        record.additional_normals.push(oriented);
+                    }
                 }
-                self.records[index].live = false;
-            } else if !self.lookup.contains_key(&key) {
+            } else {
                 if self.records.len() == self.maximum_edges {
                     return Err("GLB outline topology exceeded fixed edge credits");
                 }
                 let index = self.records.len();
-                self.records.push(GlbOutlineEdgeRecord { points: [points[edge], points[next]], matrix, normal, live: true });
+                self.records.push_back(GlbOutlineEdgeRecord { points: [points[from], points[to]], normal: oriented, additional_normals: Vec::new(), shared: false, crease: false });
                 self.lookup.insert(key, index);
             }
         }
@@ -328,12 +356,23 @@ impl GlbOutlineAccumulator {
     }
 
     pub fn flush_step(&mut self) -> Result<bool, &'static str> {
-        let Some(record) = self.records.get(self.flush).copied() else { return Ok(true) };
-        self.flush += 1;
-        if record.live {
-            self.push_segment(record.matrix, record.points)?;
+        let Some(record) = self.records.pop_front() else { return Ok(true) };
+        if !record.shared || record.crease {
+            self.push_world_segment(record.points)?;
         }
-        Ok(self.flush == self.records.len())
+        Ok(self.records.is_empty())
+    }
+
+    /// 🧹️ Retires one topology record or one segment page after cancellation.
+    pub(super) fn close_step(&mut self) -> bool {
+        if self.records.pop_back().is_some() {
+            return false;
+        }
+        if !self.segments.is_empty() {
+            self.segments.truncate(self.segments.len().saturating_sub(128));
+            return false;
+        }
+        true
     }
 }
 //#endregion 📡️RendererAssetAuthority

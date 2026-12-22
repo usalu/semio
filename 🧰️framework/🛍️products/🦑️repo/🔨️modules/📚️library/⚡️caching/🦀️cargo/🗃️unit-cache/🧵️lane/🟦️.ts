@@ -211,6 +211,15 @@ export function holdLaneV1(root:string,id:string,nowMs:number):boolean{
  }catch{return false;}
 }
 
+/** 🙋️ Extends the hold of an idle lane for a live run that is about to build in it and waits for compiler image space (see `holdLanesForWaitingRunV1`): until `restartHoldMilliseconds` have passed the lane is retained, exactly as after `holdLaneV1`, but its recorded builds stay untouched because nothing interrupted them. `false` for a lane a process claims, a lane without metadata or a failed write. */
+export function renewLaneHoldV1(root:string,id:string,nowMs:number):boolean{
+ try{
+  const claim=tryClaimV1(join(root,layout.locks),"lane-"+id);if(!claim)return false;
+  try{const before=readLaneV1(root,id);if(before===undefined)return false;writeAtomicV1(lanePathsV1(root,id).metadata,JSON.stringify({...before,holdUntilMs:Math.max(before.holdUntilMs??0,nowMs+policy.pool.restartHoldMilliseconds)}));return true;}
+  finally{claim.release();}
+ }catch{return false;}
+}
+
 /** 🛡️ Extends only an exact unexpired idle lane and its original captured checkout. */
 export function extendGuardedLaneRestartHoldV1(root:string,id:string,expected:Readonly<{workspace:string;crateKey:string;origin:string;session:string;agent:string;snapshotRoot:string;holdUntilMs:number}>,nowMs:number):number|undefined{
  try{

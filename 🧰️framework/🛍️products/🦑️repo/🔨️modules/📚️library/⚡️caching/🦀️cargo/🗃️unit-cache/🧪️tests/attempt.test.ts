@@ -18,6 +18,26 @@ test("scoped existing ledger compares attempts without mixing other writers",asy
 });
 
 
-test("real wrapper bypass writes its actual attempt identity",async()=>{
- const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Ticket artifacts required");const root=mkdtempSync(join(resolve(base),"unit-attempt-wrapper-"));try{writeFileSync(join(root,"foo.rs"),"fn main() {}\n");const environment={...process.env,SEMIO_UNIT_CACHE_ROOT:root,SEMIO_UNIT_CACHE:"on",SEMIO_UNIT_CACHE_LANE:"g",SEMIO_UNIT_CACHE_LANE_OWNER:undefined,SEMIO_UNIT_CACHE_LANE_ROOT:undefined,SEMIO_UNIT_CACHE_WORKSPACE_ROOT:undefined,SEMIO_UNIT_CACHE_SLOTS:"0",SEMIO_UNIT_CACHE_ATTEMPT:fixture.attempts[0],SEMIO_UNIT_CACHE_INNER:JSON.stringify([process.execPath,"-e","process.exit(process.env.SEMIO_UNIT_CACHE_ATTEMPT===undefined?0:38)"])};expect(await wrapRustcV1(["foo.rs","--crate-name","foo"],environment,root)).toBe(0);const event=JSON.parse(readFileSync(join(root,"x","g.jsonl"),"utf8").trim());expect(event.attempt).toBe(fixture.attempts[0]);expect(event.kind).toBe("bypass");expect(event.reason).toBe("no-out-dir");}finally{rmSync(root,{recursive:true,force:true});}
+test("real wrapper bypass records the attempt and distinguishes returned statuses",async()=>{
+ const base=process.env.SEMIO_TEST_ARTIFACT_DIR;
+ if(!base)throw Error("Ticket artifacts required");
+ const root=mkdtempSync(join(resolve(base),"unit-attempt-wrapper-"));
+ const validate=new Ajv({strict:true,allowUnionTypes:true}).addSchema(schema).getSchema(`${schema.$id}#/definitions/Event`)!;
+ using database=new Database(":memory:");
+ try{
+  writeFileSync(join(root,"foo.rs"),"fn main() {}\n");
+  for(const sample of fixture.bypassOutcomes){
+   if(sample.signal&&process.platform==="win32")continue;
+   const lane="g"+sample.exitStatus;
+   const terminate=sample.signal?`process.kill(process.pid,${JSON.stringify(sample.signal)})`:`process.exit(${sample.exitStatus})`;
+   const environment={...process.env,SEMIO_UNIT_CACHE_ROOT:root,SEMIO_UNIT_CACHE:"on",SEMIO_UNIT_CACHE_LANE:lane,SEMIO_UNIT_CACHE_LANE_OWNER:undefined,SEMIO_UNIT_CACHE_LANE_ROOT:undefined,SEMIO_UNIT_CACHE_WORKSPACE_ROOT:undefined,SEMIO_UNIT_CACHE_SLOTS:"0",SEMIO_UNIT_CACHE_ATTEMPT:fixture.attempts[0],SEMIO_UNIT_CACHE_INNER:JSON.stringify([process.execPath,"-e",`if(process.env.SEMIO_UNIT_CACHE_ATTEMPT!==undefined)process.exit(38); ${terminate}`])};
+   expect(await wrapRustcV1(["foo.rs","--crate-name","foo"],environment,root),sample.name).toBe(sample.exitStatus);
+   const payload=readFileSync(join(root,"x",lane+".jsonl"),"utf8").trim(),event=JSON.parse(payload);
+   expect(validate(event),sample.name).toBe(true);
+   expect(event.attempt).toBe(fixture.attempts[0]);
+   expect(event.kind).toBe("bypass");
+   expect(event.reason).toBe("no-out-dir");
+   expect(database.query("select json_extract(?1,'$.compileOutcome.exitStatus') as status, json_type(?1,'$.compileOutcome.localCommandMilliseconds') as timing").get(payload),sample.name).toEqual({status:sample.exitStatus,timing:"integer"});
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

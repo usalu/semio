@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"id":"idle","live":false,"restart":false,"compiler":false,"expected":"removed"},{"id":"live","live":true,"restart":false,"compiler":false,"expected":"held"},{"id":"restart","live":false,"restart":true,"compiler":false,"expected":"held"},{"id":"compiler","live":false,"restart":false,"compiler":true,"expected":"held"}]}

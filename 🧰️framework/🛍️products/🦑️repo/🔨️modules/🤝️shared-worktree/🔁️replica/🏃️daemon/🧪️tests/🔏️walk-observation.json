@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "healthy watcher",
+      "previous": true,
+      "full": false,
+      "resubscribed": false,
+      "observing": true,
+      "continuous": true
+    },
+    {
+      "name": "overflow",
+      "previous": true,
+      "full": true,
+      "resubscribed": false,
+      "observing": true,
+      "continuous": false
+    },
+    {
+      "name": "resubscribed watcher",
+      "previous": true,
+      "full": false,
+      "resubscribed": true,
+      "observing": true,
+      "continuous": false
+    },
+    {
+      "name": "failed or dead watcher",
+      "previous": true,
+      "full": false,
+      "resubscribed": false,
+      "observing": false,
+      "continuous": false
+    },
+    {
+      "name": "gap cannot be undone",
+      "previous": false,
+      "full": false,
+      "resubscribed": false,
+      "observing": true,
+      "continuous": false
+    }
+  ]
+}

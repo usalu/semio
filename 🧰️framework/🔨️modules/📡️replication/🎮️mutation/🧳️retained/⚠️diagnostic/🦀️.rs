@@ -217,7 +217,7 @@ impl<const N:usize> RetainedDiagnosticPreparation<N>{
  }
 
  /// 🌱️ A fresh preparation has never captured a declaration or target.
- pub fn is_unstarted(&self)->bool{!self.closing&&self.spec.is_none()}
+ pub fn is_unstarted(&self)->bool{N==0&&!self.closing&&self.spec.is_none()}
 
  fn owns_render_details(&self)->bool{self.spec.as_ref().is_some_and(|spec|spec.parts_len!=0)&&self.render.detail_close<N}
 

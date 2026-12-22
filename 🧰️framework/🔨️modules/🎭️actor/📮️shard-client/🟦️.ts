@@ -167,22 +167,29 @@ export class ShardClient {
     return this.send(slot, { kind: "frame", requestId, actorId, activationGeneration: activation.activationGeneration, frame: { kind: "Grant", actor: actorId, budget, envelopes: ordered } }, requestId);
   }
 
-  async startJob(actorId: string, job: bigint, jobKind: string, input: Uint8Array): Promise<void> {
-    const slot = this.requireShard(actorId);
-    const requestId = this.nextRequestId();
-    await this.send<void>(slot, { kind: "startJob", requestId, actorId, job, jobKind, input }, requestId);
+  async startJob(activation: ShardActorActivationLease, job: bigint, jobKind: string, input: Uint8Array): Promise<void> {
+    if (!capturedActivationMatches(activation, this)) throw new Error("actor-lifecycle.activation-mismatch");
+    activation.assertActive();
+    const actorId = activation.actorId, slot = this.requireShard(actorId), requestId = this.nextRequestId();
+    await this.send<void>(slot, { kind: "startJob", requestId, actorId, activationGeneration: activation.activationGeneration, job, jobKind, input }, requestId);
+    activation.assertActive();
   }
 
-  async stepJob(actorId: string, job: bigint, budget: ShardJobBudget): Promise<ShardJobStep> {
-    const slot = this.requireShard(actorId);
-    const requestId = this.nextRequestId();
-    return this.send<ShardJobStep>(slot, { kind: "stepJob", requestId, actorId, job, budget }, requestId);
+  async stepJob(activation: ShardActorActivationLease, job: bigint, budget: ShardJobBudget): Promise<ShardJobStep> {
+    if (!capturedActivationMatches(activation, this)) throw new Error("actor-lifecycle.activation-mismatch");
+    activation.assertActive();
+    const actorId = activation.actorId, slot = this.requireShard(actorId), requestId = this.nextRequestId();
+    const result = await this.send<ShardJobStep>(slot, { kind: "stepJob", requestId, actorId, activationGeneration: activation.activationGeneration, job, budget }, requestId);
+    activation.assertActive();
+    return result;
   }
 
-  async cancelJob(actorId: string, job: bigint): Promise<void> {
-    const slot = this.requireShard(actorId);
-    const requestId = this.nextRequestId();
-    await this.send<void>(slot, { kind: "cancelJob", requestId, actorId, job }, requestId);
+  async cancelJob(activation: ShardActorActivationLease, job: bigint): Promise<void> {
+    if (!capturedActivationMatches(activation, this)) throw new Error("actor-lifecycle.activation-mismatch");
+    activation.assertActive();
+    const actorId = activation.actorId, slot = this.requireShard(actorId), requestId = this.nextRequestId();
+    await this.send<void>(slot, { kind: "cancelJob", requestId, actorId, activationGeneration: activation.activationGeneration, job }, requestId);
+    activation.assertActive();
   }
 
   /** ⬇️ Requests exactly one operation-owned item and admits it against {@link SEGMENTED_DOWNLOAD_CONTRACT}. */

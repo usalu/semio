@@ -1,10 +1,12 @@
-import {readdir,realpath,stat} from "node:fs/promises";
+import {readdir,readlink,realpath,stat} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1,visitCheckoutSnapshotRowLinesV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {playgroundOverlayProgressV1} from "../⏱️progress/🟦️.ts";
 import { refuseDevV1 } from "../../../📖️texts/🟦️.ts";
+import {generatedTypescriptLinkV1} from "../🔗️generated/🟦️.ts";
+import {repositoryCachePartitionRelativePathV1,repositoryCachePartitionRootDataV1} from "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 
 /** 📏️ Refuses a projected copied entry outside the physical path bound. */
 export function assertProjectedOverlayPathV1(root:string,path:string):void{
@@ -27,11 +29,19 @@ export async function inspectPlaygroundOverlayDirectoriesV1(source:string,root:s
  checkResourceLeaseControl(control);
 }
 
-/** 🔗️ Requires both projected and actual source links to remain inside the held cut. */
-export async function inspectPlaygroundOverlayLinkV1(source:string,root:string,path:string,link:string,control:ResourceLeaseControl):Promise<void>{
- checkResourceLeaseControl(control);const destination=join(root,...path.split("/")),target=resolve(dirname(destination),link),inside=relative(root,target);
+/** 🔗️ Checks captured source links and verifies owner-derived generated aliases. */
+export async function inspectPlaygroundOverlayLinkV1(source:string,root:string,path:string,link:string,control:ResourceLeaseControl,products:readonly string[]=[]):Promise<void>{
+ checkResourceLeaseControl(control);
+ const segments=path.split("/"),destination=join(root,...segments),sourcePath=join(source,...segments);
+ if(generatedTypescriptLinkV1(root,destination,link,products)){
+  const actual=await readlink(sourcePath);
+  checkResourceLeaseControl(control);
+  if(actual!==link)throw refuseDevV1("failed","cut.playground-source-link-escapes-the-overlay",{detail:JSON.stringify(path.slice(0,1024))});
+  return;
+ }
+ const target=resolve(dirname(destination),link),inside=relative(root,target);
  if(isAbsolute(inside)||inside===".."||inside.startsWith(".."+sep))throw refuseDevV1("failed","cut.playground-source-link-escapes-the-overlay",{detail:JSON.stringify(path.slice(0,1024))});
- const actual=await realpath(join(source,...path.split("/"))),fromCut=relative(source,actual);checkResourceLeaseControl(control);
+ const actual=await realpath(sourcePath),fromCut=relative(source,actual);checkResourceLeaseControl(control);
  if(isAbsolute(fromCut)||fromCut===".."||fromCut.startsWith(".."+sep))throw refuseDevV1("failed","cut.playground-source-link-escapes-the-overlay",{detail:JSON.stringify(path.slice(0,1024))});
 }
 
@@ -48,7 +58,8 @@ export async function inspectPlaygroundOverlayRowsV1(workspace:string,source:str
  if(size>schema.definitions.Policy.const.maximumReceiptBytes)throw refuseDevV1("invalid","cut.bounded-playground-overlay-receipt-required");
  for(const name of [protocol.rowsName,protocol.receiptName])assertProjectedOverlayPathV1(root,name);
  const progress=playgroundOverlayPreflightProgressV1(control);await progress.start();
- const links:{path:string;target:string}[]=[];const flushLinks=async()=>{const batch=links.splice(0),results=await Promise.allSettled(batch.map(row=>inspectPlaygroundOverlayLinkV1(source,root,row.path,row.target,control)));for(const result of results)if(result.status==="rejected")throw result.reason;};
+ const products=[join(workspace,repositoryCachePartitionRelativePathV1("products")),repositoryCachePartitionRootDataV1(workspace,"products")];
+ const links:{path:string;target:string}[]=[];const flushLinks=async()=>{const batch=links.splice(0),results=await Promise.allSettled(batch.map(row=>inspectPlaygroundOverlayLinkV1(source,root,row.path,row.target,control,products)));for(const result of results)if(result.status==="rejected")throw result.reason;};
  const observed=await visitCheckoutSnapshotRowLinesV1(source,size,control.signal,line=>{
   if(!line)return;checkResourceLeaseControl(control);const parts=line.split("\t"),[kind,path]=parts;
   if(!path||kind!=="f"&&kind!=="l"||parts.length!==(kind==="f"?4:3))throw refuseDevV1("invalid","cut.invalid-captured-overlay-receipt-row");

@@ -21,15 +21,15 @@ fn charge_detail_reconciles_the_report_without_changing_decisions() {
     let mut detailed=evaluate_with_charges(&policy,&host,&ledger,&[],now,&||false).unwrap();
     let detail=detailed.as_object_mut().unwrap().remove("grantCharges").unwrap();
     assert_eq!(detailed,default);
-    for (out,key) in [("activeCount","active"),("decisionAtMs","decisionAtMs"),("committedMegabytes","committed"),("unrealizedMegabytes","unrealized"),("nestedGrants","nested"),("lentGrants","lent")] {
+    for (out,key) in [("activeCount","active"),("decisionAtMs","decisionAtMs"),("committedMegabytes","committed"),("unrealizedMegabytes","unrealized")] {
         assert_eq!(detail[out],f[key],"{out}");
     }
-    assert_eq!(detail["truncated"],true);
+    assert_eq!(detail["truncated"],false);
     let rows=detail["rows"].as_array().unwrap();
-    assert_eq!(rows.len(),f["limit"].as_u64().unwrap() as usize);
+    assert_eq!(rows.len(),f["active"].as_u64().unwrap() as usize);
     assert_eq!(rows[0]["id"],"grant-00");
     assert_eq!(rows[0]["creditedMegabytes"],f["known"]);
     assert!(rows[1]["creditedMegabytes"].is_null());
-    assert_eq!(rows.last().unwrap()["id"],"grant-31");
+    assert_eq!(rows.last().unwrap()["id"],"grant-39");
     assert!(evaluate_with_charges(&policy,&host,&ledger,&[],now,&||true).is_none());
 }

@@ -242,7 +242,7 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
       const typed=remoteFaultOfLineV1(execution.detail);
       if(typed!==undefined){if(typed.code==="no-headroom")turned.push({worker:asked,stage:"refused",predicate:"headroom",kind:"momentary"});else otherwise=true;input.onDeclined?.(asked,RETRY_V1.has(typed.code)?typed.code:"refused",{phase:"execution",reason:execution.reason,faultCode:typed.code});last={kind:"fault",fault:typed,worker:asked};if(RETRY_V1.has(typed.code))continue;return last;}
       if(execution.reason==="infrastructure"){otherwise=true;input.onInfrastructureFailure?.();last=fault("infrastructure",{detail:execution.detail.slice(0,200)});continue;}
-      {const decline=remoteDeclineOfV1(execution.detail);if(decline===undefined)otherwise=true;else turned.push(decline);}input.onDeclined?.(asked,"refused",{phase:"execution",reason:execution.reason,text:execution.detail});last=fault("unavailable",{detail:execution.detail.slice(0,800)});continue;
+      {const decline=remoteDeclineOfV1(execution.detail)??(execution.reason==="queue-timeout"?{worker:asked,stage:"excluded" as const,predicate:"queue",kind:"momentary" as const}:undefined);if(decline===undefined)otherwise=true;else turned.push(decline);}input.onDeclined?.(asked,"refused",{phase:"execution",reason:execution.reason,text:execution.detail});last=fault("unavailable",{detail:execution.detail.slice(0,800)});continue;
      }
      enter("download");
      const outputs=await withDeadline(CHECKOUT_TEST_POLICY_V1.timeouts.downloadMilliseconds,cancelled,downloading=>(ports.read??readOffloadOutputsV1)(content,instance,execution.actionResult,"",[],downloading));

@@ -1,0 +1,7 @@
+# Failed WASI cut reuse
+
+`wjp9WG4/l/cargo-prototype-00.jsonl` identifies actual Cargo output lane `/Users/ueli/.l/3f08/x/p-16c1dec9/m/u/l/p203a47`. At audit time it exists with Process component crate focus, flavour p and restart hold. `withLaneRetentionV1` publishes attributable provenance then releases the claim on body failure; it does not by itself delete the lane. This is a point-in-time fact, not a guarantee against later managed GC. The q6329af lane removed in the log was a different lane.
+
+Component lane origin is SHA256 of the physical source root (`🧵️lane/🧱️component/🧭️origin/🟦️.ts`); `planPoolAcquireV1` requires matching origin and focus to choose warm. A newly repaired immutable cut at a different physical root is not the same origin and cannot simply adopt p203a47 as warm. The original source and live writer custody cannot be transferred by copying a receipt or changing a lane marker. No supported same-writer cross-cut adoption was established.
+
+`SEMIO_UNIT_CACHE=off` causes `nativeSessionChainV1` and `compilerLaneEnvironmentV1` to omit the optional unit cache wrapper, so that attempt does not populate that cache through this path. Enabling it in a future normal invocation may reuse previously available eligible unit entries and will populate future eligible entries, but cannot retroactively publish the failed run. Preserve ordinary source, ownership, capacity and cache validation; actual hits are not guaranteed. No job or mutation was performed.

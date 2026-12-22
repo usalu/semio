@@ -1,0 +1,5 @@
+# WGPU adjacent manifest audit
+
+The WGPU renderer production module scan identified two unconditional missing semio-framework-value package edges, independently confirmed against crate facades and path modules: semio-renderer-wgpu-scene-canvas2d imports SharedUtf8 in Scenes/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs:4, and semio-renderer-wgpu-agent-elements uses DslValue in AgentBridge/🧠️bridge-state-and-dialer/🦀️.rs:162,180,186. The root owner reported both manifests and exact lock edges repaired.
+
+The bounded scan compared package root and explicitly path-mounted non-test production Rust module references to dependencies, including target and development tables, across renderer WGPU roots and UI WGPU roots. The remaining qualified missing-name matches inspected were documentation or comments; raster-decode belongs to a separate owner. This is not a Rust typecheck and does not prove macro expansion, implicit module discovery, feature/target-specific availability or third-party imports. No source was edited and no Cargo build was launched for the audit.

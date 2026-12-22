@@ -81,20 +81,27 @@ pub struct WindowedEditableTableCell {
     pub action: Option<(String, UiValue)>,
     pub publication_revision: Option<UiPublicationRevision>,
     pub presentation: Option<String>,
+    pub completion: Option<String>,
 }
 
 impl WindowedEditableTableCell {
     pub fn new(value: impl Into<String>, label: impl Into<String>, action_id: impl Into<String>, arguments: UiValue) -> Self {
-        Self { value: value.into(), label: label.into(), action: Some((action_id.into(), arguments)), publication_revision: None, presentation: None }
+        Self { value: value.into(), label: label.into(), action: Some((action_id.into(), arguments)), publication_revision: None, presentation: None, completion: None }
     }
 
     pub fn read_only(value: impl Into<String>, label: impl Into<String>) -> Self {
-        Self { value: value.into(), label: label.into(), action: None, publication_revision: None, presentation: None }
+        Self { value: value.into(), label: label.into(), action: None, publication_revision: None, presentation: None, completion: None }
     }
 
     /// 🧾️ Pins this cell's retained input to the native document revision that authored it.
     pub fn publication_revision(mut self, publication_revision: UiPublicationRevision) -> Self {
         self.publication_revision = Some(publication_revision);
+        self
+    }
+
+    /// 🧩️ Selects a host completion provider.
+    pub fn completion(mut self, key: impl Into<String>) -> Self {
+        self.completion = Some(key.into());
         self
     }
 
@@ -405,6 +412,9 @@ pub fn editable_table_window_row_picking(
                     .map_err(|_| ui_assembly_error("table-window.editable-row-id"))?;
                 if let Some(publication_revision) = cell.publication_revision {
                     builder = builder.publication_revision(publication_revision);
+                }
+                if let Some(completion) = cell.completion.as_deref() {
+                    builder = builder.completion(UiText::try_from_str(completion).ok_or_else(|| ui_assembly_error("table-window.completion"))?);
                 }
                 if let Some(shown) = shown {
                     builder = builder.presentation(shown);

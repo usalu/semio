@@ -4,7 +4,7 @@ name = "semio-s-artifact-stdio-gltf-formats"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Schema-derived glTF format claims"
+description = "Schema-owned glTF format descriptors"
 
 [package.metadata.semio]
 role = "library"

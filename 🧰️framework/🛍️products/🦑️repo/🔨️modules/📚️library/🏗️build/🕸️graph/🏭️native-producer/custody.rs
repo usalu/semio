@@ -32,6 +32,12 @@ pub enum Failure { Cancelled, Io(io::Error) }
 
 impl From<io::Error> for Failure { fn from(error: io::Error) -> Self { Self::Io(error) } }
 
+impl From<super::Error> for Failure {
+    fn from(error: super::Error) -> Self {
+        match error { super::Error::Cancelled => Self::Cancelled, super::Error::Io(error) => Self::Io(error) }
+    }
+}
+
 fn other(text: &str) -> Failure { Failure::Io(io::Error::other(text.to_owned())) }
 
 /// 🔒️ A held lease; dropping it gives the resource back.
@@ -214,12 +220,13 @@ fn retain(store: &dyn Store, manifest: &Value, digest: &str, language: &str, pro
 
 /// 🔏️ Publishes a sealing into the custody store, or reports the head that already says the same.
 pub fn publish(store: &dyn Store, sealing: &Sealing, language: &str, threads: usize, cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<Sealed, Failure> {
-    let mut built = seal::build(sealing, threads)?;
+    let mut built = seal::build(sealing, threads, cancelled)?;
     let scope = hold(store, &scope_resource(store.root()), language, cancelled, progress)?;
     let mut claim = Claim::enter(store, language, cancelled, progress)?;
     let directory = store.directory();
     let head = seal::read_current(directory);
     let tombstone = if head.is_none() { seal::read_pointer(directory) } else { None };
+    if cancelled() { return Err(Failure::Cancelled); }
     if let Some((generation, manifest)) = seal::advance(&mut built.manifest, head.as_ref().map(|(pointer, held)| (pointer, held)), tombstone.as_ref()) {
         let held = head.map(|(_, held)| held).unwrap_or(Value::Null);
         retain(store, &held, &manifest, language, progress);
@@ -246,7 +253,7 @@ pub fn publish(store: &dyn Store, sealing: &Sealing, language: &str, threads: us
         if !facts.original() || !scope.original() { return Err(other("The graph lease no longer covers its resource")); }
         if seal::read_pointer(directory) != expected { return Err(other("The graph pointer changed while the generation was built")); }
         store.recheck()?;
-        seal::write_atomic(&directory.join(seal::POINTER), &seal::pointer_bytes(&built.manifest, &digest)?)?;
+        seal::write_pointer(directory, &seal::pointer_bytes(&built.manifest, &digest)?, cancelled)?;
     }
     if claim.live(store)?.is_empty() { seal::retire(directory, Some(&digest), RULES.grace, &|sub, name| { let _ = std::fs::remove_file(directory.join(sub).join(name)); })?; }
     retain(store, &built.manifest, &digest, language, progress);

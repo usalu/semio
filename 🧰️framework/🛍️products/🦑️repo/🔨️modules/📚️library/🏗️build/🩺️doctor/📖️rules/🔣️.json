@@ -737,6 +737,33 @@
       }
     }
   },
+  "graph.image-missing": {
+    "area": "graph",
+    "owner": "storage",
+    "severities": [
+      "error"
+    ],
+    "data": [
+      "partitions",
+      "command"
+    ],
+    "title": {
+      "en": "Every graph query is refused: the partition image {partitions} is missing on this machine",
+      "de": "Jede Graph-Abfrage wird abgelehnt: das Partitions-Image {partitions} fehlt auf dieser Maschine"
+    },
+    "detail": {
+      "en": "A read of the sealed graph needs the published image of the graph partition and of every essential partition. Without them show, graph and plan stop without an answer and nothing can publish a generation.",
+      "de": "Das Lesen des versiegelten Graphen braucht das veröffentlichte Image der Graph-Partition und jeder unverzichtbaren Partition. Ohne sie enden show, graph und plan ohne Antwort und keine Generation kann veröffentlicht werden."
+    },
+    "fix": {
+      "kind": "command",
+      "command": "{command}",
+      "note": {
+        "en": "Provisions the stores of this checkout for this platform and publishes the missing partition images; then repo graph --graph-policy fresh publishes the first generation.",
+        "de": "Richtet die Speicher dieses Arbeitsverzeichnisses für diese Plattform ein und veröffentlicht die fehlenden Partitions-Images; danach veröffentlicht repo graph --graph-policy fresh die erste Generation."
+      }
+    }
+  },
   "graph.damaged": {
     "area": "graph",
     "owner": "graph",

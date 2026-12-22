@@ -103,3 +103,11 @@ test("generated Vite cache is private while package links remain pinned",()=>{
  try{mkdirSync(join(live,"node_modules","@scope","package"),{recursive:true});mkdirSync(overlay);landBindDependenciesV1(live,overlay,undefined,"",undefined,inventory);expect(inventory.map(item=>({kind:item.kind,path:item.path}))).toEqual(inventoryFixture);for(const item of inventory)if(item.kind==="link")expect(readlinkSync(join(overlay,item.path))).toBe(item.target);}
  finally{rmSync(directory,{recursive:true,force:true});}
 });
+
+
+test("preflight accepts only exact owner-derived generated output aliases",async()=>{
+ const {inspectPlaygroundOverlayLinkV1}=await import("../../🪟️overlay/📏️preflight/🟦️.ts"),{createHash}=await import("node:crypto");
+ const directory=mkdtempSync(join(tmpdir(),"generated-preflight-")),source=join(directory,"source"),root=join(directory,"overlay"),products=join(directory,"products"),path="pkg/dist",key=createHash("sha256").update("pkg").digest("hex").slice(0,32),target=join(products,"a","ts",key,"prototype","out");
+ const envelope=createScriptProcessEnvelope({version:1,owner:"test:generated-link",maximumElapsedMilliseconds:10000},{fixture:"generated-link"},Date.now());
+ try{mkdirSync(join(source,"pkg"),{recursive:true});symlinkSync(target,join(source,path));await withScriptProcessEnvelope(envelope,async invocation=>{const {createIssuedResourceControlV1}=await import("@semio-tech/process/routing");const control=createIssuedResourceControlV1(invocation,"test:generated-link",0);await inspectPlaygroundOverlayLinkV1(source,root,path,target,control,[products]);rmSync(join(source,path));symlinkSync(join(directory,"foreign"),join(source,path));await expect(inspectPlaygroundOverlayLinkV1(source,root,path,target,control,[products])).rejects.toThrow("playground-source-link-escapes-the-overlay");await expect(inspectPlaygroundOverlayLinkV1(source,root,path,join(products,"a","ts","0".repeat(32),"prototype","out"),control,[products])).rejects.toThrow("playground-source-link-escapes-the-overlay");});}finally{rmSync(directory,{recursive:true,force:true});}
+});

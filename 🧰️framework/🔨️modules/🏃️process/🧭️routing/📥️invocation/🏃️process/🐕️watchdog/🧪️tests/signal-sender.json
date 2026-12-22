@@ -1,0 +1,20 @@
+[
+  {
+    "facts": {"signal":"SIGTERM","pid":17,"ppid":5,"parent":"shell","journal":"repo scheduler"},
+    "notice":"sentBy",
+    "en":"SIGTERM was sent to this process (pid 17) by repo scheduler.",
+    "de":"SIGTERM wurde diesem Prozess (pid 17) von repo scheduler gesendet."
+  },
+  {
+    "facts":{"signal":"SIGINT","pid":17,"ppid":5,"parent":"shell"},
+    "notice":"signalParent",
+    "en":"[watchdog] Process 17 received SIGINT. Sender unknown. Parent process 5: shell.",
+    "de":"[watchdog] Prozess 17 hat SIGINT empfangen. Absender unbekannt. Elternprozess 5: shell."
+  },
+  {
+    "facts":{"signal":"SIGTERM","pid":17,"ppid":5},
+    "notice":"signalUnknown",
+    "en":"[watchdog] Process 17 received SIGTERM. Sender unknown. Parent process ID: 5.",
+    "de":"[watchdog] Prozess 17 hat SIGTERM empfangen. Absender unbekannt. Elternprozess-ID: 5."
+  }
+]

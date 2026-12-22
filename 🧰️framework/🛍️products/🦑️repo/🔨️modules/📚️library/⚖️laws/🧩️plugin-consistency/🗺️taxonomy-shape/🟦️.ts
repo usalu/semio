@@ -356,7 +356,7 @@ export function policyModeCompletenessBreaches(repoRoot: string, crates: readonl
       for (const entry of policyReaddirSafe(repoRoot, relDir).filter((candidate) => candidate.isDirectory)) {
         const childRel = `${relDir}/${entry.name}`;
         if (entry.name === taxonomy.modesDirName) {
-          for (const mode of policyReaddirSafe(repoRoot, childRel).filter((candidate) => candidate.isDirectory)) {
+          for (const mode of policyReaddirSafe(repoRoot, childRel).filter((candidate) => candidate.isDirectory && candidate.name !== taxonomy.packagesDirName)) {
             const modeDir = `${childRel}/${mode.name}`;
             const actual = new Set(policyReaddirSafe(repoRoot, modeDir).filter((candidate) => candidate.isDirectory).map((candidate) => candidate.name));
             for (const child of required) {

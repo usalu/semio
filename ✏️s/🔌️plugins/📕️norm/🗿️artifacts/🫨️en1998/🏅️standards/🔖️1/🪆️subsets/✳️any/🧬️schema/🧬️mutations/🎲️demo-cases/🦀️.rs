@@ -59,6 +59,8 @@ use semio_s_artifact_norm_en1998_mut_silos_tanks::SilosTanksMutation;
 use semio_s_artifact_norm_en1998_mut_silos_tanks_shell::SilosTanksShellMutation;
 use semio_s_artifact_norm_en1998_mut_silos_tanks_silo_tank::SilosTanksSiloTankMutation;
 use semio_s_artifact_norm_en1998_mut_silos_tanks_tank::SilosTanksTankMutation;
+use semio_s_artifact_norm_en1998_mut_silos_tanks_tank::shell_events::*;
+use semio_s_artifact_norm_en1998_model::{En1998TankShellAssessment, En1998TankShellSection};
 use semio_s_artifact_norm_en1998_mut_site_ground::SiteGroundMutation;
 use semio_s_artifact_norm_en1998_mut_site_ground_more::SiteGroundMoreMutation;
 use semio_s_artifact_norm_en1998_mut_storey_stiffness::StoreyStiffnessMutation;
@@ -693,6 +695,7 @@ pub mod binary {
 /// 🎲️ The one document every demo case applies to: the showcase, which populates every entity collection, plus a second bridge as the target of the bridge-reference cases.
 pub fn demo_mutation_base() -> semio_s_artifact_norm_en1998_model::En1998Snapshot {
     let mut snapshot = semio_s_artifact_norm_en1998_model::En1998Snapshot::full_showcase();
+    snapshot.tank_shell_assessments.push(En1998TankShellAssessment { id: "shell-demo".into(), tank_id: "tk-1".into(), scope: "cylindrical-steel".into(), height_m: 10.0, roster_source: "drawing".into(), sections: vec![En1998TankShellSection { id: "course-1".into(), bottom_m: 0.0, top_m: 10.0, source: "analysis".into(), radius_m: 5.0, thickness_m: 0.012, modulus_pa: 210e9, yield_pa: 235e6, min_pressure_pa: 0.0, max_pressure_pa: 50000.0, quality: "normal".into(), elastic_demand_pa: 10e6, plastic_demand_pa: 15e6, elastic_coverage_source: "full height".into() }] });
     let mut bridge = snapshot.bridges[0].clone();
     bridge.id = "br-2".into();
     bridge.variables.iter_mut().for_each(|variable| variable.id = "br-2-q1".into());
@@ -704,6 +707,12 @@ pub fn demo_mutation_base() -> semio_s_artifact_norm_en1998_model::En1998Snapsho
 pub fn demo_mutation_cases() -> Vec<En1998Mutation> {
     let building = semio_s_artifact_norm_en1998_model::En1998Building { id: "bldg-demo".into(), ..demo_mutation_base().buildings[0].clone() };
     vec![
+        En1998Mutation::SilosTanksTank(SilosTanksTankMutation::OpenTankShellAssessment(OpenTankShellAssessment { index: None, assessment: En1998TankShellAssessment { id: "shell-new".into(), tank_id: "tk-1".into(), scope: "unconfirmed".into(), height_m: 10.0, roster_source: String::new(), sections: vec![] } })),
+        En1998Mutation::SilosTanksTank(SilosTanksTankMutation::WithdrawTankShellAssessment(WithdrawTankShellAssessment { assessment_id: "shell-demo".into() })),
+        En1998Mutation::SilosTanksTank(SilosTanksTankMutation::DocumentTankShellSection(DocumentTankShellSection { assessment_id: "shell-demo".into(), index: None, section: En1998TankShellSection { id: "course-1".into(), bottom_m: 0.0, top_m: 10.0, source: "analysis".into(), radius_m: 5.0, thickness_m: 0.012, modulus_pa: 210e9, yield_pa: 235e6, min_pressure_pa: 0.0, max_pressure_pa: 50000.0, quality: "normal".into(), elastic_demand_pa: 10e6, plastic_demand_pa: 15e6, elastic_coverage_source: "full height".into() } })),
+        En1998Mutation::SilosTanksTank(SilosTanksTankMutation::WithdrawTankShellSection(WithdrawTankShellSection { assessment_id: "shell-demo".into(), section_id: "course-1".into() })),
+        En1998Mutation::SilosTanksTank(SilosTanksTankMutation::RecordTankShellBasis(RecordTankShellBasis { assessment_id: "shell-demo".into(), tank_id: "tk-1".into(), scope: "unconfirmed".into(), height_m: 10.0 })),
+        En1998Mutation::SilosTanksTank(SilosTanksTankMutation::RecordTankShellRosterEvidence(RecordTankShellRosterEvidence { assessment_id: "shell-demo".into(), source: "updated drawing".into() })),
         En1998Mutation::AnnexBuilding(AnnexBuildingMutation::ChangeAnnex(ChangeAnnex { new_annex: semio_s_plugin_norm_compliance::AnnexChoice::En })),
         En1998Mutation::BuildingsLifecycle(BuildingsLifecycleMutation::InsertBuilding(InsertBuilding { index: Some(0usize), building: building.clone() })),
         En1998Mutation::BuildingsLifecycle(BuildingsLifecycleMutation::RemoveBuilding(RemoveBuilding { id: String::from("bldg-office") })),

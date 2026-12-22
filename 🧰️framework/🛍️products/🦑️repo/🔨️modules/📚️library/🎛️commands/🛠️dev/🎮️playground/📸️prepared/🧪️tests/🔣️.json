@@ -52,6 +52,13 @@
       "serial": false
     },
     {
+      "variant": "shooting",
+      "renderer": "wgpu",
+      "serial": false
+    },
+    {"variant":"shooting","renderer":"react","browserOutputPresent":false},
+    {"variant":"shooting","renderer":"react","browserOutputPresent":true},
+    {
       "variant": "stdio-xlsx"
     },
     {

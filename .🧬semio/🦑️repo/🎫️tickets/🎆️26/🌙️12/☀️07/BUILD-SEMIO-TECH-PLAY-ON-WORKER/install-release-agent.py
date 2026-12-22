@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import plistlib
 import runpy
+import re
+import stat
 import subprocess
 import tempfile
 
@@ -14,7 +16,38 @@ COMMAND_LABEL = LABEL + ".command"
 LAUNCHCTL = "/bin/launchctl"
 
 
-def register(root, ticket, home, reuse_snapshot=False, local_setup=False):
+def validated_native_frontend(home, identity):
+    if not re.fullmatch(r"[0-9a-f]{64}", identity):
+        raise ValueError("A full native frontend generation ID is required")
+    base = home / ".local/share/semio/repo/g"
+    directory = base / identity
+    if directory.is_symlink() or not directory.is_dir():
+        raise ValueError("The installed native generation is not a directory")
+    def regular(name):
+        path = directory / name
+        if not stat.S_ISREG(path.lstat().st_mode):
+            raise ValueError("The installed native generation contains an unsafe file")
+        return path
+    try:
+        pair = json.loads(regular("pair.json").read_bytes())
+        frontend, release = regular("repo"), regular("release-source.json")
+        if set(pair) != {"version", "platform", "frontend", "release"} or pair["version"] != 1 or pair["platform"] != "darwin":
+            raise ValueError("The installed native pair is invalid")
+        for path, key in ((frontend, "frontend"), (release, "release")):
+            expected = pair[key]
+            if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+                raise ValueError("The installed native pair digest is invalid")
+            with path.open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+                    raise ValueError("The installed native pair digest does not match")
+        if not os.access(frontend, os.X_OK):
+            raise ValueError("The installed native frontend is not executable")
+        return frontend, pair["frontend"], pair["release"]
+    except (OSError, KeyError, TypeError, json.JSONDecodeError) as error:
+        raise ValueError("The installed native pair cannot be verified") from error
+
+
+def register(root, ticket, home, reuse_snapshot=False, local_setup=False, native_frontend_id=None):
     if not (root / "AGENTS.md").is_file() or not ticket.is_relative_to(root):
         raise ValueError("Run from the Play job's repository checkout")
     identity = home / ".local/share/semio/launcher/bin/repo"
@@ -47,10 +80,28 @@ def register(root, ticket, home, reuse_snapshot=False, local_setup=False):
                "StandardOutPath": native_log, "StandardErrorPath": native_log}
     if local_setup:
         command = other_fleet_setup_policy(command)
+    if native_frontend_id is not None:
+        _frontend, frontend_digest, release_digest = validated_native_frontend(home, native_frontend_id)
+        command = {**command, "EnvironmentVariables": {**command["EnvironmentVariables"],
+                   "SEMIO_RELEASE_FRONTEND_ID": native_frontend_id,
+                   "SEMIO_RELEASE_FRONTEND_SHA256": frontend_digest,
+                   "SEMIO_RELEASE_SOURCE_SHA256": release_digest}}
     previous = {**config, "ProgramArguments": config["ProgramArguments"][:-1]}
     alternate_setup = other_fleet_setup_policy(command)
-    install_job(home, command, (other_snapshot_policy(command), alternate_setup, other_snapshot_policy(alternate_setup)))
+    alternatives = (other_snapshot_policy(command), alternate_setup, other_snapshot_policy(alternate_setup))
+    if native_frontend_id is not None:
+        unpinned = without_frontend_pin(command)
+        other_setup = other_fleet_setup_policy(unpinned)
+        alternatives += (unpinned, other_snapshot_policy(unpinned), other_setup, other_snapshot_policy(other_setup))
+    install_job(home, command, alternatives)
     print(install_job(home, config, (previous, other_snapshot_policy(config), other_snapshot_policy(previous))))
+
+
+def without_frontend_pin(config):
+    environment = dict(config["EnvironmentVariables"])
+    for name in ("SEMIO_RELEASE_FRONTEND_ID", "SEMIO_RELEASE_FRONTEND_SHA256", "SEMIO_RELEASE_SOURCE_SHA256"):
+        environment.pop(name, None)
+    return {**config, "EnvironmentVariables": environment}
 
 
 def other_snapshot_policy(config):
@@ -108,5 +159,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reuse-snapshot", action="store_true", help="Use the last verified snapshot for this retry")
     parser.add_argument("--local-setup", action="store_true", help="Build setup tools locally when fleet fetch cannot serve them")
+    parser.add_argument("--native-frontend-id", help="Use this verified installed native frontend generation for the release command")
     options = parser.parse_args()
-    register(Path.cwd().resolve(), Path(__file__).resolve().parent, Path.home(), options.reuse_snapshot, options.local_setup)
+    register(Path.cwd().resolve(), Path(__file__).resolve().parent, Path.home(), options.reuse_snapshot, options.local_setup, options.native_frontend_id)

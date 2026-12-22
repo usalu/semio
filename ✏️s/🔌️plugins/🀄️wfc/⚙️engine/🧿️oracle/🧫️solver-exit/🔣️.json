@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "id": "unsatisfiable",
+      "maxBacktracks": null,
+      "restart": "never",
+      "maxAttempts": 1,
+      "terminal": "complete",
+      "contradiction": true,
+      "effect": true
+    },
+    {
+      "id": "backtrack-budget-exhausted",
+      "maxBacktracks": 0,
+      "restart": "never",
+      "maxAttempts": 1,
+      "terminal": "fault",
+      "contradiction": false,
+      "effect": false
+    },
+    {
+      "id": "attempts-exhausted",
+      "maxBacktracks": null,
+      "restart": "fixed",
+      "maxAttempts": 2,
+      "terminal": "fault",
+      "contradiction": false,
+      "effect": false
+    }
+  ]
+}

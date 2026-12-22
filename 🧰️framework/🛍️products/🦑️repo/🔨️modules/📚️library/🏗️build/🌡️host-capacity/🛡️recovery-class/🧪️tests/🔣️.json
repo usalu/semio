@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "args": [
+        "run",
+        "repo-cache-reset:cache-reset-graph"
+      ],
+      "operation": "maintenance"
+    },
+    {
+      "args": [
+        "run",
+        "repo-cache-reset:cache-reset-rust"
+      ],
+      "operation": "maintenance"
+    },
+    {
+      "args": [
+        "run",
+        "repo-cache-reset:cache-reset-products"
+      ],
+      "operation": "maintenance"
+    },
+    {
+      "args": [
+        "run",
+        "repo-cache-reset:cache-reset-nx"
+      ],
+      "operation": "maintenance"
+    },
+    {
+      "args": [
+        "run",
+        "repo-cache-reset:cache-reset-unknown"
+      ],
+      "operation": null
+    },
+    {
+      "args": [
+        "run",
+        "other:build"
+      ],
+      "operation": null
+    }
+  ]
+}

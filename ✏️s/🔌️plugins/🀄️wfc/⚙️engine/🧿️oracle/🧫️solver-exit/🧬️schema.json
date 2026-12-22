@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WFC Solver Exit Cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "maxBacktracks",
+          "restart",
+          "maxAttempts",
+          "terminal",
+          "contradiction",
+          "effect"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "unsatisfiable",
+              "backtrack-budget-exhausted",
+              "attempts-exhausted"
+            ]
+          },
+          "maxBacktracks": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "restart": {
+            "enum": [
+              "never",
+              "fixed"
+            ]
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "terminal": {
+            "enum": [
+              "complete",
+              "fault"
+            ]
+          },
+          "contradiction": {
+            "type": "boolean"
+          },
+          "effect": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "import": [
+    "stdio.gltf",
+    "stdio.json",
+    "stdio.las",
+    "stdio.obj",
+    "stdio.ply",
+    "stdio.png",
+    "stdio.stl",
+    "stdio.txt"
+  ],
+  "export": [
+    "stdio.gltf",
+    "stdio.json",
+    "stdio.las",
+    "stdio.obj",
+    "stdio.ply",
+    "stdio.png",
+    "stdio.stl",
+    "stdio.txt"
+  ],
+  "dialects": {
+    "stdio.gltf": {
+      "composer": "s.stdio.gltf@2.0/*",
+      "hop": "s.stdio.gltf@2.0/*"
+    },
+    "stdio.json": {
+      "composer": "s.stdio.json@rfc8259/*",
+      "hop": "s.stdio.json@rfc8259/*"
+    },
+    "stdio.las": {
+      "composer": "s.stdio.las@1.0/*",
+      "hop": "s.stdio.las@1.0/*"
+    },
+    "stdio.obj": {
+      "composer": "s.stdio.obj@3.0/*",
+      "hop": "s.stdio.obj@3.0/*"
+    },
+    "stdio.ply": {
+      "composer": "s.stdio.ply@1.0/*",
+      "hop": "s.stdio.ply@1.0/*"
+    },
+    "stdio.png": {
+      "composer": "s.stdio.png@1.2/*",
+      "hop": "s.stdio.png@1.2/*"
+    },
+    "stdio.stl": {
+      "composer": "s.stdio.stl@ascii/*",
+      "hop": "s.stdio.stl@ascii/*"
+    },
+    "stdio.txt": {
+      "composer": "s.stdio.txt@utf-8/*",
+      "hop": "framework.io.text@utf-8/*"
+    }
+  }
+}

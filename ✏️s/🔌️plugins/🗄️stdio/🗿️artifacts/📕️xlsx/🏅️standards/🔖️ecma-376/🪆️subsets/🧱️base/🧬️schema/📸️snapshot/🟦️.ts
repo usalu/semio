@@ -12,7 +12,7 @@ export type XlsxCellValue =
   | { kind: 'empty' };
 export interface XlsxCell { row: number; col: number; value: XlsxCellValue }
 export interface XlsxSheet { name: string; cells: XlsxCell[] }
-export interface XlsxWorkbook { sheets: XlsxSheet[]; sharedStrings: string[] }
+export interface XlsxWorkbook { date1904: boolean; sheets: XlsxSheet[]; sharedStrings: string[] }
 export interface XlsxXmlPart { path: string; contentType: string; document: XmlDocument }
 export interface XlsxSnapshot {
   /** 📐️ @state artifact */ schema: string;

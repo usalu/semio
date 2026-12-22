@@ -89,11 +89,13 @@ pub(crate) fn print_xlsx_mutation(m: &XlsxMutation) -> String {
         XlsxMutation::SetCalculationProperties(calculation_properties::SetCalculationProperties { part_path, node, index }) => format!("set-calculation-properties part-path={}{}{}", enc_str(part_path), enc_optional_json("node", node), index.map_or_else(String::new, |index| format!(" index={index}"))),
         XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { worksheet, first_row, first_col, last_row, last_col, cells, restore }) => format!("replace-array-cells worksheet={} first-row={first_row} first-col={first_col} last-row={last_row} last-col={last_col} cells={}{}", enc_json(worksheet), enc_json(cells), enc_optional_json("restore", restore)),
         XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address, formula, cache, restore }) => format!("update-array-formula address={}{}{}{}", enc_cell_address(address), formula.as_ref().map_or_else(String::new, |value| format!(" formula={}", enc_str(value))), enc_optional_json("cache", cache), enc_optional_json("restore", restore)),
-        XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet, first_row, first_col, last_row, last_col, formula }) => format!("create-array-formula worksheet={} first-row={first_row} first-col={first_col} last-row={last_row} last-col={last_col} formula={}", enc_json(worksheet), enc_str(formula)),
-        XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor { worksheet, first_row, first_col, last_row, last_col, row_index, child_index, result_revision, formula }) => format!(
-            "set-array-anchor worksheet={} first-row={first_row} first-col={first_col} last-row={last_row} last-col={last_col} child-index={child_index} result-revision={}{}{}",
+        XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet, first_row, first_col, last_row, last_col, dynamic, formula }) => format!("create-array-formula worksheet={} first-row={first_row} first-col={first_col} last-row={last_row} last-col={last_col} dynamic={} formula={}", enc_json(worksheet), u8::from(*dynamic), enc_str(formula)),
+        XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor { worksheet, first_row, first_col, last_row, last_col, row_index, child_index, result_revision, formula, metadata_cell, metadata_edit }) => format!(
+            "set-array-anchor worksheet={} first-row={first_row} first-col={first_col} last-row={last_row} last-col={last_col} child-index={child_index} result-revision={}{}{}{}{}",
             enc_json(worksheet), enc_str(result_revision), row_index.map_or_else(String::new, |index| format!(" row-index={index}")),
             formula.as_ref().map_or_else(String::new, |value| format!(" formula={}", enc_str(value))),
+            metadata_cell.map_or_else(String::new, |index| format!(" metadata-cell={index}")),
+            enc_optional_json("metadata-edit", metadata_edit),
         ),
         XlsxMutation::RestoreSharedFormula(restore_shared_formula::RestoreSharedFormula { set_anchor, insert_anchor, followers, members }) => format!("restore-shared-formula followers={} members={}{}{}", enc_json(followers), enc_json(members), enc_optional_json("set-anchor", set_anchor), enc_optional_json("insert-anchor", insert_anchor)),
     }
@@ -142,12 +144,17 @@ pub(crate) fn parse_xlsx_mutation(line: &str) -> Result<XlsxMutation, String> {
         "set-calculation-properties" => Ok(XlsxMutation::SetCalculationProperties(calculation_properties::SetCalculationProperties { part_path: dec_str(arg("part-path")?)?, node: dec_optional_json(&args, "node")?, index: optional_index()? })),
         "replace-array-cells" => Ok(XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { worksheet: dec_json(arg("worksheet")?)?, first_row: u32_arg("first-row")?, first_col: u32_arg("first-col")?, last_row: u32_arg("last-row")?, last_col: u32_arg("last-col")?, cells: dec_json(arg("cells")?)?, restore: dec_optional_json(&args, "restore")? })),
         "update-array-formula" => Ok(XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address: dec_cell_address(arg("address")?)?, formula: args.get("formula").map(|value| dec_str(value)).transpose()?, cache: dec_optional_json(&args, "cache")?, restore: dec_optional_json(&args, "restore")? })),
-        "create-array-formula" => Ok(XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet: dec_json(arg("worksheet")?)?, first_row: u32_arg("first-row")?, first_col: u32_arg("first-col")?, last_row: u32_arg("last-row")?, last_col: u32_arg("last-col")?, formula: dec_str(arg("formula")?)? })),
+        "create-array-formula" => {
+            let dynamic = match arg("dynamic")? { "1" => true, "0" => false, other => return Err(format!("xlsx mutation: bad flag {other:?}")) };
+            Ok(XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet: dec_json(arg("worksheet")?)?, first_row: u32_arg("first-row")?, first_col: u32_arg("first-col")?, last_row: u32_arg("last-row")?, last_col: u32_arg("last-col")?, dynamic, formula: dec_str(arg("formula")?)? }))
+        }
         "set-array-anchor" => Ok(XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor {
             worksheet: dec_json(arg("worksheet")?)?, first_row: u32_arg("first-row")?, first_col: u32_arg("first-col")?,
             last_row: u32_arg("last-row")?, last_col: u32_arg("last-col")?, child_index: usize_arg("child-index")?, result_revision: dec_str(arg("result-revision")?)?,
             row_index: args.get("row-index").map(|_| usize_arg("row-index")).transpose()?,
             formula: args.get("formula").map(|value| dec_str(value)).transpose()?,
+            metadata_cell: args.get("metadata-cell").map(|_| usize_arg("metadata-cell")).transpose()?,
+            metadata_edit: dec_optional_json(&args, "metadata-edit")?,
         })),
         "restore-shared-formula" => {
             let followers: Vec<set_cell::SetCell> = dec_json(arg("followers")?)?;

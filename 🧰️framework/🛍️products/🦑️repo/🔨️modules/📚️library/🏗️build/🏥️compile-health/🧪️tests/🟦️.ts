@@ -152,6 +152,16 @@ test("a round runs only while the machine is idle: busy at the start waits, a jo
  expect(yielding.state).toBe("waiting");expect(store[0]!.jobs).toEqual([expect.objectContaining({state:"yielded",code:-1})]);
  expect(store[0]!.covered).toEqual({});expect(store[0]!.rows).toEqual([]);
  expect(notices.some(line=>line.includes("stopped because interactive work needs the machine"))).toBe(true);
+ expect(yielding.ran).toBe(0);
+ expect(yielding.left).toBe(store[0]!.planned);
+ const prior=store[0]!,interrupted=prior.jobs[0]!;
+ const lastKnown:HealthRowV1={family:interrupted.family,workspace:"Cargo.toml",crate:"(cargo)",status:"broken",firstError:{message:"retained diagnostic"},sinceRevision:prior.revision.id,sinceMs:prior.revision.atMs};
+ store[0]={...prior,rows:[lastKnown],covered:{[interrupted.id]:prior.revision.atMs}};
+ calls=0;
+ const replay=await healthRoundV1({root:"/live",origin:"g1-m01",store:"s"},{...ports(store,clock,{busy:async()=>++calls>2}),run:request=>new Promise(done=>{request.signal.addEventListener("abort",()=>done(undefined),{once:true});})},policy as never);
+ expect(replay.state).toBe("waiting");
+ expect(replay.record?.rows).toEqual([lastKnown]);
+ expect(replay.record?.covered).toEqual({[interrupted.id]:prior.revision.atMs});
  const stop=new AbortController();stop.abort();
  const cancelled=await healthRoundV1({root:"/live",origin:"g1-m02",store:"s"},{...ports(store,clock),signal:stop.signal},policy as never);
  expect(cancelled.state).toBe("cancelled");controller.abort();

@@ -1,6 +1,7 @@
-/** 🚫️ Contract: every receipt the selection leaves out has exactly one typed exclusion, the first predicate it fails in the declared order, with the contract files that differ for `incompatible`; waiving `incompatible` lets the newest receipt through; the exclusion text is bilingual. The exclusions equal an independent Python model.
+/** 🚫️ Contract: every receipt the selection leaves out has exactly one typed exclusion, the first predicate it fails in the declared order, with the contract files that differ for `incompatible`; unrecognized waivers and alternate digests cannot hide a refusal; the exclusion text is bilingual. The exclusions equal an independent Python model.
  * @see ../../🟦️.ts `greenExclusionsV1` @see ./🐍️.py */
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {spawnSync} from "node:child_process";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
@@ -20,13 +21,16 @@ test("every excluded receipt names the first predicate it fails and the contract
  expect(greenSelectV1({receipts:rows,verified,triple,nowMs:now,need}).order.length).toBe(1);
 });
 
-test("waiving incompatible lets the newest receipts through and leaves the other predicates in force",()=>{
+test("unrecognized waiver and accepted digests cannot hide a strict contract refusal",()=>{
  const only=[rows[0]!,rows[6]!];
- expect(greenSelectV1({receipts:only,verified,triple,nowMs:now,need}).reason).toBe("incompatible");
- const waived=greenSelectV1({receipts:only,verified,triple,nowMs:now,need,waive:["incompatible"]});
- expect([waived.action,waived.order.length]).toEqual(["adopt",2]);
- expect(greenSelectV1({receipts:rows,verified,triple,nowMs:now,need,waive:["incompatible"]}).order.length).toBe(3);
- expect(greenExclusionsV1({receipts:rows,verified,triple,nowMs:now,need,waive:["incompatible"]}).map(row=>row.predicate)).toEqual(["badSignature","notGreen","none","tooOld"]);
+ const extended={receipts:only,verified,triple,nowMs:now,need:{...need,accepts:{a:[hex(7)],b:[hex(7)]}},waive:["incompatible"] as never};
+ expect(greenSelectV1(extended).reason).toBe("incompatible");
+ expect(greenExclusionsV1(extended).map(row=>[row.predicate,row.paths])).toEqual([["incompatible",["b"]],["incompatible",["a","b"]]]);
+});
+
+test("witnessed compatibility and a refused incompatible waiver agree with SQLite",async()=>{
+ const cases=await Bun.file(new URL("./compatibility.json",import.meta.url)).json() as {name:string;digest:number;accepted:boolean;waive:string|null;old:boolean;eligible:boolean}[],db=new Database(":memory:");
+ try{for(const scenario of cases){const candidate=receipt(1,{contracts:{a:hex(scenario.digest),b:hex(8)},publishedAtMs:scenario.old?now-30*DAY:now-DAY}),verified=await greenVerifiedV1(async()=>true,[candidate]),input={receipts:[candidate],verified,triple,nowMs:now,need:{...need,...scenario.accepted?{accepts:{a:[hex(scenario.digest)]}}:{}},...scenario.waive===null?{}:{waive:[scenario.waive as (typeof GREEN_PREDICATES_V1)[number]]}},oracle=db.query("SELECT ((?1 = 9) OR (?2 AND ?3 <> \"incompatible\")) AND (NOT ?4 OR ?3 = \"tooOld\") AS eligible").get(scenario.digest,Number(scenario.accepted),scenario.waive??"",Number(scenario.old)) as {eligible:number};expect(Boolean(oracle.eligible),scenario.name).toBe(scenario.eligible);expect(greenSelectV1(input).action!=="build",scenario.name).toBe(scenario.eligible);expect(greenExclusionsV1(input).length===0,scenario.name).toBe(scenario.eligible);}}finally{db.close();}
 });
 
 test("the exclusion text names generation, publisher and predicate in both languages and every predicate has a text",async()=>{

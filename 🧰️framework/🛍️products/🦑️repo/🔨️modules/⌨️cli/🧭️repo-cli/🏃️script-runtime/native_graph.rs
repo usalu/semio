@@ -66,7 +66,7 @@ fn seal(root: &Path, language: &str, env: &dyn Fn(&str) -> Option<String>, threa
     if cancelled() { return Err(130); }
     let outcome = match published {
         Some(outcome) => outcome,
-        None => match slot.take() { Some(prepared) => seal_native(prepared, root, &options, &say), None => return Err(1) },
+        None => match slot.take() { Some(prepared) => seal_native(prepared, root, &options, cancelled, &say), None => return Err(1) },
     };
     match outcome {
         Ok(report) => Ok(report),

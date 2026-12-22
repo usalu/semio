@@ -1,4 +1,5 @@
-import { paintIconDrawing, prepareIconSvgMeshes } from "./🖋️drawing/🟦️.ts";
+import { paintIconDrawing, prepareIconSvgMeshes, type IconBrepLinework } from "./🖋️drawing/🟦️.ts";
+import { decodePayload, type Payload } from "../../../🎬️scene/📐️math/🧊️brep/🟦️.ts";
 import {applyIconRenderTransform} from "./🧊️transform/🟦️.ts";
 import { Canvas as ThreeCanvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei/core/OrbitControls.js";
@@ -81,6 +82,7 @@ type IconGlbLoad = {
 const ICON_RENDER_GLB_CACHE = ephemeralMap<string, IconGlbLoad>("framework.modules.ui.packages.typescript.targets.react.index.tsx.ICON_RENDER_GLB_CACHE");
 const ICON_RENDER_MESH_OUTLINE_USER_DATA_KEY = "semio.iconRender.meshOutline";
 const ICON_RENDER_EDGE_GEOMETRY_CACHE = new WeakMap<THREE.BufferGeometry, THREE.EdgesGeometry>();
+const ICON_RENDER_BREP = new WeakMap<THREE.Group, Payload>();
 
 /** 🌫️ Empty/`transparent` lets the host surface show through — mirrors world-3d environment JSON. */
 export function isTransparentIconBackground(background?: string): boolean {
@@ -198,6 +200,19 @@ async function fetchGlbGroup(url: string, signal: AbortSignal): Promise<THREE.Gr
     frame.rotation.x = GLB_MESH_FRAME_ROTATION_X;
     frame.add(gltf.scene);
     root.add(frame);
+    const extension = gltf.parser.json.extensions?.SEMIO_brep;
+    if (extension !== undefined) {
+      if (!extension || typeof extension !== "object" || Object.keys(extension).length !== 1 || !Number.isSafeInteger(extension.bufferView) || extension.bufferView < 0) {
+        throw new Error("GLB BRep extension requires an embedded bufferView");
+      }
+      const view = gltf.parser.json.bufferViews?.[extension.bufferView];
+      if (!view || view.buffer !== 0 || view.byteStride != null || !Number.isSafeInteger(view.byteLength) || view.byteLength <= 0 || view.byteLength > 256 * 1024) {
+        throw new Error("GLB BRep source exceeded its unstrided byte credits");
+      }
+      const buffer: ArrayBuffer = await gltf.parser.getDependency("bufferView", extension.bufferView);
+      signal.throwIfAborted();
+      ICON_RENDER_BREP.set(root, decodePayload(new Uint8Array(buffer)));
+    }
     return root;
   } catch (error) {
     if (!signal.aborted) loader.manager.itemError(url);
@@ -369,15 +384,27 @@ export function finalizeIconSvgMarkup(svgMarkup: string, options: { readonly bac
   return svgMarkup.replace(/\sstyle="background-color:[^"]*"/gi, "");
 }
 
-async function renderIconSvg(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, signal?: AbortSignal): Promise<IconRenderResult> {
+async function renderIconSvg(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, signal?: AbortSignal, brep?: IconBrepLinework, progress?: (completed: number) => void): Promise<IconRenderResult> {
   const geometry = await prepareIconSvgMeshes(scene, signal);
   try {
     const renderer = new SVGRenderer();
     renderer.autoClear = false;
     renderer.setSize(request.width, request.height);
-    if (request.drawing?.fill !== false && request.drawing?.fillOpacity !== 0) renderer.render(scene, camera);
+    if (request.drawing?.fill !== false && request.drawing?.fillOpacity !== 0) {
+      const lines: THREE.Line[] = [];
+      scene.traverseVisible(object => {
+        if (object instanceof THREE.Line) lines.push(object);
+      });
+      try {
+        for (const object of lines) Reflect.set(object, "isLine", false);
+        renderer.render(scene, camera);
+      } finally {
+        for (const object of lines) Reflect.set(object, "isLine", true);
+      }
+    }
     const svgElement = renderer.domElement;
-    await paintIconDrawing(svgElement, scene, camera, request, iconRenderEdgeGeometry, resolveIconRenderStroke(request.material?.stroke), signal);
+    progress?.(2);
+    await paintIconDrawing(svgElement, scene, camera, request, resolveIconRenderStroke(request.material?.stroke), signal, brep, () => progress?.(3));
     const svgMarkup = new XMLSerializer().serializeToString(svgElement);
     const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
     return { dataUrl, svgMarkup };
@@ -468,16 +495,26 @@ async function applyIconRenderShape(result: IconRenderResult, shape: IconRenderS
 
 /** 🖌️ Default three.js-backed icon render port (SVGRenderer + WebGL PNG), reassignable via {@link configureHostPorts}. */
 export let iconRenderPort: IconRenderPort = {
-  async render(request: IconRenderRequest, signal?: AbortSignal): Promise<IconRenderResult> {
+  async render(request: IconRenderRequest, signal?: AbortSignal, progress?: (completed: number, total: number) => void): Promise<IconRenderResult> {
+    const total = request.format === "svg" ? 4 : 2;
+    const publish = (completed: number) => {
+      signal?.throwIfAborted();
+      progress?.(completed, total);
+    };
+    publish(0);
     const loaded = await waitForGlbGroup(request.assetUrl, signal);
-    signal?.throwIfAborted();
+    publish(1);
     const model = cloneSkeleton(loaded) as THREE.Group;
     applyIconRenderTransform(model,request.transform);
     const scene = buildIconScene(request, model);
     const camera = buildIconCamera(request, iconRenderCameraPose(request, model));
-    const result = request.format === "svg" ? await renderIconSvg(scene, camera, request, signal) : await renderIconPng(scene, camera, request.width, request.height, request.shadowEnabled === true);
+    const payload = ICON_RENDER_BREP.get(loaded);
+    const brep = payload ? { payload, matrixWorld: () => model.children[0]!.matrixWorld.elements } : undefined;
+    const result = request.format === "svg" ? await renderIconSvg(scene, camera, request, signal, brep, publish) : await renderIconPng(scene, camera, request.width, request.height, request.shadowEnabled === true);
     signal?.throwIfAborted();
-    return applyIconRenderShape(result, request.shape, request.width, request.height);
+    const shaped = await applyIconRenderShape(result, request.shape, request.width, request.height);
+    publish(total);
+    return shaped;
   },
 };
 

@@ -1,0 +1,5 @@
+# Archive Abandon Construction Error Boundary
+
+The WASI compiler in `wc29c0g` reported E0277 because a fallible constructor returned `OriginalTurnFailure` inside a construction closure expecting `ValueError`. By the live read, another concurrent edit had already changed the sole caller and owner: the instance registry borrow and missing-instance checks return their typed failures before admission, and the admitted closure only constructs a boxed `ArchiveAbandon` by cloning the already selected cell. The owner now takes an infallible constructor, without a broad error conversion, and retains the original paid construction demand, progress and ownership fields.
+
+Read-only structural check `20261220T192800806Z-23707-8tp63m` verified the live constructor shape, preceding refusal boundary and retained demand. Existing archive closure tests cover paid release and lifecycle; no compiler or new test was run here. A fresh governed target build is required to confirm this and expose further errors. No production file was edited in this audit.

@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "project": "workspace",
+  "lock": "uv.lock",
+  "packages": {
+    "deepdiff": "9.1.0",
+    "jsonpatch": "1.33",
+    "jsonschema": "4.26.0",
+    "lxml": "6.1.3",
+    "mpmath": "1.3.0",
+    "networkx": "3.6.1",
+    "numpy": "2.5.0",
+    "openpyxl": "3.1.5",
+    "pypdf": "6.19.0",
+    "pytest": "9.1.1",
+    "scipy": "1.18.0",
+    "shapely": "2.1.2",
+    "sympy": "1.14.0"
+  },
+  "probe": {
+    "timeoutMilliseconds": 60000,
+    "code": "import sys,importlib.metadata as m\nprint('python',sys.version.split()[0])\nfor n in sys.argv[1:]:\n try:print(n,m.version(n))\n except m.PackageNotFoundError:print(n,'-')"
+  },
+  "variables": {
+    "binding": "SEMIO_TEST_PYTHON_BINARY",
+    "synchronized": "SEMIO_PYTHON"
+  },
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "unusable": {
+      "en": "[toolchain] The locked Python test environment is not usable: {problem} (tried {tried}). Provision it with `repo dependencies sync --all`; a job that needs it is refused until then.",
+      "de": "[toolchain] Die gesperrte Python-Testumgebung ist nicht nutzbar: {problem} (versucht: {tried}). Mit `repo dependencies sync --all` bereitstellen; ein Auftrag, der sie braucht, wird bis dahin abgelehnt."
+    },
+    "none": {
+      "en": "no interpreter is provisioned for this checkout",
+      "de": "für diesen Checkout ist kein Interpreter bereitgestellt"
+    },
+    "start": {
+      "en": "{path} does not start",
+      "de": "{path} startet nicht"
+    },
+    "major": {
+      "en": "{path} is not Python 3",
+      "de": "{path} ist nicht Python 3"
+    },
+    "package-missing": {
+      "en": "{path} lacks {package}",
+      "de": "{path} fehlt {package}"
+    },
+    "package-differs": {
+      "en": "{path} has {package} {found}, the lock pins {pinned}",
+      "de": "{path} hat {package} {found}, die Sperre fixiert {pinned}"
+    }
+  }
+}

@@ -57,12 +57,33 @@ impl PluginArtifactChannel {
     }
 }
 
-/// ♻️ Returns the native guest, its receipts and its original Source before removing the instance.
+/// ♻️ Closes the native guest step by step within [`INSTANCE_CLOSE_WALL_BUDGET`]; `false` means the caller must [`abandon_poll`] it.
 pub(super) fn close_poll(poll: &mut NativePoll) -> bool {
-    let status = semio_framework_async::block_on(poll.close(|_, _, _| Ok(true)));
-    if status == GuestPollSessionStatus::Closed && poll.terminal_is_empty() { return true; }
-    false
+    close_within(INSTANCE_CLOSE_WALL_BUDGET, || poll.close_step(&mut |_, _, _| Ok(true))) && poll.terminal_is_empty()
 }
+
+/// ⏱️ Drives close steps until `Closed`, a refusal or the wall `budget`; a guest that never settles costs the caller at most `budget`.
+pub(super) fn close_within(budget: std::time::Duration, mut step: impl FnMut() -> GuestPollSessionStatus) -> bool {
+    let deadline = std::time::Instant::now() + budget;
+    loop {
+        match step() {
+            GuestPollSessionStatus::Closed => return true,
+            GuestPollSessionStatus::Refused => return false,
+            _ if std::time::Instant::now() >= deadline => return false,
+            _ => std::thread::yield_now(),
+        }
+    }
+}
+
+/// 🗑️ Abandons a guest that did not close in time: its Store is never unwound cooperatively and its unretired Source is intentionally leaked until the process ends, so the next command opens a fresh instance at once.
+pub(super) fn abandon_poll(poll: Box<NativePoll>) {
+    eprintln!("[semio-os-mcp] abandoned a guest that did not close within {INSTANCE_CLOSE_WALL_BUDGET:?}: {:?}", poll.failure().or_else(|| poll.cleanup_failure()));
+    std::mem::forget(poll);
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
 
 /// 🚪️ Opens the native actor while retaining its actual pending Source.
 pub(super) fn open_poll(poll: &mut NativePoll, scope: &ActivationScope, deadline: std::time::Instant) -> Result<(), Fault> {

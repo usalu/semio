@@ -1,0 +1,34 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "priority",
+      "beyond",
+      "broker",
+      "reason"
+    ],
+    "properties": {
+      "priority": {
+        "type": "boolean"
+      },
+      "beyond": {
+        "type": "boolean"
+      },
+      "broker": {
+        "enum": [
+          "wait",
+          "admit",
+          "unknown"
+        ]
+      },
+      "reason": {
+        "enum": [
+          "final",
+          "final-beyond-host"
+        ]
+      }
+    }
+  }
+}

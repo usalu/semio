@@ -32,6 +32,8 @@ impl OriginalToolRunNativeState{
  pub fn capture(&self,identity:ToolRunIdentity,state:ToolRunState,effect:&mut semio_framework_value::retained_clone::RetainedAllocationEffect<'_>)->Result<Option<(ToolRunCapturedView,RetainedCloneProgress)>,ValueError>{if self.invalidated{return Ok(None)}self.owned.presentation.as_ref().map_or(Ok(None),|presentation|presentation.capture_view(identity,state,effect))}
  pub fn borrowed_view(&self,identity:ToolRunIdentity,state:ToolRunState)->Option<semio_framework_tool_run_presentation::ToolRunView<'_>>{if self.invalidated{return None}self.owned.presentation.as_ref()?.borrowed_view(identity,state)}
  pub fn has_pending_tick(&self)->bool{self.phase!=0||self.outcome.is_some()||self.owned.tick.is_some()}
+ /// 📍️ Original preview frontier for host diagnostics.
+ pub fn diagnostic_frontier(&self)->(u64,u8,usize,usize,usize){let sequence=self.owned.tick.as_ref().map(|tick|tick.sequence).or_else(||self.cursor.as_ref().map(|cursor|cursor.diagnostic_sequence())).unwrap_or(0);let phase=match self.phase{0=>0,ADMITTING_CURSOR=>1,1=>2,2=>3,3=>4,TRACE_PENDING=>5,PRESENTATION_PENDING=>6,4=>7,5=>8,RECEIVED=>9,_=>0};let(page,op)=self.trace_apply.diagnostic_position();(sequence,phase,self.cursor.as_ref().map_or(0,|cursor|cursor.consumed_bytes()),page,op)}
  pub fn request_close(&mut self){self.invalidated=true;}
  pub fn close_requested(&self)->bool{self.invalidated&&!self.terminal_is_empty()}
  pub fn receive(&mut self,source:&dyn OriginalTickWireSource,identity:ToolRunIdentity,state:ToolRunState,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{

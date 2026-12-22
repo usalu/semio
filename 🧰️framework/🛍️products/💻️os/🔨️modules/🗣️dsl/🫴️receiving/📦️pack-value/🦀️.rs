@@ -209,6 +209,7 @@ impl<M:FromValue+RetireOwned> OriginalPackValueReceiving<M>{
  }
 }
 impl<M:FromValue+RetireOwned+OpBinaryReceiving<DomainFailure=ValueError,Receiving=OriginalPackValueReceiving<M>>> OpBinaryReceivingCursor<M> for OriginalPackValueReceiving<M>{
+ fn diagnostic_progress(&self)->Option<(u8,usize,usize)>{Some((self.phase,self.record.as_ref().map_or(0,|record|record.diagnostic_position()),self.paid))}
  fn demands(&self,source:&[u8],body:usize)->Result<RetirementDemand,ValueError>{self.demands_inner(source,body)}
  fn step_in(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
   let result=self.step_action(source,native,body,effect);if result.is_err(){self.failed=true}RetainedWorkOutcome{result,work:effect.performed_work()}

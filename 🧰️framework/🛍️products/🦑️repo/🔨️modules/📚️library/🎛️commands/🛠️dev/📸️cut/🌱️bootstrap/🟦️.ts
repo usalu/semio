@@ -1,17 +1,18 @@
 import {lstatSync,readFileSync,realpathSync,writeFileSync,chmodSync,openSync,readSync,fstatSync,closeSync,constants} from "node:fs";
 import {randomBytes,createHash} from "node:crypto";
+import {AsyncLocalStorage} from "node:async_hooks";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,withExistingCheckoutSnapshotV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,requireIssuedScriptInvocationV1,scriptInvocationEnvironment,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {withOwnedResidentCommandChannelV1,readOwnedCommandChannelLineV1,streamOwnedCommandChannelV1,writeOwnedCommandChannelV1,type OwnedCommandChannelSinksV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {rootDevPlaygroundRequestV1} from "../../🌱️birth/📨️playground-request/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
-const protocol=schema.$defs.Protocol.const;
-type Held=Readonly<{origin:string;executionRoot:string;runtimeDigest:string;sourceDigest?:string;argv:readonly string[];signal:AbortSignal;exec?:Readonly<{tool:string;request:readonly string[];mode?:string;bound:boolean}>}>;
+const protocol=schema.$defs.Protocol.const,dependencyFrames=new AsyncLocalStorage<{digest:string;signal:AbortSignal;live:boolean}>();
+type Held=Readonly<{origin:string;executionRoot:string;runtimeDigest:string;sourceDigest?:string;boundPlayground?:true;argv:readonly string[];signal:AbortSignal;exec?:Readonly<{tool:string;request:readonly string[];mode?:string;bound:boolean}>}>;
 const held=new WeakMap<object,Held>(),issued=new WeakMap<ScriptInvocation,Held>();
 export type HeldRuntimeBootstrapV1=Readonly<{readonly __heldRuntimeBootstrapV1:unique symbol}>;
 export const heldRuntimeChildFlagV1=protocol.childFlag;
@@ -21,6 +22,9 @@ const comparableExecV1=(args:readonly string[]):string=>{const out:string[]=[];f
 export function heldRuntimePlaygroundRequestV1(argv:readonly string[]):boolean{
  const row=rootDevPlaygroundRequestV1(argv);return !!row&&row.renderer===protocol.renderer&&row.profile===protocol.profile&&typeof row.sourceCutDigest==="string"&&new RegExp(protocol.digestPattern,"u").test(row.sourceCutDigest);
 }
+
+/** 🚦️ Selects the held parent or framed child only for an exact retained request. */
+export function heldRuntimePlaygroundEntryV1(argv:readonly string[],snapshot:boolean,child:boolean):"parent"|"bound"|"ordinary"{return !heldRuntimePlaygroundRequestV1(argv)?"ordinary":child?"bound":snapshot?"parent":"ordinary";}
 
 /** 🎛️ Selects only the repository's declared exec operation with an actual command. */
 export async function heldRuntimeExecRequestV1(argv:readonly string[],environment:NodeJS.ProcessEnv):Promise<boolean>{
@@ -66,14 +70,16 @@ export async function receiveHeldRuntimeFrameV1<T>(body:(runtimeDigest:string,si
  const frame=await new Promise<unknown>((accept,reject)=>{let bytes=Buffer.alloc(0);const clean=()=>{process.stdin.off("data",data);process.stdin.off("end",end);process.stdin.off("error",reject);};const end=()=>{clean();reject(Error("Held runtime parent channel closed"));};const data=(chunk:Buffer)=>{bytes=Buffer.concat([bytes,chunk]);if(bytes.length>2048){clean();reject(Error("Bounded runtime frame required"));return;}const index=bytes.indexOf(10);if(index<0)return;if(index!==bytes.length-1){clean();reject(Error("One runtime frame required"));return;}clean();try{accept(JSON.parse(bytes.subarray(0,index).toString("utf8")));}catch(error){reject(error);}};process.stdin.on("data",data);process.stdin.once("end",end);process.stdin.once("error",reject);process.stdin.resume();});
  if(validateJsonSchemaSubset(schema.$defs.Frame,frame).length||(frame as {parent:number}).parent!==process.ppid||(frame as {nonce:string}).nonce!==nonce)throw Error("Exact held runtime parent frame required");
  const closed=()=>stop.abort(Error("Held runtime parent channel closed"));process.stdin.once("end",closed);process.stdin.once("error",closed);if(process.stdin.readableEnded||process.stdin.destroyed)closed();
- try{return await body((frame as {runtimeDigest:string}).runtimeDigest,stop.signal,(frame as {bindingDigest:string}).bindingDigest);}finally{process.stdin.off("end",closed);process.stdin.off("error",closed);process.stdin.pause();}
+ const dependencyFrame={digest:(frame as {dependencyReceiptSha256:string}).dependencyReceiptSha256,signal:stop.signal,live:true};
+ try{return await dependencyFrames.run(dependencyFrame,()=>body((frame as {runtimeDigest:string}).runtimeDigest,stop.signal,(frame as {bindingDigest:string}).bindingDigest));}finally{dependencyFrame.live=false;process.stdin.off("end",closed);process.stdin.off("error",closed);process.stdin.pause();}
 }
 
 /** 🧬️ Verifies the physical clone and its pinned workspace dependency closure. */
 export async function verifyHeldRuntimeCloneV1(origin:string,executionRoot:string,runtimeDigest:string,signal:AbortSignal,bindingDigest:string):Promise<void>{
  const receipt=join(dirname(executionRoot),"binding.json"),info=lstatSync(receipt,{bigint:true});if(!info.isFile()||info.isSymbolicLink()||info.size>8388608n||info.nlink!==1n)throw Error("Physical bounded binding receipt required");const fd=openSync(receipt,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0)),bytes=Buffer.alloc(Number(info.size));try{const same=(row:typeof info)=>row.isFile()&&row.dev===info.dev&&row.ino===info.ino&&row.size===info.size&&row.mtimeNs===info.mtimeNs&&row.nlink===1n;if(!same(fstatSync(fd,{bigint:true})))throw Error("Exact binding receipt required");let offset=0;while(offset<bytes.length){const count=readSync(fd,bytes,offset,bytes.length-offset,offset);if(!count)throw Error("Complete binding receipt required");offset+=count;}if(!same(fstatSync(fd,{bigint:true}))||!same(lstatSync(receipt,{bigint:true})))throw Error("Stable binding receipt required");}finally{closeSync(fd);}if(createHash("sha256").update(bytes).digest("hex")!==bindingDigest)throw Error("Authenticated binding receipt required");const bindingProjection=JSON.parse(bytes.toString("utf8"));
  const proof=await verifyCheckoutSnapshotV1(executionRoot,{strictLinks:true,bindingProjection,signal,onProgress:files=>{if(files%16384===0)process.stderr.write("[runtime:bound-proof] verified "+files+" files\n");}});if(!proof.ok||proof.digest!==runtimeDigest||proof.extra.length)throw Error("Bound runtime differs from its authenticated source");
- const {requireBoundedWorkspaceBindingPathsV1,requirePinnedWorkspaceBindingsV1}=await import("../🔗️dependencies/🟦️.ts");requireBoundedWorkspaceBindingPathsV1(origin,executionRoot,signal);requirePinnedWorkspaceBindingsV1(origin,executionRoot);
+ const expected=dependencyFrames.getStore();if(!expected?.live||expected.signal!==signal||signal.aborted)throw Error("Authenticated live dependency frame required");const dependencyBytes=readBoundReceiptV1(join(dirname(executionRoot),"dependency.json"),expected.digest);const {verifyMaterializationReceiptV1}=await import("../🔗️dependencies/📦️materialize/🟦️.ts");let next=0;await verifyMaterializationReceiptV1(JSON.parse(dependencyBytes.toString("utf8")),join(dirname(executionRoot),"d"),()=>{signal.throwIfAborted();if(Date.now()>=next){process.stderr.write("[runtime:dependency-proof] verifying copied generations\n");next=Date.now()+5000;}});requireMaterializedBindingTargetsV1(executionRoot,bindingProjection);
+ const {requireBoundedWorkspaceBindingPathsV1,requirePinnedWorkspaceBindingsV1}=await import("../🔗️dependencies/🟦️.ts");requireBoundedWorkspaceBindingPathsV1(origin,executionRoot,signal);requirePinnedWorkspaceBindingsV1(origin,executionRoot,join(dirname(executionRoot),"d"));
 }
 
 /** 🔏️ Reacquires both genuine source cuts and proves the locally bound runtime clone. */
@@ -86,7 +92,7 @@ export async function withHeldBoundRuntimePlaygroundV1<T>(executionRoot:string,a
  return withExistingCheckoutSnapshotV1(origin,join(checkoutSnapshotBaseV1(origin),runtimeId),signal,async runtime=>withExistingCheckoutSnapshotV1(origin,join(checkoutSnapshotBaseV1(origin),sourceId),signal,async source=>{
   if(runtime.digest!==runtimeDigest||source.digest!==sourceDigest)throw Error("Exact bound runtime and product receipts required");
   await verifyHeldRuntimeCloneV1(origin,executionRoot,runtimeDigest,signal,bindingDigest);
-  const token=Object.freeze({}) as HeldRuntimeBootstrapV1,scope=Object.freeze({origin,executionRoot,runtimeDigest,sourceDigest,argv:Object.freeze([...argv]),signal});held.set(token,scope);try{return await body(token,Object.freeze({origin,executionRoot}));}finally{held.delete(token);}
+  const token=Object.freeze({}) as HeldRuntimeBootstrapV1,scope=Object.freeze({origin,executionRoot,runtimeDigest,sourceDigest,boundPlayground:true as const,argv:Object.freeze([...argv]),signal});held.set(token,scope);try{return await body(token,Object.freeze({origin,executionRoot}));}finally{held.delete(token);}
  }));
 }
 
@@ -118,6 +124,11 @@ export function requireHeldRuntimeBootstrapV1(invocation:ScriptInvocation,execut
  const scope=issued.get(invocation);if(!scope)return false;requireIssuedScriptInvocationV1(invocation);if(scope.signal.aborted||scope.executionRoot!==resolve(executionRoot)||scope.origin!==resolve(workspace)||JSON.stringify(scope.argv)!==JSON.stringify(argv))throw Error("Exact live held runtime bootstrap required");return true;
 }
 
+/** 🔐️ Accepts only an invocation bound to the verified playground runtime clone. */
+export function requireHeldBoundRuntimePlaygroundV1(invocation:ScriptInvocation,executionRoot:string,workspace:string,argv:readonly string[]):boolean{
+ const scope=issued.get(invocation);return scope?.boundPlayground===true&&requireHeldRuntimeBootstrapV1(invocation,executionRoot,workspace,argv);
+}
+
 /** 🎛️ Returns the facts of an actually held bound exec caller, if this is one. */
 export function heldRuntimeExecInvocationV1(invocation:ScriptInvocation):Readonly<{origin:string;executionRoot:string;runtimeDigest:string;request:readonly string[]}>|undefined{
  const scope=issued.get(invocation);if(!scope?.exec?.bound)return undefined;requireIssuedScriptInvocationV1(invocation);if(scope.signal.aborted)throw Error("Live bound repository exec required");return Object.freeze({origin:scope.origin,executionRoot:scope.executionRoot,runtimeDigest:scope.runtimeDigest,request:scope.exec.request});
@@ -128,7 +139,7 @@ export async function withHeldRuntimeBoundCloneV1(invocation:ScriptInvocation,co
  if(!requireHeldRuntimeBootstrapV1(invocation,executionRoot,workspace,argv))throw Error("Live held runtime bootstrap required");
  requireIssuedResourceControlInvocationV1(control,invocation);const scope=issued.get(invocation)!;
  const check=()=>{requireIssuedResourceControlInvocationV1(control,invocation);if(!requireHeldRuntimeBootstrapV1(invocation,scope.executionRoot,scope.origin,scope.argv)||issued.get(invocation)!==scope)throw Error("Live held runtime bootstrap required");};
- await launchHeldRuntimeBoundCloneV1(control,scope,scope.argv,{...scriptInvocationEnvironment(invocation,process.env),...scope.exec?{SEMIO_BUILD_MODE:readNativeCallerAuthorityV1(invocation.capabilities).original.buildMode}:{}},{stdout:process.stdout,stderr:process.stderr},check);
+ await launchHeldRuntimeBoundCloneV1(invocation,control,scope,scope.argv,{...scriptInvocationEnvironment(invocation,process.env),...scope.exec?{SEMIO_BUILD_MODE:readNativeCallerAuthorityV1(invocation.capabilities).original.buildMode}:{}},{stdout:process.stdout,stderr:process.stderr},check);
 }
 
 /** 🧰️ Launches only a checked component request beneath its issued Semio MCP launcher and held checkout. */
@@ -143,27 +154,74 @@ export async function launchHeldMcpComponentModelV1(invocation:ScriptInvocation,
  const scope={origin:cut.workspace,executionRoot:cut.sourceRoot,runtimeDigest:cut.sourceDigest};
  const check=()=>{const actual=requireHeldMcpCheckoutV1(checkout,invocation,control);if(actual.sourceRoot!==cut.sourceRoot||actual.sourceDigest!==cut.sourceDigest)throw Error("Live MCP model checkout required");};
  const env=scriptInvocationEnvironment(invocation,{...process.env,SEMIO_BUILD_MODE:cut.mode,CARGO_NET_OFFLINE:String(authority.network.offline)});
- await launchHeldRuntimeBoundCloneV1(control,scope,["semio-mcp-model-v1",text],env,{stdout:process.stderr,stderr:process.stderr},check);
+ await launchHeldRuntimeBoundCloneV1(invocation,control,scope,["semio-mcp-model-v1",text],env,{stdout:process.stderr,stderr:process.stderr},check);
+}
+
+
+function readBoundReceiptV1(path:string,digest:string):Buffer{
+ const info=lstatSync(path,{bigint:true});if(!info.isFile()||info.isSymbolicLink()||info.size>8388608n||info.nlink!==1n)throw Error("Physical bounded dependency receipt required");
+ const fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0)),bytes=Buffer.alloc(Number(info.size));
+ try{const same=(row:typeof info)=>row.isFile()&&row.dev===info.dev&&row.ino===info.ino&&row.size===info.size&&row.mtimeNs===info.mtimeNs&&row.nlink===1n;if(!same(fstatSync(fd,{bigint:true})))throw Error("Exact dependency receipt required");let offset=0;while(offset<bytes.length){const count=readSync(fd,bytes,offset,bytes.length-offset,offset);if(!count)throw Error("Complete dependency receipt required");offset+=count;}if(!same(fstatSync(fd,{bigint:true}))||!same(lstatSync(path,{bigint:true})))throw Error("Stable dependency receipt required");}finally{closeSync(fd);}
+ if(createHash("sha256").update(bytes).digest("hex")!==digest)throw Error("Authenticated dependency receipt required");return bytes;
+}
+
+function requireMaterializedBindingTargetsV1(root:string,projection:unknown):void{
+ if(!Array.isArray(projection))throw Error("Bound dependency inventory required");const held=realpathSync(root),dependencies=realpathSync(join(dirname(root),"d"));
+ const inside=(base:string,path:string)=>{const part=relative(base,path);return part===""||part!==".."&&!part.startsWith(".."+sep)&&!isAbsolute(part);};
+ for(const value of projection){if(!value||typeof value!=="object")throw Error("Bound dependency row required");const row=value as {kind?:unknown;path?:unknown};if(row.kind!=="link")continue;if(typeof row.path!=="string")throw Error("Bound dependency path required");const path=resolve(root,row.path);if(!inside(held,path))throw Error("Bound dependency path escaped");const target=realpathSync(path);if(!inside(held,target)&&!inside(dependencies,target))throw Error("Bound dependency target escaped");}
+}
+
+
+/** 🧹️ Makes only the private copied directories removable after their consumer settles. */
+async function prepareMaterializedRemovalV1(directory:string):Promise<void>{
+ const {chmod,lstat,open,readdir,realpath}=await import("node:fs/promises"),root=resolve(directory),initial=await lstat(root,{bigint:true}).catch(error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;});if(!initial)return;
+ if(!initial.isDirectory()||initial.isSymbolicLink()||await realpath(root)!==root)throw Error("Physical private dependency tree required");
+ const walk=async(path:string,device:bigint):Promise<void>=>{
+  const before=await lstat(path,{bigint:true});if(!before.isDirectory()||before.isSymbolicLink()||before.dev!==device)throw Error("Owned dependency cleanup directory required");
+  if(process.platform==="win32")await chmod(path,Number(before.mode&0o7777n)|0o700);
+  else{const fd=await open(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_DIRECTORY??0));try{const held=await fd.stat({bigint:true});if(held.dev!==before.dev||held.ino!==before.ino||!held.isDirectory())throw Error("Exact dependency cleanup directory required");await fd.chmod(Number(before.mode&0o7777n)|0o700);}finally{await fd.close();}}
+  const current=await lstat(path,{bigint:true});if(current.dev!==before.dev||current.ino!==before.ino||!current.isDirectory())throw Error("Stable dependency cleanup directory required");
+  for(const entry of await readdir(path,{withFileTypes:true}))if(entry.isDirectory())await walk(join(path,entry.name),device);
+  const after=await lstat(path,{bigint:true});if(after.dev!==before.dev||after.ino!==before.ino||!after.isDirectory())throw Error("Stable dependency cleanup directory required");
+ };
+ await walk(root,initial.dev);
+}
+
+/** 🪹️ Settles the private tree before the overlay owner removes it. */
+async function withMaterializedRemovalV1<T>(directory:string,body:()=>Promise<T>):Promise<T>{
+ let value:T|undefined;const failures:unknown[]=[];try{value=await body();}catch(error){failures.push(error);}try{await prepareMaterializedRemovalV1(directory);}catch(error){failures.push(error);}if(failures.length>1)throw new AggregateError(failures,"Dependency materialization and cleanup failed");if(failures.length)throw failures[0];return value as T;
 }
 
 /** 🚀️ Launches the bound clone only for its currently issued held scope. */
-async function launchHeldRuntimeBoundCloneV1(control:ResourceLeaseControl,scope:Pick<Held,"origin"|"executionRoot"|"runtimeDigest">,argv:readonly string[],env:NodeJS.ProcessEnv,sinks:OwnedCommandChannelSinksV1,check:()=>void):Promise<void>{
+async function launchHeldRuntimeBoundCloneV1(invocation:ScriptInvocation,control:ResourceLeaseControl,scope:Pick<Held,"origin"|"executionRoot"|"runtimeDigest">,argv:readonly string[],env:NodeJS.ProcessEnv,sinks:OwnedCommandChannelSinksV1,check:()=>void):Promise<void>{
  check();
  const proof=await requireCheckoutSnapshotRootV1(scope.executionRoot,scope.origin);if(proof.digest!==scope.runtimeDigest)throw Error("Exact held runtime receipt required");
- const [{withShortLandSourceOverlayV1},{materializePlaygroundSourceOverlayV1}]=await Promise.all([import("../🪟️overlay/📏️short/🟦️.ts"),import("../🪟️overlay/🟦️.ts")]);
- await withShortLandSourceOverlayV1(scope.origin,scope.executionRoot,{bytes:proof.bytes,files:proof.files},control,async root=>{
-  const inventory:import("../../../../🏗️build/🚉️land/🪟️overlay/🟦️.ts").LandBindingMutationV1[]=[];
-  await materializePlaygroundSourceOverlayV1(scope.origin,scope.executionRoot,scope.runtimeDigest,root,control,inventory);
-  inventory.sort((a,b)=>Buffer.compare(Buffer.from(a.path),Buffer.from(b.path)));if(inventory.some((entry,index)=>index>0&&entry.path===inventory[index-1]!.path))throw Error("Unique binding paths required");const bytes=Buffer.from(JSON.stringify(inventory));if(bytes.length>8388608)throw Error("Bounded binding receipt required");const receipt=join(dirname(root),"binding.json");writeFileSync(receipt,bytes,{flag:"wx",mode:0o400});chmodSync(receipt,0o400);const bindingDigest=createHash("sha256").update(bytes).digest("hex");
-  check();
-  const identity=lstatSync(root,{bigint:true});if(!identity.isDirectory()||identity.isSymbolicLink())throw Error("Physical bound runtime required");
+ const [{withShortLandSourceOverlayV1},{materializePlaygroundSourceOverlayV1},{withJavascriptDependencyCaptureBindingsV1},{inspectMaterializationSourcesV1,selectMaterializationSourcesV1},{default:materializationSchema}]=await Promise.all([
+  import("../🪟️overlay/📏️short/🟦️.ts"),import("../🪟️overlay/🟦️.ts"),import("../../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),import("../🔗️dependencies/📦️materialize/🟦️.ts"),import("../🔗️dependencies/📦️materialize/🧬️.json",{with:{type:"json"}}),
+ ]);
+ let next=0;const progress=(owner:ResourceLeaseControl)=>()=>{check();checkResourceLeaseControl(owner);const now=Date.now();if(now>=next){process.stderr.write("[runtime:dependency-materialization] checking held generations\n");next=now+5000;}};
+ const projection=(rows:readonly import("../🔗️dependencies/📦️materialize/🟦️.ts").MaterializationSourceV1[])=>rows.map(({root,generation,digest,entries,bytes,files})=>({root,generation,digest,entries,bytes,files}));
+ const measured=await withJavascriptDependencyCaptureBindingsV1(scope.origin,invocation,control,async(bindings,owner,_generations,providers)=>{const unique=new Map<string,number>(),selected=await selectMaterializationSourcesV1(bindings,scope.origin,scope.executionRoot,providers,progress(owner)),sources=projection(await inspectMaterializationSourcesV1(selected,progress(owner),unique));return Object.freeze({sources,uniqueSizes:Object.freeze([...unique.values()])});});
+ const additionalBytes=measured.sources.reduce((sum,row)=>sum+row.bytes,0),additionalFiles=measured.sources.reduce((sum,row)=>sum+row.entries,0);
+ if(!Number.isSafeInteger(additionalBytes)||!Number.isSafeInteger(additionalFiles))throw Error("Bounded dependency extent required");
+ await withShortLandSourceOverlayV1(scope.origin,scope.executionRoot,{bytes:proof.bytes,files:proof.files,additionalBytes,additionalFiles,additionalUniqueSizes:measured.uniqueSizes,additionalSourceRoots:measured.sources.map(row=>row.root)},control,async(root,placement)=>withMaterializedRemovalV1(join(dirname(root),"d"),async()=>{
+  const prepared=await withJavascriptDependencyCaptureBindingsV1(scope.origin,invocation,control,async(bindings,owner,_generations,providers)=>{
+   const selected=await selectMaterializationSourcesV1(bindings,scope.origin,scope.executionRoot,providers,progress(owner)),sources=await inspectMaterializationSourcesV1(selected,progress(owner));if(JSON.stringify(projection(sources))!==JSON.stringify(measured.sources))throw Error("Measured dependency generations changed before copying");
+   const inventory:import("../../../../🏗️build/🚉️land/🪟️overlay/🟦️.ts").LandBindingMutationV1[]=[];
+   const materialized=await materializePlaygroundSourceOverlayV1(scope.origin,scope.executionRoot,scope.runtimeDigest,root,owner,inventory,sources,placement.mode);if(!materialized)throw Error("Owned dependency materialization required");
+   requireMaterializedBindingTargetsV1(root,inventory);
+   inventory.sort((a,b)=>Buffer.compare(Buffer.from(a.path),Buffer.from(b.path)));if(inventory.some((entry,index)=>index>0&&entry.path===inventory[index-1]!.path))throw Error("Unique binding paths required");
+   const bytes=Buffer.from(JSON.stringify(inventory));if(bytes.length>8388608)throw Error("Bounded binding receipt required");const receipt=join(dirname(root),"binding.json");writeFileSync(receipt,bytes,{flag:"wx",mode:0o400});chmodSync(receipt,0o400);const bindingDigest=createHash("sha256").update(bytes).digest("hex");
+   const dependencyReceipt={version:1,generations:materialized.generations};if(validateJsonSchemaSubset(materializationSchema.$defs.Receipt,dependencyReceipt,materializationSchema).length)throw Error("Closed dependency receipt required");const dependencyBytes=Buffer.from(JSON.stringify(dependencyReceipt));if(dependencyBytes.length>8388608)throw Error("Bounded dependency receipt required");const dependencyPath=join(dirname(root),"dependency.json");writeFileSync(dependencyPath,dependencyBytes,{flag:"wx",mode:0o400});chmodSync(dependencyPath,0o400);const dependencyReceiptSha256=createHash("sha256").update(dependencyBytes).digest("hex");
+   check();return Object.freeze({bindingDigest,dependencyReceiptSha256});
+  });
+  check();const identity=lstatSync(root,{bigint:true});if(!identity.isDirectory()||identity.isSymbolicLink())throw Error("Physical bound runtime required");
   const result=await withOwnedResidentCommandChannelV1(process.execPath,[join(root,"📜️script.ts"),protocol.childFlag,...argv],root,{control,env,output:{maximumBytes:65536,maximumLines:512},sinks},async channel=>{
    const line=await readOwnedCommandChannelLineV1(channel);if(line===null||Buffer.byteLength(line)>1024)throw Error("Bound runtime child hello required");
    const hello=JSON.parse(line) as {pid:number;nonce:string};if(validateJsonSchemaSubset(schema.$defs.Hello,hello).length||hello.pid!==channel.pid)throw Error("Exact bound runtime child hello required");
    check();const now=lstatSync(root,{bigint:true});if(!now.isDirectory()||now.isSymbolicLink()||now.dev!==identity.dev||now.ino!==identity.ino)throw Error("Held bound runtime identity changed");
-   const frame={version:1,kind:"held-runtime",parent:process.pid,nonce:hello.nonce,runtimeDigest:scope.runtimeDigest,bindingDigest};if(validateJsonSchemaSubset(schema.$defs.Frame,frame).length)throw Error("Closed bound runtime frame required");await streamOwnedCommandChannelV1(channel,sinks);await writeOwnedCommandChannelV1(channel,{version:1,text:JSON.stringify(frame)+"\n"});
+   const frame={version:1,kind:"held-runtime",parent:process.pid,nonce:hello.nonce,runtimeDigest:scope.runtimeDigest,...prepared};if(validateJsonSchemaSubset(schema.$defs.Frame,frame).length)throw Error("Closed bound runtime frame required");await streamOwnedCommandChannelV1(channel,sinks);await writeOwnedCommandChannelV1(channel,{version:1,text:JSON.stringify(frame)+"\n"});
   });
-  if(result.value.status!==0)throw Error("Bound runtime child failed: "+String(result.value.status??result.value.signal));
-  check();
- });
+  if(result.value.status!==0)throw Error("Bound runtime child failed: "+String(result.value.status??result.value.signal));check();
+ }));
 }

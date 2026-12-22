@@ -4,13 +4,14 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rmdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { requestTimeoutMs, cancellationFrame, requestParams, matchingProgress } from "./native-gis-smoke-timeout.mjs";
+import { requestTimeoutMs, cancellationFrame, requestParams, matchingProgress, catalogDiscoveryTiming, catalogTargetArguments } from "./native-gis-smoke-timeout.mjs";
 import { verifyNativeGisArtifact } from "./native-gis-artifact-smoke.mjs";
-import { NativeGisDependencyStoreWait, retryNativeGisStartup, retryableNativeGisStartup } from "./native-gis-smoke-startup.mjs";
+import { verifyNativeGisEdit } from "./native-gis-edit-smoke.mjs";
+import { nativeGisCancelReason } from "./native-gis-cancel-reason.mjs";
+import { NativeGisDependencyStoreWait, retryNativeGisComponentPreparation, retryNativeGisStartup, retryableNativeGisStartup } from "./native-gis-smoke-startup.mjs";
 
-const [folder, catalog, waitOption] = process.argv.slice(2);
-const waitForFresh = waitOption === "--wait-fresh";
-const runSmoke = waitOption === "--smoke";
+const [folder, catalog, ...options] = process.argv.slice(2);
+const {runSmoke, delayMs, waitMs} = catalogDiscoveryTiming(options);
 
 async function probe() {
   const args = ["dev", "mcp", "stdio", "os"];
@@ -23,6 +24,7 @@ async function probe() {
     args.push("--folder", folder, "--scopes", "workspace.read");
   }
   if (catalog) args.push("--catalog", catalog);
+  args.push(...catalogTargetArguments(catalog, options));
   const server = spawn("repo", args, {
     stdio: ["pipe", "pipe", "pipe"],
     env: { ...process.env, SEMIO_LANGUAGE: "en", SEMIO_OFFLOAD: "never", SEMIO_SERVICE_LAUNCHD: "off" },
@@ -31,18 +33,25 @@ async function probe() {
   const requests = new Map();
   let id = 0;
   let warnings = 0;
-  let childExit, exitCode = null, initialized = false, dependencyTimeout = false;
+  let childExit, stagingFailure, stageDiagnostic, exitCode = null, initialized = false, dependencyTimeout = false;
   const startupDiagnostics = new Set();
   const stderr = createInterface({ input: server.stderr });
   stderr.on("line", line => {
+    const cancelReason = nativeGisCancelReason(line);
+    if (cancelReason !== null) console.log(JSON.stringify({ event: "native-cargo-cancel", reason: cancelReason }));
     warnings += Number(/warn/i.test(line));
+    if (line.startsWith("[semio-os-mcp] unavailable:")) {
+      stagingFailure = new Error(line.replace("[semio-os-mcp] ", "semio-os-mcp is "));
+    } else if (line.startsWith("[semio-os-mcp] ")) {
+      stageDiagnostic = line;
+    }
     dependencyTimeout ||= /workspace dependency store did not answer in time/i.test(line);
     if (/\[mcp registry\] skipping plugin/.test(line)) {
       const gis = /\b(?:gis|gismap|gisterrain)\b/i.test(line);
       startupDiagnostics.add(gis ? line.replace(/\/Users\/[^/\s]+/g, "<home>").slice(0, 550) : "registry skipped another plugin");
     }
     if (/unusable discovery root|gateway-only/i.test(line)) startupDiagnostics.add("catalog discovery unavailable");
-    if ((waitForFresh || runSmoke) && /\[semio-os-mcp\]|\[capacity\]|\[native-build\]|workspace dependency store did not answer/.test(line)) console.log(line.replace(/\/Users\/[^/\s]+/g, "<home>").slice(0, 360));
+    if ((waitMs > 0) && /\[semio-os-mcp\]|\[capacity\]|\[native-build\]|\[implementation\]|workspace dependency store did not answer|^A source file was edited by another process while this command loaded it \(|^SyntaxError: Export named /.test(line)) console.log(line.replace(/\/Users\/[^/\s]+/g, "<home>").slice(0, 360));
   });
   function closeRequests(failure) {
     childExit ??= failure;
@@ -79,7 +88,7 @@ async function probe() {
         requests.delete(requestId);
         server.stdin.write(JSON.stringify(cancellationFrame(requestId)) + "\n");
         reject(new Error("No response to " + method + (params.name ? " " + params.name : "")));
-      }, requestTimeoutMs(method, params));
+      }, requestTimeoutMs(method, params, waitMs === Infinity));
       const wireParams = requestParams(method, params, requestId);
       requests.set(requestId, { resolve, reject, timer, progress: wireParams !== params });
       server.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: requestId, method, params: wireParams }) + "\n");
@@ -100,8 +109,20 @@ async function probe() {
     notify("notifications/initialized");
     const toolList = (await request("tools/list")).tools;
     console.log(JSON.stringify({ serverName: initialization.serverInfo?.name, protocol: initialization.protocolVersion, tools: toolList.length }));
-    const call = (name, args) => request("tools/call", { name, arguments: args }).then(safeResult);
+    const call = (name, args) => {
+      const invoke = () => request("tools/call", { name, arguments: args }).then(safeResult);
+      if (!runSmoke || name !== "artifact_create") return invoke();
+      return retryNativeGisComponentPreparation(() => {
+        if (stagingFailure) throw stagingFailure;
+        return invoke();
+      }, {
+        maximumMilliseconds: waitMs,
+        intervalMilliseconds: Math.max(delayMs, 1000),
+        report: retryAfterMs => console.log(JSON.stringify({ event: "gis-component-warming", retryAfterMs })),
+      });
+    };
     const discover = async () => {
+      if (stagingFailure) throw stagingFailure;
       const availableTools = (await request("tools/list")).tools;
       if (!availableTools.some(tool => tool.name === "capabilities_search")) {
         console.log(JSON.stringify({ event: "catalog-warming", tools: availableTools.length }));
@@ -140,10 +161,10 @@ async function probe() {
       const mapInference = gisDeclarations.some(row => row.artifactKind === "s.gis.gismap" && row.inferenceSchema === "s.gis.gismap.inference" && row.payload);
       return found === 2 && (!runSmoke || mapInference);
     };
-    const deadline = waitForFresh ? Infinity : Date.now() + (runSmoke ? 120_000 : 0);
+    const deadline = Date.now() + waitMs;
     let found = await discover();
     while (Date.now() < deadline && !found) {
-      await new Promise(resolve => setTimeout(resolve, runSmoke ? 3000 : 45_000));
+      await new Promise(resolve => setTimeout(resolve, delayMs));
       found = await discover();
     }
     if (found && runSmoke) {
@@ -156,8 +177,11 @@ async function probe() {
       const map = await verifyNativeGisArtifact(call, artifactKind, artifactId);
       console.log(JSON.stringify({ disposableGisArtifact: artifactKind, status: "passed", ...map }));
       const terrainKind = "s.gis.gisterrain";
-      const terrain = await verifyNativeGisArtifact(call, terrainKind, "gis-terrain-smoke-" + randomUUID());
+      const terrainArtifactId = "gis-terrain-smoke-" + randomUUID();
+      const terrain = { artifactId: terrainArtifactId, ...await verifyNativeGisArtifact(call, terrainKind, terrainArtifactId) };
       console.log(JSON.stringify({ disposableGisArtifact: terrainKind, status: "passed", ...terrain }));
+      const terrainId = terrain.artifactId;
+      console.log(JSON.stringify({ disposableGisEdit: terrainKind, status: "passed", ...await verifyNativeGisEdit(call, terrainKind, terrainId, terrain.contentSha256) }));
       const inference = await call("inference_run", {
         artifactKind, inferenceSchema, artifactId, pluginId: "gis", revision: 0,
         documentGeneration: 0,
@@ -172,10 +196,11 @@ async function probe() {
       assert.deepEqual({ positionCount, routeCount, regionCount }, { positionCount: 152, routeCount: 149, regionCount: 0 });
       assert.deepEqual(bounds, { lonMin: -120.6869, lonMax: 134.4018864, latMin: 33.8889228, latMax: 61.4977929 });
       const after = await call("artifact_open", { artifactId });
-      assert.deepEqual(after.revision, map.revision);
+      assert.deepEqual(after.contentStamp, map.contentStamp);
       const job = await call("job_get", { jobId: inference.jobId });
       assert.equal(job.status, "SUCCEEDED");
-      console.log(JSON.stringify({ disposableGisMap: "passed", revision: map.revision, positionCount, routeCount, regionCount, bounds, jobStatus: job.status }));
+      console.log(JSON.stringify({ disposableGisMap: "passed", contentStamp: map.contentStamp, positionCount, routeCount, regionCount, bounds, jobStatus: job.status }));
+      console.log(JSON.stringify({ disposableGisEdit: artifactKind, status: "passed", ...await verifyNativeGisEdit(call, artifactKind, artifactId, map.contentSha256) }));
     }
     return found;
   } catch (error) {
@@ -193,5 +218,5 @@ async function probe() {
   }
 }
 
-const found = runSmoke ? await retryNativeGisStartup(probe, {report: retryInMs => console.log(JSON.stringify({event:"native-mcp-startup-deferred",retryInMs}))}) : await probe();
+const found = runSmoke ? await retryNativeGisStartup(probe, {maximumMilliseconds:waitMs === Infinity ? Infinity : 300_000,report: retryInMs => console.log(JSON.stringify({event:"native-mcp-startup-deferred",retryInMs}))}) : await probe();
 if (!found) process.exitCode = 1;

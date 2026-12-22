@@ -2,6 +2,8 @@ package launcher
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -231,6 +233,142 @@ func TestWorkspaceDetached(t *testing.T) {
 				t.Fatalf("dangling link was mutated: %q %v", kept, err)
 			}
 		})
+	}
+}
+
+// 🏘️foreignStateNamespace links the checkout to a generation published under another machine state of the declared store layout.
+func foreignStateNamespace(t *testing.T, root string, policy WorkspaceLinksPolicy, mutation string) (endpoint, state, declared, target string) {
+	t.Helper()
+	contract, err := readWorkspaceManagedContract(root, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declared = MachinePath(os.Getenv, root, ".cache")
+	layout, err := filepath.Rel(declared, contract.generationRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state, err = filepath.EvalSymlinks(shortStateDirectory(t)); err != nil {
+		t.Fatal(err)
+	}
+	store := filepath.Join(state, layout)
+	if mutation == "layout" {
+		store = filepath.Join(state, "elsewhere")
+	}
+	if mutation != "store-absent" {
+		if err := os.MkdirAll(contract.generationRoot, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	generation := strings.Repeat("a", 64)
+	target = filepath.Join(store, generation[:contract.prefixUnits], contract.rootEndpoint)
+	if err := os.MkdirAll(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	endpoint = filepath.Join(root, policy.Directory)
+	consumers := filepath.Join(filepath.Dir(store), "consumer")
+	binding := map[string]any{"sourceDirectory": endpoint, "targetDirectory": target}
+	claim := ""
+	switch mutation {
+	case "neutral", "neutral-unclaimed", "neutral-foreign-claim":
+		binding["sourceDirectory"] = filepath.Join(consumers, "neutral", policy.Directory)
+		if mutation == "neutral" {
+			claim = root
+		} else if mutation == "neutral-foreign-claim" {
+			claim = filepath.Join(root, "other")
+		}
+	case "foreign-binding":
+		binding["sourceDirectory"] = filepath.Join(root, "other", policy.Directory)
+	case "generation":
+		generation = strings.Repeat("e", 64)
+	}
+	if claim != "" {
+		if err := os.MkdirAll(consumers, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		digest := sha256.Sum256([]byte(root))
+		record, _ := json.Marshal(map[string]any{"version": 1, "purpose": "dependency-consumer", "root": claim, "atMs": 0, "rows": []any{}})
+		if err := os.WriteFile(filepath.Join(consumers, hex.EncodeToString(digest[:])[:20]+".consumer.json"), record, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ready := map[string]any{"version": contract.readyVersion, "purpose": contract.readyPurpose, "scope": contract.rootScope, "generation": generation, "ownerRelationSha256": strings.Repeat("b", 64), "groupSha256": strings.Repeat("c", 64), "recipeSha256": strings.Repeat("d", 64), "members": []any{}, "bindings": []any{binding}, "ownerReferences": []any{}, "singletons": []any{}}
+	if mutation == "unknown-field" {
+		ready["authority"] = true
+	}
+	if mutation != "missing-receipt" {
+		bytes, _ := json.Marshal(ready)
+		if err := os.WriteFile(filepath.Join(filepath.Dir(target), contract.receiptName), bytes, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := createWorkspaceDirectoryLink(target, endpoint); err != nil {
+		t.Fatal(err)
+	}
+	return endpoint, state, declared, target
+}
+
+func TestWorkspaceForeignState(t *testing.T) {
+	var rows []struct {
+		ID, Mutation string
+		Accepted     bool
+	}
+	readFixture(t, workspaceLinksBase+"🧫️fixtures/🏘️foreign-state.json", &rows)
+	registry := loadRegistry(t)
+	for _, row := range rows {
+		t.Run(row.ID, func(t *testing.T) {
+			root, policy := launcherSandbox(t), workspaceLinksPolicy(t)
+			endpoint, state, declared, target := foreignStateNamespace(t, root, policy, row.Mutation)
+			_, err := ClassifyWorkspaceNamespace(root, policy)
+			if err == nil {
+				t.Fatal("a namespace of another store was admitted")
+			}
+			var failure Failure
+			if recognized := asFailure(err, &failure) && failure.ID == "namespaceForeignState"; recognized != row.Accepted {
+				t.Fatalf("recognized=%v error=%v", recognized, err)
+			}
+			if row.Accepted {
+				for _, language := range registry.Languages {
+					text := registry.Say(language, failure.ID, failure.Values)
+					for _, part := range []string{endpoint, target, declared, "SEMIO_MACHINE_STATE_DIRECTORY=" + state, "repo dependencies sync --all"} {
+						if !strings.Contains(text, part) {
+							t.Fatalf("%s refusal does not name %s: %s", language, part, text)
+						}
+					}
+					if strings.Contains(text, "{") {
+						t.Fatalf("%s refusal keeps a placeholder: %s", language, text)
+					}
+				}
+			}
+			if err := PrepareWorkspacePackageLinks(context.Background(), root, policy); err == nil {
+				t.Fatal("a namespace of another store was prepared")
+			}
+			if kept, err := os.Readlink(endpoint); err != nil || kept != target {
+				t.Fatalf("namespace link was mutated: %q %v", kept, err)
+			}
+		})
+	}
+}
+
+// 🔁️A namespace of another machine state of the same checkout never blocks its repair, and every other operation is refused naming the state to declare.
+func TestWorkspaceForeignStateNeverBlocksItsRepair(t *testing.T) {
+	policy := workspaceLinksPolicy(t)
+	for _, language := range []string{"en", "de"} {
+		for _, row := range []struct {
+			args    []string
+			blocked bool
+		}{{[]string{"dependencies", "sync", "--all"}, false}, {[]string{"run", "a:b"}, true}} {
+			setup, sandbox := seededHost(t, map[string]string{"SEMIO_LANGUAGE": language}, true), launcherSandbox(t)
+			_, state, _, _ := foreignStateNamespace(t, sandbox, policy, "none")
+			setup.host.Prepare = func(ctx context.Context, _ string) error { return PrepareWorkspacePackageLinks(ctx, sandbox, policy) }
+			handedOff := false
+			setup.host.HandOff = func(string, []string, []string) error { handedOff = true; return nil }
+			code := setup.host.Execute(context.Background(), setup.root, "build", row.args)
+			notices := strings.Join(setup.log.err, "\n")
+			if handedOff == row.blocked || (code != 0) != row.blocked || !strings.Contains(notices, "SEMIO_MACHINE_STATE_DIRECTORY="+state) {
+				t.Fatalf("%s %v: code=%d handedOff=%v notices=%q", language, row.args, code, handedOff, notices)
+			}
+		}
 	}
 }
 

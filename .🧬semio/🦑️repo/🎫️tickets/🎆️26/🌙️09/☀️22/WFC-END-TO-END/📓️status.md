@@ -29,3 +29,7 @@ Fill tool + preview + audit MISSING tests green. Full lib suite: test result: ok
 ## Bitmap slice (2026-09-22)
 
 Green: see `📓️bitmap.md`. `test result: ok. 203 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 40.34s`
+
+## Current End-to-End Acceptance
+
+The earlier slice suite results above predate the current replay and exact-Step work. The current portable WFC test run passed 287 tests and the MCP contract run passed 13 tests. Live verification is still in progress. Native application tests are compiling or waiting on the capacity scheduler. The managed Grid2D run has passed all 931 WASI source admissions and is compiling its component. The earlier immutable MCP build emitted an executable and passed its clean entrypoint probe, then failed before publication. The scoped receipt repair passed its focused regressions and is being retried through the official build. See [current verification and run evidence](run-r7-verification.md).

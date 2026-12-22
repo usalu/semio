@@ -64,6 +64,7 @@ fn shooting_semantic_panels_match_the_json_oracle() {
                 let field = &binding["args"]["field"];
                 let checks = &vectors["numericLimits"][field.as_str().expect("field name")];
                 if let semio_plugin::Component::Input(props) = &row.children[0].component {
+                    assert!(props.number_range_is_valid(), "{field}: shared number range");
                     for (key, refused) in [("allow", false), ("refuse", true)] {
                         for value in checks[key].as_array().into_iter().flatten() {
                             let bound = props.limits.as_ref().expect("hard numeric bounds");

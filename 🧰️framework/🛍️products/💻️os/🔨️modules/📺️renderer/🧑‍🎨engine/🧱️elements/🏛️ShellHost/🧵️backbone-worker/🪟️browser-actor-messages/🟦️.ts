@@ -1,3 +1,4 @@
+import { BrowserDocumentQueryMailbox } from "@semio-tech/framework/browser-bundle/document-query";
 /** 🪟️ The browser actor ui patch offer and mounted identity messages of the backbone worker.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useBackboneWorker}: each function is one message arm of the backbone worker `onmessage` ladder, moved verbatim. */
@@ -50,7 +51,8 @@ export function handleBrowserActorUiPatchMessage({ openDocumentSessionsRef, brow
       const { kind: _kind, payload: _payload, commitWitness: _witness, ...owner } = request;
       worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "browser-actor-witness-cancel", clientInstanceId: entry.clientInstanceId, owner }) });
     });
-    browserActorUiByRuntimeKeyRef.current.set(runtimeKey, { clientInstanceId: message.clientInstanceId, activationGeneration: message.activationGeneration, verifiedSurfaceId: message.verifiedSurfaceId, scope: { ...message.scope }, sessionInstanceId: entry.session.instanceId, windows: applied.stores.windows, panels: applied.stores.panels, sections: applied.stores.sections, identity: null, actions });
+    const queries = new BrowserDocumentQueryMailbox(request => worker.postMessage({ wire: encodeBackboneWorkerRequest(request) }));
+    browserActorUiByRuntimeKeyRef.current.set(runtimeKey, { clientInstanceId: message.clientInstanceId, activationGeneration: message.activationGeneration, verifiedSurfaceId: message.verifiedSurfaceId, scope: { ...message.scope }, sessionInstanceId: entry.session.instanceId, windows: applied.stores.windows, panels: applied.stores.panels, sections: applied.stores.sections, identity: null, actions, queries });
   }
   if (applied.stores !== null && (retained === undefined || applied.surfacesAdded)) setBrowserActorUiVersion((current) => current + 1);
   const live = browserActorUiByRuntimeKeyRef.current.get(runtimeKey),

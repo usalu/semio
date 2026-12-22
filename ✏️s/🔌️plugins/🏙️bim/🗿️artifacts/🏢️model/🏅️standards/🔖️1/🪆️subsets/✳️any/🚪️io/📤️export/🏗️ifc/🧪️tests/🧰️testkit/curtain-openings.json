@@ -1,0 +1,5 @@
+{
+  "curtain-void": {"host":"cw-1","kind":{"Void":{"width":0.6,"height":0.8}},"offset":2.0,"sill_override":1.0,"flip_hand":false,"flip_facing":false,"name":"Curtain void"},
+  "curtain-window": {"host":"cw-1","kind":{"Window":{"window_type":"wnd-120"}},"offset":3.4,"flip_hand":false,"flip_facing":true,"name":"Curtain window"},
+  "curtain-door": {"host":"cw-1","kind":{"Door":{"door_type":"dr-90"}},"offset":5.2,"flip_hand":true,"flip_facing":false,"name":"Curtain door"}
+}

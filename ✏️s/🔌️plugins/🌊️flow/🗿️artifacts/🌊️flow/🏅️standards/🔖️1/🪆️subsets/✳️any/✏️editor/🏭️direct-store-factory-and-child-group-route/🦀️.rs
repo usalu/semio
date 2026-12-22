@@ -7,7 +7,7 @@ use super::*;
 /// proved by `FlowDirectStoreJobFactoryProofs`, so `validate_tool_job_rows`' `registration.contract
 /// == row.contract` join can never drift from a hand-copied literal.
 pub(super) fn flow_direct_store_contract() -> semio_framework::ToolExecutionContract {
-    semio_framework::ToolExecutionContract::resumable(FLOW_DIRECT_STORE_RAW_BYTES, 256, FLOW_STORE_MAX_MUTATION_ITEMS as u64, 16_384, 7_500, 1, 1)
+    semio_framework::ToolExecutionContract::resumable(FLOW_DIRECT_STORE_RAW_BYTES, 256, FLOW_DIRECT_STORE_CAPACITY.work_items() as u64, 16_384, 7_500, 1, 1)
 }
 
 pub struct FlowDirectStoreJobFactory {
@@ -329,7 +329,7 @@ pub(super) fn flow_build_retained_job(request:&mut Option<semio_plugin::Artifact
  if FLOW_CHILD_GROUP_TOOL_IDS.contains(&tool){return admit(request,output,cx,FLOW_CHILD_GROUP_RAW_BYTES,1,alias,|request|FlowChildGroupWork::new(tool,request.instance_operation_owner.clone()))}
  if FLOW_GRAPH_OPERATION_TOOL_IDS.contains(&tool){return admit(request,output,cx,FLOW_GRAPH_OPERATION_RAW_BYTES,FLOW_GRAPH_OPERATION_CAPACITY.work_items(),alias,|request|FlowGraphOperationWork::new(tool,request.instance_operation_owner.clone()))}
  if matches!(tool,"removeWidget"|"disconnect"){return admit(request,output,cx,FLOW_DIRECT_STORE_RAW_BYTES,FLOW_STORE_MAX_MUTATION_ITEMS,alias,|request|FlowGraphOperationWork::new(tool,request.instance_operation_owner.clone()))}
- if FLOW_DIRECT_STORE_TOOL_IDS.contains(&tool){return admit(request,output,cx,FLOW_DIRECT_STORE_RAW_BYTES,FLOW_STORE_MAX_MUTATION_ITEMS,0,|_|FlowDirectStoreWork::new(tool))}
+ if FLOW_DIRECT_STORE_TOOL_IDS.contains(&tool){return admit(request,output,cx,FLOW_DIRECT_STORE_RAW_BYTES,FLOW_DIRECT_STORE_CAPACITY.work_items(),0,|_|FlowDirectStoreWork::new(tool))}
  Err(ValueError::literal(ValueRefusalKind::InvalidValue,"original Flow retained request has no declared factory").into())
 }
 

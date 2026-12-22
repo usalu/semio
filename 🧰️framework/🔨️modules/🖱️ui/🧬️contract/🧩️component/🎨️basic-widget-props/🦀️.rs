@@ -172,6 +172,10 @@ pub struct InputProps {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub presentation: Option<crate::UiText>,
+    /// 🧩️ Provider key for optional input completion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub completion: Option<crate::UiText>,
 }
 
 impl InputProps {

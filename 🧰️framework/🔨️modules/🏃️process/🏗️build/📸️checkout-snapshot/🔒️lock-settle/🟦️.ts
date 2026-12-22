@@ -1,5 +1,5 @@
 import{mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
-import{createHash}from"node:crypto";
+import{createHash,randomBytes}from"node:crypto";
 import{dirname,join,posix}from"node:path";
 import{execFile}from"node:child_process";
 
@@ -183,7 +183,7 @@ export async function settleSnapshotCargoLocksV1(input:SnapshotLockSettleInputV1
  await Promise.all(Array.from({length:Math.min(concurrency,roots.length)},async()=>{
   while(next<roots.length){
    signal.throwIfAborted();
-   const root=roots[next++]!,label=root===""?".":root,lock=join(stage,...(root===""?[]:root.split("/")),policy.lockName),manifest=join(dirname(lock),policy.manifestName),before=digestOf(lock);
+   const root=roots[next++]!,label=root===""?".":root,lock=join(stage,...(root===""?[]:root.split("/")),policy.lockName),manifest=join(dirname(lock),policy.manifestName),original=readFileSync(lock),before=createHash("sha256").update(original).digest("hex");
    try{
     const key=memo?snapshotLockKeyV1(snapshotLockClosureV1(files,root,staged),toolchain,staged):undefined,remembered=memo&&key?join(memo.directory,key+".lock"):undefined;
     let known:Buffer|undefined;
@@ -202,6 +202,7 @@ export async function settleSnapshotCargoLocksV1(input:SnapshotLockSettleInputV1
     if(digestOf(lock)!==before){changed.push((root===""?"":root+"/")+policy.lockName);report(say("settled",language,{root:label}));}
     noteScriptProcessProgressV1();
    }catch(error){
+    if(digestOf(lock)!==before){const temporary=join(dirname(lock),".semio-lock-restore-"+randomBytes(12).toString("hex"));try{writeFileSync(temporary,original,{flag:"wx"});renameSync(temporary,lock);}finally{rmSync(temporary,{force:true});}if(digestOf(lock)!==before)throw Error("Original captured Cargo lock restoration failed",{cause:error});}
     signal.throwIfAborted();
     if(!(error instanceof CargoLockRefusedV1)&&!(error instanceof Error))throw error;
     const detail=error instanceof CargoLockRefusedV1?error.texts[language]:error.message;

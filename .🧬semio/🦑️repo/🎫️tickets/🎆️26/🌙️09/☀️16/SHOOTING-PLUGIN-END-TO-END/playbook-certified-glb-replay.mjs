@@ -1,0 +1,77 @@
+/** 🧊️ Opens the shipped Forms demo and replays its real Playbook certified GLB preview. */
+import { loadPlaywrightV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
+import { findWorkspaceRoot } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { browserLaunchOptionsV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import assert from "node:assert/strict";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const output = join(import.meta.dir, "🗑️generated", "playbook-certified-preview.glb");
+mkdirSync(join(import.meta.dir, "🗑️generated"), { recursive: true });
+const { chromium } = await loadPlaywrightV1(findWorkspaceRoot());
+const browser = await chromium.launch({ ...browserLaunchOptionsV1(), channel: "chromium", downloadsPath: join(import.meta.dir, "🗑️generated") });
+try {
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true, locale: "en-US" });
+  await page.goto(process.env.SEMIO_PLAYBOOK_URL ?? "http://127.0.0.1:6058/?plugin=forms&example=demo", { waitUntil: "domcontentloaded" });
+  const boot = await page.waitForFunction(() => {
+    const root = document.documentElement;
+    const ready = root.getAttribute("data-semio-os-ready"), fault = root.getAttribute("data-semio-os-error");
+    return ready !== null || fault !== null ? { ready, fault } : null;
+  }, undefined, { timeout: 180_000 });
+  const status = await boot.jsonValue();
+  assert.equal(status.fault, null, `Forms boot failed: ${status.fault}`);
+  assert.equal(status.ready, "forms");
+  await page.locator('[id="playground.navbar.modes.fill"]').click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Next", exact: true }).click({ timeout: 60_000 });
+  await page.getByText("Hexagonal Column", { exact: true }).first().waitFor({ state: "visible", timeout: 60_000 });
+  const run = page.getByRole("button", { name: "Run Flow", exact: true });
+  const exportButton = page.getByRole("button", { name: "Export Preview GLB", exact: true });
+  await run.waitFor({ state: "visible", timeout: 90_000 });
+  assert.equal(await run.count(), 1);
+  assert.equal(await exportButton.count(), 1);
+  await run.click();
+  await page.getByText("Flow Complete", { exact: true }).waitFor({ state: "visible", timeout: 180_000 });
+  await exportButton.waitFor({ state: "visible" });
+  assert.ok(await exportButton.isEnabled(), "the actual completed preview must expose one distinct certified solid");
+  const downloads = [];
+  page.on("download", download => downloads.push(download));
+  await exportButton.click();
+  const cancel = page.locator('[id^="framework.operation."][id$=".cancel"]');
+  await cancel.waitFor({ state: "visible", timeout: 30_000 });
+  assert.equal(await cancel.count(), 1, "the active preview has exactly one cancellable GLB operation");
+  await cancel.click();
+  await cancel.waitFor({ state: "hidden", timeout: 180_000 });
+  assert.equal(downloads.length, 0, "cancelling the first operation must not publish a file");
+  assert.ok(await exportButton.isEnabled(), "the certified preview remains available after cancellation");
+  const waiting = page.waitForEvent("download", { predicate: download => download.suggestedFilename() === "preview.glb", timeout: 180_000 });
+  await exportButton.click();
+  const download = await waiting;
+  assert.equal(downloads.length, 1, "only the second, uncancelled operation published a download");
+  await download.saveAs(output);
+  assert.equal(await download.failure(), null);
+  const bytes = readFileSync(output);
+  assert.equal(bytes.readUInt32LE(0), 0x46546c67);
+  assert.equal(bytes.readUInt32LE(4), 2);
+  assert.equal(bytes.readUInt32LE(8), bytes.length);
+  const jsonLength = bytes.readUInt32LE(12);
+  assert.equal(bytes.readUInt32LE(16), 0x4e4f534a);
+  const document = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString("utf8"));
+  const binStart = 20 + jsonLength;
+  assert.equal(bytes.readUInt32LE(binStart + 4), 0x004e4942);
+  const binLength = bytes.readUInt32LE(binStart);
+  const view = document.bufferViews[document.extensions.SEMIO_brep.bufferView];
+  assert.equal(view.buffer, 0);
+  assert.ok(view.byteOffset >= 0 && view.byteLength > 0 && view.byteOffset + view.byteLength <= binLength);
+  const payload = JSON.parse(bytes.subarray(binStart + 8 + view.byteOffset, binStart + 8 + view.byteOffset + view.byteLength).toString("utf8"));
+  assert.equal(payload.version, 1);
+  assert.ok(payload.edges.length > 0 && payload.edges.length <= 4096);
+  assert.equal(new Set(payload.edges.map(edge => edge.id)).size, payload.edges.length);
+  const gltf = await new Promise((resolve, reject) => new GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "", resolve, reject));
+  let meshes = 0;
+  gltf.scene.traverse(object => { if (object.isMesh) { meshes++; assert.ok(object.geometry.getAttribute("position").count > 0); } });
+  assert.ok(meshes > 0, "Three.js independently parses the real tessellated GLB");
+  console.log(JSON.stringify({ path: output, bytes: bytes.length, edges: payload.edges.length, meshes, cancelled: true }));
+} finally {
+  await browser.close();
+}

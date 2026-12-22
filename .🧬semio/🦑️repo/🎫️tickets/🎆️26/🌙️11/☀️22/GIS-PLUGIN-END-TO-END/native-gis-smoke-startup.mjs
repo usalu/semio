@@ -11,18 +11,29 @@ export class NativeGisDependencyStoreWait extends Error {
 }
 
 /** Retries only a confirmed transient startup failure within the same smoke request. */
-export async function retryNativeGisStartup(probe, policy={}) {
+export function retryNativeGisStartup(probe, policy={}) {
+  return retryWhile(probe, error => error instanceof NativeGisDependencyStoreWait, policy);
+}
+
+async function retryWhile(probe, retryable, policy) {
   const {now=Date.now,pause:wait=pause,report=()=>{},maximumMilliseconds=300_000,intervalMilliseconds=20_000}=policy;
   const deadline=now()+maximumMilliseconds;
   for(;;){
     try{return await probe();}
     catch(error){
       const available=deadline-now();
-      if(!(error instanceof NativeGisDependencyStoreWait)||available<=0)throw error;
+      if(!retryable(error)||available<=0)throw error;
       const delay=Math.min(available,intervalMilliseconds);
       report(delay);
       await wait(delay);
       if(now()>=deadline)throw error;
     }
   }
+}
+
+
+/** 🧩 Keeps the gateway open while it prepares the missing GIS model before artifact creation. */
+export function retryNativeGisComponentPreparation(create, policy={}) {
+  const componentPending = "PLUGIN_UNAVAILABLE: Plugin `gis` has no component model yet; the launcher is preparing it, retry in a moment.";
+  return retryWhile(create, error => error instanceof Error && error.message === componentPending, policy);
 }

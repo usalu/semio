@@ -11,13 +11,13 @@ pub(super) struct Mesh3dSlot {
 
 pub(super) struct Mesh3dAuthority {
     pub(super) slots: [Option<Mesh3dSlot>; MESH3D_AUTHORITY_CAPACITY],
-    epochs: [u64; MESH3D_AUTHORITY_CAPACITY],
+    allocation_epoch: u64,
     pub(super) reserved_pages: usize,
 }
 
 impl Mesh3dAuthority {
     pub(super) const fn new() -> Self {
-        Self { slots: [const {None};MESH3D_AUTHORITY_CAPACITY], epochs: [0; MESH3D_AUTHORITY_CAPACITY], reserved_pages: 0 }
+        Self { slots: [const {None};MESH3D_AUTHORITY_CAPACITY], allocation_epoch: 0, reserved_pages: 0 }
     }
 
     pub(super) fn begin(&mut self, generation: u64, revision: u64, schema: Mesh3dSchema,grant:RetainedCloneGrant) -> Result<(Mesh3dWriteToken,RetainedCloneProgress), Mesh3dFault> {
@@ -28,8 +28,8 @@ impl Mesh3dAuthority {
             return Err(Mesh3dFault::PageCapacity);
         }
         let slot = self.slots.iter().position(Option::is_none).ok_or(Mesh3dFault::ItemCapacity)?;
-        let epoch = self.epochs[slot].wrapping_add(1).max(1);
-        self.epochs[slot] = epoch;
+        let epoch = self.allocation_epoch.checked_add(1).ok_or(Mesh3dFault::ItemCapacity)?;
+        self.allocation_epoch = epoch;
         self.slots[slot] = Some(Mesh3dSlot { epoch, reserved_pages: layout.page_count, state: Mesh3dSlotState::Writing(Mesh3dOwner::new(generation, revision, schema, layout)) });
         self.reserved_pages += pages;
         Ok((Mesh3dWriteToken { slot: slot as u16, epoch, generation, revision },RetainedCloneProgress{copied_items:1,retained_capacity_bytes:mesh3d_begin_capacity_byte_demand(),..Default::default()}))
@@ -368,7 +368,13 @@ pub fn mesh3d_close_step(lease: Mesh3dLease,grant:RetainedCloneGrant) -> Result<
     mesh3d_authority().try_lock().map_err(|_| Mesh3dFault::Busy)?.close_step(lease.slot, lease.epoch,grant)
 }
 
+/// 🔍️ Checks exact arena retirement while keeping lock contention observable to the caller.
+pub fn mesh3d_try_terminal_is_empty(lease: Mesh3dLease) -> Result<bool, Mesh3dFault> {
+    let authority = mesh3d_authority().try_lock().map_err(|_| Mesh3dFault::Busy)?;
+    Ok(authority.slots.get(usize::from(lease.slot)).and_then(Option::as_ref).is_none_or(|slot| slot.epoch != lease.epoch))
+}
+
 pub fn mesh3d_terminal_is_empty(lease: Mesh3dLease) -> bool {
-    mesh3d_authority().try_lock().is_ok_and(|authority| authority.slots.get(usize::from(lease.slot)).and_then(Option::as_ref).is_none_or(|slot| slot.epoch != lease.epoch))
+    mesh3d_try_terminal_is_empty(lease).unwrap_or(false)
 }
 //#endregion Mesh

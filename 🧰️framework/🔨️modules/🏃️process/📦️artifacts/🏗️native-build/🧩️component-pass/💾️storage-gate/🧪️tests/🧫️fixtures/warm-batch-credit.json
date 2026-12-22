@@ -1,0 +1,444 @@
+{
+  "$comment": "Language-agnostic warm-batch scenarios. A batch predicted `predictedMiB`; units an earlier attempt of the same invocation proved present in the held lane are credited (see retained-credit.json), so the gate charges only what the pass still writes. Sizes are MiB (the charges and files in bytes).",
+  "cases": [
+    {
+      "name": "warm final pass: four proven units are not charged again",
+      "current": {
+        "lane": "/lane/b",
+        "source": "graph-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "graph-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "u1@u1|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu1-1.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000001"
+              }
+            ]
+          },
+          {
+            "key": "u2@u2|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu2-2.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000002"
+              }
+            ]
+          },
+          {
+            "key": "u3@u3|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu3-3.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000003"
+              }
+            ]
+          },
+          {
+            "key": "u4@u4|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu4-4.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000004"
+              }
+            ]
+          }
+        ]
+      },
+      "predictedMiB": 2995,
+      "charges": [
+        {
+          "key": "u1@u1|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u2@u2|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u3@u3|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u4@u4|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/libu1-1.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000001"
+        },
+        "/lane/b/deps/libu2-2.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000002"
+        },
+        "/lane/b/deps/libu3-3.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000003"
+        },
+        "/lane/b/deps/libu4-4.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000004"
+        }
+      },
+      "reserveMiB": 2048,
+      "headroomMiB": 4934,
+      "creditMiB": 2000,
+      "neededMiB": 3043,
+      "admitted": true
+    },
+    {
+      "name": "cold: no earlier attempt, the whole prediction is charged",
+      "current": {
+        "lane": "/lane/b",
+        "source": "graph-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": null,
+      "predictedMiB": 2995,
+      "charges": [
+        {
+          "key": "u1@u1|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u2@u2|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u3@u3|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u4@u4|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/libu1-1.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000001"
+        },
+        "/lane/b/deps/libu2-2.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000002"
+        },
+        "/lane/b/deps/libu3-3.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000003"
+        },
+        "/lane/b/deps/libu4-4.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000004"
+        }
+      },
+      "reserveMiB": 2048,
+      "headroomMiB": 4934,
+      "creditMiB": 0,
+      "neededMiB": 5043,
+      "admitted": false
+    },
+    {
+      "name": "another toolchain earns nothing",
+      "current": {
+        "lane": "/lane/b",
+        "source": "graph-1",
+        "toolchain": "tc-2"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "graph-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "u1@u1|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu1-1.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000001"
+              }
+            ]
+          },
+          {
+            "key": "u2@u2|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu2-2.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000002"
+              }
+            ]
+          },
+          {
+            "key": "u3@u3|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu3-3.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000003"
+              }
+            ]
+          },
+          {
+            "key": "u4@u4|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu4-4.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000004"
+              }
+            ]
+          }
+        ]
+      },
+      "predictedMiB": 2995,
+      "charges": [
+        {
+          "key": "u1@u1|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u2@u2|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u3@u3|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u4@u4|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/libu1-1.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000001"
+        },
+        "/lane/b/deps/libu2-2.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000002"
+        },
+        "/lane/b/deps/libu3-3.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000003"
+        },
+        "/lane/b/deps/libu4-4.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000004"
+        }
+      },
+      "reserveMiB": 2048,
+      "headroomMiB": 4934,
+      "creditMiB": 0,
+      "neededMiB": 5043,
+      "admitted": false
+    },
+    {
+      "name": "a unit whose file changed is charged again",
+      "current": {
+        "lane": "/lane/b",
+        "source": "graph-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "graph-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "u1@u1|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu1-1.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000001"
+              }
+            ]
+          },
+          {
+            "key": "u2@u2|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu2-2.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000002"
+              }
+            ]
+          },
+          {
+            "key": "u3@u3|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu3-3.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000003"
+              }
+            ]
+          },
+          {
+            "key": "u4@u4|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu4-4.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000004"
+              }
+            ]
+          }
+        ]
+      },
+      "predictedMiB": 2995,
+      "charges": [
+        {
+          "key": "u1@u1|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u2@u2|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u3@u3|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u4@u4|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/libu1-1.rlib": {
+          "size": 524288000,
+          "modifiedNs": "1"
+        },
+        "/lane/b/deps/libu2-2.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000002"
+        },
+        "/lane/b/deps/libu3-3.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000003"
+        },
+        "/lane/b/deps/libu4-4.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000004"
+        }
+      },
+      "reserveMiB": 2048,
+      "headroomMiB": 4934,
+      "creditMiB": 1500,
+      "neededMiB": 3543,
+      "admitted": true
+    },
+    {
+      "name": "a smaller host headroom still refuses a credited pass",
+      "current": {
+        "lane": "/lane/b",
+        "source": "graph-1",
+        "toolchain": "tc-1"
+      },
+      "attempt": {
+        "lane": "/lane/b",
+        "source": "graph-1",
+        "toolchain": "tc-1",
+        "units": [
+          {
+            "key": "u1@u1|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu1-1.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000001"
+              }
+            ]
+          },
+          {
+            "key": "u2@u2|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu2-2.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000002"
+              }
+            ]
+          },
+          {
+            "key": "u3@u3|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu3-3.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000003"
+              }
+            ]
+          },
+          {
+            "key": "u4@u4|wasm32-wasip2|prototype-00-lean|lib",
+            "files": [
+              {
+                "path": "/lane/b/deps/libu4-4.rlib",
+                "size": 524288000,
+                "modifiedNs": "100000000004"
+              }
+            ]
+          }
+        ]
+      },
+      "predictedMiB": 2995,
+      "charges": [
+        {
+          "key": "u1@u1|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u2@u2|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u3@u3|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        },
+        {
+          "key": "u4@u4|wasm32-wasip2|prototype-00-lean|lib",
+          "bytes": 524288000
+        }
+      ],
+      "observed": {
+        "/lane/b/deps/libu1-1.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000001"
+        },
+        "/lane/b/deps/libu2-2.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000002"
+        },
+        "/lane/b/deps/libu3-3.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000003"
+        },
+        "/lane/b/deps/libu4-4.rlib": {
+          "size": 524288000,
+          "modifiedNs": "100000000004"
+        }
+      },
+      "reserveMiB": 2048,
+      "headroomMiB": 3000,
+      "creditMiB": 2000,
+      "neededMiB": 3043,
+      "admitted": false
+    }
+  ]
+}

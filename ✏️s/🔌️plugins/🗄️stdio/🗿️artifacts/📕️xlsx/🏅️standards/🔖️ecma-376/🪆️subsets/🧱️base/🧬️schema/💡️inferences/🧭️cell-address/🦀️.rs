@@ -1251,7 +1251,7 @@ mod revision_stream_tests {
 
     #[test]
     fn worksheet_identity_revision_target_stays_bound() {
-        let workbook = XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() };
+        let workbook = XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() };
         let snapshot = build_minimal_xlsx(workbook);
         let address = xlsx_worksheet_address(&snapshot, "Sheet1").unwrap();
         use worksheet_identity::{WorksheetIdentityCursor, WorksheetIdentityPaths, WorksheetIdentityStatus as S};
@@ -1281,7 +1281,7 @@ mod revision_stream_tests {
     #[test]
     fn worksheet_address_retains_malformed_attribute_and_shared_string_semantics() {
         use semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr;
-        let workbook = XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }], shared_strings: vec!["retained".into()] };
+        let workbook = XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }], shared_strings: vec!["retained".into()] };
         let mut snapshot = build_minimal_xlsx(workbook);
         let original = xlsx_worksheet_address(&snapshot, "Sheet1").unwrap();
         let part = snapshot.xml_part_mut(&original.part_path).unwrap();

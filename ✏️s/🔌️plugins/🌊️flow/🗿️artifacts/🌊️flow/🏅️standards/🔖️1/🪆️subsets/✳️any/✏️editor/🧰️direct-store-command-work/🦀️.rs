@@ -20,28 +20,15 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectSto
         }
         match command {
             FlowCommand::SetPreviewOff(payload) if payload.ids.len() <= FLOW_STORE_MAX_MUTATION_ITEMS && payload.ids.iter().map(String::len).fold(0, usize::saturating_add) <= FLOW_STORE_MAX_TEXT_BYTES => {
-                Some(payload.ids.len().saturating_mul(FLOW_STORE_MAX_SCENE_ITEMS.max(1)).max(1))
+                FLOW_DIRECT_STORE_CAPACITY.rows_for_items(1)
             }
             FlowCommand::SetPreviewOff(_) => None,
             FlowCommand::RemoveWidget(_) => flow_content_child(snapshot, &context?.children).filter(|child| child.nodes.len() <= FLOW_STORE_MAX_SCENE_ITEMS).map(|child| child.nodes.len().max(1)),
             FlowCommand::Disconnect(_) => flow_content_child(snapshot, &context?.children).filter(|child| child.edges.len() <= FLOW_STORE_MAX_SCENE_ITEMS).map(|child| child.edges.len().max(1)),
             FlowCommand::DeleteSelection(_) => match interaction.selection.get(FLOW_INTERACTION_GRAPH) {
                 Some(selection) if selection.ids.len() <= FLOW_STORE_MAX_MUTATION_ITEMS && selection.ids.iter().map(String::len).fold(0, usize::saturating_add) <= FLOW_STORE_MAX_TEXT_BYTES => {
-                    flow_content_child(snapshot, &context?.children).filter(|child| child.nodes.len() <= FLOW_STORE_MAX_SCENE_ITEMS && child.edges.len() <= FLOW_STORE_MAX_SCENE_ITEMS).map(|child| {
-                        selection
-                            .ids
-                            .iter()
-                            .fold(0usize, |extent, target| {
-                                extent.saturating_add(if target.starts_with(FLOW_GRAPH_EDGE_TARGET_PREFIX) {
-                                    child.edges.len().max(1)
-                                } else if target.starts_with(FLOW_GRAPH_NODE_TARGET_PREFIX) {
-                                    child.nodes.len().max(1)
-                                } else {
-                                    1
-                                })
-                            })
-                            .max(1)
-                    })
+                    let child = flow_content_child(snapshot, &context?.children)?;
+                    (child.nodes.len() <= FLOW_STORE_MAX_SCENE_ITEMS && child.edges.len() <= FLOW_STORE_MAX_SCENE_ITEMS).then(|| FLOW_DIRECT_STORE_CAPACITY.rows_for_items(child.nodes.len().saturating_add(child.edges.len()).max(1)))?
                 }
                 Some(_) => None,
                 None => Some(1),
@@ -49,13 +36,14 @@ impl ArtifactCommandWork<semio_plugin::EditorApp<FlowPlayApp>> for FlowDirectSto
             FlowCommand::PatchFlowWidgets(payload)
                 if payload.widget_ids.len() <= FLOW_STORE_MAX_MUTATION_ITEMS && payload.widget_ids.iter().map(String::len).fold(payload.field.len().saturating_add(payload.value.len()), usize::saturating_add) <= FLOW_STORE_MAX_TEXT_BYTES =>
             {
-                flow_content_child(snapshot, &context?.children).filter(|child| child.nodes.len() <= FLOW_STORE_MAX_SCENE_ITEMS).map(|child| child.nodes.len().saturating_mul(payload.widget_ids.len().max(1)).max(1))
+                let child = flow_content_child(snapshot, &context?.children)?;
+                (child.nodes.len() <= FLOW_STORE_MAX_SCENE_ITEMS).then(|| FLOW_DIRECT_STORE_CAPACITY.rows_for_items(payload.widget_ids.len().min(child.nodes.len()).max(1)))?
             }
             FlowCommand::PatchFlowWidgets(_) => None,
             FlowCommand::DuplicateWidget(payload) if !payload.widget_id.is_empty() && payload.widget_id.len() <= 256 => {
                 let child = flow_content_child(snapshot, &context?.children)?;
                 (child.nodes.len() <= FLOW_STORE_MAX_SCENE_ITEMS && child.edges.len() <= FLOW_STORE_MAX_SCENE_ITEMS)
-                    .then_some(child.nodes.len().saturating_add(1).saturating_mul(child.nodes.len().saturating_add(child.edges.len()).saturating_add(2)).max(1))
+                    .then(|| FLOW_DIRECT_STORE_CAPACITY.rows_for_items(2))?
             }
             FlowCommand::DuplicateWidget(_) => None,
             _ => Some(1),

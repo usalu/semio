@@ -89,3 +89,7 @@ mod shared_border_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🎟️draw-measurement/🦀️.rs"]
 mod draw_measurement_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🎟️offscreen-credits/🦀️.rs"]
+mod offscreen_credit_tests;

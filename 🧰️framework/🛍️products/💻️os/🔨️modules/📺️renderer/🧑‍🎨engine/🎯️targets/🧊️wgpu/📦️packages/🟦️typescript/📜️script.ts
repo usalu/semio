@@ -403,7 +403,7 @@ class BrowserTestScript extends BundleScript {
 class WorkerReceivingSourceScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     if (segments.length !== 0) throw new Error("test-worker-receiving-source takes no filters");
-    await runVitest(this.root, ["🧪️tests/🖌️wgpu-document-owner-move/🟦️.ts"], "../../🧪️tests/🎚️config/🟦️.ts");
+    await runVitest(this.root, ["🧪️tests/🖌️wgpu-document-owner-move/🟦️.ts", "🧪️tests/📄️surface-document/🟦️.ts"], "../../🧪️tests/🎚️config/🟦️.ts");
   }
 }
 

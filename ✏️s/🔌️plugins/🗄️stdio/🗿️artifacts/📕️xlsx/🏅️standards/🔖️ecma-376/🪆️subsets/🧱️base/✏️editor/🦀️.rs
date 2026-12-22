@@ -63,9 +63,10 @@ pub const XLSX_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.xlsx", stand
 use semio_s_artifact_stdio_xlsx_base_commands::array_creation_wire;
 pub use semio_s_artifact_stdio_xlsx_base_reference_work::array_anchor_revision;
 
-#[path = "../🧬️schema/💡️inferences/🔢️number-format/🦀️.rs"]
-pub mod number_format;
+pub use semio_s_artifact_stdio_xlsx_base_number_format as number_format;
 
+#[path = "automatic-spill.rs"]
+mod automatic_spill;
 #[path = "array-command-job.rs"]
 pub mod array_command_job;
 
@@ -246,7 +247,7 @@ pub(crate) fn xlsx_cell_revision(value: &XlsxCellValue, shared_strings: &[String
 
 /// 📄️ Creates the blank worksheet opened by a new XLSX editor session.
 pub fn new_xlsx_editor_workbook() -> XlsxWorkbook {
-    XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() }
+    XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() }
 }
 
 //#region 🔖️Command
@@ -277,7 +278,22 @@ pub fn xlsx_cell_command_from_action(action: &str, args: Option<&semio_framework
 #[derive(Default, Clone, Copy)]
 pub struct XlsxEditor;
 
+
+#[path = "🔍️draft-reference.rs"]
+mod draft_reference;
+
+/// 🔍️ Writes a revision-bound literal preview into caller-owned storage.
+pub fn draft_preview_query(_snapshot: &XlsxSnapshot, revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+    use semio_s_artifact_stdio_xlsx_base_calculation::{write_draft_answer_with_batch, XLSX_DRAFT_PREVIEW_CAPABILITY};
+    if capability != XLSX_DRAFT_PREVIEW_CAPABILITY || !admit(48_000) { return None; }
+    let admit = std::cell::RefCell::new(admit);
+    write_draft_answer_with_batch(payload, revision, output, &|sheet, references, row, col, values| draft_reference::numeric_cells(_snapshot, sheet, references, row, col, values, &mut || (admit.borrow_mut())(0)))
+}
+
 impl ArtifactEditor for XlsxEditor {
+    fn document_query(snapshot: &Self::Snapshot, revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        draft_preview_query(snapshot, revision, capability, payload, output, admit)
+    }
     type Snapshot = XlsxSnapshot;
     type Mutation = XlsxMutation;
     type Config = NoConfig;
@@ -567,7 +583,7 @@ pub fn xlsx_array_create_fields<'a>(range: &str, value: &'a str, locale: Option<
 /// 🧮️ Finishes array creation using an already resolved worksheet address.
 pub fn xlsx_array_create_finish(snapshot: &XlsxSnapshot, worksheet: cell_address::XlsxWorksheetAddress, bounds: (u32, u32, u32, u32), formula: &str, locale: Option<Locale>) -> Result<Emit<XlsxMutation>, Fault> {
     let (first_row, first_col, last_row, last_col) = bounds;
-    let creation = CreateArrayFormula { worksheet, first_row, first_col, last_row, last_col, formula: formula.into() };
+    let creation = CreateArrayFormula { worksheet, first_row, first_col, last_row, last_col, dynamic: false, formula: formula.into() };
     let next = xlsx_apply_array_creation(snapshot, &creation)
         .map_err(|_| xlsx_array_fault(locale, edit_rules::ARRAY_CREATE_UNAVAILABLE))?;
     Ok(Emit { artifact_mutations: xlsx_append_recalculated_caches(snapshot, next, vec![XlsxMutation::CreateArrayFormula(creation)]), ..Default::default() })
@@ -603,6 +619,7 @@ pub fn xlsx_set_cell_command_emit(snapshot: &XlsxSnapshot, command: &XlsxEditorC
 pub fn xlsx_set_cell_emit_fields(snapshot: &XlsxSnapshot, sheet_name: &str, row: u32, column: u32, revision: &str, value: &str, locale: Option<Locale>, fault_prefix: &'static str) -> Result<Emit<XlsxMutation>, Fault> {
     let plan = xlsx_set_cell_plan(snapshot, sheet_name, row, column, revision, value, locale, fault_prefix)?;
     if plan.is_empty() { return Ok(Emit::default()); }
+    if let Some(emit) = automatic_spill::route(snapshot, sheet_name, row, column, value, locale, plan.clone())? { return Ok(emit); }
     let part_path = match &plan[0] {
         XlsxMutation::SetCell(edit) => Some(&edit.address.part_path),
         XlsxMutation::RemoveCell(edit) => Some(&edit.address.part_path),
@@ -768,6 +785,73 @@ pub fn create_xlsx_editor() -> semio_plugin::AppDefinition {
 
 #[cfg(test)]
 mod artifact_tree_contract {
+    #[test]
+    fn draft_query_uses_the_committed_revision_without_editing() {
+        let snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(super::new_xlsx_editor_workbook());
+        let payload = br#"{"owner":"a","window":"w","revision":"7","sequence":1,"sheet":"Sheet1","row":1,"column":0,"formula":"=1+2"}"#;
+        let mut output = [0u8; 2048];
+        assert!(super::draft_preview_query(&snapshot, 7, "xlsx.formula-preview.v1", payload, &mut output, &mut |_| false).is_none());
+        let used = super::draft_preview_query(&snapshot, 7, "xlsx.formula-preview.v1", payload, &mut output, &mut |_| true).unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&output[..used]).unwrap();
+        assert_eq!(value["status"], "value");
+        assert_eq!(value["value"], "3");
+        let used = super::draft_preview_query(&snapshot, 8, "xlsx.formula-preview.v1", payload, &mut output, &mut |_| true).unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&output[..used]).unwrap();
+        assert_eq!(value["status"], "unsupported");
+        let reference = std::str::from_utf8(payload).unwrap().replace("=1+2", "=A1+1");
+        let used = super::draft_preview_query(&snapshot, 7, "xlsx.formula-preview.v1", reference.as_bytes(), &mut output, &mut |_| true).unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&output[..used]).unwrap();
+        assert_eq!(value["status"], "unsupported");
+    }
+
+    #[test]
+    fn draft_query_reads_explicit_numeric_cell_without_editing() {
+        let mut workbook = super::new_xlsx_editor_workbook();
+        workbook.sheets[0].cells.push(semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCell { row: 1, col: 0, value: super::XlsxCellValue::Number(4.0) });
+        let snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(workbook);
+        let payload = br#"{"owner":"a","window":"w","revision":"7","sequence":1,"sheet":"Sheet1","row":1,"column":1,"formula":"=A1+2"}"#;
+        let mut output = [0u8; 2048];
+        let used = super::draft_preview_query(&snapshot, 7, "xlsx.formula-preview.v1", payload, &mut output, &mut |_| true).unwrap();
+        let answer: serde_json::Value = serde_json::from_slice(&output[..used]).unwrap();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🧮️draft-preview/🔣️.json")).unwrap();
+        assert_eq!(answer["value"], fixture["referenceCases"][0]["expected"].as_i64().unwrap().to_string());
+        let wrong_sheet = std::str::from_utf8(payload).unwrap().replace("Sheet1", "Other");
+        let used = super::draft_preview_query(&snapshot, 7, "xlsx.formula-preview.v1", wrong_sheet.as_bytes(), &mut output, &mut |_| true).unwrap();
+        let answer: serde_json::Value = serde_json::from_slice(&output[..used]).unwrap();
+        assert_eq!(answer["status"], "unsupported");
+    }
+
+    #[test]
+    fn draft_query_ranges_respect_blanks_bounds_and_self_reference() {
+        use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCell;
+        let mut workbook = super::new_xlsx_editor_workbook();
+        for (row, value) in [(1, 2.0), (3, 4.0)] { workbook.sheets[0].cells.push(XlsxCell { row, col: 0, value: super::XlsxCellValue::Number(value) }); }
+        let snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(workbook);
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🧮️draft-preview/🔣️.json")).unwrap();
+        for case in fixture["rangeCases"].as_array().unwrap() {
+            let payload = format!(r#"{{"owner":"a","window":"w","revision":"7","sequence":1,"sheet":"Sheet1","row":1,"column":1,"formula":"{}"}}"#, case["formula"].as_str().unwrap());
+            let mut output = [0u8; 2048];
+            let used = super::draft_preview_query(&snapshot, 7, "xlsx.formula-preview.v1", payload.as_bytes(), &mut output, &mut |_| true).unwrap();
+            let answer: serde_json::Value = serde_json::from_slice(&output[..used]).unwrap();
+            if let Some(expected) = case["expected"].as_i64() { assert_eq!(answer["value"], expected.to_string(), "{}", case["formula"]); }
+            else if let Some(error) = case["expectedError"].as_str() { assert_eq!(answer["value"], error); }
+            else { assert_eq!(answer["status"], "unsupported", "{}", case["formula"]); }
+        }
+    }
+
+    #[test]
+    fn draft_query_ranges_refuse_cached_formula_values() {
+        use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCell;
+        let mut workbook = super::new_xlsx_editor_workbook();
+        workbook.sheets[0].cells.push(XlsxCell { row: 3, col: 0, value: super::XlsxCellValue::Formula { expr: "1+1".into(), cached: Some(Box::new(super::XlsxCellValue::Number(99.0))) } });
+        let snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(workbook);
+        let payload = br#"{"owner":"a","window":"w","revision":"7","sequence":1,"sheet":"Sheet1","row":1,"column":1,"formula":"=SUM(A1:A5)"}"#;
+        let mut output = [0u8; 2048];
+        let used = super::draft_preview_query(&snapshot, 7, "xlsx.formula-preview.v1", payload, &mut output, &mut |_| true).unwrap();
+        let answer: serde_json::Value = serde_json::from_slice(&output[..used]).unwrap();
+        assert_eq!(answer["status"], "unsupported");
+    }
+
     /// 🧪️ The manifest declares the artifact tab and the editor renders its tree of entity rows.
     #[test]
     fn declares_the_artifact_tab_and_renders_a_non_empty_entity_tree() {

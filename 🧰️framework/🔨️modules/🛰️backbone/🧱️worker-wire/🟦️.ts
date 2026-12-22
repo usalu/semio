@@ -1,3 +1,4 @@
+import { parseBrowserDocumentQuery } from "../../🌐️browser-bundle/🔍️document-query/🟦️.ts";
 /** 🧱️ Backbone worker wire: the framed request and response encoders and decoders of the backbone worker protocol. */
 
 import { parseRetainedCloneGrant } from "../../🌱️value/📦️packages/🟦️typescript/🧬️retained-clone/🌐️wire/🟦️.ts";
@@ -73,6 +74,7 @@ export function decodeBackboneWorkerRequest(wire: Uint8Array): BackboneWorkerReq
   if (parsed.kind === "service-contributions") return parseInstalledServiceContributionsV1(parsed);
   if (parsed.kind === "service-operation") return parseInstalledServiceOperationV1(parsed);
   if (typeof parsed.kind === "string" && parsed.kind.startsWith("directory-administration-")) return parseDirectoryAdministrationWorkerRequestV1(parsed);
+  if (parsed.kind === "browser-actor-document-query" || parsed.kind === "browser-actor-document-query-cancel") return parseBrowserDocumentQuery(parsed) as Extract<BackboneWorkerRequest, { kind: "browser-actor-document-query" | "browser-actor-document-query-cancel" }>;
   if (parsed.kind === "browser-actor-action") {
     const clientInstanceId = workerWireClientInstanceIdV1(parsed.clientInstanceId);
     if (clientInstanceId === null) throw new Error("backbone worker request: invalid client instance id");
@@ -169,6 +171,7 @@ export function encodeBackboneWorkerResponse(response: BackboneWorkerResponse): 
 /** 🧵️ Decodes a worker response/event wire payload from the wasm actor. */
 export function decodeBackboneWorkerResponse(wire: Uint8Array): BackboneWorkerResponse {
   const parsed = parseBackboneWorkerWire(wire, (value) => value as Record<string, unknown>);
+  if (parsed.kind === "browser-actor-document-query-result") return parseBrowserDocumentQuery(parsed) as Extract<BackboneWorkerResponse, { kind: "browser-actor-document-query-result" }>;
   if (parsed.kind === "signed-original-media-reply") return parseSignedOriginalMediaWorkerReply(parsed);
   if (parsed.kind === "browser-actor-witness-offer") return parseWitnessExchangeV1(parsed) as Extract<BackboneWorkerResponse, { kind: "browser-actor-witness-offer" }>;
   if (parsed.kind === "browser-actor-action-result" || parsed.kind === "browser-actor-claimed-download-offer" || parsed.kind === "browser-actor-operation-completion") {

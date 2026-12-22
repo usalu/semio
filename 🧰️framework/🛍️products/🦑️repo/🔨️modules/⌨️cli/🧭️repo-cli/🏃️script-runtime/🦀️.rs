@@ -3,6 +3,7 @@
 pub(super) use semio_framework_repo_launcher_workspaces as namespace;
 
 use semio_framework_repo_runtime_adoption as adoption;
+use semio_framework_repo_library_build_graph::native_graph_output;
 
 use super::version::{registry, runtime_environment_supported, PreparationInterrupt};
 pub(crate) use super::version::observe_cancellation;
@@ -294,7 +295,7 @@ pub(super) fn prepare_workspace(root: &Path, registry: &Value, args: &[String], 
         Namespace::Managed => Some(Ok(())),
         Namespace::Detached if !allow_detached => deny("workspaceDetached", root.join("node_modules"), root.display()),
         Namespace::Drifted if !allow_detached => {
-            if let Some(code) = crate::repo_cli::build_request::reinstall::heal(args) { return Some(Err(code)); }
+            if let Some(code) = crate::repo_cli::heal_installation(args) { return Some(Err(code)); }
             deny("workspaceDrifted", root.join(namespace::rejected_declaration(root).unwrap_or("node_modules")), root.display())
         }
         Namespace::Detached | Namespace::Drifted => Some(Ok(())),
@@ -490,6 +491,21 @@ fn acquire_runtime<'a>(
 pub struct RegistryHandoff {
     binding: OsString,
     cargo_provider: Option<PathBuf>,
+    fleet_reader: Option<PathBuf>,
+}
+
+fn fleet_run_route(args:&[String])->bool{
+    let Some(index)=version::native_build_operation_index(args) else{return false;};
+    if args[index]!="fleet"{return false;}
+    let mut words=args[index+1..].iter().map(String::as_str);
+    while let Some(word)=words.next(){
+        if word=="--"{return false;}
+        let (key,value)=word.split_once('=').map_or((word,None),|(key,value)|(key,Some(value)));
+        if matches!(key,"--on"|"--language"|"--tool"|"--workers"|"--graph-policy"|"--platform"|"--capability"|"--headroom"|"--memory"|"--seconds"){
+            if value.or_else(||words.next()).is_none_or(|value|value.is_empty()||value.starts_with('-')){return false;}
+        }else if matches!(word,"--json"|"--detail") {continue;} else {return word=="run";}
+    }
+    false
 }
 
 impl RegistryHandoff {
@@ -497,7 +513,8 @@ impl RegistryHandoff {
         let binding=registry.handoff(root)?;
         let cargo_provider=(kind==Some("build")&&registry.supported&&runtime_environment_supported(&registry.document["cache"])
             &&super::entrypoint::native_build_owner(args)==Some("test-file")).then(native_frontend_executable).flatten();
-        Some(Self {binding,cargo_provider})
+        let fleet_reader=(kind==Some("build")&&registry.supported&&runtime_environment_supported(&registry.document["cache"])&&fleet_run_route(args)).then(native_frontend_executable).flatten();
+        Some(Self {binding,cargo_provider,fleet_reader})
     }
 
     /// 📎 Supplies the registry argument before the original argv and the authorized Cargo provider.
@@ -508,6 +525,10 @@ impl RegistryHandoff {
             super::test_file_cargo::configure(command,executable);
         }else{
             super::test_file_cargo::clear_binding(command);
+        }
+        if let Some(executable)=&self.fleet_reader{
+            configure_build_executable(command,executable);
+            command.env("SEMIO_FLEET_NATIVE_READER",executable);
         }
     }
 }
@@ -557,8 +578,7 @@ fn serve_fresh_direct(root: &Path, args: &[String], registry: &Value, env: versi
         ("🧭️selection/🏃️run-many/🧬️schema/🔣️.json", run_many_request::SCHEMA),
         ("🧬️schema/🚪️admission.json", pinned_plan::ADMISSION),
         ("🕸️graph/🏭️native-producer/🧬️schema/task-overlay.json", selected_source::SCHEMA),
-    ].iter().all(|(path, contract)| namespace::bounded_file(&root.join(BUILD).join(path), contract.len() as u64)
-        .is_some_and(|bytes| bytes == contract.as_bytes()));
+    ].iter().all(|(path, contract)| namespace::exact_file(&root.join(BUILD).join(path), contract.as_bytes()));
     let admitted = contracts();
     if stop() { return finish(run, 130); }
     if !admitted { return None; }
@@ -588,8 +608,28 @@ fn serve_fresh_direct(root: &Path, args: &[String], registry: &Value, env: versi
     finish(run, code)
 }
 
+/// 🗓️ Carries the parsed read-only request from native startup to the current graph owner.
+pub struct EarlyTaskPlan(super::build_queries::current_plan::ReadOnlyPlan);
+
+pub fn early_task_plan(args: &[String]) -> Option<EarlyTaskPlan> {
+    use super::{build_queries::current_plan, build_request::reinstall, entrypoint};
+    let env = |name: &str| std::env::var(name).ok();
+    current_plan::before_mesh_candidate(args, || {
+        entrypoint::promotion_requested(&env)
+            || semio_framework_repo_graph_pinned_snapshot::coordinates(&env).is_some()
+            || reinstall::is_install(entrypoint::command_words(args))
+    }).then(|| current_plan::request(args, &env)).flatten().map(EarlyTaskPlan)
+}
+
+fn allows_native_build(kind: &str, env: version::Environment<'_>) -> bool {
+    kind == "build" && !super::entrypoint::promotion_requested(env)
+}
+
 /// 🚀️ Runs an attached build, script or workspace entry, or seals its registry for the retained launcher.
-pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, handoff: &mut Option<RegistryHandoff>) -> Option<i32> {
+pub fn try_run(
+    kind: &str, input: super::entrypoint::RuntimeArguments<'_>, handoff: &mut Option<RegistryHandoff>,
+    early_task_plan: Option<EarlyTaskPlan>, before_runtime: impl FnOnce(),
+) -> Option<i32> {
     let args = input.options;
     let env = |name: &str| std::env::var(name).ok();
     let non_unicode = |name: &str| std::env::var_os(name).is_some_and(|value| value.to_str().is_none());
@@ -626,31 +666,32 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
         let path = std::env::var_os("PATH");
         let mut record = None;
         let build_owner = if kind == "build" { super::entrypoint::native_build_owner(args) } else { None };
-        if build_owner == Some("stage") && !selected_runtime {
+        let native_build = allows_native_build(kind, &env);
+        let native_owner = build_owner.filter(|_| native_build);
+        if native_owner == Some("stage") && !selected_runtime {
             if let Some(code) = stage_lock::try_run(&input, root, &cwd, &executable, &registry.document, &env) { return Some(code); }
         }
-        if build_owner == Some("capacity") && !selected_runtime {
+        if native_owner == Some("capacity") && !selected_runtime {
             if let Some(code)=super::capacity_observation::try_capacity_run(&CapacityRuntime,&super::capacity_observation::Invocation{arguments:input.arguments,options:input.options,tail:input.tail},root,&cwd,&executable,&registry.document,&env){return Some(code);}
         }
-        if build_owner == Some("tools") && !selected_runtime && input.tail.is_empty() {
+        if native_owner == Some("tools") && !selected_runtime && input.tail.is_empty() {
             if let Some(code) = super::tools::verify::serve(root, args, &registry.document, &env, &executable) { return Some(code); }
             if let Some(code) = super::tools::setup_warm::serve(root, args, &registry.document, &env) { return Some(code); }
         }
-        let fresh = native_graph::fresh_route(build_owner, args, &env, selected_runtime,
-            || super::entrypoint::promotion_requested(&env), !input.tail.is_empty());
-        if fresh == Some(native_graph::FreshRoute::Graph) {
+        let fresh = native_graph_output::fresh_route(native_owner, args, &env, selected_runtime,
+            || !native_build, !input.tail.is_empty());
+        if fresh == Some(native_graph_output::FreshRoute::Graph) {
             if let Some(cancelled) = observe_cancellation() {
                 if let Some(code) = super::help::refuse_build_syntax(args, &registry.document, &env) { return Some(code); }
                 return Some(native_graph::serve_fresh(root, &executable, args, &registry.document, &env, &cancelled));
             }
         }
-        let requests = build_owner.map(super::entrypoint::native_graph_requests);
-        let accepts = |request| kind == "build" && input.tail.is_empty()
+        let requests = native_owner.map(super::entrypoint::native_graph_requests);
+        let accepts = |request| native_build && input.tail.is_empty()
             && requests.is_none_or(|declared| declared.contains(&request));
-        let fresh_plan = (kind == "build" && build_owner == Some("run") && input.tail.is_empty() && !selected_runtime
-            && !super::entrypoint::promotion_requested(&env))
+        let fresh_plan = (native_owner == Some("run") && input.tail.is_empty() && !selected_runtime)
             .then(|| semio_framework_repo_library_build_graph::fresh_direct::words(args, &env, || super::build_queries::pinned_inputs::plan_words(args, &env))).flatten();
-        let task_cache = kind == "build" && input.tail.is_empty() && !selected_runtime
+        let task_cache = native_build && input.tail.is_empty() && !selected_runtime
             && task_cache_status::selects(args, &registry.document, &env);
         let pinned = (accepts("pinned-inputs") && !selected_runtime).then(|| {
             use semio_framework_repo_graph_pinned_snapshot::Request;
@@ -664,7 +705,8 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
         let pinned_plan = (accepts("pinned-task-plan") && !selected_runtime)
             .then(|| super::build_queries::pinned_inputs::pinned_plan_request(args,&env)).flatten();
         let current_plan = (accepts("current-task-plan") && !selected_runtime && pinned_plan.is_none())
-            .then(|| super::build_queries::current_plan::request(args,&env)).flatten();
+            .then(|| early_task_plan.map(|request| request.0).or_else(|| super::build_queries::current_plan::request(args, &env)))
+            .flatten();
         let catalogue = (accepts("current-catalogue") && !selected_runtime).then(|| {
             use semio_framework_repo_library_build_graph::{public_catalogue::Query, registered_default_tool};
             Query::parse(args, &env, registered_default_tool())
@@ -702,9 +744,10 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
                 if result.is_some() { return result; }
             }
         }
-        if kind == "build" && !selected_runtime {
+        before_runtime();
+        if native_build && !selected_runtime {
             if let Some(cancelled) = observe_cancellation() {
-                if let Some(code) = parking::door::park(build_owner, args, &env, &cancelled) {
+                if let Some(code) = parking::door::park(native_owner, args, &env, &cancelled) {
                     if let Some(record) = record { record.finish(code); }
                     return Some(code);
                 }
@@ -818,6 +861,7 @@ fn prepare_os_mcp_prelude(root: &Path, args: &[String], eligible: bool, registry
 pub struct CapacityRuntime;
 
 impl super::capacity_observation::Runtime for CapacityRuntime {
+    fn diagnostic(&self) -> super::capacity_observation::Diagnostic { super::write_terminal_diagnostic_raw }
     fn executable(&self, root: &Path, registry: &Value, name: &str, env: version::Environment<'_>) -> Option<PathBuf> { runtime_executable(root, registry, name, &[], env, &mut None) }
     fn prepare_workspace(&self, root: &Path, registry: &Value, args: &[String], env: version::Environment<'_>) -> Option<Result<(), i32>> { prepare_workspace(root, registry, args, env, false) }
     fn configure_build_executable(&self, command: &mut Command, executable: &Path) { configure_build_executable(command, executable) }

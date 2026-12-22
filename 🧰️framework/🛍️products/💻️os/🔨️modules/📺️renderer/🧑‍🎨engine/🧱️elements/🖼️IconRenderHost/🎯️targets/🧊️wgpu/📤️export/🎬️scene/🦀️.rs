@@ -162,10 +162,6 @@ pub(super) struct ValidatedIconExportRequest {
 }
 
 impl IconExportScenePreparation {
-    pub fn asset_url(request_json: &str) -> Result<String, String> {
-        validate_request(request_json).map(|validated| crate::mesh_assets::mesh_asset_transport_url(&validated.request.asset_url))
-    }
-
     pub fn request_format(request_json: &str) -> Result<IconExportFormat, String> {
         validate_request(request_json).map(|validated| validated.format)
     }
@@ -189,7 +185,7 @@ impl IconExportScenePreparation {
             }
         };
         let asset_url = crate::mesh_assets::mesh_asset_transport_url(&request.asset_url);
-        let mesh_id = semio_plugin::world3d_mesh_id_from_url(&asset_url);
+        let mesh_id = infinite_world::world::mesh_id_from_url(&asset_url);
         let surface_id = "icon-export-surface".to_string();
         let controller_id = "icon-export-controller".to_string();
         let mut state = World3dState::request_owned(surface_id.clone(), controller_id.clone(), revision);
@@ -297,7 +293,7 @@ impl IconExportScenePreparation {
         if draw.scene_passes.iter().any(|pass| pass.viewport_mask != self.viewport_mask) {
             return Err("icon export World scene lost the requested viewport mask".into());
         }
-        match PreparedRenderInput::try_new(self.scene_revision, PREVIEW_GENERATION, draw, None, 0.0) {
+        match PreparedRenderInput::try_new_offscreen_scene(self.scene_revision, PREVIEW_GENERATION, draw) {
             Ok(input) => {
                 self.input = Some(input);
                 self.phase = Phase::Transfer;
@@ -578,7 +574,7 @@ pub(super) fn validate_request(request_json: &str) -> Result<ValidatedIconExport
         return Err("icon export shape was invalid".into());
     }
     if let Some(drawing) = &request.drawing {
-        if [drawing.visible_width, drawing.hidden_width].into_iter().any(|width| !(width > 0.0 && width <= 64.0)) {
+        if [drawing.visible_width, drawing.hidden_width, drawing.outline_width].into_iter().any(|width| !(width > 0.0 && width <= 64.0)) {
             return Err("icon drawing stroke widths must be between zero and 64 pixels".into());
         }
         if !(0.0..=10.0).contains(&drawing.line_easing) {
@@ -587,7 +583,7 @@ pub(super) fn validate_request(request_json: &str) -> Result<ValidatedIconExport
         if !(0.0..=1.0).contains(&drawing.fill_opacity) {
             return Err("icon drawing fill opacity must be between zero and one".into());
         }
-        if drawing.fill_color.iter().chain(&drawing.visible_color).chain(&drawing.hidden_color).any(|color| {
+        if drawing.fill_color.iter().chain(&drawing.visible_color).chain(&drawing.hidden_color).chain(&drawing.outline_color).any(|color| {
             color.strip_prefix('#').is_none_or(|hex| !matches!(hex.len(), 3 | 6) || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
         }) {
             return Err("icon drawing colors must use three- or six-digit hex notation".into());

@@ -4,7 +4,7 @@ name = "semio-os-channel-projection"
 version = "0.1.0"
 edition = "2021"
 rust-version.workspace = true
-description = "Bounded app-channel projection wire requests and replies"
+description = "App channel bounded projection wire protocol"
 
 [package.metadata.semio]
 role = "framework"
@@ -19,7 +19,7 @@ maxActiveLines = 4000
 workspace = true
 
 [lib]
-path = "../../../📸️projection.rs"
+path = "../../🦀️.rs"
 
 [dev-dependencies]
 serde_json = "1.0.140"

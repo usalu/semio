@@ -1,0 +1,1 @@
+{"owner":{"spaceId":"s","documentId":"d","clientInstanceId":"c","verifiedSurfaceId":"surface","activationGeneration":"1","surfaceKey":"window","surfaceRevision":2},"requests":[{"sequence":1,"capability":"xlsx.formula-preview.v1","payload":"{}","valid":true},{"sequence":0,"capability":"xlsx.formula-preview.v1","payload":"{}","valid":false}]}

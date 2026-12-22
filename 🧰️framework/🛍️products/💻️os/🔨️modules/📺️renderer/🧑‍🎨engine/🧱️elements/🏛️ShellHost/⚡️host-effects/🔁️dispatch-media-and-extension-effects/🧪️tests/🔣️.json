@@ -1,0 +1,10 @@
+{
+  "instanceId": 1,
+  "name": "clip.avi",
+  "generation": "1",
+  "callbacks": [
+    { "action": "frame", "operation": "128", "args": { "index": 0 } },
+    { "action": "frame", "operation": "129", "args": { "index": 1 } },
+    { "action": "done", "operation": "130", "args": { "frameCount": 2 } }
+  ]
+}

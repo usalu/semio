@@ -5,7 +5,7 @@ import {spawn,spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {requireTestToolV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {Blockers,fingerprint,jaccard,normalize,tokens,valueJson} from "../../🟦️.ts";
 import {runBlockerCommand} from "../../⌨️command/🟦️.ts";
 import {acquire} from "../../🗄️store/🔒️ownership/🟦️.ts";
@@ -18,13 +18,7 @@ const module_=join(import.meta.dirname,"..","..");
 const temporary=():string=>{const root=mkdtempSync(join(tmpdir(),"blockers-ts-"));mkdirSync(join(root,".git"));return root;};
 const NATIVE=process.env.SEMIO_BLOCKERS_NATIVE_REPO??"";
 const native=NATIVE!==""&&existsSync(NATIVE);
-const checkout=(start:string):string=>existsSync(join(start,".venv"))||join(start,"..")===start?start:checkout(join(start,".."));
-const judging=(candidate:string|null|undefined):candidate is string=>candidate!=null&&spawnSync(candidate,["-I","-c","import jsonschema"],{encoding:"utf8"}).status===0;
-const venvPython=(():string=>{
- const roots=[process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT,checkout(import.meta.dirname)].filter((root):root is string=>root!==undefined&&root!==""),candidates=[process.env.SEMIO_PYTHON,testPythonV1(),...roots.flatMap(root=>[join(root,".venv","bin","python"),join(root,".venv","Scripts","python.exe")])];
- return candidates.find(judging)??testPythonV1()!;
-})();
-const python=(...args:string[])=>spawnSync(venvPython,["-I",...args],{encoding:"utf8",env:{...process.env,PYTHONDONTWRITEBYTECODE:"1"}});
+const python=(...args:string[])=>spawnSync(requireTestToolV1("python"),["-I",...args],{encoding:"utf8",env:{...process.env,PYTHONDONTWRITEBYTECODE:"1"}});
 const sample=(summary:string)=>({agent:"xt",summary,category:"build",severity:"blocking",suggestion:{summary:"fix it",kind:"fix",scope:"fleet"},area:"cargo"});
 
 describe("the TypeScript twin equals the Python oracle",()=>{
@@ -43,6 +37,18 @@ describe("the TypeScript twin equals the Python oracle",()=>{
    rmSync(root,{recursive:true,force:true});
   });
  }
+});
+
+describe("the shared model vocabulary",()=>{
+ test("the command accepts the latest models as a value and as a switch",()=>{
+  for(const llm of ["opus-5-6","sonnet-5-6"])for(const flags of [["--llm",llm],[`--${llm}`]]){
+   const root=temporary();let err="";
+   const code=runBlockerCommand(["report","--summary","Cargo build hangs on lock","--severity","blocking","--category","build","--suggestion","fix it","--suggestion-kind","fix","--scope","local","--agent","a","--json",...flags],{cwd:root,root,environment:{SEMIO_FLEET_ORIGIN:"xtest"},sinks:{out:()=>{},err:text=>{err+=text;}}});
+   expect({flags,err,code}).toEqual({flags,err:"",code:0});
+   expect(readFileSync(join(new Blockers(root,"xtest").directory,"xtest.jsonl"),"utf8")).toContain(`"llm":"${llm}"`);
+   rmSync(root,{recursive:true,force:true});
+  }
+ });
 });
 
 describe("the written log is a valid semio.event/1 log",()=>{

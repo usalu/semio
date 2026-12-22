@@ -1,0 +1,10 @@
+{
+  "businessGeneration": 95,
+  "creatingPresentationGeneration": 104,
+  "successorPresentationGeneration": 105,
+  "stages": [
+    { "liveSession": true, "retainedGeneration": 104, "externalCloseMayStart": false },
+    { "liveSession": false, "retainedGeneration": 104, "externalCloseMayStart": false },
+    { "liveSession": false, "retainedGeneration": null, "externalCloseMayStart": true }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "old": "original release dispatcher",
+  "frontend": "new release frontend",
+  "dispatcher": "new separate dispatcher",
+  "expect": "separate"
+}

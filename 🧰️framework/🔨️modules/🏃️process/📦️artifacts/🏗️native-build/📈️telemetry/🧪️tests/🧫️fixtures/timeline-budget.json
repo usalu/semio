@@ -1,0 +1,15 @@
+{
+  "maximumBytes": 8,
+  "lines": [
+    "a\n",
+    "é\n",
+    "bb\n",
+    "x\n"
+  ],
+  "accepted": [
+    true,
+    true,
+    true,
+    false
+  ]
+}

@@ -110,7 +110,7 @@ test("fetched sources: a missing, partial or altered extracted registry source i
   rmSync(join(source,"src","lib.rs"));expect(await sound()).toBe(false);expect(await repair()).toBe(true);expect(readFileSync(join(source,"src","lib.rs"),"utf8")).toBe(files["src/lib.rs"]);
   writeFileSync(join(source,"Cargo.toml"),"tampered");expect(await sound()).toBe(false);expect(await repair()).toBe(true);expect(readFileSync(join(source,"Cargo.toml"),"utf8")).toBe(files["Cargo.toml"]);
   rmSync(join(source,".cargo-ok"));expect(await sound()).toBe(false);expect(await repair()).toBe(true);expect(await sound()).toBe(true);
-  writeFileSync(join(source,"extra.txt"),"tolerated");expect(await sound()).toBe(true);
+  writeFileSync(join(source,"extra.txt"),"unexpected");expect(await sound()).toBe(false);expect(await repair()).toBe(false);
   writeFileSync(crate,"corrupt");expect(await repair()).toBe(false);
  }finally{rmSync(home,{recursive:true,force:true});rmSync(work,{recursive:true,force:true});}
 });
@@ -135,6 +135,6 @@ test("fetched sources: a remembered archive listing answers without reading the 
   expect(await fetchedSourcesV1(home,port,locked,true)).toBe(true);reads.length=0;expect(await fetchedSourcesV1(home,port,locked,false)).toBe(true);expect(reads).toEqual([]);
   rmSync(join(source,"src","lib.rs"));expect(await fetchedSourcesV1(home,port,locked,false)).toBe(false);
   expect(await fetchedSourcesV1(home,port,locked,true)).toBe(true);
-  listings.set(checksum,"0".repeat(64));writeFileSync(join(source,"extra.txt"),"tolerated");reads.length=0;expect(await fetchedSourcesV1(home,port,locked,false)).toBe(true);expect(reads.length).toBe(1);expect(listings.get(checksum)).toBe(oracle);
+  listings.set(checksum,"0".repeat(64));writeFileSync(join(source,"extra.txt"),"unexpected");reads.length=0;expect(await fetchedSourcesV1(home,port,locked,false)).toBe(false);expect(reads.length).toBe(1);expect(listings.get(checksum)).toBe(oracle);
  }finally{rmSync(home,{recursive:true,force:true});rmSync(work,{recursive:true,force:true});}
 });

@@ -1,0 +1,9 @@
+{
+  "defaultUploadBytes": 33554432,
+  "offscreenUploadBytes": 16777216,
+  "defaultCommandPages": 4096,
+  "offscreenCommandPages": 256,
+  "commandsPerPage": 64,
+  "ledgerPageBytes": 16384,
+  "ledgerPages": 16383
+}

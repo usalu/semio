@@ -55,6 +55,56 @@ struct SheetRef {
     r_id: String,
 }
 
+/// 📅 Projects the workbook date epoch, retaining unknown authored values.
+pub fn project_date_1904(snapshot: &XlsxSnapshot) -> Result<Option<bool>, XlsxError> {
+    let path = snapshot.workbook_part_path().ok_or(XlsxError::MissingWorkbookRelationship)?;
+    let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
+    let bad = |detail: String| XlsxError::Xml { part: path.clone(), detail };
+    let (root, root_scope, namespace) = spreadsheet_root(document, &path, "workbook")?;
+    let XmlNode::Element { children, .. } = root else { unreachable!() };
+    let mut result = None;
+    for child in children {
+        let scope = namespace_scope(&root_scope, child);
+        if !element_matches(child, &scope, &[namespace.as_str()], "workbookPr").map_err(&bad)? { continue; }
+        if result.is_some() { return Err(bad("duplicate workbookPr".into())); }
+        let flag = attribute_value(child, &scope, &[""], "date1904").map_err(&bad)?;
+        result = Some(match flag { None | Some("0" | "false") => Some(false), Some("1" | "true") => Some(true), Some(_) => None });
+    }
+    Ok(result.unwrap_or(Some(false)))
+}
+
+/// 📅 Converts a workbook serial day using its declared date system.
+pub fn xlsx_date_from_serial(day: u64, date_1904: bool) -> Option<(u32, u32, u32)> {
+    if !date_1904 {
+        match day {
+            0 => return Some((1900, 1, 0)),
+            60 => return Some((1900, 2, 29)),
+            _ => {}
+        }
+    }
+    let origin = if date_1904 { 1904 } else { 1900 };
+    let elapsed = if date_1904 { day } else { day.checked_sub(if day > 60 { 2 } else { 1 })? };
+    let year_start = |year: u32| {
+        let prior = u64::from(year - 1);
+        365 * prior + prior / 4 - prior / 100 + prior / 400
+    };
+    let absolute = year_start(origin).checked_add(elapsed)?;
+    if absolute >= year_start(10_000) { return None; }
+    let (mut year, mut next_year) = (origin, 10_000);
+    while next_year - year > 1 {
+        let middle = year + (next_year - year) / 2;
+        if year_start(middle) <= absolute { year = middle; } else { next_year = middle; }
+    }
+    let mut days = absolute - year_start(year);
+    let leap = year_start(year + 1) - year_start(year) == 366;
+    let months = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    for (month, length) in months.into_iter().enumerate() {
+        if days < length { return Some((year, month as u32 + 1, days as u32 + 1)); }
+        days -= length;
+    }
+    None
+}
+
 /// 🏷️ One workbook or worksheet scoped defined name and its formula text.
 #[derive(Clone, Debug, PartialEq)]
 pub struct XlsxDefinedName {
@@ -429,6 +479,7 @@ pub(crate) fn workbook_from_snapshot(snapshot: &XlsxSnapshot, collect: bool) -> 
         if collect { sheets.push(XlsxSheet { name: sheet_ref.name.clone(), cells }); }
     }
 
-    Ok(XlsxWorkbook { sheets, shared_strings })
+    let date_1904 = project_date_1904(snapshot)?.ok_or_else(|| XlsxError::Malformed("invalid workbook date system".into()))?;
+    Ok(XlsxWorkbook { date_1904, sheets, shared_strings })
 }
 

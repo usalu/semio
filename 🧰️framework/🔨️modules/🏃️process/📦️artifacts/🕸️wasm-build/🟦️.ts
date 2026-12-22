@@ -22,7 +22,7 @@ import { join, resolve,relative,isAbsolute,dirname } from "node:path";
 import { validateJsonSchemaSubset } from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { collectArtifactFiles } from "../🗂️files/🟦️.ts";
 import {runOwnedCommand,isOwnedCommandFailureV1} from "../../🎛️owned-execution/🟦️.ts";
-import { admitCargoSelectionV1, type AdmittedCargoSourceRosterV1, type CargoSourceBoundaryPolicyV1 } from "../🏗️native-build/📥️source/🎟️admission/🟦️.ts";
+import { admitCargoSelectionV1, thinAdmittedCargoSelectionV1, type AdmittedCargoSourceRosterV1, type CargoSourceBoundaryPolicyV1 } from "../🏗️native-build/📥️source/🎟️admission/🟦️.ts";
 import {RetainedCargoSourcesV1,type CargoSourceProvenanceV1} from "../🏗️native-build/📥️source/📎️retained/🟦️.ts";
 import {publishCargoSourceDriftV1,watchCargoSourceDriftV1} from "../🏗️native-build/📥️source/👁️drift/🟦️.ts";
 import{withCargoCompilerInputsV1,type CargoCompilerInputsPortV1}from"../🏗️native-build/📥️inputs/🟦️.ts";
@@ -58,8 +58,8 @@ export type WasmBuildExecutionPortV1 = Readonly<{ run: (command: string, args: r
 
 /** 📏️ Admits one wasm-bindgen Cargo selection through the one Source admission owner, keyed by the policy's repository root.
  * @see ../🏗️native-build/📥️source/🎟️admission/🟦️.ts */
-export function admitWasmCargoSourcesV1(args: readonly string[], options: Readonly<{ cwd: string; environment: Readonly<Record<string,string|undefined>>; policy: WasmBuildPolicyV1; storage:NativeStorageReservationV1;control: CompilerAdmissionControl }>): Promise<AdmittedCargoSourceRosterV1> {
-  if(!options.storage)throw Error("Original enforcing WASM compiler store required");return admitCargoSelectionV1({ workspaceRoot: options.policy.workspaceRoot, cwd: options.cwd, args, environment: options.environment, sourceBoundary: options.policy.sourceBoundary,storage:options.storage }, options.control);
+export async function admitWasmCargoSourcesV1(args: readonly string[], options: Readonly<{ cwd: string; environment: Readonly<Record<string,string|undefined>>; policy: WasmBuildPolicyV1; storage:NativeStorageReservationV1;control: CompilerAdmissionControl }>): Promise<AdmittedCargoSourceRosterV1> {
+  if(!options.storage)throw Error("Original enforcing WASM compiler store required");return thinAdmittedCargoSelectionV1(await admitCargoSelectionV1({ workspaceRoot: options.policy.workspaceRoot, cwd: options.cwd, args, environment: options.environment, sourceBoundary: options.policy.sourceBoundary,storage:options.storage }, options.control),options.control);
 }
 const wasmPolicySchema = JSON.parse(readFileSync(new URL("./🧬️schema/🔣️.json", import.meta.url), "utf8"));
 function admitWasmPolicy(value: unknown): WasmBuildPolicyV1 {

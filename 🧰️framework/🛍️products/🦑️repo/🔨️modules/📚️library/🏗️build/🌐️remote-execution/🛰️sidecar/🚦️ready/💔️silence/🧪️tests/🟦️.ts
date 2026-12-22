@@ -41,6 +41,13 @@ test("the threshold follows the beat the worker declares in its record, bounded 
  expect(readySidecarSilenceV1({status:declared("running",90_000,-5),nowMs:1_000_000}).state,"an invalid beat falls back to the policy").toBe("silent");
 });
 
+test("named worker requires the refreshing sidecar beat, independent of the machine heartbeat",()=>{
+ const now=1000000,heartbeatMs=now,status={ready:true,state:"ready",refreshing:true,updatedMs:now-beat*P.silentBeatsMaximum,beatMilliseconds:beat};
+ expect(readyWorkerLivenessV1({status,heartbeatMs,nowMs:now}).liveness).toBe("ready");
+ expect(readyWorkerLivenessV1({status,heartbeatMs,nowMs:now,requireSidecarBeat:true}).liveness).toBe("silent");
+ expect(readyWorkerLivenessV1({status:{...status,updatedMs:now-beat*P.silentBeatsMaximum+1},heartbeatMs,nowMs:now,requireSidecarBeat:true}).liveness).toBe("ready");
+});
+
 test("worker liveness: a record is never trusted alone, the heartbeats of the machine decide offline first",()=>{
  const now=10_000_000,at=(age:number|null)=>age===null?null:now-age,work=(age:number,state="running")=>({ready:false,state,updatedMs:now-age});
  const live=(status:unknown,heartbeat:number|null)=>readyWorkerLivenessV1({status,heartbeatMs:at(heartbeat),nowMs:now});

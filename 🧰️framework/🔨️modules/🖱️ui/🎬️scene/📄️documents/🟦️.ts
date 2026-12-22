@@ -76,6 +76,7 @@ export type IconRenderScene = {
   readonly requestJson: string;
   readonly footer?: string;
   readonly frameJson?: string;
+  readonly lanes?: readonly SceneLaneRef[];
 };
 
 /** 🗂️ A virtual-file-system browser surface scene payload — mirrors the wasm `componentScene` node's `virtualFileSystem` field. */

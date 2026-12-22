@@ -447,7 +447,7 @@ export async function readNativeStorageCommittedMountedChildV1(parent:NativeStor
   const observation=await readNativeStorageMountedChildV1(parent,directory,leaseDirectory,control);
   const receipt=readNativeImageRetirementFileV1(join(directory,"image.json"),4096);
   if(receipt.stamp!==observation.receipt)throw Error("Original mounted child receipt changed");
-  const staged=readPublishedNativeFundedStageReceiptV1(directory,observation.image,JSON.parse(receipt.bytes.toString("utf8")));
+  const staged=await readPublishedNativeFundedStageReceiptV1(directory,observation.image,JSON.parse(receipt.bytes.toString("utf8")),control);
   if(!staged)throw Error("Original funded mounted stage receipt required");
   requirePublishedNativeFundedStageAllocationV1(staged.publication,request,allocation);
   check();requireNativeFundedStageReceiptUnchangedV1(staged);if(readNativeImageRetirementFileV1(join(directory,"image.json"),4096).stamp!==receipt.stamp)throw Error("Original mounted child receipt changed");

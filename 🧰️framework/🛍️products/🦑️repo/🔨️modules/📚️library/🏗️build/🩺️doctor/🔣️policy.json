@@ -105,7 +105,13 @@
       "🧪️tests",
       "🧫️fixtures"
     ],
-    "walkEntries": 20000
+    "walkEntries": 20000,
+    "provisionCommands": {
+      "darwin": "repo tools setup all",
+      "linux": "repo setup native",
+      "win32": "repo setup native",
+      "default": "repo cache status"
+    }
   },
   "dependencies": {
     "orphanCountWarn": 12,

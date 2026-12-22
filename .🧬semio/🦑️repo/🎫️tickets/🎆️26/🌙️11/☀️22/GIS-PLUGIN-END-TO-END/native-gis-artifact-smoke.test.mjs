@@ -12,15 +12,15 @@ const digest = python.stdout.trim();
 
 for (const row of cases) test(row.id, async () => {
   const artifactId = "fixture-" + row.kind;
-  const revision = row.stamped ? { artifactId, headEditId: "initial", cursor: "1" } : null;
+  const contentStamp = { artifactId, contentSha256: "c".repeat(64), kind: "snapshot-content/v1" };
   const pluginId = "gis";
   const pair = { packBytes: Buffer.from(body.packBase64, "base64").length, sprBytes: Buffer.from(body.sprBase64, "base64").length };
   const sizeBytes = pair.packBytes + pair.sprBytes;
   const kindSchema = row.kind + "/v1";
   const provenance = { artifactId, artifactKind: row.kind, source: "artifact-body", revision: { contentSha256: digest } };
   const envelope = { schema: "semio.mcp.untrusted-content/v1", provenance };
-  const created = { status: "SUCCEEDED", artifactId, kind: row.kind, pluginId, revision, sizeBytes };
-  const opened = { artifactId, artifactKind: row.kind, kind: kindSchema, sessionDocument: { pluginId }, revision, sizeBytes };
+  const created = { status: "SUCCEEDED", artifactId, kind: row.kind, pluginId, contentStamp, sizeBytes };
+  const opened = { artifactId, artifactKind: row.kind, kind: kindSchema, sessionDocument: { pluginId }, contentStamp, sizeBytes };
   const snapshot = { artifactId, ...pair, untrusted: { ...envelope, content: { ...body } } };
   const validated = { artifactId, schema: kindSchema, validation: "canonical-pair", valid: true, untrusted: { ...envelope, content: { diagnostics: [] } } };
   const finalOpen = { ...opened };
@@ -31,12 +31,12 @@ for (const row of cases) test(row.id, async () => {
     case "envelope": delete snapshot.untrusted; break;
     case "invalid": validated.valid = false; break;
     case "validation-digest": validated.untrusted.provenance = { ...provenance, revision: { contentSha256: "0".repeat(64) } }; break;
-    case "changed-head": finalOpen.revision = { ...revision, headEditId: "elsewhere" }; break;
+    case "changed-head": finalOpen.contentStamp = { ...contentStamp, contentSha256: "d".repeat(64) }; break;
   }
   const plan = [
     ["artifact_create", { artifactId, kind: row.kind }, created],
     ["artifact_open", { artifactId }, opened],
-    ["artifact_snapshot", row.stamped ? { artifactId, revision } : { artifactId }, snapshot],
+    ["artifact_snapshot", { artifactId, contentStamp }, snapshot],
     ["artifact_validate", { artifactId }, validated],
     ["artifact_open", { artifactId }, finalOpen],
   ];
@@ -48,6 +48,6 @@ for (const row of cases) test(row.id, async () => {
   }, row.kind, artifactId);
   if (!row.pass) return assert.rejects(run, assert.AssertionError);
   const result = await run;
-  assert.deepEqual(result, { revision, contentSha256: digest, ...pair });
+  assert.deepEqual(result, { contentStamp, contentSha256: digest, ...pair });
   assert.equal(cursor, plan.length);
 });

@@ -29,7 +29,7 @@ pub(super) fn mat3_mul(a: &[[f64; 3]; 3], b: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
 /// 🧵️ One 2D feature's optical-flow trajectory across frames: track identity plus `(frame_idx, x, y)`
 /// samples in the order they were observed. A track that fails forward-backward consistency is dropped
 /// from further extension but keeps its recorded history.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
 pub struct Track2d {
     pub id: u32,
     pub samples: Vec<(u32, f32, f32)>,

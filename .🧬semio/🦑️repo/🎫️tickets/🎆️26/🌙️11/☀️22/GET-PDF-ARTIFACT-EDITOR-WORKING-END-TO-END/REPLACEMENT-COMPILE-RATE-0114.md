@@ -1,0 +1,5 @@
+# Replacement compile rate
+
+Read-only sample around 01:14 UTC on 2026-12-21. The q037f48 unit journal for the preceding ten minutes recorded 42 compiler misses and 42 publications; 18 miss records name an offloaded execution. Remote claim wait had median approximately 159 ms and maximum 2669 ms. Recent individual compiler records included 25–35 second runs, so the current period includes actual local and fleet compiler work, not only cache transfer.
+
+The product log also recorded `semio_framework_replication_format` waiting one minute for 53 MiB growth before running alone, and `semio_framework_replication_presence` waiting 22 seconds for 13 MiB before admission. At the sampled instant capacity reported no playground growth waiter. The existing Cargo run uses one build job; no supported operation was found to change its concurrency or force the selected live unit to another worker in place. These observations do not predict the final link admission. No process, cache or policy change was made.

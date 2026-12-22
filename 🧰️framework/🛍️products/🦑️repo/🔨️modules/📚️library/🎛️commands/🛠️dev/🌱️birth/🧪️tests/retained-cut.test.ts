@@ -7,7 +7,7 @@ import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 test("declared variants may request an exact retained source digest",()=>{
- const db=new Database(":memory:");try{for(const row of fixture){const digest=row.flag.slice("--source-cut=".length),oracle=db.query("select ?1 in ('generation3d','gis2d','bim') and length(?2)=64 and ?2 not glob '*[^0-9a-f]*' accepted").get(row.variant,digest) as {accepted:number};expect(Boolean(oracle.accepted)).toBe(row.accepted);const request=rootDevPlaygroundRequestV1(["dev","playground",row.variant,"react","prototype",row.flag]);expect(Boolean(request)).toBe(row.accepted);if(request)expect(request.sourceCutDigest).toBe(digest);}}finally{db.close();}
+ const db=new Database(":memory:");try{for(const row of fixture){const digest=row.flag.slice("--source-cut=".length),oracle=db.query("select ?1 in ('generation3d','gis2d','bim','bitmap','grid2d','wfc2d','grid3d','wfc3d') and length(?2)=64 and ?2 not glob '*[^0-9a-f]*' accepted").get(row.variant,digest) as {accepted:number};expect(Boolean(oracle.accepted)).toBe(row.accepted);const request=rootDevPlaygroundRequestV1(["dev","playground",row.variant,"react","prototype",row.flag]);expect(Boolean(request)).toBe(row.accepted);if(request)expect(request.sourceCutDigest).toBe(digest);}}finally{db.close();}
 });
 
 test("XLSX accepts a pinned emitter only on its exact fresh React cut",()=>{
@@ -29,6 +29,19 @@ test("XLSX accepts a pinned emitter only on its exact fresh React cut",()=>{
   expect(Boolean(rootDevPlaygroundRequestV1(argv))).toBe(row.accepted);
   const request={variant:"stdio-xlsx",renderer:row.renderer,profile:row.profile,publishedEmitter:pin,sourceCut:true,...row.tail[0].startsWith("--source-cut=")?(row.tail[0]==="--source-cut=gis"?{sourceCutComponent:"gis"}:{sourceCutDigest:"a".repeat(64)}):{}};
   expect(validate(request)).toBe(row.accepted);
+ }}finally{db.close();}
+});
+
+import processRetained from "./process-retained.json" with {type:"json"};
+test("Process3D exact retained cut follows independent SQLite admission",()=>{
+ const db=new Database(":memory:"),validate=new Ajv({strict:false}).compile(schema.$defs.PlaygroundRequest),pin=["a".repeat(64),"b".repeat(64),"c".repeat(64)].join(":");
+ try{for(const row of processRetained.cases){
+  const oracle=db.query("select ?1='react' and ?2='prototype' and length(?3)=64 and ?3 not glob '*[^0-9a-f]*' and ?4 is null accepted").get(row.renderer,row.profile,row.digest,row.option??null) as {accepted:number};
+  const expected=Boolean(oracle.accepted),request={variant:"process3d",renderer:row.renderer,profile:row.profile,sourceCut:true,sourceCutDigest:row.digest,...row.option==="serve-existing"?{serveExisting:true}:row.option==="fresh-lane"?{freshLane:true}:row.option==="published-emitter"?{publishedEmitter:pin}:{}};
+  expect(expected,row.name).toBe(row.accepted);expect(Boolean(validate(request)),row.name).toBe(expected);
+  const flags=row.option===undefined?[]:row.option==="published-emitter"?["--published-emitter",pin]:["--"+row.option];
+  const actual=rootDevPlaygroundRequestV1(["dev","playground","process3d",row.renderer,row.profile,...flags,"--source-cut="+row.digest]);
+  expect(Boolean(actual),row.name).toBe(expected);if(actual)expect(actual.sourceCutDigest).toBe(row.digest);
  }}finally{db.close();}
 });
 

@@ -74,6 +74,16 @@ export class ImageDegradedErrorV1 extends Error{
   super(en+" | "+de);this.name="ImageDegradedErrorV1";this.partition=partition;this.minimumBytes=minimumBytes;this.hostFreeBytes=hostFreeBytes;this.en=en;this.de=de;
  }
 }
+const noticedDegradedImagesV1=new Set<string>();
+/** 🛤️ Runs `backed` (the work that needs the cache image) and, when the host cannot spare the image (`ImageDegradedErrorV1`), prints its bilingual notice once per partition and continues with `direct` (the direct, unbacked lane that creates no image); every other error propagates. `notice` writes one line and `noticed` is the set of partitions already announced.
+ * @see ImageDegradedErrorV1 */
+export async function withImageDegradedDirectLaneV1<T>(backed:()=>Promise<T>,direct:()=>Promise<T>,notice:(line:string)=>void=line=>{process.stderr.write(line+"\n");},noticed:Set<string>=noticedDegradedImagesV1):Promise<T>{
+ try{return await backed();}catch(error){
+  if(!(error instanceof ImageDegradedErrorV1))throw error;
+  if(!noticed.has(error.partition)){noticed.add(error.partition);notice(error.en+" / "+error.de);}
+  return direct();
+ }
+}
 /** 🪶️ The capacity a new image is born with on a host that holds only `hostFreeBytes`: `hdiutil resize` refuses any size beyond the free bytes of the host volume although the backing stays sparse (`nativeImageSparseAdmissionBytesV1`), so a declaration the host cannot hold is cut down to the free bytes less the initial extent (aligned down to whole MiB), never below 64 MiB or the declaration when that is smaller. Pure and language-agnostic.
  * @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🟦️.ts */
 export function hostFitCapacityV1(capacityBytes:number,hostFreeBytes:number):number{

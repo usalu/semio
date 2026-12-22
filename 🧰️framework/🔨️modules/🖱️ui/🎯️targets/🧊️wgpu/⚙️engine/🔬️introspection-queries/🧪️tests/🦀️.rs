@@ -112,9 +112,9 @@ fn presented_tree_alias_rejects_a_different_original_caller() {
 fn resource_probe_requires_matching_surface_family_and_scene() {
     for row in include_str!("surface-pair.csv").lines().skip(1) {
         let fields:Vec<_>=row.split(',').collect();
-        let contract=match fields[0] {"world"=>ui_contract::SurfaceKind::World3d,"canvas"=>ui_contract::SurfaceKind::Canvas2d,_=>ui_contract::SurfaceKind::Table};
-        let declaration=match fields[1] {"world"=>semio_ui_declaration::ui::SurfaceKind::World3d,"canvas"=>semio_ui_declaration::ui::SurfaceKind::Canvas2d,_=>semio_ui_declaration::ui::SurfaceKind::Table};
-        assert_eq!(resource_scene_matches(contract,declaration,fields[2]=="1",fields[3]=="1"),fields[4]=="1","{row}");
+        let contract=match fields[0] {"world"=>ui_contract::SurfaceKind::World3d,"canvas"=>ui_contract::SurfaceKind::Canvas2d,"icon"=>ui_contract::SurfaceKind::IconRender,_=>ui_contract::SurfaceKind::Table};
+        let declaration=match fields[1] {"world"=>semio_ui_declaration::ui::SurfaceKind::World3d,"canvas"=>semio_ui_declaration::ui::SurfaceKind::Canvas2d,"icon"=>semio_ui_declaration::ui::SurfaceKind::IconRender,_=>semio_ui_declaration::ui::SurfaceKind::Table};
+        assert_eq!(resource_scene_matches(contract,declaration,fields[2]=="1",fields[3]=="1",fields[4]=="1"),fields[5]=="1","{row}");
     }
 }
 

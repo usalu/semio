@@ -1,0 +1,32 @@
+[
+ {
+  "scope": ".",
+  "reason": [
+   {
+    "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📊️fleet/📦️packages/🦀️rust/Cargo.toml",
+    "package": "semio-framework-repo-dashboard-fleet"
+   },
+   {
+    "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🏛️laws/📦️packages/🦀️rust/Cargo.toml",
+    "package": "semio-framework-repo-dashboard-terminal-laws"
+   },
+   {
+    "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust/Cargo.toml",
+    "package": "semio-framework-repo-source-materialization"
+   }
+  ]
+ },
+ {
+  "scope": "🧰️framework",
+  "reason": [
+   {
+    "manifest": "🧰️framework/Cargo.toml",
+    "package": "(workspace manifest)"
+   },
+   {
+    "manifest": "🧰️framework/🔨️modules/🧪️test/🧫️fixture-update/📦️packages/🦀️rust/Cargo.toml",
+    "package": "semio-framework-test-fixture-update (new member)"
+   }
+  ]
+ }
+]

@@ -1,0 +1,17 @@
+{
+  "timezone": "America/New_York",
+  "earlier": 1730611800000,
+  "later": 1730615400000,
+  "sample": 1730615420000,
+  "elapsedSeconds": 20,
+  "expected": [
+    [
+      "earlier",
+      false
+    ],
+    [
+      "later",
+      true
+    ]
+  ]
+}

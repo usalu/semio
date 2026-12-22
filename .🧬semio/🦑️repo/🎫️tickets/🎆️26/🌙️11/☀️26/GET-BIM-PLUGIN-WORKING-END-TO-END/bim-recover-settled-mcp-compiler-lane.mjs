@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {statfsSync,statSync} from "node:fs";
+import {evictIdleLanesForSpaceV1,readPoolV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts";
+import {lanePathsV1,readLaneV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts";
+const root="/Users/ueli/.l/3f08/x/p-16c1dec9/m/u",candidate="qf3ff80",guest="p92e181";
+const free=()=>{const v=statfsSync(root);return v.bavail*v.bsize;},before=free();
+const runtime=readPoolV1(root,Date.now()),active=runtime.find(row=>row.id===guest),lane=runtime.find(row=>row.id===candidate),record=readLaneV1(root,candidate);
+const ready=before<4*2**30&&active?.claimed===true&&lane?.claimed===false&&lane.held!==true&&lane.product&&record?.agent==="codex-154b7c6b"&&record.session==="a3fba9d52db0.a1a2dk0nqgt"&&record.usedMs===1797808216886;
+console.log({before,guest:active,candidate:lane,eligible:Boolean(ready)});
+if(process.argv[2]!=="--retire"||!ready)process.exit(0);
+const device=statSync(root).dev;
+const removed=await evictIdleLanesForSpaceV1(root,{gateBytes:4.25*2**30,hostFreeBytes:free,requested:[guest],eligible:id=>id===candidate&&statSync(lanePathsV1(root,id).base).dev===device,signal:AbortSignal.timeout(60000)},Date.now(),(kind,values)=>console.log(kind,values));
+assert.ok(removed.every(id=>id===candidate));
+console.log({before,after:free(),removed});

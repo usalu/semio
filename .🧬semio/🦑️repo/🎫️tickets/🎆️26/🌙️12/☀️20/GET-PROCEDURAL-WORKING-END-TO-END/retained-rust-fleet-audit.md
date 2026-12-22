@@ -25,3 +25,20 @@ The parent launched directed `repo --tool=semio fleet run --on=g1-m11 --platform
 Named test-file uses generic remote-operation custody: worker checks named setup/capability, submitter replica cut and any declared pins; the requester validates result rows cover exactly the requested files, all passed and none unverified (`20261220T171218306Z-75666-5lz7zq`, `20261220T171238133Z-76245-sb237a`). A separate native-source evidence request is constrained to one file and explicitly requests snapshot terminal evidence; an ordinary grouped request does not alone establish full Cargo closure byte identity. No duplicate call was submitted.
 
 The documented direct fleet front door has no native-source flag. `runFleetRunCliV1` reads `SEMIO_FLEET_NATIVE_SOURCE` only for `SEMIO_FLEET_RUN_WIRE=1`, validates the closed internal request and refuses it otherwise (`20261220T171307612Z-77274-cctx8g`); scoped production TS and Rust source scans found no supported producer setting that variable (`20261220T171313957Z-77454-g3nwpi`). Do not handcraft an internal wire request. Neither the automatic offer nor the directed offer executed a test in these attempts.
+
+
+## Directed composition test-file candidate
+
+The public allowed operation is test-file with capability test, declared default 3072 MB and 1800 seconds, and up to 64 paths (operations/🔣️catalog.json). A grouped named candidate, not submitted, is:
+
+    repo --tool=semio fleet run --on=g1-m16 --platform=darwin-arm64 --seconds=3600 test-file --json -- '✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🖼️generation2d-mounted-viewer/🦀️.rs' '✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🖼️generation2d-example-export/🦀️.rs' '✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧩️generation3d-example-geometry/🦀️.rs'
+
+The requester uses a signed operation and current submitter replica cut; the worker checks its identity/readiness and cut coverage, executes its normal test-file owner, and requester checks complete verified result rows. The direct grouped request does not prove complete Cargo-closure byte identity and the public front door does not expose nativeSource; that special proof is limited to one file and internal wire and must not be forged. Generic fleet run cannot invoke the ticket script as an arbitrary command. Current m16 ready.json states repo-mcp refresh is in progress with a 6744 MB peak and is waiting for installation; generic host headroom true does not prove its scheduler will accept this action. The prior m11 named action was declined by cooling despite generic readiness. No dispatch was made.
+
+## Exact composition submission results
+
+Submitted the three existing composition law files through the directed signed test operation. The scheduler checked the command and excluded g1-m16 for memory, reporting 907 MB available of the 3,072 MB demand. The second exact request let the scheduler choose any compatible Darwin ARM64 worker and disabled local fallback. Its readiness observation exceeded the 8,000 ms bound before placement. Neither attempt started a remote compiler or produced a test result (`20261221T003459915Z-25472-gmn6qj`, `20261221T003529959Z-26111-le30df`). Both local builds continued.
+
+At 01:44 UTC g1-m11 reported both fresh readiness and scheduler registration, a change from the earlier missing registration, and the host report had 3 active operations across 10 slots. The directed original three-file law request then returned `queue-timeout` under the signed scheduler. No remote test ran. g1-m16 had a fresh host heartbeat and a stale readiness record. The local Wasm compiler continued (`20261221T014442373Z-45871-z1dbt4`).
+
+At 02:13 UTC the directed m11 composition law request again refused before execution, reporting 517 MB against a 3,072 MB demand. The unrestricted signed selection then attempted three workers that the coordinator had seen with headroom, but each was absent from authenticated current readiness at dispatch. No remote native tests ran (`20261221T021342384Z-99313-3qv80i`, `20261221T021438474Z-921-yvx1rx`).

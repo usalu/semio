@@ -283,7 +283,7 @@ pub mod clipboard {
         let count = copied.len();
         let anchor = copied.iter().find_map(|step| step.measure.pose().map(|pose| pose.position));
         let mut taken: Vec<ProcessMeasure> = snapshot.step_payloads.iter().map(|step| step.measure.clone()).collect();
-        let fresh_ids: Vec<String> = (0..copied.len()).map(|index| next_step_id(operation, &index.to_string()).map_err(|error| ClipboardError::ParseFailed(error.to_string()))).collect::<Result<_, _>>()?;
+        let fresh_ids: Vec<String> = (0..copied.len()).map(|index| next_step_id(operation, &index.to_string()).map_err(ClipboardError::Refused)).collect::<Result<_, _>>()?;
         let remapped: Vec<Option<String>> = copied.iter().map(|step| piece_producer(&step.input).and_then(|(producer, index)| copied.iter().position(|other| other.id == producer).map(|position| piece_id(&fresh_ids[position], index)))).collect();
         let lower_remapped: Vec<Option<String>> = copied.iter().map(|step| step.measure.lower_input().map(|input| {
             piece_producer(input).and_then(|(producer, index)| {

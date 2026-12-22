@@ -4,15 +4,14 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261219T0000",
+ "revision": "tree-20261221T1200",
  "origin": "g1-m13",
- "atMs": 1797678218385,
- "digest": "b13c43eddf58f18e",
+ "atMs": 1797862777970,
+ "digest": "8593ac39dc1aa54c",
  "firstError": {
-  "code": "E0600",
   "target": "lib:semio_framework_repo_cargo_broker",
-  "message": "cannot apply unary operator `!` to type `()`",
-  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs",
-  "line": 368
+  "message": "couldn't read `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🔖️attempt/🧪️tests/compiler-birth.tsv`: No such file or directory (os error 2)",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🔖️attempt/🧪️tests/🔌️growth.rs",
+  "line": 53
  }
 }

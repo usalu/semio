@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "results": { "applyEvalOutputsJson": "boolean" },
   "surfaceProtocol": "semio://framework.webgpu-surface-port/v1",
   "operations": {
     "open": 2500,

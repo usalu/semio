@@ -1,0 +1,7 @@
+# Current managed lane audit
+
+The fleet worker aggregate was incomplete because its reader timed out. Direct `repo fleet why-not-ready g1-m07` and `g1-m10` both reported setup ready and scheduler registration at the time of this audit. This is eligibility evidence only: the previously observed current-tree preflight failure for absent dashboard console is not disproved by readiness. A signed exact-worker request must still pass the real current source and authorization gates; no duplicate request was submitted.
+
+`repo test-rust <crate>::<module>::<test>` is a declared minimal per-package exact-filter route and merges compatible requests, but its own help states it waits in the host scheduler. It therefore is not an independent remedy for current local admission pressure and does not produce a managed guest. The current portable receipt reader requires an issued invocation/control, original storage reservation, held compiler store and artifact lease, validates backing paths, and rechecks after consumption; old physical artifacts alone do not prove current source. No current-source portable renderer receipt or independently verified guest was established here.
+
+Thus there is no verified independent current managed build or check route yet. Recheck exact-worker readiness and current dashboard/source preflight before using a signed worker, or wait for existing owned work; do not bypass the receipt or source guards. No compilers or builds were started.

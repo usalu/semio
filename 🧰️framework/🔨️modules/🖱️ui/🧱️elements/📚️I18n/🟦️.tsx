@@ -561,6 +561,7 @@ export type UiTranslationSchema = {
       readonly canvasUnavailable: UiLabelValue;
       readonly rendering: UiLabelValue;
       readonly iconRenderFailed: UiLabelValue;
+      readonly iconRenderCancelled: UiLabelValue;
       readonly documentPlaceholder: UiLabelValue;
       readonly languageDocument: UiLabelValue;
       readonly sourcePage: UiLabelValue;

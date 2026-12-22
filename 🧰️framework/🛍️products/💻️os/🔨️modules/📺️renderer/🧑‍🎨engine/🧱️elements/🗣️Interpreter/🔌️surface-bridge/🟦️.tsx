@@ -14,6 +14,7 @@ import {
   canvas2dSceneFromLanes,
   sceneFromLanes,
   BOARD2D_SCENE_LANES,
+  ICON_RENDER_SCENE_LANES,
   CANVAS2D_SCENE_LANES,
   PAINT2D_SCENE_LANES,
   TILEDMAP_SCENE_LANES,
@@ -73,6 +74,7 @@ const SURFACE_KIND_SCENE_LANES: Record<string, readonly SceneLane<Record<string,
   "board-2d": BOARD2D_SCENE_LANES as readonly SceneLane<Record<string, unknown>>[],
   "tiled-map": TILEDMAP_SCENE_LANES as readonly SceneLane<Record<string, unknown>>[],
   "paint-2d": PAINT2D_SCENE_LANES as readonly SceneLane<Record<string, unknown>>[],
+  "icon-render": ICON_RENDER_SCENE_LANES as readonly SceneLane<Record<string, unknown>>[],
 };
 
 /** 🚚️ The lane table a surface kind publishes out of its doc, or `undefined` when it publishes none.

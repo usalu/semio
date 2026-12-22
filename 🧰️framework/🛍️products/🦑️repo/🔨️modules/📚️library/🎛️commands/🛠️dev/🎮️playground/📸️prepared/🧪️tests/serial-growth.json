@@ -96,6 +96,32 @@
       "jobs": "1",
       "offload": "auto",
       "enabled": false
+    },
+    {
+      "variant": "process3d",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "enabled": true
+    },
+    {
+      "variant": "process3d",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "1",
+      "offload": "never",
+      "enabled": false
+    },
+    {
+      "variant": "process3d",
+      "renderer": "react",
+      "profile": "prototype",
+      "jobs": "2",
+      "offload": "never",
+      "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "enabled": false
     }
   ]
 }

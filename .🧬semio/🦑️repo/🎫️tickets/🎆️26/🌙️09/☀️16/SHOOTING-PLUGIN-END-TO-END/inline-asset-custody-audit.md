@@ -1,0 +1,7 @@
+# Inline asset custody audit
+
+Icon PNG export normalizes request.asset_url, derives mesh ID from that exact transport URL, publishes the decoded asset under the same URL, and constructs the scene with both (IconRenderHost/🎯️targets/🧊️wgpu/📤️export/🎬️scene/🦀️.rs:191–199). WGPU icon pane applies the same normalization and mesh ID derivation and passes the normalized URL to SVG preview (Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/🦀️.rs:77–105). A short-handle bridge must preserve identity across all three boundaries.
+
+The SVG pane creates IconExportAssetRequest::new(&request.url) on initial load and retry. The asset request reserves a renderer GLB token and stores it in one of 16 token-keyed slots; take_ready consumes the slot, while cancel marks it and cancels the exact authority token, and close/retire drains it. There is currently no source-attachment argument at that boundary. The source must survive until the exact request settles or cancellation retires, and survive a recoverable retry; replacing one pane must not invalidate an identical source still held by another. Test overlapping requests, replacement, cancellation, retry and late response against exact token and handle identity.
+
+SVG preview displays an integer percentage only during Drawing when vector_progress has a nonzero total. Loading, rasterizing and residency remain generic Rendering, so the percentage is not end-to-end progress. Ensure a transition away from Drawing does not imply completion until raster publication succeeds. This audit is source-level and ran no build.

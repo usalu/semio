@@ -1,0 +1,34 @@
+[
+  {
+    "formula": "SUM(B2#)",
+    "result": 21.0
+  },
+  {
+    "formula": "SUM(_xlfn.ANCHORARRAY(B2))",
+    "result": 21.0
+  },
+  {
+    "formula": "INDEX(B2#,2,3)",
+    "result": 6.0
+  },
+  {
+    "formula": "PRODUCT(B2#)",
+    "result": 720.0
+  },
+  {
+    "formula": "ROWS(S!B2#)",
+    "result": 2.0
+  },
+  {
+    "formula": "COLUMNS($B$2#)",
+    "result": 3.0
+  },
+  {
+    "formula": "ROWS(C2#)",
+    "result": "#REF!"
+  },
+  {
+    "formula": "ROWS(J2#)",
+    "result": "#REF!"
+  }
+]

@@ -1,0 +1,5 @@
+# Finite MCP Darwin Birth Authority
+
+The real finite MCP producer reached the Darwin compiler substrate and was refused because the structural authority recognized only the stdio Original. The existing matcher now additionally accepts the exact schema-declared `repo dev mcp build os` Original, with identical repository and original roots, exact selection and original launch, a valid issued build mode, the exact mode-suffixed MCP producer, and all generated-owner launches from the existing producer schema. The platform, build-orchestration role, issued invocation/control and native capability validation remain in their original outer owner; the prior stdio branch is unchanged.
+
+The focused test failed on the exact build route before the change, then passed three tests with 23 assertions, including an independent SQLite decision, prototype and release, malformed extra args, foreign root, wrong selection or mode and missing original/producer/generated launches. A real issued Script process envelope and resource control also reached the actual Darwin authority on macOS without a build or mount. No production build was launched by this slice.

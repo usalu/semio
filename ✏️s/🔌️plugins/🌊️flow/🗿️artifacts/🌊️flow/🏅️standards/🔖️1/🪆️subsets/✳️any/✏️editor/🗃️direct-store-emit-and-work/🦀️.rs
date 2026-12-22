@@ -28,6 +28,10 @@ pub const FLOW_DIRECT_STORE_TOOL_IDS: &[&str] = &[
 
 pub(super) const FLOW_DIRECT_STORE_RAW_BYTES: usize = 16_384;
 
+/// 🧮️ The one capacity of the direct-Store route, in staged edit rows: deleting a full admitted scene removes every node and every edge.
+pub const FLOW_DIRECT_STORE_CAPACITY: semio_plugin::retained_command::ArtifactRetainedWorkCapacity =
+    semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(2 * FLOW_STORE_MAX_SCENE_ITEMS);
+
 pub(super) fn flow_direct_store_emit(command: &FlowCommand, config: &FlowMainWindowConfig, view: &semio_plugin::ViewModel) -> Result<Emit<FlowMutation, NoConfigMutation>, Fault> {
     let mut next = config.clone();
     match command {

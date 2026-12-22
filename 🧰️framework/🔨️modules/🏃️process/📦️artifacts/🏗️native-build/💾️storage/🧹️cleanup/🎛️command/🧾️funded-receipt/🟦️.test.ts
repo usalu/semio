@@ -15,3 +15,13 @@ test("published funded stage matches its exact committed parent allocation",()=>
   expect(accepted,row.id).toBe(Boolean(expected.accepted));expect(accepted,row.id).toBe(row.accepted);
  }}finally{db.close();}
 });
+
+test("funded reboot identity keeps both physical identities",async()=>{
+ const rows=await Bun.file(new URL("./boot-cases.json",import.meta.url)).json() as {name:string;facts:Record<string,string>;ok:boolean}[],api=await import("./🟦️.ts"),db=new Database(":memory:");
+ try{for(const row of rows){const f=row.facts,sql=db.query("SELECT (?1=?2 OR ?3<>?4) AND ?5=(?1||substr(?6,instr(?6,':'))) AND ?7=(?1||substr(?8,instr(?8,':'))) AND ?9=(?2||substr(?6,instr(?6,':'))) AND ?10=(?2||substr(?8,instr(?8,':'))) AS ok").get(f.publishedDevice,f.currentDevice,f.publishedBoot,f.currentBoot,f.publishedStamp,f.publishedStamp,f.publishedBacking,f.publishedBacking,f.currentStamp,f.currentBacking) as {ok:number};expect(Boolean(sql.ok),row.name).toBe(row.ok);expect(api.fundedStageDeviceBindingV1(f as never),row.name).toBe(row.ok);}}finally{db.close();}
+});
+
+test("funded backing permits bounded concurrent allocation changes only on the same identity",async()=>{
+ const rows=await Bun.file(new URL("./backing-cases.json",import.meta.url)).json(),api=await import("./🟦️.ts"),db=new Database(":memory:");
+ try{for(const row of rows){const sql=db.query("SELECT ?1=?2 AND ?3>=0 AND ?3<=?5 AND ?4>=0 AND ?4<=?5 AS ok").get(row.first.backingIdentity,row.second.backingIdentity,row.first.allocatedBytes,row.second.allocatedBytes,row.maximum) as {ok:number};expect(Boolean(sql.ok),row.name).toBe(row.ok);expect(api.fundedStageBackingUnchangedV1(row.first,row.second,row.maximum),row.name).toBe(row.ok);}}finally{db.close();}
+});

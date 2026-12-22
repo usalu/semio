@@ -124,7 +124,7 @@ async fn spatial_media_in_rejects_missing_members_and_installs_the_exact_typed_c
     };
     let (model, _) = semio_os_kernel::os_store::text_format::decode_document_pack_bytes(&archive.members.iter().find(|member| member.reference.artifact_id == "shape-original").unwrap().envelope_pack).await.unwrap();
     let (topology, _) = semio_os_kernel::os_store::text_format::decode_document_pack_bytes(&archive.members.iter().find(|member| member.reference.artifact_id == "topology-a").unwrap().envelope_pack).await.unwrap();
-    let value = semio_framework_pack_json::from_json_str(fixture, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(fixture, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let model_value = value.get("models").unwrap().as_array().unwrap()[0].get("semioModel").unwrap().clone();
     let brep_value = value.get("breps").unwrap().as_array().unwrap()[0].get("snapshot").unwrap().clone();
     assert_eq!(SemioModelSnapshot::decode_pack(&model).unwrap(), SemioModelSnapshot::from_value(model_value).unwrap());
@@ -132,4 +132,60 @@ async fn spatial_media_in_rejects_missing_members_and_installs_the_exact_typed_c
     plugin_runtime::plugin_acknowledge_document_archive_load(&runtime, 1, operation).await.unwrap();
     reactor::close(&runtime, state.as_ref(), &mut host, lifetime);
     host.retire_host().unwrap();
+}
+
+/// 🔁️ What `saveInPlay` and `saveSelected` download is accepted by the very route a picked or dropped spatial file takes: the bundled forest document's own export, whole or selected, is admitted through the typed `spatial:in` archive, settles `Ready`, and installs exactly the exported pane models and topology members as children.
+async fn reimport_forest_export(selected: bool, seq: u64) {
+    use pack::snapshot::ArtifactPack;
+    use semio_s_artifact_cad_cad_model::snapshot::cad_pane_from_model_definition_id;
+
+    let _arena = FixtureUiArena::admit();
+    let mut host = OriginalFixtureCaller::admit().unwrap();
+    let runtime = PluginRuntime::<SqliteApps>::new(MountedOwnerPolicyV1::INTERACTIVE_COMPONENT).unwrap();
+    let state = std::pin::pin!(ReactorTurnState::new());
+    let lifetime = reactor::open(&runtime, state.as_ref(), &mut host, MAXIMUM_TURNS).await;
+    let bytes = semio_s_artifact_cad_cad_editor::testing::cad_forest_spatial_export_bytes(selected).expect("the forest document exports its spatial file");
+    let exported: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(std::str::from_utf8(&bytes).expect("exported spatial text"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    assert_eq!(exported.get("schema").and_then(semio_framework_value::DslValue::as_str), Some(FORMAT));
+    let status = media_in(&runtime, state.as_ref(), &mut host, seq, bytes).await.unwrap_or_else(|fault| panic!("the exported spatial file is refused (selected: {selected}): {fault}"));
+    assert_eq!(status.operation, seq);
+    assert_eq!(status.state, DocumentArchiveLoadState::Pending);
+    let mut ready = false;
+    for _ in 0..MAXIMUM_TURNS {
+        native_host_turn(&runtime, state.as_ref(), None, &mut host);
+        let status = host.host_turn(|cx| Ok(semio_framework_async::poll::resolve_ready(plugin_runtime::plugin_poll_document_archive_load(&runtime, 1, seq, &mut fixture_identity(), cx)))).unwrap().unwrap();
+        match status.state {
+            DocumentArchiveLoadState::Ready => { ready = true; break; }
+            DocumentArchiveLoadState::Cancelled | DocumentArchiveLoadState::Fault => panic!("exported spatial archive terminal refusal (selected: {selected}): {status:?}"),
+            _ => {}
+        }
+    }
+    assert!(ready, "the exported spatial archive settles (selected: {selected})");
+    let restored = plugin_runtime::plugin_document_pack(&runtime, 1).await.unwrap();
+    let snapshot = CadSnapshot::decode_pack(&restored.pack).unwrap();
+    let models = exported.get("models").and_then(semio_framework_value::DslValue::as_array).expect("exported models");
+    let breps = exported.get("breps").and_then(semio_framework_value::DslValue::as_array).expect("exported topology members");
+    assert!(!models.is_empty() && !breps.is_empty(), "the export carries modelled geometry (selected: {selected})");
+    for member in models {
+        let pane = cad_pane_from_model_definition_id(member.get("id").and_then(semio_framework_value::DslValue::as_str).expect("exported pane id")).expect("exported pane is known");
+        let expected = member.get("childId").and_then(semio_framework_value::DslValue::as_str).expect("exported model child id");
+        assert_eq!(cad_pane_model(&snapshot, pane).expect("exported pane model is installed").child_id, expected);
+    }
+    for member in breps {
+        let expected = member.get("childId").and_then(semio_framework_value::DslValue::as_str).expect("exported topology child id");
+        assert!(snapshot.breps.iter().any(|child| child.child_id == expected), "{expected} is installed as a topology child");
+    }
+    plugin_runtime::plugin_acknowledge_document_archive_load(&runtime, 1, seq).await.unwrap();
+    reactor::close(&runtime, state.as_ref(), &mut host, lifetime);
+    host.retire_host().unwrap();
+}
+
+#[semio_framework_async_macros::async_test]
+async fn spatial_export_of_the_whole_model_space_re_imports_through_the_spatial_archive_route() {
+    reimport_forest_export(false, 330).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn spatial_export_of_the_selection_re_imports_through_the_spatial_archive_route() {
+    reimport_forest_export(true, 331).await;
 }

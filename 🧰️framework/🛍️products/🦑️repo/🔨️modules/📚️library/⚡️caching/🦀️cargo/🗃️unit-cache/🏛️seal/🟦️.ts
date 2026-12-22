@@ -1,6 +1,7 @@
 import {spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
-import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmdirSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {allocatedCargoBytesV1,assertCargoGcRemovalV1,removeCargoGcTreeV1,type CargoGcControlV1} from "../🧹️gc/📏️tree/🟦️.ts";
 import {dirname,extname,isAbsolute,join,relative,resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {TranspilerV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🔬️source/🟦️.ts";
@@ -142,6 +143,86 @@ function collectV1(store:string,current:string,nowMs:number,alive:(pid:number)=>
   for(const name of readdirSync(store))if(name.startsWith(".stage-")){try{if(nowMs-statSync(join(store,name)).mtimeMs>3600000)rmSync(join(store,name),{recursive:true,force:true});}catch{}}
  }catch{}
  return removed;
+}
+
+function pressurePinnedSealsV1(store:string):ReadonlySet<string>{
+ const pinned=new Set<string>();
+ for(const name of readdirSync(store)){
+  if(!name.startsWith(policy.pointerPrefix)||!name.endsWith(".json"))continue;
+  const file=join(store,name),stat=lstatSync(file),pointer=stat.isFile()&&stat.size<=policy.pressure.maximumMetadataBytes?JSON.parse(readFileSync(file,"utf8")):null;
+  if(pointer?.version!==1||typeof pointer.digest!=="string"||!digestPattern.test(pointer.digest))throw Error("Unverified sealed compiler wrapper pointer");
+  pinned.add(pointer.digest);
+ }
+ return pinned;
+}
+
+function pressureSealUnleasedV1(store:string,digest:string,now:number):boolean{
+ const path=join(leasesOf(store),digest);
+ try{
+  return readdirSync(path).every(name=>{
+   const file=join(path,name),stat=lstatSync(file),lease=stat.isFile()&&stat.size<=1024?JSON.parse(readFileSync(file,"utf8")):null;
+   return lease?.version===1&&Number.isSafeInteger(lease.pid)&&lease.pid>0&&Number.isSafeInteger(lease.atMs)&&lease.atMs>0&&(now-lease.atMs>=policy.leaseMaximumMilliseconds||!processAliveV1(lease.pid));
+  });
+ }catch(error){return (error as NodeJS.ErrnoException)?.code==="ENOENT"&&!existsSync(path);}
+}
+
+/** 🪶️ Reclaims old, unselected, unleased compiler wrapper snapshots under measured cache pressure. */
+export async function reclaimSealedModulesV1(root:string,options:Readonly<{dryRun:boolean;needBytes:number;language?:"en"|"de";write?:(line:string)=>void}&CargoGcControlV1>):Promise<Readonly<{digestIds:readonly string[];freedBytes:number}>>{
+ const store=sealStoreV1(root),digestIds:string[]=[],now=Date.now();let freedBytes=0;
+ options.signal?.throwIfAborted();
+ if(!Number.isSafeInteger(options.needBytes)||options.needBytes<=0||!lstatSync(store,{throwIfNoEntry:false})?.isDirectory())return {digestIds,freedBytes};
+ let pinned:ReadonlySet<string>;
+ try{pinned=pressurePinnedSealsV1(store);}catch{return {digestIds,freedBytes};}
+ const rows=readdirSync(store).filter(name=>digestPattern.test(name)).flatMap(digest=>{
+  const directory=join(store,digest),stamp=lstatSync(directory,{throwIfNoEntry:false});
+  return stamp?.isDirectory()?[{digest,directory,stamp}]:[];
+ }).sort((a,b)=>b.stamp.mtimeMs-a.stamp.mtimeMs||a.digest.localeCompare(b.digest));
+ for(const {digest,directory,stamp} of rows.slice(policy.keepSnapshots).reverse().slice(0,policy.pressure.maximumCandidates)){
+  if(freedBytes>=options.needBytes)break;
+  options.signal?.throwIfAborted();
+  if(now-stamp.mtimeMs<policy.pressure.minimumIdleMilliseconds||pinned.has(digest)||!pressureSealUnleasedV1(store,digest,now))continue;
+  const marker=join(directory,policy.marker),markerStamp=lstatSync(marker,{throwIfNoEntry:false});
+  try{
+   const value=markerStamp?.isFile()&&markerStamp.size<=policy.pressure.maximumMetadataBytes?JSON.parse(readFileSync(marker,"utf8")):null;
+   if(value?.version!==1||value.digest!==digest||!Number.isSafeInteger(value.files)||value.files<1||value.files>policy.maximumFiles)continue;
+  }catch{continue;}
+  const bytes=await allocatedCargoBytesV1(directory,policy.maximumFiles*4,options);
+  if(!bytes)continue;
+  const unchanged=(path:string)=>{const actual=lstatSync(path,{throwIfNoEntry:false});return actual?.isDirectory()&&actual.dev===stamp.dev&&actual.ino===stamp.ino&&actual.mtimeMs===stamp.mtimeMs;};
+  let staging:string|undefined,retired:string|undefined;
+  const restore=()=>{
+   if(retired&&existsSync(retired)&&!existsSync(directory))renameSync(retired,directory);
+   if(staging&&readdirSync(staging).length===0)rmdirSync(staging);
+  };
+  try{
+   if(!unchanged(directory)||pressurePinnedSealsV1(store).has(digest)||!pressureSealUnleasedV1(store,digest,now))continue;
+   if(!options.dryRun){
+    const authority=requireNativeStorageRootCapabilityV1(store,"retire-sealed-snapshot");
+    if(authority.kind==="production")assertCargoGcRemovalV1(directory,store);
+    staging=mkdtempSync(join(store,".stage-retired-"));
+    retired=join(staging,digest);
+    renameSync(directory,retired);
+    if(!unchanged(retired)||pressurePinnedSealsV1(store).has(digest)||!pressureSealUnleasedV1(store,digest,now)){
+     restore();
+     continue;
+    }
+   }
+  }catch{
+   restore();
+   continue;
+  }
+  if(staging){
+   await removeCargoGcTreeV1(staging,options);
+   noteV1(store,say(policy.retiredLine,{at:iso(now),digest,since:iso(stamp.mtimeMs),keep:policy.keepSnapshots,leases:0}));
+  }
+  digestIds.push(digest);
+  freedBytes+=bytes;
+ }
+ if(digestIds.length&&options.write){
+  const line=policy.pressure[options.dryRun?"previewLine":"appliedLine"];
+  options.write(line[options.language??"en"].replace("{count}",String(digestIds.length)).replace("{bytes}",String(freedBytes)));
+ }
+ return {digestIds,freedBytes};
 }
 
 function publishV1(store:string,pointer:string,files:ReadonlyMap<string,Buffer>,entries:readonly string[],options:SealOptionsV1,nowMs:number):SealedModulesV1{

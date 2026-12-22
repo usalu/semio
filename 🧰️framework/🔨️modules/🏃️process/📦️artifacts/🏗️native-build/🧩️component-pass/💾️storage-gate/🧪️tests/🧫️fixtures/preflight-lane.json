@@ -1,0 +1,138 @@
+[
+  {
+    "name": "distinct healthy physical host",
+    "facts": {
+      "laneDevice": "image",
+      "homeDevice": "image",
+      "hostDevice": "host",
+      "hostBytes": 20,
+      "neededBytes": 10,
+      "started": 0,
+      "serial": true,
+      "mounts": [
+        {
+          "device": "image",
+          "available": 9
+        }
+      ]
+    },
+    "device": "image"
+  },
+  {
+    "name": "host device same as lane",
+    "facts": {
+      "laneDevice": "image",
+      "homeDevice": "image",
+      "hostDevice": "image",
+      "hostBytes": 20,
+      "neededBytes": 10,
+      "started": 0,
+      "serial": true,
+      "mounts": [
+        {
+          "device": "image",
+          "available": 9
+        }
+      ]
+    },
+    "device": null
+  },
+  {
+    "name": "host identity unavailable",
+    "facts": {
+      "laneDevice": "image",
+      "homeDevice": "image",
+      "hostBytes": 20,
+      "neededBytes": 10,
+      "started": 0,
+      "serial": true,
+      "mounts": [
+        {
+          "device": "image",
+          "available": 9
+        }
+      ]
+    },
+    "device": null
+  },
+  {
+    "name": "host constrained",
+    "facts": {
+      "laneDevice": "image",
+      "homeDevice": "image",
+      "hostDevice": "host",
+      "hostBytes": 9,
+      "neededBytes": 10,
+      "started": 0,
+      "serial": true,
+      "mounts": [
+        {
+          "device": "image",
+          "available": 9
+        }
+      ]
+    },
+    "device": null
+  },
+  {
+    "name": "other mount constrained",
+    "facts": {
+      "laneDevice": "image",
+      "homeDevice": "image",
+      "hostDevice": "host",
+      "hostBytes": 20,
+      "neededBytes": 10,
+      "started": 0,
+      "serial": true,
+      "mounts": [
+        {
+          "device": "image",
+          "available": 9
+        },
+        {
+          "device": "other",
+          "available": 9
+        }
+      ]
+    },
+    "device": null
+  },
+  {
+    "name": "pass already started",
+    "facts": {
+      "laneDevice": "image",
+      "homeDevice": "image",
+      "hostDevice": "host",
+      "hostBytes": 20,
+      "neededBytes": 10,
+      "started": 1,
+      "serial": true,
+      "mounts": [
+        {
+          "device": "image",
+          "available": 9
+        }
+      ]
+    },
+    "device": null
+  },
+  {
+    "name": "not serial",
+    "facts": {
+      "laneDevice": "image",
+      "homeDevice": "image",
+      "hostDevice": "host",
+      "hostBytes": 20,
+      "neededBytes": 10,
+      "started": 0,
+      "serial": false,
+      "mounts": [
+        {
+          "device": "image",
+          "available": 9
+        }
+      ]
+    },
+    "device": null
+  }
+]

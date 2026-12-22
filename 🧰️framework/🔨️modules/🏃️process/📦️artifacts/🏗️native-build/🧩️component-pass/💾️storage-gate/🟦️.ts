@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { quantileR7V1 } from "../../🎟️admission/📐️quantile/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
@@ -52,13 +52,15 @@ export function scopedMountHeadroomV1(rootDevice:string,rootBytes:number,hostByt
 }
 
 /** 🧭️ Attributes a pre-Cargo refusal only to a distinct lane device when every other writer and the host have room. */
-export function laneStorageShortfallDeviceV1(facts:Readonly<{laneDevice:string;homeDevice:string;hostBytes:number;neededBytes:number;started:number;serial:boolean;mounts:readonly Readonly<{device:string;available:number}>[]}>):string|undefined {
- return facts.serial&&facts.started===0&&facts.laneDevice!==facts.homeDevice&&facts.hostBytes>=facts.neededBytes&&facts.mounts.some(row=>row.device===facts.laneDevice&&row.available<facts.neededBytes)&&facts.mounts.every(row=>row.device===facts.laneDevice||row.available>=facts.neededBytes)?facts.laneDevice:undefined;
+export function laneStorageShortfallDeviceV1(facts:Readonly<{laneDevice:string;homeDevice:string;hostDevice?:string;hostBytes:number;neededBytes:number;started:number;serial:boolean;mounts:readonly Readonly<{device:string;available:number}>[]}>):string|undefined {
+ const independent=facts.laneDevice!==facts.homeDevice||(facts.hostDevice!==undefined&&facts.hostDevice!==facts.laneDevice);
+ return facts.serial&&facts.started===0&&independent&&facts.hostBytes>=facts.neededBytes&&facts.mounts.some(row=>row.device===facts.laneDevice&&row.available<facts.neededBytes)&&facts.mounts.every(row=>row.device===facts.laneDevice||row.available>=facts.neededBytes)?facts.laneDevice:undefined;
 }
 
 /** 🧭️ Attributes an admitted compiler reserve refusal only when its owned lane is the sole constrained device. */
-export function runtimeLaneShortfallDeviceV1(facts:Readonly<{laneDevice:string;homeDevice:string;hostBytes:number;neededBytes:number;stageActive:boolean;effectsStarted:boolean;mounts:readonly Readonly<{device:string;available:number}>[]}>):string|undefined {
- return !facts.stageActive&&!facts.effectsStarted?laneStorageShortfallDeviceV1({...facts,serial:true,started:0}):undefined;
+export function runtimeLaneShortfallDeviceV1(facts:Readonly<{laneDevice:string;homeDevice:string;hostDevice?:string;hostBytes:number;neededBytes:number;stageActive:boolean;effectsStarted:boolean;mounts:readonly Readonly<{device:string;available:number}>[]}>):string|undefined {
+ const independent=facts.laneDevice!==facts.homeDevice||(facts.hostDevice!==undefined&&facts.hostDevice!==facts.laneDevice);
+ return independent&&!facts.stageActive&&!facts.effectsStarted&&facts.hostBytes>=facts.neededBytes&&facts.mounts.some(row=>row.device===facts.laneDevice&&row.available<facts.neededBytes)&&facts.mounts.every(row=>row.device===facts.laneDevice||row.available>=facts.neededBytes)?facts.laneDevice:undefined;
 }
 
 /** 🧱️ Preserves an admitted pass's measured storage requirement for its outer image owner. */
@@ -73,28 +75,43 @@ export class NativeBuildStorageShortfallV1 extends Error {
   }
 }
 
+export type ProvisionalMountedBackingV1=Readonly<{root:string;parent:string;laneDevice:string;rootDevice:string;parentDevice:string;backingDevice:string;backingInode:string;rootInode:string;parentInode:string;laneInode:string;backingIdentity:string;minimumFreeBytes:number;mounts:readonly Readonly<{path:string;device:string}>[]}>;
+
+/** 🧭️ Captures untrusted physical facts; only the held image owner can verify them. */
+export function observeProvisionalMountedBackingV1(root:string,lane:string,backingFilename:string,backingIdentity:string,minimumFreeBytes:number,paths:readonly string[]):ProvisionalMountedBackingV1|undefined{
+ try{const parent=dirname(root),r=lstatSync(root,{bigint:true}),p=lstatSync(parent,{bigint:true}),l=lstatSync(lane,{bigint:true}),b=lstatSync(join(parent,backingFilename),{bigint:true});if(paths.length===0||!backingIdentity||!Number.isSafeInteger(minimumFreeBytes)||minimumFreeBytes<=0||!r.isDirectory()||r.isSymbolicLink()||!p.isDirectory()||p.isSymbolicLink()||!l.isDirectory()||l.isSymbolicLink()||!b.isFile()||b.isSymbolicLink()||b.nlink!==1n||r.dev!==l.dev||r.dev===p.dev||b.dev!==p.dev)return undefined;return Object.freeze({root,parent,laneDevice:String(l.dev),rootDevice:String(r.dev),parentDevice:String(p.dev),backingDevice:String(b.dev),backingInode:String(b.ino),rootInode:String(r.ino),parentInode:String(p.ino),laneInode:String(l.ino),backingIdentity,minimumFreeBytes,mounts:Object.freeze(measureWriteMountsV1("",paths,path=>{const value=statSync(path,{throwIfNoEntry:false});return value?{dev:String(value.dev)}:undefined;},()=>0).map(({path,device})=>Object.freeze({path,device})))});}catch{return undefined;}
+}
+
 /** 🧱️ The confirmed reserve refusal of an already admitted writer. */
 export class NativeBuildReserveShortfallV1 extends Error {
   readonly code = "ENOSPC" as const;
   readonly availableBytes: number;
   readonly reserveBytes: number;
   readonly laneDevice: string | undefined;
-  constructor(availableBytes: number, reserveBytes: number, laneDevice?: string) {
+  readonly provisionalBacking: ProvisionalMountedBackingV1 | undefined;
+  constructor(availableBytes: number, reserveBytes: number, laneDevice?: string, provisionalBacking?: ProvisionalMountedBackingV1) {
     super(`No space left on device for the admitted native build reserve (${mebibytes(availableBytes)} MiB free, ${mebibytes(reserveBytes)} MiB required)`);
     this.availableBytes = availableBytes;
     this.reserveBytes = reserveBytes;
+    this.provisionalBacking = provisionalBacking === undefined ? undefined : Object.freeze({...provisionalBacking});
     this.laneDevice = laneDevice;
     this.name = "NativeBuildReserveShortfallV1";
   }
 }
 
 /** 🔁️ Re-enters one settled attempt only after the actual owned limiting lane has grown. */
-export async function retryNativeBuildLaneStorageV1<T>(run:()=>Promise<T>,ports:Readonly<{signal:AbortSignal;laneDevice:()=>string|undefined;recover:(minimumFreeBytes:number)=>Promise<boolean>}>):Promise<T>{
+export async function retryNativeBuildLaneStorageV1<T>(run:()=>Promise<T>,ports:Readonly<{signal:AbortSignal;laneDevice:()=>string|undefined;recover:(minimumFreeBytes:number)=>Promise<boolean>;verifyProvisional?:(observation:ProvisionalMountedBackingV1)=>Promise<boolean>;waitProvisional?:(observation:ProvisionalMountedBackingV1,minimumFreeBytes:number)=>Promise<boolean>}>):Promise<T>{
  try{return await run();}catch(error){
   if(ports.signal.aborted)throw ports.signal.reason;
-  if(!(error instanceof NativeBuildStorageShortfallV1||error instanceof NativeBuildReserveShortfallV1)||error.laneDevice===undefined||error.laneDevice!==ports.laneDevice())throw error;
-  if(!await ports.recover(error instanceof NativeBuildStorageShortfallV1?error.minimumFreeBytes:error.reserveBytes))throw error;
+  if(!(error instanceof NativeBuildStorageShortfallV1||error instanceof NativeBuildReserveShortfallV1))throw error;
+  const provisional=error instanceof NativeBuildReserveShortfallV1?error.provisionalBacking:undefined;
+  if(error.laneDevice===undefined){if(!(error instanceof NativeBuildReserveShortfallV1)||!provisional||provisional.minimumFreeBytes!==error.reserveBytes||provisional.laneDevice!==ports.laneDevice()||!ports.verifyProvisional)throw error;const verified=await ports.verifyProvisional(provisional);if(ports.signal.aborted)throw ports.signal.reason;if(!verified)throw error;}
+  else if(error.laneDevice!==ports.laneDevice())throw error;
   if(ports.signal.aborted)throw ports.signal.reason;
+  const minimum=error instanceof NativeBuildStorageShortfallV1?error.minimumFreeBytes:error.reserveBytes;
+  const recovered=await ports.recover(minimum);if(ports.signal.aborted)throw ports.signal.reason;if(!recovered&&(!provisional||!ports.waitProvisional||!await ports.waitProvisional(provisional,minimum))){if(ports.signal.aborted)throw ports.signal.reason;throw error;}
+  if(ports.signal.aborted)throw ports.signal.reason;
+  if(provisional&&error.laneDevice===undefined){if(provisional.laneDevice!==ports.laneDevice()||!ports.verifyProvisional)throw error;const verified=await ports.verifyProvisional(provisional);if(ports.signal.aborted)throw ports.signal.reason;if(!verified)throw error;}
   return run();
  }
 }
@@ -131,22 +148,37 @@ export function storageGateV1(facts: StorageGateFactsV1): StorageGateV1 {
   return Object.freeze({ admitted: freeBytes >= neededBytes, neededBytes, chargedBytes, freeBytes, shortBytes: Math.max(0, neededBytes - freeBytes) });
 }
 
+/** 🧹️ What retiring stale component runs did: how many it removed and the bytes they held. */
+export type StorageRetireOutcomeV1 = Readonly<{ runs: number; freedBytes: number }>;
+
+/** 📈️ What growing the image under the gate did: the bytes it gained and, when it gained none, why (`detail`). */
+export type StorageGrowOutcomeV1 = Readonly<{ grownBytes: number; detail: string }>;
+
+/** 📈️ Grows the image that holds the pass when the host disk has room above its watermarks; `needBytes` is how far the gate is short. */
+export type StorageGrowPortV1 = (request: Readonly<{ needBytes: number }>) => Promise<StorageGrowOutcomeV1>;
+
+/** 🧾️ One thing the gate tried before it refused, rendered into the refusal. */
+export type StorageTriedV1 = Readonly<{ name: "retired" | "retiredNone" | "grown" | "growRefused" | "growUnavailable"; values: Readonly<Record<string, string | number>> }>;
+
 /** 🔌️ Everything one admission needs, so it is testable without a build: the numbers, the running passes, the waiting, the collector, cancellation and the log. */
 export type StorageGatePortsV1 = Readonly<{
   pass: string; predictedBytes: number; measured: boolean; reserveBytes: number;
   headroom(): number; running(): readonly StorageRunV1[]; settled(): readonly Promise<unknown>[];
   laneShortfall?(neededBytes:number):string|undefined;
   limit?():Readonly<{mount:string;freeBytes:number}>|undefined;
-  reconcile?(): void; reclaim?(request: Readonly<{ needBytes: number }>): Promise<void>;
+  retire?(request: Readonly<{ needBytes: number }>): Promise<StorageRetireOutcomeV1>;
+  reclaim?(request: Readonly<{ needBytes: number }>): Promise<void>;
+  grow?: StorageGrowPortV1;
+  reconcile?(): void;
   hold?(): void; check(): void; log(line: string): void; now(): number; sleep(milliseconds: number): Promise<void>;
   pollMilliseconds?: number; progressMilliseconds?: number;
 }>;
 
 /** 💬️ Renders one closed gate message in both languages on one line (English first, German second), the way the driver logs its other bilingual lines. */
-export function describeStorageGateV1(name: "credit" | "waiting" | "reclaiming" | "refused", values: Readonly<Record<string, string | number>>, limit?: Readonly<{ mount: string; freeBytes: number }>): string {
+export function describeStorageGateV1(name: "credit" | "waiting" | "reclaiming" | "retiring" | "growing" | "refused", values: Readonly<Record<string, string | number>>, limit?: Readonly<{ mount: string; freeBytes: number }>, tried: readonly StorageTriedV1[] = []): string {
   return (["en", "de"] as const).map((language) => {
     const catalogue = messages[language];
-    return fill(catalogue[name], { ...values, unmeasured: values.unmeasured === 1 ? catalogue.unmeasured : "", limit: limit === undefined ? "" : fill(catalogue.limit, { mount: limit.mount, free: mebibytes(limit.freeBytes) }) });
+    return fill(catalogue[name], { ...values, unmeasured: values.unmeasured === 1 ? catalogue.unmeasured : "", tried: tried.map((row) => fill(catalogue[row.name], row.values)).join(""), limit: limit === undefined ? "" : fill(catalogue.limit, { mount: limit.mount, free: mebibytes(limit.freeBytes) }) });
   }).join(" / ");
 }
 
@@ -161,7 +193,6 @@ export async function admitPassStorageV1(ports: StorageGatePortsV1): Promise<Sto
   while (!gate.admitted && (ports.running().length > 0 || ports.settled().length > 0)) {
     ports.check();
     if (ports.now() - said >= progress) {
-      ports.reconcile?.();
       gate = read();
       if (gate.admitted) return admit(gate);
       said = ports.now();
@@ -172,11 +203,29 @@ export async function admitPassStorageV1(ports: StorageGatePortsV1): Promise<Sto
     gate = read();
   }
   if (gate.admitted) return admit(gate);
-  ports.reconcile?.();
   gate = read();
   if (gate.admitted) return admit(gate);
-  if (ports.reclaim) { ports.log(describeStorageGateV1("reclaiming", values(gate))); await ports.reclaim({ needBytes: gate.shortBytes }); ports.check(); ports.reconcile?.(); gate = read(); if (gate.admitted) return admit(gate); }
-  throw new NativeBuildStorageShortfallV1(gate.neededBytes, describeStorageGateV1("refused", values(gate), ports.limit?.()), ports.laneShortfall?.(gate.neededBytes));
+  if (ports.reconcile) { ports.check(); ports.reconcile(); ports.check(); gate = read(); if (gate.admitted) return admit(gate); }
+  const tried: StorageTriedV1[] = [];
+  if (ports.retire) {
+    ports.log(describeStorageGateV1("retiring", values(gate)));
+    let outcome: StorageRetireOutcomeV1 = { runs: 0, freedBytes: 0 };
+    try { outcome = await ports.retire({ needBytes: gate.shortBytes }); } catch { ports.check(); }
+    ports.check();
+    tried.push(outcome.runs > 0 ? { name: "retired", values: { runs: outcome.runs, freed: mebibytes(outcome.freedBytes) } } : { name: "retiredNone", values: {} });
+    gate = read(); if (gate.admitted) return admit(gate);
+  }
+  if (ports.reclaim) { ports.log(describeStorageGateV1("reclaiming", values(gate))); await ports.reclaim({ needBytes: gate.shortBytes }); ports.check(); gate = read(); if (gate.admitted) return admit(gate); }
+  if (ports.grow) {
+    ports.log(describeStorageGateV1("growing", values(gate)));
+    let outcome: StorageGrowOutcomeV1;
+    try { outcome = await ports.grow({ needBytes: gate.shortBytes }); } catch (error) { ports.check(); outcome = { grownBytes: 0, detail: String((error as Error)?.message ?? error).slice(0, 300) }; }
+    ports.check();
+    ports.reconcile?.();
+    tried.push(outcome.grownBytes > 0 ? { name: "grown", values: { grown: mebibytes(outcome.grownBytes) } } : { name: "growRefused", values: { detail: outcome.detail } });
+    gate = read(); if (gate.admitted) return admit(gate);
+  } else tried.push({ name: "growUnavailable", values: {} });
+  throw new NativeBuildStorageShortfallV1(gate.neededBytes, describeStorageGateV1("refused", values(gate), ports.limit?.(), tried), ports.laneShortfall?.(gate.neededBytes));
 }
 
 /** 🔑️ The ledger key of one batch: its profile, target and sorted component names, so the same batch finds its own measured growth again. */
@@ -216,6 +265,68 @@ export function batchAdditionsV1(identities: ReadonlySet<string>, present: Set<s
   return added;
 }
 
+
+/** 🧷️ One output file a finished unit left in its lane: its path, byte size and modification time in nanoseconds (decimal text). */
+export type RetainedFileV1 = Readonly<{ path: string; size: number; modifiedNs: string }>;
+
+/** 🏷️ One unit an earlier attempt finished, by its admission history key, with every output file it recorded. */
+export type RetainedUnitV1 = Readonly<{ key: string; files: readonly RetainedFileV1[] }>;
+
+/** 🪪️ What must be equal between the attempt that finished units and the attempt that would credit them: the held lane, the content-addressed source snapshot and the toolchain digest. */
+export type RetainedContextV1 = Readonly<{ lane: string; source: string; toolchain: string }>;
+
+/** 🗃️ The units one invocation's earlier attempts finished under one context. */
+export type RetainedAttemptV1 = Readonly<RetainedContextV1 & { units: readonly RetainedUnitV1[] }>;
+
+/** 🪙️ What a batch predicted for one of its units, by the same history key. */
+export type RetainedChargeV1 = Readonly<{ key: string; bytes: number }>;
+
+/** 🗂️ The witness an invocation keeps between its attempts; it lives only as long as the invocation that created it. */
+export type RetainedLedgerV1 = { attempt: RetainedAttemptV1 | undefined };
+
+/** 🔬️ What a file looks like now: its size and modification time, or nothing when it is absent or not a regular file. */
+export type RetainedObservationV1 = Readonly<{ size: number; modifiedNs: string }> | undefined;
+
+/** 🤝️ Credits a batch only for units an earlier attempt of the same invocation finished in the same held lane, from the same source snapshot, with the same toolchain, whose recorded output files are all present now with the recorded size and modification time; a unit that is unknown, ambiguous (its key or one of its files claimed twice), without files or with any file that differs earns nothing, and a credit never exceeds what the batch predicted for the unit. Pure and language-agnostic.
+ * @see ./🧪️tests/🐍️oracle/🐍️.py
+ * @see ./🧬️schema/🔣️.json */
+export function retainedCreditBytesV1(current: RetainedContextV1, attempt: RetainedAttemptV1 | undefined, charges: readonly RetainedChargeV1[], observe: (path: string) => RetainedObservationV1): number {
+  if (attempt === undefined || !current.lane || !current.source || !current.toolchain || attempt.lane !== current.lane || attempt.source !== current.source || attempt.toolchain !== current.toolchain) return 0;
+  const count = <T>(rows: readonly T[], name: (row: T) => string): ReadonlyMap<string, number> => rows.reduce((seen, row) => seen.set(name(row), (seen.get(name(row)) ?? 0) + 1), new Map<string, number>());
+  const chargeCounts = count(charges, (row) => row.key), unitCounts = count(attempt.units, (row) => row.key), pathCounts = count(attempt.units.flatMap((row) => row.files), (row) => row.path);
+  const present = (file: RetainedFileV1): boolean => { const seen = observe(file.path); return seen !== undefined && seen.size === file.size && seen.modifiedNs === file.modifiedNs; };
+  return charges.reduce((sum, charge) => {
+    const unit = chargeCounts.get(charge.key) === 1 && unitCounts.get(charge.key) === 1 ? attempt.units.find((row) => row.key === charge.key) : undefined;
+    return unit === undefined || unit.files.length === 0 || !unit.files.every((file) => pathCounts.get(file.path) === 1 && present(file)) ? sum : sum + Math.min(Math.max(0, charge.bytes), unit.files.reduce((total, file) => total + file.size, 0));
+  }, 0);
+}
+
+/** 🪙️ What a batch still has to write after the units an earlier attempt of the same invocation proved present in the held lane: its prediction less the verified credit (`retainedCreditBytesV1`), never below zero, with the credit itself. The volume's free space already shows the present bytes, so charging them again made a warm final pass look as cold as the first. Pure and language-agnostic.
+ * @see ./🧪️tests/🐍️oracle/🐍️.py
+ * @see ./🧬️schema/🔣️.json */
+export function retainedBatchBytesV1(batch: Readonly<{ bytes: number; charges: readonly RetainedChargeV1[] }>, current: RetainedContextV1, attempt: RetainedAttemptV1 | undefined, observe: (path: string) => RetainedObservationV1): Readonly<{ bytes: number; credit: number }> {
+  const credit = Math.min(Math.max(0, batch.bytes), retainedCreditBytesV1(current, attempt, batch.charges, observe));
+  return Object.freeze({ bytes: batch.bytes - credit, credit });
+}
+
+/** 🧮️ Adds the units one more attempt finished to the invocation's witness: under the same context the units of the earlier attempts stay (a unit finished again replaces its record), under any other context only this attempt's units remain. Pure and language-agnostic.
+ * @see ./🧪️tests/🐍️oracle/🐍️.py */
+export function mergeRetainedAttemptV1(prior: RetainedAttemptV1 | undefined, next: RetainedAttemptV1): RetainedAttemptV1 {
+  if (prior === undefined || prior.lane !== next.lane || prior.source !== next.source || prior.toolchain !== next.toolchain) return next;
+  const replaced = new Set(next.units.map((row) => row.key));
+  return Object.freeze({ lane: next.lane, source: next.source, toolchain: next.toolchain, units: Object.freeze([...prior.units.filter((row) => !replaced.has(row.key)), ...next.units]) });
+}
+
+/** 🔎️ Observes one file as the witness records it: a regular file only (a link or a missing file is nothing). */
+export function observeRetainedFileV1(path: string): RetainedObservationV1 {
+  try { const info = lstatSync(path, { bigint: true }); return info.isFile() ? Object.freeze({ size: Number(info.size), modifiedNs: String(info.mtimeNs) }) : undefined; } catch { return undefined; }
+}
+
+/** 📌️ Records one finished unit from the files of its directory it wrote; a unit with no file, or one that cannot be observed, is not recorded. */
+export function retainedUnitOfV1(key: string, directory: string, names: readonly string[], observe: (path: string) => RetainedObservationV1 = observeRetainedFileV1): RetainedUnitV1 | undefined {
+  const files = names.map((name) => { const path = join(directory, name), seen = observe(path); return seen === undefined ? undefined : Object.freeze({ path, size: seen.size, modifiedNs: seen.modifiedNs }); });
+  return names.length === 0 || files.some((row) => row === undefined) ? undefined : Object.freeze({ key, files: Object.freeze(files as RetainedFileV1[]) });
+}
 
 /** 💳️ Credits present bytes once per lane in the order batches consume them.
  * @see ./🧪️tests/🐍️oracle/🐍️.py */

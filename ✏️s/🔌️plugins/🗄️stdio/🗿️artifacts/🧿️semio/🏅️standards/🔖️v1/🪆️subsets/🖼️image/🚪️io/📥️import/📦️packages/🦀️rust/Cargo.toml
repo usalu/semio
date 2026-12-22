@@ -15,6 +15,13 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[features]
+default = ["bmp", "gif", "jpg", "tiff"]
+bmp = ["dep:semio-s-artifact-stdio-bmp"]
+gif = ["dep:semio-s-artifact-stdio-gif"]
+jpg = ["dep:semio-s-artifact-stdio-jpg"]
+tiff = ["dep:semio-s-artifact-stdio-tiff"]
+
 [dependencies]
 semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
@@ -24,11 +31,11 @@ semio-framework-value = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-image = { workspace = true }
 # 🧩️ Capability Dependencies
-semio-s-artifact-stdio-bmp = { workspace = true }
-semio-s-artifact-stdio-gif = { workspace = true }
-semio-s-artifact-stdio-jpg = { workspace = true }
+semio-s-artifact-stdio-bmp = { workspace = true, optional = true }
+semio-s-artifact-stdio-gif = { workspace = true, optional = true }
+semio-s-artifact-stdio-jpg = { workspace = true, optional = true }
 semio-s-artifact-stdio-png = { workspace = true }
-semio-s-artifact-stdio-tiff = { workspace = true }
+semio-s-artifact-stdio-tiff = { workspace = true, optional = true }
 # /🧩️ Capability Dependencies
 
 [dev-dependencies]

@@ -1,0 +1,6 @@
+[
+  { "name": "exact alias", "marker": true, "exact": true, "link": true, "expected": "source/file.rs" },
+  { "name": "generated file", "marker": true, "exact": false, "link": false, "expected": ".cache/w/0123456789/Cargo.toml" },
+  { "name": "wrong target", "marker": true, "exact": false, "link": true, "expected": ".cache/w/0123456789/wrong/file.rs" },
+  { "name": "wrong marker", "marker": false, "exact": true, "link": true, "expected": ".cache/w/0123456789/source/file.rs" }
+]

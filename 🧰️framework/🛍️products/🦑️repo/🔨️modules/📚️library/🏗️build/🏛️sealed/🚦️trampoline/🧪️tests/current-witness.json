@@ -1,0 +1,30 @@
+[
+  {
+    "name": "capture before the invocation",
+    "capture": 199,
+    "started": 200,
+    "drift": false,
+    "action": "run"
+  },
+  {
+    "name": "capture at the invocation",
+    "capture": 200,
+    "started": 200,
+    "drift": false,
+    "action": "run"
+  },
+  {
+    "name": "capture after the invocation",
+    "capture": 201,
+    "started": 200,
+    "drift": false,
+    "action": "run"
+  },
+  {
+    "name": "drift after the capture",
+    "capture": 201,
+    "started": 200,
+    "drift": true,
+    "action": "promote"
+  }
+]

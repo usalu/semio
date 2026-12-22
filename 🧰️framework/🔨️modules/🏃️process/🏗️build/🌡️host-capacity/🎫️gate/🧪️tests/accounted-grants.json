@@ -273,23 +273,187 @@
         "startMs": 50
       }
     ],
-    "expected": ["synthetic", "real"]
+    "expected": [
+      "synthetic",
+      "real"
+    ]
   },
   {
-    "id":"lent-synthetic",
-    "grants":[{"id":"synthetic","operation":"unadmitted-run","bootAtMs":100,"pid":42,"startMs":50,"lentSinceMs":70},{"id":"real","operation":"maintenance","bootAtMs":100,"pid":42,"startMs":50}],
-    "expected":["synthetic","real"]
+    "id": "lent-synthetic",
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "lentSinceMs": 70
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "synthetic",
+      "real"
+    ]
   },
   {
-    "id":"unknown-live-start",
-    "observedStart":null,
-    "grants":[{"id":"synthetic","operation":"unadmitted-run","bootAtMs":100,"pid":42,"startMs":50},{"id":"real","operation":"maintenance","bootAtMs":100,"pid":42,"startMs":50}],
-    "expected":["synthetic","real"]
+    "id": "unknown-live-start",
+    "observedStart": null,
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "synthetic",
+      "real"
+    ]
   },
   {
-    "id":"reused-live-pid",
-    "observedStart":51,
-    "grants":[{"id":"synthetic","operation":"unadmitted-run","bootAtMs":100,"pid":42,"startMs":50},{"id":"real","operation":"maintenance","bootAtMs":100,"pid":42,"startMs":50}],
-    "expected":["synthetic","real"]
+    "id": "reused-live-pid",
+    "observedStart": 51,
+    "grants": [
+      {
+        "id": "synthetic",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      },
+      {
+        "id": "real",
+        "operation": "maintenance",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "synthetic",
+      "real"
+    ]
+  },
+  {
+    "id": "adoption-dedupe",
+    "grants": [
+      {
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "id": "one",
+        "reservedMegabytes": 512,
+        "priority": "lent",
+        "retainReservation": true
+      },
+      {
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "id": "two",
+        "reservedMegabytes": 1024,
+        "priority": "lent",
+        "retainReservation": true
+      },
+      {
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 43,
+        "startMs": 50,
+        "id": "other",
+        "reservedMegabytes": 512,
+        "priority": "lent",
+        "retainReservation": true
+      },
+      {
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "foreign": {
+          "relation": "newer"
+        },
+        "id": "future",
+        "reservedMegabytes": 512
+      }
+    ],
+    "expected": [
+      "two",
+      "other",
+      "future"
+    ]
+  },
+  {
+    "id": "adoption-unverified",
+    "observedStart": 51,
+    "grants": [
+      {
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "id": "one",
+        "reservedMegabytes": 512,
+        "priority": "lent",
+        "retainReservation": true
+      },
+      {
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "id": "two",
+        "reservedMegabytes": 1024,
+        "priority": "lent",
+        "retainReservation": true
+      }
+    ],
+    "expected": [
+      "one",
+      "two"
+    ]
+  },
+  {
+    "id": "adoption-covered",
+    "grants": [
+      {
+        "id": "adopted",
+        "operation": "unadmitted-run",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50,
+        "reservedMegabytes": 512,
+        "priority": "lent",
+        "retainReservation": true
+      },
+      {
+        "id": "explicit",
+        "operation": "command",
+        "bootAtMs": 100,
+        "pid": 42,
+        "startMs": 50
+      }
+    ],
+    "expected": [
+      "explicit"
+    ]
   }
 ]

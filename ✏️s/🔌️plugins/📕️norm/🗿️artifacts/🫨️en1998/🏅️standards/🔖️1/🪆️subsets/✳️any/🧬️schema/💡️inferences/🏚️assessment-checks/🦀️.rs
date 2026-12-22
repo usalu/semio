@@ -4,6 +4,9 @@ use super::*;
 use semio_s_artifact_norm_en1998_schema::part_3_state::{self, AnalysisMethod};
 use semio_s_plugin_norm_compliance::CheckStatus;
 
+#[path = "🧵️frp-shear.rs"]
+mod frp_shear;
+
 type Assessment = semio_s_artifact_norm_en1998_model::En1998Assessment;
 
 fn known_methods(kl: semio_s_artifact_norm_en1998_model::KnowledgeLevel) -> String {
@@ -123,3 +126,9 @@ pub fn check_analysis_method(report: &mut CheckReport, annex: AnnexChoice, docum
     }
     report.push(check.build());
 }
+
+/// 🧵️ Reports assessment-linked FRP cyclic-shear evidence.
+pub fn check_frp_shear(report: &mut CheckReport, document: &semio_s_artifact_norm_en1998_model::En1998Snapshot, annex: AnnexChoice, assessment: &Assessment) { frp_shear::check(report, document, annex, assessment); }
+
+/// 🔗️ Reports unresolved FRP assessment associations.
+pub fn check_frp_association(report: &mut CheckReport, document: &semio_s_artifact_norm_en1998_model::En1998Snapshot, annex: AnnexChoice, case: &semio_s_plugin_norm_compliance::design_case::CaseRow) { frp_shear::check_association(report, document, annex, case); }

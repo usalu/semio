@@ -1,0 +1,97 @@
+[
+  {
+    "name": "visible",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Name",
+              "de": "Name"
+            }
+          }
+        }
+      }
+    },
+    "shows": true,
+    "refused": false
+  },
+  {
+    "name": "hidden-only",
+    "schema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "diff"
+      ],
+      "properties": {
+        "diff": {
+          "type": "object",
+          "properties": {
+            "deep": {
+              "type": "object",
+              "properties": {
+                "blorp": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "widget": "hidden",
+            "label": {
+              "en": "Diff",
+              "de": "Differenz"
+            }
+          }
+        },
+        "trail": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "zorp": {
+                "type": "string"
+              }
+            }
+          },
+          "x-semio-ui": {
+            "widget": "hidden",
+            "label": {
+              "en": "Trail",
+              "de": "Spur"
+            }
+          }
+        }
+      }
+    },
+    "shows": false,
+    "refused": false
+  },
+  {
+    "name": "empty",
+    "schema": {
+      "type": "object",
+      "properties": {}
+    },
+    "shows": false,
+    "refused": false
+  },
+  {
+    "name": "non-object-payload",
+    "schema": {
+      "type": "string"
+    },
+    "shows": true,
+    "refused": true
+  },
+  {
+    "name": "malformed-json",
+    "schemaText": "{",
+    "shows": true,
+    "refused": true
+  }
+]

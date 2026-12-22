@@ -710,7 +710,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
                           drag.last = pickCell.id;
                           dispatchPick("replace", rectangle(anchorRef.current, pickCell));
                         } : undefined}
-                        className={cn(cellClass, pickCell && "cursor-cell select-none outline-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring focus:ring-2 focus:ring-inset focus:ring-ring", picked && "bg-primary/15 ring-1 ring-inset ring-primary")}
+                        className={cn(cellNodes[cell] !== undefined ? "flex min-w-0 items-center overflow-visible px-single" : cellClass, pickCell && "cursor-cell select-none outline-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring focus:ring-2 focus:ring-inset focus:ring-ring", picked && "bg-primary/15 ring-1 ring-inset ring-primary")}
                         title={cellNodes[cell] ? undefined : (props.cells[cell] ?? "")}
                       >
                         {cellNodes[cell] ? <UiNodeView store={store} id={cellNodes[cell]!} context={cellContext} /> : (props.cells[cell] ?? "")}

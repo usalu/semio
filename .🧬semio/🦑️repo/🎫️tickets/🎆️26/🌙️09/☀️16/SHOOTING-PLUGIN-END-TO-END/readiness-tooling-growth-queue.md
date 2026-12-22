@@ -1,0 +1,9 @@
+# Readiness tooling promotion queue
+
+The 22:06 UTC native attempt already held a 964 MiB quiet tooling reservation and was waiting to grow it to 2,048 MiB. The gate observed spare memory rise from 234 MiB at 283 seconds to 527 MiB at 289 seconds. This exceeded the authored 256 MiB progress threshold. Nevertheless the promotion deferred at 300 seconds, and the previous implementation's adopt-only install refused because no compatible green generation was available.
+
+The phased growth call omitted the same progress watcher used by initial publication admission. The quiet grant's typed host wait observations now reach the reservation callback outside the queue lock. The sealed trampoline uses the existing readiness slice-report owner and grant validation to enable recent-progress tracking for its phased growth. Ordinary interactive callers retain their existing phased deferral. Readiness retains the same live growth request across 300 seconds only when recent gate evidence shows the wait moved. The existing 1,800-second absolute limit, caller cancellation, memory requirement, sealed source checks and green verification are preserved.
+
+At 22:12 UTC the recorded native attempt was terminal with source-transient reference 07dabe96 and a saved next-attempt time of 22:26 UTC. The separate readiness wrapper recorded a dependencies stage that began at 22:11:52 under PID 67750. That wrapper does not revive the original native promotion.
+
+The scoped publisher suites passed 21 tests and 77 assertions. The neutral SQLite cases cover scoped progress, lack of progress, and ordinary CLI behavior. The exact quiet-upgrade gate law also passed, verifying a typed memory wait under the same queue arrival and subsequent successful growth. Fifteen readiness slice-report tests passed, including validation of the stage-owned report. No install or managed workload was manually launched, stopped or replaced.

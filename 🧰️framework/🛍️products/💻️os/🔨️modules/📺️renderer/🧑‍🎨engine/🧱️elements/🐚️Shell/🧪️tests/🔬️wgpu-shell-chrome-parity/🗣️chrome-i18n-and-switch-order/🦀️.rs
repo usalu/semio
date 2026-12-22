@@ -153,11 +153,12 @@ fn the_session_switch_creates_before_it_retires_and_leaks_no_instance() {
     let body = &WGPU_SHELL_SOURCE()[body_start..];
     let body = &body[..["\n    /// ", "\n    pub ", "\n    fn ", "\n    async fn "].iter().filter_map(|marker| body[1..].find(marker).map(|at| at + 1)).min().expect("the switch body ends before the next item")];
     let at = |needle: &str| body.find(needle).unwrap_or_else(|| panic!("the ordered switch performs {needle}"));
-    let (create, seal, retire, publish, refresh) = (at("create_app("), at("retire_documents_outside("), at("destroy_app("), at("push_contributions("), at("refresh_ui("));
-    assert!(create < seal && seal < retire, "create → seal → retire: the successor exists before the predecessor's documents and instance go");
+    let (capture, create, restore, seal, retire, publish, refresh) = (at("read_app_document_archive(previous.instance_id)"), at("create_app("), at("load_app_document_archive(instance_id, &archive)"), at("retire_documents_outside("), at("destroy_app(previous.instance_id)"), at("push_contributions("), at("refresh_ui("));
+    assert!(capture < create && create < restore && restore < seal && seal < retire, "the successor restores the captured archive before any predecessor retirement");
     assert!(retire < publish && publish < refresh, "retire → publish → refresh");
     assert_eq!(body.matches("create_app(").count(), 1, "created − retired === 0: one create per switch");
-    assert_eq!(body.matches("destroy_app(").count(), 1, "created − retired === 0: one retire per switch");
+    assert_eq!(body.matches("destroy_app(previous.instance_id)").count(), 1, "a completed switch retires its exact predecessor");
+    assert!(!body.contains("announce_session_example"), "the restored document remains the role successor's source");
     let declared_at = |verb: &str| declared.iter().position(|step| step == verb).unwrap_or_else(|| panic!("the shared fixture declares {verb}"));
     assert!(declared_at("seal") < declared_at("retire"));
     assert!(declared_at("create") < declared_at("retire"));

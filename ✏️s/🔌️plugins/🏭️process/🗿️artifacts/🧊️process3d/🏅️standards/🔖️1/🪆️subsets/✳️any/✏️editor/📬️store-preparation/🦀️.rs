@@ -21,7 +21,7 @@ struct Process3dConfigStorePreparation {
 }
 
 fn process3d_config_retained_bytes(config: &Process3dConfig) -> Option<usize> {
-    [config.engagement_input.len(), config.sun_color.len(), config.contributions_json.len(), config.utility_request_window_id.len(), config.utility_request.len()].into_iter().try_fold(0usize, usize::checked_add)
+    [config.engagement_input.len(), config.sun_color.len(), config.contributions_json.len(), config.utility_request_window_id.len(), config.utility_request.len(), config.isolated_piece.as_ref().map_or(0, String::len)].into_iter().try_fold(0usize, usize::checked_add)
 }
 
 fn process3d_config_mutation_retained_bytes(mutation: &Process3dConfigMutation) -> usize {
@@ -29,6 +29,8 @@ fn process3d_config_mutation_retained_bytes(mutation: &Process3dConfigMutation) 
         Process3dConfigMutation::SetEngagementInput(Process3dConfigSetEngagementInput{ value }) => value.len(),
         Process3dConfigMutation::SetSun(Process3dConfigSetSun{ color, .. }) => color.len(),
         Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json }) => json.len(),
+        Process3dConfigMutation::AddContributions(value) => value.json.len(),
+        Process3dConfigMutation::SetIsolated(value) => value.value.as_ref().map_or(0, String::len),
         Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id, utility, .. }) => window_id.len() + utility.len(),
         Process3dConfigMutation::SetCamera(Process3dConfigSetCamera{ .. }) | Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ .. }) => 0,
     }
@@ -37,7 +39,7 @@ fn process3d_config_mutation_retained_bytes(mutation: &Process3dConfigMutation) 
 pub fn admit_process3d_config_mutation(mutation: &Process3dConfigMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
     let retained_bytes = process3d_config_mutation_retained_bytes(mutation);
     let envelope = match mutation {
-        Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) => PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES,
+        Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) | Process3dConfigMutation::AddContributions(_) => PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES,
         _ => PROCESS3D_RETAINED_RAW_BYTES,
     };
     if retained_bytes > envelope {
@@ -55,7 +57,8 @@ pub fn prepare_process3d_config(base: &Process3dConfig, mutation: &Process3dConf
         Process3dConfigMutation::SetEngagementInput(Process3dConfigSetEngagementInput{ .. }) => Process3dConfigMutation::SetEngagementInput(Process3dConfigSetEngagementInput{ value: base.engagement_input.clone() }),
         Process3dConfigMutation::SetCamera(Process3dConfigSetCamera{ .. }) => Process3dConfigMutation::SetCamera(Process3dConfigSetCamera{ position: base.camera_position, target: base.camera_target, fov: base.camera_fov }),
         Process3dConfigMutation::SetSun(Process3dConfigSetSun{ .. }) => Process3dConfigMutation::SetSun(Process3dConfigSetSun{ enabled: base.sun_enabled, azimuth: base.sun_azimuth, elevation: base.sun_elevation, intensity: base.sun_intensity, color: base.sun_color.clone() }),
-        Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) => Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json: base.contributions_json.clone() }),
+        Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) | Process3dConfigMutation::AddContributions(_) => Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json: base.contributions_json.clone() }),
+        Process3dConfigMutation::SetIsolated(_) => Process3dConfigMutation::SetIsolated(semio_s_artifact_process_process3d_config::Process3dConfigSetIsolated { value: base.isolated_piece.clone() }),
         Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ .. }) => Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: base.resolved_up_to }),
         Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ .. }) => Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id: base.utility_request_window_id.clone(), utility: base.utility_request.clone(), revision: base.utility_request_revision }),
     };
@@ -75,12 +78,17 @@ pub fn prepare_process3d_config(base: &Process3dConfig, mutation: &Process3dConf
             post.sun_color = color.clone();
         }
         Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json }) => post.contributions_json = json.clone(),
+        Process3dConfigMutation::AddContributions(value) => post.contributions_json = semio_s_artifact_process_process3d_config::extend_contributions_json(&base.contributions_json, &value.json),
+        Process3dConfigMutation::SetIsolated(value) => post.isolated_piece = value.value.clone(),
         Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value }) => post.resolved_up_to = *value,
         Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id, utility, revision }) => {
             post.utility_request_window_id = window_id.clone();
             post.utility_request = utility.clone();
             post.utility_request_revision = *revision;
         }
+    }
+    if matches!(mutation, Process3dConfigMutation::AddContributions(_)) && post.contributions_json.len() > PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES {
+        return Err("Process3d contributions exceed their fixed retained preparation envelope".into());
     }
     if process3d_config_retained_bytes(&post).is_none_or(|bytes| bytes > PROCESS3D_CONFIG_STORE_MAXIMUM_BYTES) {
         return Err("Process3d config post-state exceeds its fixed retained preparation envelope".into());
@@ -277,3 +285,7 @@ pub fn prepare_process3d_document(base: &Process3dSnapshot, mutation: &Process3d
 }
 
 //#endregion 📬️ArtifactStorePreparation
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

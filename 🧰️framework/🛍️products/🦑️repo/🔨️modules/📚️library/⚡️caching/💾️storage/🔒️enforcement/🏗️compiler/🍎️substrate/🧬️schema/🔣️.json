@@ -12,6 +12,7 @@
         "caseMode": "sensitive",
         "resourcePrefix": "native-fixed-image:",
         "allocationUnitBytes": 1048576,
+        "componentBuildBytes": 6442450944,
         "parentOverheadUnits": 2,
         "childKeyCharacters": 8,
         "childKeyDomain": "darwin-compiler-substrate"
@@ -83,6 +84,50 @@
         },
         "maximumPhysicalBytes": {
           "$ref": "#/definitions/ReservationBytes"
+        }
+      }
+    },
+    "Rebirth": {
+      "const": {
+        "version": 1,
+        "pollMilliseconds": 1000,
+        "waitMilliseconds": 300000,
+        "modeVariable": "SEMIO_COMPILER_CHILD_REBIRTH",
+        "waitingValue": "waiting",
+        "content": {
+          "cache": ["u", "cargo", "b", "t", "tmp", "components", "configuration", "cargo-digest-memo.json"],
+          "output": ["published", "pinned", "compiler-release.json", "compiler-prototype.json", "storage-events.jsonl"],
+          "system": [".fseventsd", ".Spotlight-V100", ".Trashes", ".TemporaryItems", ".DS_Store", ".metadata_never_index", ".metadata_never_index_unless_rootfs"]
+        },
+        "texts": {
+          "waiting": {
+            "en": "The compiler child {path} is {have} MiB but the policy quotes {want} MiB; waiting for {holders} to release it before it is born again at the quoted size. New commands wait in their queue meanwhile; nothing is stopped.",
+            "de": "Das Compiler-Kind {path} hat {have} MiB, die Richtlinie sieht {want} MiB vor; es wird auf die Freigabe durch {holders} gewartet, bevor es in der vorgesehenen Grösse neu geboren wird. Neue Befehle warten währenddessen in ihrer Warteschlange; nichts wird beendet."
+          },
+          "busy": {
+            "en": "The compiler child {path} stays at {have} MiB for now: it was still held by {holders} after {seconds} s. The next `repo tools setup all` tries again.",
+            "de": "Das Compiler-Kind {path} bleibt vorerst bei {have} MiB: es wurde nach {seconds} s noch von {holders} gehalten. Das nächste `repo tools setup all` versucht es erneut."
+          },
+          "unknown": {
+            "en": "The compiler child {path} is not born again: it holds {names}, which no rule declares as rebuildable content.",
+            "de": "Das Compiler-Kind {path} wird nicht neu geboren: es enthält {names}, was keine Regel als wiederherstellbaren Inhalt deklariert."
+          },
+          "room": {
+            "en": "The compiler child {path} is not born again: the host would fall below its floor of {floor} MiB.",
+            "de": "Das Compiler-Kind {path} wird nicht neu geboren: der Host würde seine Untergrenze von {floor} MiB unterschreiten."
+          },
+          "retiring": {
+            "en": "Retiring the compiler child {path} ({have} MiB) to be born again at {want} MiB.",
+            "de": "Das Compiler-Kind {path} ({have} MiB) wird ausgemustert, um mit {want} MiB neu geboren zu werden."
+          },
+          "born": {
+            "en": "The compiler child {path} is born again at {want} MiB.",
+            "de": "Das Compiler-Kind {path} ist mit {want} MiB neu geboren."
+          },
+          "failed": {
+            "en": "The compiler child {path} was retired but is not born again at {want} MiB; the next command that needs the compiler lane births it.",
+            "de": "Das Compiler-Kind {path} wurde ausgemustert, ist aber nicht mit {want} MiB neu geboren; der nächste Befehl, der die Compiler-Spur braucht, gebiert es."
+          }
         }
       }
     },

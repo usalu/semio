@@ -106,20 +106,31 @@ export function createReadyBlockerReporterV1(ports:ReadyBlockerPortsV1):(occurre
 }
 
 /** 🏭️ The reporter of a running supervisor: submits to the blockers of the worktree `root` for `origin` after the current turn of the event loop. */
-export function createRealReadyBlockerReporterV1(input:Readonly<{root:string;origin:string;say(line:string):void;storeRoot?:string}>):(occurrence:ReadyBlockerOccurrenceV1)=>void{
+export function createRealReadyBlockerReporterV1(input:Readonly<{root:string;origin:string;say(line:string):void;storeRoot?:string;signal?:AbortSignal}>):(occurrence:ReadyBlockerOccurrenceV1)=>void{
  const blockers=()=>new Blockers(input.root,input.origin);
  return createReadyBlockerReporterV1({origin:input.origin,say:input.say,schedule:run=>{setImmediate(run);},submit:request=>blockers().report({...request,evidence:[...request.evidence]}),
   firstSeen:print=>{const rows=blockers().list({},Date.now()).blockers.filter(row=>row.fingerprint===print&&row.status!=="resolved");return rows.length===0?undefined:Math.min(...rows.map(row=>row.firstAt));},
-  writerOf:input.storeRoot===undefined?undefined:file=>readyBlockerWriterV1(input.storeRoot!,file)});
+  ...input.storeRoot===undefined?{}:{writerOf:(file:string)=>readyBlockerWriterV1(input.storeRoot!,file,input.signal===undefined?{}:{signal:input.signal})}});
 }
 
 /** 🖋️ The origin that holds a live claim over `file` (relative to the worktree), the last writer the replica knows of: `undefined` when no live claim covers the file or the claims cannot be read. */
-export async function readyBlockerWriterV1(storeRoot:string,file:string):Promise<string|undefined>{
+export async function readyBlockerWriterV1(storeRoot:string,file:string,options:Readonly<{signal?:AbortSignal;read?:(store:string,signal?:AbortSignal)=>Promise<readonly Readonly<{origin:string;path:string}>[]>}>={}):Promise<string|undefined>{
  try{
-  const{readdirSync,existsSync}=await import("node:fs"),{join}=await import("node:path"),{replicaLiveClaimsV1}=await import("../../../../../../🤝️shared-worktree/🔁️replica/🏷️claims/🟦️.ts");
-  const origins=join(storeRoot,"v1","origins"),directories=readdirSync(origins).map(name=>join(origins,name,"claims")).filter(path=>existsSync(path));
-  return replicaLiveClaimsV1(directories,Date.now()).find(claim=>file===claim.path||file.startsWith(`${claim.path}/`)||claim.path.startsWith(`${file}/`))?.origin||undefined;
- }catch{return undefined;}
+  const signal=options.signal;signal?.throwIfAborted();
+  const read=options.read??(async(store:string,abort?:AbortSignal)=>{
+   const{readdir}=await import("node:fs/promises"),{join}=await import("node:path"),{replicaLiveClaimsAsyncV1}=await import("../../../../../../🤝️shared-worktree/🔁️replica/🏷️claims/🟦️.ts");
+   const origins=join(store,"v1","origins"),names=await readdir(origins);abort?.throwIfAborted();
+   return replicaLiveClaimsAsyncV1(names.map(name=>join(origins,name,"claims")),Date.now(),undefined,abort);
+  });
+  const task=read(storeRoot,signal);
+  const claims=signal===undefined?await task:await new Promise<Awaited<typeof task>>((resolve,reject)=>{
+   const abort=()=>{signal.removeEventListener("abort",abort);reject(signal.reason);};
+   signal.addEventListener("abort",abort,{once:true});
+   task.then(value=>{signal.removeEventListener("abort",abort);resolve(value);},error=>{signal.removeEventListener("abort",abort);reject(error);});
+   if(signal.aborted)abort();
+  });
+  return claims.find(claim=>file===claim.path||file.startsWith(`${claim.path}/`)||claim.path.startsWith(`${file}/`))?.origin||undefined;
+ }catch(error){if(options.signal?.aborted)throw options.signal.reason;return undefined;}
 }
 
 /** 🪂️ Reports the fallback of `origin` to the blockers of the worktree `root` after the current turn of the event loop; a failing report only says so. */

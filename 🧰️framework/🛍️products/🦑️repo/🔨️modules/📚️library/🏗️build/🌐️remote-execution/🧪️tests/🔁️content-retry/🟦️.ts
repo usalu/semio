@@ -178,3 +178,25 @@ test("stream custody ends on discard before the first read, or on owner cancella
   expect(body.locked).toBe(false);
  }
 });
+
+import interruption from "./stream-interruption.json" with {type:"json"};
+
+test("interrupted response streams expose retryable content errors",async()=>{
+ for(const row of interruption.cases){
+  const body=new ReadableStream<Uint8Array>({start(controller){controller.error(new Error(row.message));}});
+  const transport=Object.assign(async()=>new Response(body,{status:200}),{preconnect:fetch.preconnect});
+  const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",retries:0,fetch:transport});
+  const stream=await content.stream("",{hash:HASH,size:1});expect(stream,row.name).toBeDefined();
+  const error=await stream!.next().catch(caught=>caught);expect(error,row.name).toBeInstanceOf(RemoteExecutionContentErrorV1);expect(error.code,row.name).toBe(row.code);expect(error.message,row.name).toContain(row.message);
+ }
+});
+
+test("caller cancellation of an active content stream preserves its reason",async()=>{
+ const caller=new AbortController(),reason=new Error("caller stopped");let started!:()=>void;const reading=new Promise<void>(resolve=>{started=resolve;}),body=new ReadableStream<Uint8Array>({pull(){started();}}),transport=Object.assign(async()=>new Response(body,{status:200}),{preconnect:fetch.preconnect}),content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",retries:0,fetch:transport}),stream=await content.stream("",{hash:HASH,size:1},caller.signal);
+ const pending=stream!.next().catch(error=>error);await reading;caller.abort(reason);expect(await pending).toBe(reason);expect(body.locked).toBe(false);
+});
+
+test("a content stream deadline is retryable",async()=>{
+ const body=new ReadableStream<Uint8Array>({pull(){}}),transport=Object.assign(async()=>new Response(body,{status:200}),{preconnect:fetch.preconnect}),content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",retries:0,timeoutSeconds:0.02,fetch:transport}),stream=await content.stream("",{hash:HASH,size:1});
+ const error=await stream!.next().catch(caught=>caught);expect(error).toBeInstanceOf(RemoteExecutionContentErrorV1);expect(error.code).toBe(14);expect(body.locked).toBe(false);
+});

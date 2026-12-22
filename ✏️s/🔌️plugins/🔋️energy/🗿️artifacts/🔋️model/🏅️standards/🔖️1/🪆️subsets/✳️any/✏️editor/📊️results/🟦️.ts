@@ -9,7 +9,9 @@ function word(source:IndexedResultBytes,offset:number):number|undefined{const by
 /** 🪪️ The complete publication header is fixed metadata; per-face paint only reads the prepared original row. */
 export class IndexedEnergyResults{
  readonly counts:readonly[number,number];readonly bounds:readonly(readonly[number,number])[];
- constructor(readonly source:IndexedResultBytes){
+ readonly source:IndexedResultBytes;
+ constructor(source:IndexedResultBytes){
+  this.source=source;
   const magic=source.read(0,4),opaque=word(source,4),windows=word(source,8);
   if(!source.complete||!magic||String.fromCharCode(...magic)!=="ESF2"||opaque===undefined||windows===undefined||source.totalBytes!==76+(opaque+windows)*24)throw Error("invalid-energy-results-header");
   this.counts=[opaque,windows];const bounds:(readonly[number,number])[]=[];

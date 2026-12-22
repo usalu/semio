@@ -43,5 +43,27 @@
       "dependencyTimeout": false,
       "retry": false
     }
+  ],
+  "componentCases": [
+    {
+      "label": "GIS model is still being prepared",
+      "message": "PLUGIN_UNAVAILABLE: Plugin `gis` has no component model yet; the launcher is preparing it, retry in a moment.",
+      "retry": true
+    },
+    {
+      "label": "another plugin is still being prepared",
+      "message": "PLUGIN_UNAVAILABLE: Plugin `stdio` has no component model yet; the launcher is preparing it, retry in a moment.",
+      "retry": false
+    },
+    {
+      "label": "model receipt is invalid",
+      "message": "PLUGIN_UNAVAILABLE: Plugin `gis` has no valid component model.",
+      "retry": false
+    },
+    {
+      "label": "outcome may already have committed",
+      "message": "No response to tools/call artifact_create",
+      "retry": false
+    }
   ]
 }

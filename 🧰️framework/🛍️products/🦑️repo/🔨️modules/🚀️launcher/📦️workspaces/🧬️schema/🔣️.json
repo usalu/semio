@@ -47,6 +47,10 @@
       "type": "object", "additionalProperties": false, "required": ["id", "mutation", "accepted"],
       "properties": { "id": { "type": "string" }, "mutation": { "enum": ["none", "relative", "foreign-store", "foreign-attached", "wrong-name", "wrong-generation", "other-store-depth", "unready-image"] }, "accepted": { "type": "boolean" } }
     },
+    "ForeignStateCase": {
+      "type": "object", "additionalProperties": false, "required": ["id", "mutation", "accepted"],
+      "properties": { "id": { "type": "string" }, "mutation": { "enum": ["none", "neutral", "store-absent", "neutral-unclaimed", "neutral-foreign-claim", "foreign-binding", "missing-receipt", "generation", "unknown-field", "layout"] }, "accepted": { "type": "boolean" } }
+    },
     "Case": {
       "type": "object",
       "required": ["id", "workspace", "name", "valid"],

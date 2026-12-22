@@ -29,6 +29,7 @@ export function cacheGcToolSelectionV1(only:ReadonlySet<string>|undefined):reado
 }
 
 export type ToolReadinessPortsV1=Readonly<{
+  missingBefore:readonly string[];
   missing():readonly string[];
   verifyRegistry(names:readonly string[],excluded:readonly string[]):Promise<boolean>;
   repair(names:readonly string[],excluded:readonly string[]):Promise<void>;
@@ -43,11 +44,12 @@ export async function verifySelectedToolsV1(run:(write:(line:string)=>void)=>Pro
  return code===0;
 }
 
-/** 🩺️ Checks the selected tools and the pinned Cargo home after a collection and repairs them through `repo tools setup` when anything is missing, leaving out the tool kinds reclaiming does not need (such as bazel, owned by its backend installer); returns whether they are ready at the end. */
+/** 🩺️ Checks the selected tools and the pinned Cargo home after a collection and repairs them through `repo tools setup` when the collection removed something that was there, never provisioning tools that were absent before it, leaving out the tool kinds reclaiming does not need (such as bazel, owned by its backend installer); returns whether they are ready at the end. */
 export async function verifyToolsAfterGcV1(ports:ToolReadinessPortsV1):Promise<boolean>{
  const absent=async()=>{ports.signal?.throwIfAborted();const missing=[...ports.missing()];if(!await ports.verifyRegistry(CACHE_GC_TOOL_PINS_V1.setupSelection,CACHE_GC_TOOL_PINS_V1.setupExcluded))missing.push("tool registry");ports.signal?.throwIfAborted();return missing;};
  ports.write(cacheGcPinTextV1("skipped",{kinds:CACHE_GC_TOOL_PINS_V1.setupExcluded.join(", ")}));
  ports.signal?.throwIfAborted();const before=[...ports.missing()];
+ if(ports.missingBefore.length>0&&before.every(pin=>ports.missingBefore.includes(pin))){ports.write(cacheGcPinTextV1("unprovisioned",{missing:before.join(", ")}));return true;}
  if(before.length===0){const result=await absent();if(result.length===0){ports.write(cacheGcPinTextV1("ready"));return true;}before.push(...result);}
  ports.write(cacheGcPinTextV1("repairing",{missing:before.join(", ")}));
  let reason="";

@@ -5,5 +5,13 @@
   {"argv":["scheduler","run","--","scheduler","status"],"mode":"sealed","storedOnly":false},
   {"argv":["scheduler","unknown"],"mode":"sealed","storedOnly":false},
   {"argv":["tools","exec","--","scheduler","status"],"mode":"sealed","storedOnly":false},
-  {"argv":["scheduler","status"],"mode":"promote","storedOnly":false}
+  {"argv":["scheduler","status"],"mode":"promote","storedOnly":false},
+  {"argv":["repo","service","host","stop"],"mode":"sealed","storedOnly":true},
+  {"argv":["--language=de","service","host","stop"],"mode":"sealed","storedOnly":true},
+  {"argv":["repo","service","host","stop","--language=unknown"],"mode":"sealed","storedOnly":false},
+  {"argv":["repo","service","host","stop","--force"],"mode":"sealed","storedOnly":false},
+  {"argv":["repo","service","host","stop","--"],"mode":"sealed","storedOnly":false},
+  {"argv":["repo","service","host","stop","other"],"mode":"sealed","storedOnly":false},
+  {"argv":["repo","service","host","start"],"mode":"sealed","storedOnly":false},
+  {"argv":["repo","service","host","stop"],"mode":"promote","storedOnly":false}
 ]

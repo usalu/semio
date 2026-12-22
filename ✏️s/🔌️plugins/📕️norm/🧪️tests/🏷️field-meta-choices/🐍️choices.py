@@ -9,6 +9,7 @@ CONST = re.compile(r"^(const\s+([A-Z0-9_]+)\s*:\s*&\[NormFieldChoice\]\s*=\s*&\[
 ROW = re.compile(r'(?:choice\(|value:)\s*"((?:[^"\\]|\\.)*)"\s*,?\s*(?:label_en:\s*)?"((?:[^"\\]|\\.)*)"\s*,\s*(?:label_de:\s*)?"((?:[^"\\]|\\.)*)"')
 ENTRY = re.compile(r'^\s*\(\s*"([^"]+)"\s*,(.*)$', re.M)
 NAME = re.compile(r"\b([A-Z][A-Z0-9_]*)\b")
+SENTINEL = re.compile(r'value == "([^"]+)"[^\n]*?field == "([^"]+)"')
 
 
 def walk(root):
@@ -26,6 +27,20 @@ def artifact_dirs(only):
 
 def meta_files(root):
     return [os.path.join(b, "🦀️.rs") for b, f in walk(root) if os.path.basename(b) == "🏷️field-meta" and "🦀️.rs" in f]
+
+
+def sentinels(root):
+    """🧹 Clearing choice per field: an edit rule that maps the string token to `null` makes it the offered stand-in of the nullable enum member."""
+    found = {}
+    for base, files in walk(root):
+        if os.path.basename(base) == "🧭️edit-rules" and "🦀️.rs" in files:
+            for token, field in SENTINEL.findall(open(os.path.join(base, "🦀️.rs"), encoding="utf-8").read()):
+                found[field] = token
+    return found
+
+
+def field_of(path):
+    return re.sub(r"\[[^\]]*\]", "", path.split(".")[-1])
 
 
 def load_schemas(root):
@@ -99,11 +114,14 @@ def key_of(token):
     return re.sub(r"[^a-z0-9]", "", token.lower())
 
 
-def expected_rows(enum, old_rows):
+def expected_rows(enum, old_rows, clearing=None):
     options = (enum.get("x-semio-ui") or {}).get("options") or {}
     old = {key_of(t): (en, de) for t, en, de in old_rows}
     rows, fallback = [], []
-    for token in enum["enum"]:
+    members = [m for m in enum["enum"] if m is not None]
+    if clearing and None in enum["enum"]:
+        rows.append((clearing, *old.get(key_of(clearing), (clearing, clearing))))
+    for token in members:
         opt = options.get(token)
         if opt and opt.get("en") and opt.get("de"):
             rows.append((token, opt["en"], opt["de"]))

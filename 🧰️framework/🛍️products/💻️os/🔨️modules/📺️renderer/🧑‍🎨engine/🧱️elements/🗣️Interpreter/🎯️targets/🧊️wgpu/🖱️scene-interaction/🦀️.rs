@@ -471,10 +471,15 @@ impl semio_ui_wgpu_hosting::scene_slots::SceneHost for FrameworkSceneHost<'_> {
         use semio_ui_wgpu_hosting::scene_slots::{ScenePaintStep, SlotContent};
         use semio_ui_declaration::ui::SurfaceKind;
         let host_id = match &slot.content {
-            SlotContent::Scene(scene) if matches!(scene.component_kind, SurfaceKind::Canvas2d | SurfaceKind::InkCanvas) => scene.host_id.as_str(),
+            SlotContent::Scene(scene) if matches!(scene.component_kind, SurfaceKind::Canvas2d | SurfaceKind::InkCanvas | SurfaceKind::IconRender) => scene.host_id.as_str(),
             SlotContent::Image(image) if ui_contract::window_resource::WindowResourcePage::parse(&image.src).is_some() => self.window_id,
             _ => return None,
         };
+        match semio_renderer_wgpu_scene_state::reconcile_mounted_raster_host(host_id, turn) {
+            Ok(true) => {},
+            Ok(false) => return Some(ScenePaintStep::Pending),
+            Err(_) => return Some(ScenePaintStep::Fault),
+        }
         if cursor.bind(slot.node).is_err() { return Some(ScenePaintStep::Fault); }
         if cursor.item() == 0 {
             match mounted_raster::ensure_surface(host_id, turn) {
@@ -502,7 +507,7 @@ impl semio_ui_wgpu_hosting::scene_slots::SceneHost for FrameworkSceneHost<'_> {
                     return Some(mounted_raster::prepare(raster, &scene.host_id, source, generation, cursor, turn).unwrap_or(ScenePaintStep::Fault));
                 }
             }
-            match mounted_raster::retire(raster, turn) {
+            match mounted_raster::retire(raster, &scene.host_id, turn) {
                 Ok(true) => {}
                 Ok(false) => return Some(ScenePaintStep::Pending),
                 Err(_) => return Some(ScenePaintStep::Fault),

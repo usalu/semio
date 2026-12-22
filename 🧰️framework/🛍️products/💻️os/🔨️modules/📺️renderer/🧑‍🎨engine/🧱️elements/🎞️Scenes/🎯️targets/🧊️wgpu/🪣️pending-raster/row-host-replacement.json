@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "row": null,
+      "currentIssuer": "a",
+      "currentHost": "new",
+      "action": "proceed"
+    },
+    {
+      "name": "same-host",
+      "row": {
+        "issuer": "a",
+        "host": "old",
+        "closing": false
+      },
+      "currentIssuer": "a",
+      "currentHost": "old",
+      "action": "proceed"
+    },
+    {
+      "name": "replacement",
+      "row": {
+        "issuer": "a",
+        "host": "old",
+        "closing": false
+      },
+      "currentIssuer": "a",
+      "currentHost": "new",
+      "action": "retire"
+    },
+    {
+      "name": "resume-close",
+      "row": {
+        "issuer": "a",
+        "host": "old",
+        "closing": true
+      },
+      "currentIssuer": "a",
+      "currentHost": "old",
+      "action": "retire"
+    },
+    {
+      "name": "foreign-issuer",
+      "row": {
+        "issuer": "b",
+        "host": "old",
+        "closing": false
+      },
+      "currentIssuer": "a",
+      "currentHost": "new",
+      "action": "wait"
+    }
+  ]
+}

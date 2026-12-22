@@ -1,0 +1,11 @@
+{
+  "package": "semio-s-artifact-stdio-gltf",
+  "dependency": "semio-s-artifact-stdio-gltf-formats",
+  "relative": "../../📜️formats/📦️packages/🦀️rust",
+  "symbols": [
+    "formats",
+    "validate_definition_schema",
+    "ARTIFACT_DEFINITION_CONSTRAINT",
+    "ARTIFACT_DEFINITION_SCHEMA"
+  ]
+}

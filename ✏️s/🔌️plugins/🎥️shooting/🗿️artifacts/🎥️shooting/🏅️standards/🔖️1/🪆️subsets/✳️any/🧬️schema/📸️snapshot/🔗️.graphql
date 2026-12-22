@@ -95,10 +95,13 @@ type ShootingDrawing {
   fillOpacity: Float!
   visibleLines: Boolean!
   hiddenLines: Boolean!
+  outlineLines: Boolean!
   visibleColor: String!
   hiddenColor: String!
+  outlineColor: String!
   visibleWidth: Float!
   hiddenWidth: Float!
+  outlineWidth: Float!
   lineEasing: Float!
   mergeLines: Boolean!
 }

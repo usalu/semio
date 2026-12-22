@@ -2,7 +2,7 @@ import {afterAll,expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawn,spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
-import {join,resolve} from "node:path";
+import {basename,join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../../../🏗️build/🌐️remote-cache/🖥️server/🟦️.ts";
 import {putCasObjectSyncV1,readCasObjectSyncV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
@@ -132,7 +132,7 @@ function entryFiles(m:Machine,name:string):string[]{
  return rows;
 }
 function tamper(m:Machine,name:string,change:(entry:UnitEntryV1)=>UnitEntryV1):void{for(const path of entryFiles(m,name))writeFileSync(path,JSON.stringify(change(JSON.parse(readFileSync(path,"utf8")) as UnitEntryV1)));}
-function filesBelow(dir:string):string[]{return readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?filesBelow(join(dir,entry.name)):[entry.name]);}
+function filesBelow(dir:string):string[]{return readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?filesBelow(join(dir,entry.name)):[join(dir,entry.name)]);}
 const program=(m:Machine,lane:string)=>spawnSync(join(m.cache,"l",lane,"t","debug","app"),{encoding:"utf8"}).stdout.trim();
 
 test("the fault, reproduced: an entry without the .rmeta no longer ends a pipelined build with 'extern location does not exist'; the unit is compiled again and republished complete",async()=>{
@@ -163,7 +163,10 @@ test("entries made under a lane of the previous identifier length are served in 
  const misses=count(events(m),"miss");expect(misses).toBeGreaterThanOrEqual(4);
  const current=await build(m,"q0c9bae");expect(current.code,current.output).toBe(0);expect(program(m,"q0c9bae")).toBe("7");
  expect(count(events(m),"miss"),"nothing is compiled again").toBe(misses);expect(count(events(m),"hit")).toBeGreaterThanOrEqual(misses);
- expect(filesBelow(join(m.cache,"l","q0c9bae","b")).filter(file=>/^libpa-.*\.rmeta$/u.test(file)),"the unit sits in the new lane").toHaveLength(1);
+ const metadata=(lane:string)=>filesBelow(join(m.cache,"l",lane,"b")).filter(path=>/^libpa-.*\.rmeta$/u.test(basename(path)));
+ const original=metadata("qa1b2c3d4e5f"),restored=metadata("q0c9bae");
+ expect(original.length).toBeGreaterThan(0);expect(restored.length).toBeGreaterThan(0);expect(restored.length).toBeLessThanOrEqual(2);
+ const bytes=readFileSync(original[0]!);for(const path of [...original,...restored])expect(readFileSync(path).equals(bytes),path).toBe(true);
 },300000);
 
 test("the fleet tier refuses a manifest that lacks a promised output and installs the complete one",async()=>{

@@ -1,0 +1,294 @@
+{
+  "cases": [
+    {
+      "id": "vacant",
+      "formula": "=SEQUENCE(2,2)",
+      "blocked": false,
+      "expected": "array",
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "occupied",
+      "formula": "=SEQUENCE(2,2)",
+      "blocked": true,
+      "expected": "#SPILL!",
+      "occupant": 99
+    },
+    {
+      "id": "transpose-constant",
+      "formula": "=TRANSPOSE({1,2;3,4})",
+      "blocked": false,
+      "expected": "array",
+      "values": [
+        1,
+        3,
+        2,
+        4
+      ]
+    },
+    {
+      "id": "nested-constant",
+      "formula": "=VSTACK(SEQUENCE(1,2),{4,5})",
+      "blocked": false,
+      "expected": "array",
+      "values": [
+        1,
+        2,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "identity-constant",
+      "formula": "=MUNIT(2)",
+      "blocked": false,
+      "expected": "array",
+      "values": [
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "flatten-constant",
+      "formula": "=TOCOL({8,9;10,11})",
+      "blocked": false,
+      "expected": "array",
+      "values": [
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "id": "literal-constant",
+      "formula": "={1,2;3,4}",
+      "blocked": false,
+      "expected": "array",
+      "values": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "transpose-reference",
+      "formula": "=TRANSPOSE(E1:F2)",
+      "blocked": false,
+      "source": [
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          1,
+          5,
+          2
+        ],
+        [
+          2,
+          4,
+          3
+        ],
+        [
+          2,
+          5,
+          4
+        ]
+      ],
+      "values": [
+        1,
+        3,
+        2,
+        4
+      ],
+      "expected": "array"
+    },
+    {
+      "id": "frequency-reference",
+      "formula": "=FREQUENCY(E1:E4,F1:F2)",
+      "blocked": false,
+      "source": [
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          2,
+          4,
+          3
+        ],
+        [
+          3,
+          4,
+          4
+        ],
+        [
+          4,
+          4,
+          6
+        ],
+        [
+          1,
+          5,
+          2
+        ],
+        [
+          2,
+          5,
+          4
+        ]
+      ],
+      "values": [
+        1,
+        2,
+        1
+      ],
+      "expected": "array"
+    },
+    {
+      "id": "filter-reference",
+      "formula": "=FILTER(E1:E3,F1:F3>0)",
+      "blocked": false,
+      "source": [
+        [
+          1,
+          4,
+          6
+        ],
+        [
+          2,
+          4,
+          7
+        ],
+        [
+          3,
+          4,
+          8
+        ],
+        [
+          1,
+          5,
+          1
+        ],
+        [
+          2,
+          5,
+          0
+        ],
+        [
+          3,
+          5,
+          1
+        ]
+      ],
+      "values": [
+        6,
+        8
+      ],
+      "expected": "array"
+    },
+    {
+      "id": "map-lexical",
+      "formula": "=MAP({1;2},LAMBDA(x,x*2))",
+      "blocked": false,
+      "values": [
+        2,
+        4
+      ],
+      "expected": "array"
+    },
+    {
+      "id": "array-lexical",
+      "formula": "=MAKEARRAY(2,2,LAMBDA(r,c,r+c))",
+      "blocked": false,
+      "values": [
+        2,
+        3,
+        3,
+        4
+      ],
+      "expected": "array"
+    },
+    {
+      "id": "sequence-lexical-length",
+      "formula": "=SEQUENCE(LET(n,2,n))",
+      "blocked": false,
+      "values": [
+        1,
+        2
+      ],
+      "expected": "array"
+    },
+    {
+      "id": "transpose-offset",
+      "formula": "=TRANSPOSE(OFFSET(E1,0,0,2,2))",
+      "blocked": false,
+      "source": [
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          1,
+          5,
+          2
+        ],
+        [
+          2,
+          4,
+          3
+        ],
+        [
+          2,
+          5,
+          4
+        ]
+      ],
+      "values": [
+        1,
+        3,
+        2,
+        4
+      ],
+      "expected": "array"
+    }
+  ],
+  "replacement": [
+    {
+      "id": "scalar-anchor",
+      "anchor": 42,
+      "expected": "array"
+    },
+    {
+      "id": "grow-own-extent",
+      "blocked": false,
+      "expected": "array"
+    },
+    {
+      "id": "blocked-growth-preserves-old",
+      "blocked": true,
+      "expected": "refused"
+    }
+  ],
+  "roundTrip": {
+    "anchor": "=SEQUENCE(A1,3)",
+    "initialRows": 2,
+    "resize": [{"rows": 3, "result": 45}, {"rows": 1, "result": 6}],
+    "reference": "=SUM(B2#)",
+    "storedReference": "SUM(_xlfn.ANCHORARRAY(B2))",
+    "result": 21,
+    "metadataPart": "xl/metadata.xml"
+  }
+}

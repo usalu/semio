@@ -74,17 +74,19 @@ impl TestJobDriver {
             let mut returned = OriginalJobReturn::Preparing;
             if self.origin.admit(cx)? {
                 let receiver = self.origin.receiver()?;
-                let output = &mut returned;
                 let deadline = cx.original_absolute_deadline_us();
-                let drive = move |cx: &mut StepContext<'_>| {
-                    let mut verdict = None;
-                    *output = semio_framework_job::drive_step(job, cx, receiver, "wfc.original-test-driver", InteractiveStage::InteractiveStep, &mut verdict)?;
-                    Ok(())
-                };
                 if let Some(completed) = completed {
-                    cx.with_original_work_loan_for_step(fuel, deadline, completed, drive)?;
+                    cx.with_original_work_loan_for_step(fuel, deadline, completed, |cx| {
+                        let mut verdict = None;
+                        returned = semio_framework_job::drive_step(job, cx, receiver, "wfc.original-test-driver", InteractiveStage::InteractiveStep, &mut verdict)?;
+                        Ok(())
+                    })?;
                 } else {
-                    cx.with_original_work_loan(fuel, deadline, drive)?;
+                    cx.with_original_work_loan(fuel, deadline, |cx| {
+                        let mut verdict = None;
+                        returned = semio_framework_job::drive_step(job, cx, receiver, "wfc.original-test-driver", InteractiveStage::InteractiveStep, &mut verdict)?;
+                        Ok(())
+                    })?;
                 }
             }
             match returned {

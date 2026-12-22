@@ -32,6 +32,7 @@ impl FlowEvalSession {
                 previous_snapshot: None,
                 previous_channels: None,
                 eval_json: Some(SharedOwner::from_cold(String::new())),
+                scene_eval_paired: false,
                 painted_eval_json: String::new(),
                 converged_eval_json: String::new(),
                 previous_converged_eval_json: String::new(),

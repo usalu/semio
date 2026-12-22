@@ -1,0 +1,90 @@
+[
+  {
+    "formula": "DATEVALUE(\"2008-01-30\")",
+    "result": 39477
+  },
+  {
+    "formula": "DATEVALUE(\"1/30/2008\")",
+    "result": 39477
+  },
+  {
+    "formula": "DATEVALUE(\"30-Jan-2008\")",
+    "result": 39477
+  },
+  {
+    "formula": "DATEVALUE(\"22 May 2011\")",
+    "result": 40685
+  },
+  {
+    "formula": "DATEVALUE(\"2024-02-29 12:34:56\")",
+    "result": 45351
+  },
+  {
+    "formula": "DATEVALUE(\"30.01.2008\")",
+    "result": 39477
+  },
+  {
+    "formula": "DATEVALUE(\"1. März 2020\")",
+    "result": 43891
+  },
+  {
+    "formula": "DATEVALUE(\"1900-02-29\")",
+    "result": 60
+  },
+  {
+    "formula": "DATEVALUE(\"2023-02-29\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "DATEVALUE(\"2008-13-01\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "DATEVALUE(39448)",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "TIMEVALUE(\"6:45 PM\")",
+    "result": 0.78125
+  },
+  {
+    "formula": "TIMEVALUE(\"18:45\")",
+    "result": 0.78125
+  },
+  {
+    "formula": "TIMEVALUE(\"12:00 AM\")",
+    "result": 0
+  },
+  {
+    "formula": "TIMEVALUE(\"12:00 PM\")",
+    "result": 0.5
+  },
+  {
+    "formula": "TIMEVALUE(\"23:59:59\")",
+    "result": 0.999988425925926
+  },
+  {
+    "formula": "TIMEVALUE(\"22-Aug-2011 6:35 AM\")",
+    "result": 0.2743055555555556
+  },
+  {
+    "formula": "TIMEVALUE(\"2024-02-29T04:05:06.25\")",
+    "result": 0.17021122685185186
+  },
+  {
+    "formula": "TIMEVALUE(\"24:30\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "TIMEVALUE(\"17:60\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "TIMEVALUE(\"0:10 PM\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "TIMEVALUE(0.5)",
+    "result": "#VALUE!"
+  }
+]

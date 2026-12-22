@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "slow idle follow",
+      "poll": 250,
+      "cap": 5000,
+      "cost": 10000,
+      "verifying": true,
+      "idle": true,
+      "delay": 5000
+    },
+    {
+      "name": "short idle follow",
+      "poll": 250,
+      "cap": 5000,
+      "cost": 1000,
+      "verifying": true,
+      "idle": true,
+      "delay": 1000
+    },
+    {
+      "name": "fast idle follow",
+      "poll": 250,
+      "cap": 5000,
+      "cost": 10,
+      "verifying": true,
+      "idle": true,
+      "delay": 250
+    },
+    {
+      "name": "walk not running",
+      "poll": 250,
+      "cap": 5000,
+      "cost": 10000,
+      "verifying": false,
+      "idle": true,
+      "delay": null
+    },
+    {
+      "name": "catch up remains",
+      "poll": 250,
+      "cap": 5000,
+      "cost": 10000,
+      "verifying": true,
+      "idle": false,
+      "delay": null
+    },
+    {
+      "name": "zero cap",
+      "poll": 250,
+      "cap": 0,
+      "cost": 10000,
+      "verifying": true,
+      "idle": true,
+      "delay": 250
+    }
+  ]
+}

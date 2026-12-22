@@ -1,0 +1,15 @@
+case	valid
+exact	true
+wrong-pid	false
+zero-pid	false
+leading-pid	false
+leading-attempt	false
+zero-attempt	false
+large-attempt	false
+uppercase-digest	false
+short-digest	false
+extra-field	false
+extra-line	false
+no-newline	false
+crlf	false
+oversized	false

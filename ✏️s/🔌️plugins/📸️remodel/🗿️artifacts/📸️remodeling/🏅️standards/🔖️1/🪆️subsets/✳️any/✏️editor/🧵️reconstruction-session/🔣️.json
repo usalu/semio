@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "remodeling.reconstruction.run.v1",
   "title": "Remodeling Reconstruction Run",
-  "description": "Source of record for the remodeling reconstruction ToolRunDefinition (📋️tool-run-contract.md §2.4). The run is mutating: every sparse cloud, mesh and raster it produces is a provisional append-content op, and one commit-reconstruction op binds them; nothing reaches the document before finalize. One unit of fuel is one pipeline decision that produced visible evidence (a frame verdict, a feature set, a batch of match verdicts, a camera, triangulated or pruned points, a depth map, a dense point batch, one product op). The checkpoint layout is `checkpoint`.",
+  "description": "Source of record for the remodeling reconstruction ToolRunDefinition (📋️tool-run-contract.md §2.4). The run is mutating: every sparse cloud, mesh and raster it produces is a provisional append-content op, and one commit-reconstruction op binds them; nothing reaches the document before finalize. One unit of fuel funds one bounded pipeline advance, including silent preparation and checkpoint replay; visible decisions continue to determine trace and checkpoint progress. The checkpoint layout is `checkpoint`.",
   "$ref": "https://json.schemas.assets.semio-tech.com/framework/tool-run/schema.json#/$defs/ToolRunDefinition",
   "x-semio-toolRun": {
     "toolId": "reconstruction",
@@ -49,6 +49,11 @@
         "id": "bundle",
         "en": "Bundle adjusting",
         "de": "Bündelausgleich"
+      },
+      {
+        "id": "motion",
+        "en": "Tracking motion",
+        "de": "Bewegung wird verfolgt"
       },
       {
         "id": "dense",
@@ -418,6 +423,22 @@
         "args": [],
         "en": "No adjacent frames share enough consistent matches to solve a first camera pair; the run registers no cameras",
         "de": "Keine benachbarten Bilder teilen genug konsistente Zuordnungen für ein erstes Kamerapaar; der Lauf registriert keine Kameras"
+      },
+      {
+        "code": 29,
+        "id": "motionFrameTracked",
+        "verdict": "success",
+        "args": ["frame", "points"],
+        "en": "Frame {0}: {1} points tracked",
+        "de": "Bild {0}: {1} Punkte verfolgt"
+      },
+      {
+        "code": 30,
+        "id": "motionTracksClassified",
+        "verdict": "success",
+        "args": ["tracks", "moving"],
+        "en": "{0} motion tracks, {1} moving",
+        "de": "{0} Bewegungsspuren, davon {1} bewegt"
       }
     ],
     "checkpoint": {

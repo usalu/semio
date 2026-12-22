@@ -17,7 +17,7 @@ import {existsSync,readFileSync,realpathSync} from "node:fs";
 import {join,resolve,relative,dirname,basename,isAbsolute,sep} from "node:path";
 import {spawnSync} from "node:child_process";
 import {getWorkspaceRoot} from "../../../🗂️workspaces/🟦️.ts";
-import { requireWasmBindgenSourceLockV1, wasmBindgenVersion, wasmBindgenCargoCommandV1, wasmBindgenCommandMatchesV1 } from "../../../⚡️caching/🦀️cargo/🕸️wasm-bindgen/🟦️.ts";
+import { cargoToolCommandV1, requireWasmBindgenSourceLockV1, wasmBindgenVersion, wasmBindgenCargoCommandV1, wasmBindgenCommandMatchesV1 } from "../../../⚡️caching/🦀️cargo/🕸️wasm-bindgen/🟦️.ts";
 import { cargoDirectories } from "../../../⚡️caching/🦀️cargo/🗂️directories/🟦️.ts";
 import {prepareCargoWorkspaceInvocation} from "../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import {repositoryCargoPreparationStorageV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
@@ -26,6 +26,7 @@ import {repositoryStrictStorageV1} from "../../../⚡️caching/💾️storage/�
 import {prepareRepositoryCargoSchedulerV1} from "../../🦀️cargo/🧰️native-helpers/🟦️.ts";
 import {preparedBinaryen} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts";
 import {resolveWorkspaceBin} from "../../🟦️.ts";
+import {toolPinValueV1} from "../../../🏗️build/🧰️tool-setup/🟦️.ts";
 import {readBuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import {requestedCompilerAdmissionControlV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {buildBudgetMs} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
@@ -54,6 +55,15 @@ export function resolveWasmBindgenBin(repoRoot=getWorkspaceRoot(),env:Readonly<R
  throw Error("wasm-bindgen "+version+" is required; run repo run workspace:deps-wasm / wasm-bindgen "+version+" ist erforderlich; repo run workspace:deps-wasm ausführen\n"+details.join("\n"));
 }
 
+/** 🧰️ Resolves the managed pinned wasm-pack independently of the selected binding generator. */
+export function resolveManagedWasmPackV1(workspace:string,environment:Readonly<Record<string,string|undefined>>,port:{prepared:(workspace:string)=>string;exists:(path:string)=>boolean;probe:(path:string,environment:Readonly<Record<string,string|undefined>>)=>Readonly<{status:number|null;stdout:string}>;version:()=>string}=WASM_PACK_TOOL_PORT_V1):string|undefined {
+ const command=port.prepared(workspace);if(!port.exists(command))return undefined;
+ const result=port.probe(command,environment),version=port.version();
+ if(result.status!==0||!result.stdout.trim().split(/\s+/u).includes(version))throw Error("Prepared wasm-pack must match its pin: "+version);
+ return command;
+}
+const WASM_PACK_TOOL_PORT_V1={prepared:(workspace:string)=>cargoToolCommandV1(join(repositoryCachePartitionRootV1(workspace,"rust"),"cargo","home"),"wasm-pack"),exists:existsSync,probe:WASM_BINDGEN_TOOL_PORT_V1.probe,version:()=>toolPinValueV1("wasm-pack")};
+
 /** 🏗️ Preserves the caller-selected browser compiler environment. */
 export function wasmBuildEnvironment(repoRoot: string, env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   return { ...env };
@@ -80,10 +90,10 @@ export function repositoryWasmBuildPolicyV1(cwd: string, compilerEnvironment: Re
   const mode=readBuildMode(compilerEnvironment.SEMIO_BUILD_MODE),workspace=getWorkspaceRoot(compilerEnvironment),root=sourceRoot===undefined?workspace:resolve(sourceRoot),owner=relative(root,resolve(cwd));
   if(!owner||isAbsolute(owner)||owner===".."||owner.startsWith(".."+sep))throw Error("Contained WASM source owner required");
   requireWasmBindgenSourceLockV1(root,owner.replaceAll("\\","/"));
-  const bindgen=resolveWasmBindgenBin(root,compilerEnvironment,undefined,workspace),environment=wasmPackEnvironment(workspace,bindgen,compilerEnvironment),local=resolveWorkspaceBin("wasm-pack",cwd);
+  const bindgen=resolveWasmBindgenBin(root,compilerEnvironment,undefined,workspace),environment=wasmPackEnvironment(workspace,bindgen,compilerEnvironment),local=resolveWorkspaceBin("wasm-pack",cwd),managed=resolveManagedWasmPackV1(workspace,compilerEnvironment);
   const cargo=runtimeParseTomlV1(readFileSync(join(cwd,"Cargo.toml"),"utf8")) as {package?:{name?:string}};
   if(!cargo.package?.name)throw Error("WASM source owner requires an authored Cargo package name");
-  return {version:1,workspaceRoot:root,sourceBoundary:repositoryStrictStorageV1(workspace).sourceBoundary,compilerConfiguration:join(root,".cargo/config.toml"),cwd:resolve(cwd),sourceOwner:owner.replaceAll("\\","/"),mode,artifactDirectory:compilerEnvironment.SEMIO_TEST_ARTIFACT_DIR?resolve(compilerEnvironment.SEMIO_TEST_ARTIFACT_DIR):join(cwd,"dist"),buildDirectory:cargoDirectories(workspace,compilerEnvironment).build,leaseDirectory:machinePathV1(workspace,".cache","b","l","m","data"),budgetMs:buildBudgetMs(),packageName:cargo.package.name,searchPath:environment.PATH??"",bindgen:{command:bindgen,args:[]},wasmPack:local?{command:process.execPath,args:[local]}:{command:"wasm-pack",args:[]}};
+  return {version:1,workspaceRoot:root,sourceBoundary:repositoryStrictStorageV1(workspace).sourceBoundary,compilerConfiguration:join(root,".cargo/config.toml"),cwd:resolve(cwd),sourceOwner:owner.replaceAll("\\","/"),mode,artifactDirectory:compilerEnvironment.SEMIO_TEST_ARTIFACT_DIR?resolve(compilerEnvironment.SEMIO_TEST_ARTIFACT_DIR):join(cwd,"dist"),buildDirectory:cargoDirectories(workspace,compilerEnvironment).build,leaseDirectory:machinePathV1(workspace,".cache","b","l","m","data"),budgetMs:buildBudgetMs(),packageName:cargo.package.name,searchPath:environment.PATH??"",bindgen:{command:bindgen,args:[]},wasmPack:managed?{command:managed,args:[]}:local?{command:process.execPath,args:[local]}:{command:"wasm-pack",args:[]}};
 }
 
 export type RepositoryWasmBuildOptionsV1=Omit<WasmPackWebBuildOptions,"postLink"|"storage"|"environment"|"cargoConfigurationSelectors"|"withCargoInputs">&Readonly<{invocation:ScriptInvocation;producer:"browser-canvas"|"browser-module"}>;

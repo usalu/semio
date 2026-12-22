@@ -9,7 +9,7 @@ fn clock() -> Option<u64> { Some(1) }
 
 #[test]
 fn exact_owner_keeps_original_parent_slot_and_fixture_child() {
-    let value = semio_framework_pack_json::from_json_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let child = value.get("models").unwrap().as_array().unwrap()[0].get("childId").unwrap().as_str().unwrap();
     let parent = ArtifactRef { artifact_id: "cad-live".into(), dialect: ArtifactDialect { artifact_kind: "s.cad.cad".into(), standard: "1".into(), subset: "*".into() } };
     let slot = "shapeModel";

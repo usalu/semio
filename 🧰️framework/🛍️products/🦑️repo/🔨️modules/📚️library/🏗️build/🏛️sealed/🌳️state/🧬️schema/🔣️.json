@@ -1,0 +1,43 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Content-addressed sealed state",
+ "description": "A sealed state is a set of entry manifests over ONE read-only content store. A file is stored once by the sha256 of its bytes; an entry (door or kernel) is only a manifest of [path, sha256, size, imports] plus the names of the files it holds back at their last proven bytes. The store is written once per content, verified by hash on every use and never changed in place; a copy is a clone (copy on write) or a real copy, never a hard link.",
+ "definitions": {
+  "Policy": {"const": {
+   "version": 1,
+   "contents": "contents",
+   "manifests": "manifests",
+   "states": "states",
+   "fanout": 2,
+   "fileMode": "0444",
+   "directoryMode": "0555",
+   "copy": {"order": ["clone", "copy"], "forbidden": ["hardlink", "symlink"]},
+   "oneState": "Every file of every manifest of a state was read from one read generation in which no file changed between its first read and the final stat pass; a file that does not parse is listed in `held` with its live sha256 and the proven sha256 whose bytes the manifest holds instead, so a state is the tree with exactly the named files at their proven bytes.",
+   "own": "A command's own sources are unaffected by a newer state when every manifest digest of the entries it needs equals the one of the state it runs, which holds exactly when no file of those manifests, no listing and no absent path they observed has a different identity.",
+   "keep": {"states": 1, "plusLeased": true},
+   "memory": {"fixedMegabytes": false, "measured": "one file in flight plus the manifests"},
+   "progress": ["capture", "validate", "write", "commit", "collect"]
+  }},
+  "Manifest": {"type": "object", "additionalProperties": false, "required": ["version", "root", "entry", "files", "held"], "properties": {
+   "version": {"const": 1}, "root": {"type": "string"}, "entry": {"type": "string"},
+   "files": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "sha256", "size", "imports"], "properties": {
+    "path": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "size": {"type": "integer", "minimum": 0}, "imports": {"type": "object", "additionalProperties": {"type": "string"}}}}},
+   "held": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "live", "proven"], "properties": {"path": {"type": "string"}, "live": {"type": "string"}, "proven": {"type": "string"}}}}
+  }},
+  "State": {"type": "object", "additionalProperties": false, "required": ["version", "entries", "atMs"], "properties": {
+   "version": {"const": 1}, "atMs": {"type": "integer"},
+   "entries": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["entry", "digest"], "properties": {"entry": {"type": "string"}, "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}}
+  }},
+  "Texts": {"const": {
+   "capture": {"en": "[implementation] Reading entry {entry} of {entries}: {done} of {total} files, {seconds} s.", "de": "[implementation] Lese Eintrag {entry} von {entries}: {done} von {total} Dateien, {seconds} s."},
+   "validate": {"en": "[implementation] Checking {done} of {total} new file contents, {seconds} s.", "de": "[implementation] Prüfe {done} von {total} neuen Dateiinhalten, {seconds} s."},
+   "write": {"en": "[implementation] Storing {done} of {total} new file contents, {seconds} s.", "de": "[implementation] Speichere {done} von {total} neuen Dateiinhalten, {seconds} s."},
+   "commit": {"en": "[implementation] Publishing state {state}: {done} of {total} entries, {seconds} s.", "de": "[implementation] Veröffentliche Zustand {state}: {done} von {total} Einträgen, {seconds} s."},
+   "collect": {"en": "[implementation] Removed {done} superseded states and contents, {seconds} s.", "de": "[implementation] {done} überholte Zustände und Inhalte entfernt, {seconds} s."},
+   "held": {"en": "[implementation] Held back at the last proven bytes: {files}.", "de": "[implementation] Auf den zuletzt bewährten Bytes gehalten: {files}."},
+   "using": {"en": "[implementation] Running state {state}, {age} old; the newer state {next} is being prepared and does not touch the sources of this command.", "de": "[implementation] Läuft auf Zustand {state}, {age} alt; der neuere Zustand {next} wird vorbereitet und berührt die Quellen dieses Befehls nicht."},
+   "corrupt": {"en": "[implementation] The stored content {sha} does not match its hash; it was removed and the state is prepared again.", "de": "[implementation] Der gespeicherte Inhalt {sha} passt nicht zu seinem Hash; er wurde entfernt und der Zustand wird neu vorbereitet."},
+   "cancelled": {"en": "[implementation] Preparation cancelled; the last complete state stays.", "de": "[implementation] Vorbereitung abgebrochen; der letzte vollständige Zustand bleibt."}
+  }}
+ }
+}

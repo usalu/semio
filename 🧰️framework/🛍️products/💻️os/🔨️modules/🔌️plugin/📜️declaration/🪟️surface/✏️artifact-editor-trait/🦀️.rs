@@ -4,6 +4,8 @@ use super::*;
 use semio_framework_2d_compute::EngineHandles;
 
 pub trait ArtifactEditor: Default + Send + 'static {
+    /// 🔎️ Offers an opt-in query against this editor’s committed snapshot.
+    fn document_query(_snapshot: &Self::Snapshot, _revision: u64, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<EditorApp<Self>>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_decl_app::completion_retirement::derived_completion_retirement_demand(value)}
     /// 🎟️ Retains the editor completion on every unsupported or unfunded cleanup admission.

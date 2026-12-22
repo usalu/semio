@@ -1,0 +1,8 @@
+[
+  {"id":"missing interaction","interaction":null,"enabled":false},
+  {"id":"shooting scene","interaction":"{}","enabled":false},
+  {"id":"null residency","interaction":"{\"meshResidency\":null}","enabled":false},
+  {"id":"invalid residency","interaction":"{\"meshResidency\":\"0\"}","enabled":false},
+  {"id":"zero residency","interaction":"{\"meshResidency\":0}","enabled":true},
+  {"id":"positive residency","interaction":"{\"meshResidency\":7}","enabled":true}
+]

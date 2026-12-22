@@ -436,6 +436,7 @@
           },
           "prototype": {
             "default": "thin",
+            "local": ["semio-hub-remodel-component"],
             "lean": [
               "semio-hub-bim-component",
               "semio-hub-cad-component",
@@ -450,6 +451,7 @@
               "semio-hub-playbook-component",
               "semio-hub-procedural-component",
               "semio-hub-raster-component",
+              "semio-hub-shooting-component",
               "semio-hub-sourcing-component",
               "semio-hub-space-component",
               "semio-hub-stdio-bim-component",
@@ -466,6 +468,15 @@
               "semio-s-plugin-cad-aec-energy-component",
               "semio-s-plugin-cad-aec-structure-component",
               "semio-s-plugin-cad-spatial-shape-component",
+              "semio-s-plugin-flow-bim-component",
+              "semio-s-plugin-flow-brep-component",
+              "semio-s-plugin-flow-dictionary-component",
+              "semio-s-plugin-flow-draw-component",
+              "semio-s-plugin-flow-list-component",
+              "semio-s-plugin-flow-logic-component",
+              "semio-s-plugin-flow-math-component",
+              "semio-s-plugin-flow-primitive-component",
+              "semio-s-plugin-flow-text-component",
               "semio-s-plugin-sourcing-beams-component",
               "semio-s-plugin-sourcing-slabs-component",
               "semio-s-plugin-sourcing-windows-component"
@@ -508,6 +519,13 @@
             "codegenUnits": 16,
             "incremental": false,
             "lto": "thin"
+          },
+          "component-local": {
+            "optLevel": "s",
+            "debug": 0,
+            "codegenUnits": 16,
+            "incremental": false,
+            "lto": false
           },
           "component-lean": {
             "optLevel": "s",
@@ -564,7 +582,7 @@
             "lto": false
           }
         },
-        "maximumSelectors": 256,
+        "maximumSelectors": 512,
         "maximumSelectorBytes": 4096,
         "maximumSerializedBytes": 1048576,
         "nextestProfilePrefixes": [

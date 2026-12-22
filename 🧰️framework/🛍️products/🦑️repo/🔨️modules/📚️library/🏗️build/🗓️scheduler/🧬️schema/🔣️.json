@@ -25,7 +25,8 @@
     "commandLength": 80,
     "probeTtlMs": 2000,
     "awake": "awake.json",
-    "sleepDriftMs": 5000
+    "sleepDriftMs": 5000,
+    "recordVersion": 1
    }
   },
   "Policy": {
@@ -1322,6 +1323,14 @@
      "en": "The scheduler checkpoint does not have the shape of the store protocol",
      "de": "Der Planer-Prüfpunkt hat nicht die Form des Speicherprotokolls"
     },
+    "checkpointWriterVersion": {
+     "en": "The scheduler checkpoint was written by a writer version this repo does not read",
+     "de": "Der Planer-Prüfpunkt wurde von einer Schreiberversion geschrieben, die dieses repo nicht liest"
+    },
+    "journalWriterEvent": {
+     "en": "The scheduler journal holds an event kind this repo does not know",
+     "de": "Das Planer-Journal enthält eine Ereignisart, die dieses repo nicht kennt"
+    },
     "journalUnreadable": {
      "en": "The scheduler journal is unreadable or too large",
      "de": "Das Planer-Journal ist unlesbar oder zu groß"
@@ -1433,6 +1442,10 @@
     "lockHolderSilent": {
      "en": "The scheduler lock holder pid {pid} ({operation}, running {command}) is alive but silent for {seconds}s; it is not stopped, stop it or let it finish",
      "de": "Der Halter der Planer-Sperre, Prozess {pid} ({operation}, führt {command} aus), lebt, schweigt aber seit {seconds}s; er wird nicht beendet, beenden oder abwarten"
+    },
+    "incompatibleWriter": {
+     "en": "The scheduler state was written by an incompatible writer ({writer}); this repo reads store version {supported}. It was not interpreted: update the repo binary.",
+     "de": "Der Planer-Zustand stammt von einem inkompatiblen Schreiber ({writer}); dieses repo liest Speicherversion {supported}. Er wurde nicht interpretiert: repo-Programm aktualisieren."
     },
     "error.writer": {
      "en": "The scheduler could not finish this update ({reason})",

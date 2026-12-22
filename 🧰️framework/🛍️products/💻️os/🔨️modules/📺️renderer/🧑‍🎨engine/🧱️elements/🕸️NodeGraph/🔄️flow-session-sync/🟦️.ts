@@ -189,6 +189,8 @@ export function createFlowSharedPayloadCoalescer(ports: FlowSharedPayloadCoalesc
   };
   return {
     offer(feature: string, parts: readonly string[]): void {
+      const previous = pending.get(feature);
+      if (previous && previous.length === parts.length && previous.every((part, index) => part === parts[index])) return;
       pending.set(feature, parts);
       const running = timers.get(feature);
       if (running !== undefined) ports.cancel(running);
@@ -205,6 +207,7 @@ export function createFlowSharedPayloadCoalescer(ports: FlowSharedPayloadCoalesc
   };
 }
 
+const flowEvaluationWake = new WeakMap<FlowWasmSession, () => void>();
 const flowSessionSharedCoalescers = new WeakMap<FlowWasmSession, ReturnType<typeof createFlowSharedPayloadCoalescer>>();
 const flowSessionSharedIssues = new WeakMap<FlowWasmSession, Map<string, (payload: string) => FlowTask<unknown>>>();
 //#endregion 📦️SharedFlowPayloads
@@ -273,12 +276,15 @@ function crossFlowPayload(session: FlowWasmSession, feature: string, parts: read
       delivered.delete(feature);
       for (const digest of digests) flowSharedPayloadDigests.delete(digest);
     }
+    if (landed) flowEvaluationWake.get(session)?.();
   });
 }
 
 export function cancelFlowTasks(session: FlowWasmSession): void {
   for (const task of activeFlowTasks.get(session)?.values() ?? []) task.cancel();
   activeFlowTasks.delete(session);
+  flowEvaluationWake.delete(session);
+  flowEvaluations.delete(session);
   flowSessionSharedCoalescers.get(session)?.dispose();
   flowSessionSharedCoalescers.delete(session);
   flowSessionSharedIssues.delete(session);
@@ -310,10 +316,44 @@ export function applyFlowSceneHover(session: FlowWasmSession, scene: NodeGraphSc
   setFlowSessionHover(session, primary ? { ...mark, portId: primary.port, portDirection: primary.direction } : mark, undefined, ports?.length ? JSON.stringify(ports) : undefined);
 }
 
-function syncFlowSessionEvalFromScene(session: FlowWasmSession, scene: NodeGraphScene): void {
-  if (scene.evalJson) observeFlowTask(session, "applyEvalOutputsJson", session.applyEvalOutputsJson(scene.evalJson));
-  if (scene.statusJson) observeFlowTask(session, "setNodeStatuses", session.setNodeStatuses(scene.statusJson));
-  else if (scene.computingJson) observeFlowTask(session, "setComputingProgress", session.setComputingProgress(scene.computingJson));
+type FlowEvaluationSync = { key: string; scene: NodeGraphScene; snapshot?: string; operators?: string; running: boolean; accepted: boolean };
+const flowEvaluations = new WeakMap<FlowWasmSession, FlowEvaluationSync>();
+
+function flowOperatorParts(catalogue: AppCatalogue, scene: NodeGraphScene): string[] {
+  return [catalogue.operators ?? [], scene.operators ?? []].filter((source) => source.length > 0).map((source) => JSON.stringify(source));
+}
+
+function syncFlowSessionEvalFromScene(session: FlowWasmSession, scene: NodeGraphScene, catalogue: AppCatalogue): void {
+  const operators = flowOperatorParts(catalogue, scene).join(FLOW_SHARED_PAYLOAD_PART_SEPARATOR) || undefined;
+  const snapshot = scene.hostSnapshotJson || undefined;
+  const key = JSON.stringify([snapshot, operators, scene.evalJson]);
+  let state = flowEvaluations.get(session);
+  if (!state || state.key !== key) {
+    activeFlowTasks.get(session)?.get("applyEvalOutputsJson")?.cancel();
+    state = { key, scene, snapshot, operators, running: false, accepted: false };
+    flowEvaluations.set(session, state);
+  }
+  state.scene = scene;
+  const current = state;
+  const status = () => {
+    if (current.scene.statusJson) observeFlowTask(session, "setNodeStatuses", session.setNodeStatuses(current.scene.statusJson));
+    else if (current.scene.computingJson) observeFlowTask(session, "setComputingProgress", session.setComputingProgress(current.scene.computingJson));
+  };
+  const wake = () => {
+    if (flowEvaluations.get(session) !== current || current.running || current.accepted || !current.scene.evalJson) return;
+    const delivered = flowSessionDeliveredPayloads.get(session);
+    if (current.snapshot && delivered?.get("synchronizeSnapshotJson") !== current.snapshot) return;
+    if (current.operators && delivered?.get("setNeuronKindInfosJson") !== current.operators) return;
+    current.running = true;
+    observeFlowTask(session, "applyEvalOutputsJson", session.applyEvalOutputsJson(current.scene.evalJson), (value) => {
+      if (flowEvaluations.get(session) !== current) return;
+      current.accepted = value === true;
+      status();
+    }, () => { current.running = false; });
+  };
+  flowEvaluationWake.set(session, wake);
+  status();
+  wake();
 }
 
 /** 🔌️ The operator kind infos a flow session lays node ports out from: the app-static registered
@@ -321,7 +361,7 @@ function syncFlowSessionEvalFromScene(session: FlowWasmSession, scene: NodeGraph
  * workflow window derives one per workflow node). `setNeuronKindInfosJson` replaces the session's whole
  * table, so the two sources are always pushed together, never one after the other. */
 function syncFlowOperatorInfos(session: FlowWasmSession, catalogue: AppCatalogue, scene: NodeGraphScene): void {
-  const parts = [catalogue.operators ?? [], scene.operators ?? []].filter((source) => source.length > 0).map((source) => JSON.stringify(source));
+  const parts = flowOperatorParts(catalogue, scene);
   if (parts.length === 0) return;
   sendFlowPayloadPartsOnce(session, "setNeuronKindInfosJson", parts, (json) => session.setNeuronKindInfosJson(json));
 }
@@ -335,7 +375,7 @@ export function syncFlowSessionAppCatalogue(session: FlowWasmSession, catalogue:
 }
 
 export function syncFlowSessionStructureFromScene(session: FlowWasmSession, scene: NodeGraphScene, catalogue: AppCatalogue, skipFixture = false): void {
-  if (scene.operators?.length) syncFlowOperatorInfos(session, catalogue, scene);
+  syncFlowOperatorInfos(session, catalogue, scene);
   if (!skipFixture && scene.hostSnapshotJson) sendFlowPayloadOnce(session, "synchronizeSnapshotJson", scene.hostSnapshotJson, (json) => session.synchronizeSnapshotJson(json));
   if (!skipFixture && (scene.selection || scene.selectionGranularity)) {
     const ids = scene.selection ?? [];
@@ -389,7 +429,7 @@ export function refitFlowCameraIfContentLeftView(session: FlowWasmSession, scene
 
 export function syncFlowSessionFromScene(session: FlowWasmSession, scene: NodeGraphScene, catalogue: AppCatalogue): void {
   syncFlowSessionStructureFromScene(session, scene, catalogue);
-  syncFlowSessionEvalFromScene(session, scene);
+  syncFlowSessionEvalFromScene(session, scene, catalogue);
 }
 //#endregion Sync
 //#endregion 🔖️flow-graph-canvas-host

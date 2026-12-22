@@ -1,0 +1,7 @@
+# Active compiler mount capacity
+
+Read-only statfs run 20261221T055816508Z-67584-ypc210 measured 12,348,030,976 total and 6,332,882,944 available bytes on the compiler mount; the host had 31,898,415,104 available. This exceeds the earlier f23 forecast of 5,280,013,037 bytes including reserve at that instant, but it is not a reservation: the running release and other admitted writers can consume it. Neither the cold linker peak nor future native test requirement is established by this sample.
+
+The managed component pass already invokes the owned headroom recovery helper, which samples actual space and tries eligible sealed cache and idle-lane retirement under claims. Its normal eligibility checks protect live or restart-held lanes and its result is actual measured space, not logical size. Past retained lanes may be ineligible; no recovery was run.
+
+The Darwin image grow mechanism in `native-build/💾️storage/🍎️image/📈️grow/🟦️.ts` explicitly requires idle holder census and detach before resizing, then reattachment; it cannot safely grow the actively held compiler image. This audit found its direct call sites only in that owner and tests, not a public grow command for this active mount. Compaction may reduce host backing allocation but does not expand the mounted inner filesystem. No safe public in-place grow while retaining the running release was established. No maintenance, mount, signal or cache change was made.

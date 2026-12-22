@@ -299,3 +299,55 @@ fn original_extension_invocation_receiver_retains_failed_source_and_completes_pa
     }
     assert_eq!(retained_extension_invocation_occupancy(),0);let fuel=cx.fuel_remaining();drop(cx);let((),heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{caller.retire(fuel).unwrap();drop(caller);});born+=heap.requested_bytes;freed+=heap.released_bytes;assert_eq!(born,freed);
 }
+
+#[test]
+fn document_query_output_waits_for_exact_copy_and_allocation_funding() {
+    use semio_plugin_reactor_turn::invocation_failure_fixture::fund_query_output;
+
+    let answer = br#"{"status":"value","value":"7"}"#;
+    let mut caller = OriginalFixtureCaller::admit().unwrap();
+    let mut cx = caller.context();
+    let admitted = RetainedCloneGrant {
+        maximum_items: 1,
+        maximum_copy_bytes: answer.len(),
+        maximum_capacity_bytes: answer.len(),
+        maximum_release_bytes: 0,
+        maximum_depth: 1,
+    };
+    for insufficient in [
+        RetainedCloneGrant { maximum_copy_bytes: answer.len() - 1, ..admitted },
+        RetainedCloneGrant { maximum_capacity_bytes: answer.len() - 1, ..admitted },
+    ] {
+        let before = cx.retained_progress();
+        let mut output = None;
+        let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| {
+            cx.with_retained_loan(insufficient, |same| {
+                output = fund_query_output(same, answer)?;
+                Ok(())
+            })
+        });
+        result.unwrap();
+        assert!(output.is_none());
+        assert_eq!(heap.requested_bytes, 0);
+        assert_eq!(cx.retained_progress(), before);
+    }
+    let before = cx.retained_progress();
+    let mut output = None;
+    let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| {
+        cx.with_retained_loan(admitted, |same| {
+            output = fund_query_output(same, answer)?;
+            Ok(())
+        })
+    });
+    result.unwrap();
+    let bytes = output.unwrap();
+    assert_eq!(bytes.as_slice(), answer);
+    assert_eq!(heap.requested_bytes, answer.len());
+    let after = cx.retained_progress();
+    assert_eq!(after.copied_bytes - before.copied_bytes, answer.len());
+    assert_eq!(after.retained_capacity_bytes - before.retained_capacity_bytes, heap.requested_bytes);
+    drop(bytes);
+    let fuel = cx.fuel_remaining();
+    drop(cx);
+    caller.retire(fuel).unwrap();
+}

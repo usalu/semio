@@ -99,6 +99,10 @@
           "type": "boolean",
           "default": false
         },
+        "outlineLines": {
+          "type": "boolean",
+          "default": false
+        },
         "visibleColor": {
           "type": "string",
           "default": "#000000",
@@ -107,6 +111,11 @@
         "hiddenColor": {
           "type": "string",
           "default": "#808080",
+          "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+        },
+        "outlineColor": {
+          "type": "string",
+          "default": "#000000",
           "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
         },
         "visibleWidth": {
@@ -118,6 +127,12 @@
         "hiddenWidth": {
           "type": "number",
           "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 64
+        },
+        "outlineWidth": {
+          "type": "number",
+          "default": 2,
           "exclusiveMinimum": 0,
           "maximum": 64
         },

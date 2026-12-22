@@ -1,0 +1,21 @@
+# Held Stdio Component Preparation
+
+In the active `playground-retained-fleet-deadline-02xx.log`, browser support finished at line 199643 and the next component setup reasserted the exact held checkout `/Users/ueli/.l/3f08/c/2aba05853cf2`, digest `2aba05853cf22c96d98aabb91900c3e8bf67d0035afa9d703e118bd23b5d4e70`, at line 199644. The warm component generation is `/Users/ueli/.l/3f08/x/p-16c1dec9/m/components/runs/w5ShyoJ`, with product lane `p35eb6b` (lines 199676–199682). Source admission completed 1,342 of 1,342 units and 12,441 files at line 199927.
+
+The sole `prototype-00-lean` pass initially waited for a 6,144 MB capable fleet final slot, then the authored owner started it alone under its warden with the available parent grant (lines 199936–199939). The pass began another source-admission traversal. At this observation, the log does not explicitly report success of held-root `cargo fetch --locked` or the previously observed CAD workspace error. That fetch outcome and component completion remain unproven. No launch, process, cache or source change was made.
+
+Read-only managed evidence: `20261221T051739371Z-39806-0bjk8r`, `20261221T051821732Z-43246-4d4j2u`, `20261221T051840918Z-44900-m4v7w1`.
+
+## Actual Cargo execution
+
+At 05:19 UTC, the active managed owner’s child PID 46126 was running `cargo build --locked` for package `semio-hub-stdio-component`, target `wasm32-wasip2`, prototype profile, with manifest `/Users/ueli/.l/3f08/c/2aba05853cf2/.cache/w/f35870111f/🌎️hub/Cargo.toml`. This is a generated closed workspace within the held checkout; the log describes 1,794 crates and 122 members. Source admission completed and compiler work started: log line 200166 reports 39 units, 39 reused (18 local, 21 fleet) and five running on the fleet. Actual child inspection: `20261221T051924823Z-48402-fyu2gw`.
+
+This demonstrates locked Cargo resolution and real component compilation for the closed held workspace. It does not show a separate successful whole-root `cargo fetch --locked`, nor component completion; the prior CAD failure must not be declared resolved on this evidence alone.
+
+## Retained preparation and closed-workspace relationship
+
+The earlier statement that a successful locked fetch was not evidenced is superseded by the startup trace and authored control flow. In the actual log, lines 296–297 enter the retained Cargo preparation batch and acquire the overlay Hub workspace owner `/Users/ueli/.l/3f08/o-1e894a514fa7/w:🌎️hub/Cargo.toml`; lines 311–325 run Stdio preparation recipes, lines 344–345 record `cargo:fetch`, and line 357 advances to the next workspace owner. The run subsequently sealed the prepared cut and launched descriptor, renderer, and the Stdio component.
+
+The exact retained `playground/📸️prepared/🟦️.ts:147–160` calls `withPreparedNativeCargoBatchV1` and seals its held proof before launching. The batch owner `⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts:68–81` binds the Original, cut and overlay to the batch. In `🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts:163–170`, the retained branch rechecks its cut and awaits `fetchRetainedCargoLockV1`; `…/🔒️locked/🟦️.ts:9–17` validates the cut lock, executes `cargo fetch --locked --manifest-path <selected manifest>` and validates the lock and cut again. The observed progression to the next owner and later held launch therefore establishes the selected Hub overlay fetch and its required rechecks completed. The progress log does not print that fetch argument, so the exact manifest operand is not independently observed. No additional unscoped literal cut-root fetch is called for by this branch.
+
+The subsequent actual `cargo build --locked` uses the normal generated closed Hub workspace, rather than replacing that earlier preparation: `🏗️build/🦀️cargo-closure/🕸️planning/🟦️.ts:49–63` derives its selected closure and rebaser, while its source mapper rejects generated manifests as authored source. The relevant playground, retained preparation and locked-fetch live files match the held 2aba files byte-for-byte (respectively SHA-256 prefixes `d0547d7554da3d74`, `b770263b1af78306`, `13198015d6465951`); see `20261221T052219282Z-63235-cabd79`. This proves the earlier retained selected-Hub preparation passed; it does not prove component compilation or full product acceptance has completed.

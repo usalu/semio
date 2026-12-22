@@ -791,6 +791,69 @@
    "shaWorker": "731a7e6965339b6288b56d4ae2ba157ca0ab685dba74c0c51247a121f1ade1fe",
    "time": "2026-12-20 21:36:59",
    "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/731a7e6965339b6288b56d4ae2ba157ca0ab685dba74c0c51247a121f1ade1fe"
+  },
+  {
+   "origin": "g1-m10",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/draw-end-to-end-dec20.md",
+   "shaBefore": "70bb91d85c4448522e62a33e41d22f94049c1b19d19e16cf41a1ea59459d39d5",
+   "shaLanded": "4345790aa577075d415214d35168bdaf72f9178ead25f7b879eeca49f29c026a",
+   "shaWorker": "4345790aa577075d415214d35168bdaf72f9178ead25f7b879eeca49f29c026a",
+   "time": "2026-12-21 13:54:03",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m10/4345790aa577075d415214d35168bdaf72f9178ead25f7b879eeca49f29c026a"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/LAYOUT-VERIFICATION-20261220.md",
+   "shaBefore": "3863488e8b3acdde468ec78a20c296a32066defb666837beba98f04c4e5097f5",
+   "shaLanded": "a9b88e3ed44083607c3d9444befa700901668be3747a898aaac7535ea26fb391",
+   "shaWorker": "a9b88e3ed44083607c3d9444befa700901668be3747a898aaac7535ea26fb391",
+   "time": "2026-12-21 13:59:59",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/a9b88e3ed44083607c3d9444befa700901668be3747a898aaac7535ea26fb391"
+  },
+  {
+   "origin": "g1-m17",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/SETTLED-COMPONENT-LOG-ARCHIVE-20261220.md",
+   "shaBefore": "731a7e6965339b6288b56d4ae2ba157ca0ab685dba74c0c51247a121f1ade1fe",
+   "shaLanded": "2852dd86688f40c3d237b8e837ef4997ccf6da25e0bd9193600b3577aa31089c",
+   "shaWorker": "2852dd86688f40c3d237b8e837ef4997ccf6da25e0bd9193600b3577aa31089c",
+   "time": "2026-12-21 13:59:59",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m17/2852dd86688f40c3d237b8e837ef4997ccf6da25e0bd9193600b3577aa31089c"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/console-browser.cjs",
+   "shaBefore": "2dbd2b87b7287fcd11e1e9bd5c7e621206716febc41ca34ed8c36664107c2b80",
+   "shaLanded": "9e60d58e996bc83751e242d613cf930a0e82105aee835571f9716c886aaa7f39",
+   "shaWorker": "9e60d58e996bc83751e242d613cf930a0e82105aee835571f9716c886aaa7f39",
+   "time": "2026-12-21 14:05:15",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/9e60d58e996bc83751e242d613cf930a0e82105aee835571f9716c886aaa7f39"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/UNIFY-FLEET-DASHBOARD-MODES-AND-NATIVE-APPS/terminal-pty.py",
+   "shaBefore": "9c255e47d95351f876f91ce6e159d7b78df4a6c645ab5108eb99230ac62c668d",
+   "shaLanded": "abf046451fdb66aaa2fe3443da1665084adb9658bc71cd322e667a65da7ed90d",
+   "shaWorker": "abf046451fdb66aaa2fe3443da1665084adb9658bc71cd322e667a65da7ed90d",
+   "time": "2026-12-21 14:05:15",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/abf046451fdb66aaa2fe3443da1665084adb9658bc71cd322e667a65da7ed90d"
+  },
+  {
+   "origin": "g1-m03",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️06/REPO-RUST-CONTROL-PLANE-END-TO-END/dec20-control-plane-status-brief.md",
+   "shaBefore": "748a389092bb1f889325c9b4742b1392cc7ab42220733bcdbfdbe87e99cb68d0",
+   "shaLanded": "f6c45cfe157c83c24cb381f3d1d97f80e206f67725fd36d66fa0983fe14f5e76",
+   "shaWorker": "f6c45cfe157c83c24cb381f3d1d97f80e206f67725fd36d66fa0983fe14f5e76",
+   "time": "2026-12-21 14:05:15",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m03/f6c45cfe157c83c24cb381f3d1d97f80e206f67725fd36d66fa0983fe14f5e76"
+  },
+  {
+   "origin": "g1-m21",
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/current-run-2026-12-20.md",
+   "shaBefore": "b27ebaa3789e5521913e511e71151ee4fd6df8b4b7ab7fd48d083c000b7fd042",
+   "shaLanded": "e259342a8f0279b63446584339209d2529fe3d91255fde4d7e4c7d40fe9fe94d",
+   "shaWorker": "e259342a8f0279b63446584339209d2529fe3d91255fde4d7e4c7d40fe9fe94d",
+   "time": "2026-12-21 14:10:20",
+   "saved": "/Users/ueli/.local/share/semio/unpublished-edits-2026-12-20/tree/g1-m21/e259342a8f0279b63446584339209d2529fe3d91255fde4d7e4c7d40fe9fe94d"
   }
  ],
  "skipped": [

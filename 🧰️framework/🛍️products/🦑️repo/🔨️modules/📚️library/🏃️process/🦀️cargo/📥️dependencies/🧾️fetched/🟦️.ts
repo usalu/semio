@@ -131,10 +131,10 @@ export async function fetchedSourcesV1(home:string,port:FetchedPortV1,locked:Rea
    if(remembered!==undefined&&have?.has(".cargo-ok")&&fetchedListingV1([...have].filter(([path])=>path!==".cargo-ok"))===remembered)return true;
    const bytes=await port.archive(archive),files=bytes&&fetchedArchiveFilesV1(bytes);if(!files)return false;
    const content=[...files].map(([path,body])=>[path,digestOf(body)] as const);port.remember(checksum,fetchedListingV1(content));
-   if(have&&have.has(".cargo-ok")&&content.every(([path,digest])=>have.get(path)===digest))return true;
+   if(have&&have.size===content.length+1&&have.has(".cargo-ok")&&content.every(([path,digest])=>have.get(path)===digest))return true;
    if(!repair)return false;
    await port.restore(directory,new Map([...files,[".cargo-ok",marker]]));
-   const again=await port.unpacked(directory);return again!==undefined&&again.has(".cargo-ok")&&content.every(([path,digest])=>again.get(path)===digest);
+   const again=await port.unpacked(directory);return again!==undefined&&again.size===content.length+1&&again.has(".cargo-ok")&&content.every(([path,digest])=>again.get(path)===digest);
   }
   return false;
  };

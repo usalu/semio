@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "target",
+          "expected"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "bind",
+              "relink"
+            ]
+          },
+          "target": {
+            "enum": [
+              "package",
+              "workspace",
+              "prefix",
+              "missing",
+              "escape"
+            ]
+          },
+          "expected": {
+            "enum": [
+              "copied",
+              "overlay",
+              "live",
+              "refused"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

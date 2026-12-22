@@ -54,7 +54,16 @@ impl ArtifactEditor for RemodelingPlayApp {
     }
 
     fn build_document_store_owners(grant: semio_plugin::__value::retained_clone::RetainedCloneGrant) -> Option<Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, semio_plugin::__value::retained_clone::RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
-        Some(store::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation(grant, semio_plugin::__value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0, store::os_store::ColdMutationApplyFactory::<Self::Snapshot, Self::Mutation>::default))
+        let catalog = store::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation(
+            grant,
+            semio_plugin::__value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 },
+            0,
+            store::os_store::ColdMutationApplyFactory::<Self::Snapshot, Self::Mutation>::default,
+        );
+        Some(catalog.map(|(mut owners, progress)| {
+            owners.operation_wire = store::os_store::original_edit::with_original_edit_message(owners.operation_wire);
+            (owners, progress)
+        }))
     }
 
     fn build_document_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ArtifactStore<Self::Snapshot, Self::Mutation>>>> {

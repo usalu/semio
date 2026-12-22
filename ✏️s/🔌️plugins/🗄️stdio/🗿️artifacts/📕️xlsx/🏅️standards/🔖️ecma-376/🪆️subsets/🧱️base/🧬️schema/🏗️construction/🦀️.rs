@@ -76,7 +76,12 @@ fn workbook_to_xml(workbook: &XlsxWorkbook, rids: &[String]) -> XmlDocument {
         .map(|(i, (sheet, rid))| XmlNode::Element { name: "sheet".into(), attrs: vec![attr("name", &sheet.name), attr("sheetId", &(i + 1).to_string()), attr("r:id", rid)], children: vec![] })
         .collect();
     XmlDocument {
-        root: Some(XmlNode::Element { name: "workbook".into(), attrs: vec![attr("xmlns", SML_NS), attr("xmlns:r", R_NS)], children: vec![XmlNode::Element { name: "sheets".into(), attrs: vec![], children: sheets }] }),
+        root: Some(XmlNode::Element { name: "workbook".into(), attrs: vec![attr("xmlns", SML_NS), attr("xmlns:r", R_NS)], children: {
+            let mut children = Vec::new();
+            if workbook.date_1904 { children.push(XmlNode::Element { name: "workbookPr".into(), attrs: vec![attr("date1904", "1")], children: vec![] }); }
+            children.push(XmlNode::Element { name: "sheets".into(), attrs: vec![], children: sheets });
+            children
+        } }),
         doctype: None,
         declaration: None,
         prolog: Vec::new(),

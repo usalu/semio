@@ -127,6 +127,8 @@ pub struct InstanceBirth{pub identity_bound:bool,pub issuer_ready:bool,pub const
 /// futures its async methods return, which stay `?Send` per the guest ruling.
 #[dyn_enum(delegate)]
 pub trait PluginApp: Send + 'static {
+    /// 🔎️ Offers an opt-in, read-only request against this exact app instance.
+    fn document_query(&self, _capability: &str, _payload: &[u8], _output: &mut [u8], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     /// 🏇️ Advances the real live mounted owner under its original scheduling and physical turn.
     fn mounted_owner_maintenance_phase(&self) -> Result<MountedOwnerPhaseV1, Fault>;
     fn mounted_owner_maintenance_step(&mut self, turn: &mut MountedOwnerTurnV1<'_, '_>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>;

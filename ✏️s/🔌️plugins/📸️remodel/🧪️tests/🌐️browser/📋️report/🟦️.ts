@@ -106,6 +106,23 @@ export function undoRedoObservedV1(finalized: boolean, before: readonly string[]
   return finalized && before !== null && undo !== null && before.length === 5 && undo.length === 5 && JSON.stringify(before) !== JSON.stringify(undo) && JSON.stringify(undo) === JSON.stringify(peerUndo) && JSON.stringify(before) === JSON.stringify(redo) && JSON.stringify(redo) === JSON.stringify(peerRedo);
 }
 
+/** 🪟️ Two duplicate windows are independent when changing the first one's control leaves the second one's value alone; unread values are unknown. */
+export function independentControlsV1(before: readonly (string | null)[], after: readonly (string | null)[]): boolean | null {
+  return before.length !== 2 || after.length !== 2 || [...before, ...after].includes(null) ? null : before[0] !== after[0] && before[1] === after[1];
+}
+
+/** 👁️ What the four windows-and-viewer conditions were observed to be; `null` is not observed. */
+export type RemodelViewerObservationV1 = Readonly<{ windows: readonly Readonly<{ mode: string; independent: boolean | null; persisted: boolean | null }>[]; bound: boolean | null; rendered: boolean | null; archivesEqual: boolean | null }>;
+
+/** 👁️ Fails on any condition observed not to hold, and passes only when every condition of every declared mode was observed to hold. */
+export function windowsViewerStatusV1(modes: readonly string[], observed: RemodelViewerObservationV1): "passed" | "failed" | "unexecuted" {
+  const values = [observed.bound, observed.rendered, observed.archivesEqual, ...modes.flatMap(mode => {
+    const rows = observed.windows.filter(row => row.mode === mode);
+    return rows.length === 1 ? [rows[0]!.independent, rows[0]!.persisted] : [null];
+  })];
+  return values.includes(false) ? "failed" : modes.length > 0 && values.every(value => value === true) ? "passed" : "unexecuted";
+}
+
 /** 🗄️ Validates actual public archive bytes and retains a bounded comparison witness. */
 export function archiveWitnessV1(name: string, bytes: Uint8Array, mime: string | null) {
   if (!name.endsWith(".semio-archive")) throw Error("Unexpected archive filename");

@@ -32,6 +32,14 @@ impl RetainedExtensionInvocation{
     }
 
     pub async fn step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<semio_framework::kernel::RequestOutcome>,semio_framework_job::OriginalTurnFailure>{
+        self.step_with_document_query(cx, |_, _, _, _, _| DocumentQuery::Unhandled).await
+    }
+
+    async fn step_with_document_query(
+        &mut self,
+        cx: &mut semio_framework_job::StepContext<'_>,
+        query: impl FnOnce(&mut semio_framework_job::StepContext<'_>, u32, &str, &[u8], &mut [u8]) -> DocumentQuery,
+    ) -> Result<Option<semio_framework::kernel::RequestOutcome>, semio_framework_job::OriginalTurnFailure> {
         if cx.should_yield(){return Ok(None)}
         let grant=semio_framework_value::RetainedCloneGrant{maximum_items:cx.retained_grant().maximum_items.min(1),..cx.retained_grant()};
         if grant.maximum_items==0||grant.maximum_depth==0{return Ok(None)}
@@ -49,7 +57,23 @@ impl RetainedExtensionInvocation{
             cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);self.closing=None;return Ok(self.result.take())
         }
         if self.result.is_some(){cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);self.begin_source_close();return Ok(None)}
-        let Some((capability,payload,_))=self.source.as_ref()else{return Ok(None)};
+        let Some((capability,payload,origin))=self.source.as_ref()else{return Ok(None)};
+        if let Some(instance_id) = document_query_instance(self.origin_kind, origin) {
+            let mut answer = [0; DOCUMENT_QUERY_OUTPUT_BYTES];
+            match query(cx, instance_id, capability, payload, &mut answer) {
+                DocumentQuery::Pending => return Ok(None),
+                DocumentQuery::Unhandled => {}
+                DocumentQuery::Ready(length) => {
+                    let answer = answer.get(..length).ok_or_else(|| {
+                        semio_framework_value::ValueError::invariant("document query output exceeds its fixed buffer")
+                    })?;
+                    if let Some(output) = fund_document_query_output(cx, answer)? {
+                        self.result = Some(semio_framework::kernel::RequestOutcome::Ok(output));
+                    }
+                    return Ok(None);
+                }
+            }
+        }
         let answer=match semio_plugin_extension::extension_runtime_lift::extension_invoke(capability,payload,cx).await{Ok(answer)=>answer,Err(cause)=>{self.failure=Some(RetainedExtensionFaultReply::new(ExtensionInvocationCause::Fault(cause)));return Ok(None)}};
         if let Some(cause)=answer.refusal{self.failure=Some(RetainedExtensionFaultReply::new(ExtensionInvocationCause::Turn(cause)));if let Some(payload)=answer.payload{self.refused_output=Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(payload).unwrap_or_else(|_|unreachable!("original refused bytes declare typed retirement")))}return Ok(None)}
         let Some(payload)=answer.payload else{return Ok(None)};
@@ -59,15 +83,107 @@ impl RetainedExtensionInvocation{
     fn begin_source_close(&mut self){let original=self.source.take().expect("original invocation retains caller fields until actual output");self.closing=Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(original).unwrap_or_else(|_|unreachable!("original request fields declare complete typed retirement")));}
 }
 
+const DOCUMENT_QUERY_OUTPUT_BYTES: usize = 2048;
+
+fn document_query_instance(origin_kind: u8, origin: &str) -> Option<u32> {
+    match (origin_kind, origin.parse::<u32>().ok()?) {
+        (0, id) if id != 0 => Some(id),
+        (2, 0) => Some(0),
+        _ => None,
+    }
+}
+
+
+enum DocumentQuery {
+    Pending,
+    Unhandled,
+    Ready(usize),
+}
+
+fn document_query<PA: semio_plugin_reactor_app::PluginApp>(
+    runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,
+    id: u32,
+    capability: &str,
+    payload: &[u8],
+    answer: &mut [u8],
+    cx: &mut semio_framework_job::StepContext<'_>,
+) -> DocumentQuery {
+    if runtime.live_instance_key(id).is_err() {
+        return DocumentQuery::Unhandled;
+    }
+    let Ok(instances) = runtime.instances.try_borrow() else { return DocumentQuery::Pending };
+    let Some(cell) = instances.get(id) else { return DocumentQuery::Unhandled };
+    let query = match cell.instance.try_lock() {
+        Ok(instance) => {
+            let mut deferred = false;
+            let maximum_reply = answer.len();
+            let mut admit = |work: u64| {
+                let grant = cx.retained_grant();
+                let fits = !cx.is_cancelled() && !cx.should_yield()
+                    && cx.fuel_remaining() > work
+                    && grant.maximum_copy_bytes >= maximum_reply
+                    && grant.maximum_capacity_bytes >= maximum_reply;
+                deferred = !fits;
+                if fits && work > 0 {
+                    cx.consume_fuel(work);
+                }
+                fits
+            };
+            let result = instance.app.document_query(capability, payload, answer, &mut admit);
+            if deferred {
+                DocumentQuery::Pending
+            } else {
+                result.map_or(DocumentQuery::Unhandled, DocumentQuery::Ready)
+            }
+        },
+        Err(std::sync::TryLockError::WouldBlock) => DocumentQuery::Pending,
+        Err(std::sync::TryLockError::Poisoned(_)) => DocumentQuery::Unhandled,
+    };
+    query
+}
+
+fn fund_document_query_output(
+    cx: &mut semio_framework_job::StepContext<'_>,
+    answer: &[u8],
+) -> Result<Option<Vec<u8>>, semio_framework_job::OriginalTurnFailure> {
+    use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
+
+    let grant = cx.retained_grant();
+    let mut progress = RetainedCloneProgress {
+        copied_items: 1,
+        copied_bytes: answer.len(),
+        retained_capacity_bytes: answer.len(),
+        ..Default::default()
+    };
+    if cx.should_yield() || cx.fuel_remaining() == 0 || grant.maximum_depth == 0 || !progress.fits(grant) {
+        return Ok(None);
+    }
+    cx.retained_progress().checked_add(progress)?;
+    cx.consume_fuel(1);
+    let mut bytes = Vec::new();
+    bytes.try_reserve_exact(answer.len()).map_err(|_| {
+        ValueError::literal(ValueRefusalKind::AllocationFailed, "document query output reserve refused")
+    })?;
+    progress.retained_capacity_bytes = bytes.capacity();
+    cx.consume_retained(progress)?;
+    bytes.extend_from_slice(answer);
+    Ok(Some(bytes))
+}
+
 /// 🔌️ How many extension invocations still own their caller fields or output: a settled reactor holds none, and a thread must not end while one still owns a controlled retirement.
 pub fn retained_extension_invocation_occupancy()->usize{
     RETAINED_EXTENSION_INVOCATIONS.with(|owners|owners.borrow().resident_slots().iter().filter(|owner|owner.is_some()).count())
 }
 
-pub async fn advance_retained_extension_invocation(cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Effect>,semio_framework_job::OriginalTurnFailure>{
+pub async fn advance_retained_extension_invocation<PA: semio_plugin_reactor_app::PluginApp>(
+    runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,
+    cx: &mut semio_framework_job::StepContext<'_>,
+) -> Result<Option<Effect>, semio_framework_job::OriginalTurnFailure> {
     let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(None)}
     let start=RETAINED_EXTENSION_CURSOR.get();let selected=RETAINED_EXTENSION_INVOCATIONS.with(|owners|owners.borrow_mut().take_next_occupied_slot(start));
-    let Some((index,mut owner))=selected else{return Ok(None)};let result=owner.step(cx).await;RETAINED_EXTENSION_CURSOR.set((index+1)%requests::REQUEST_SLOTS);
+    let Some((index,mut owner))=selected else{return Ok(None)};let result=owner.step_with_document_query(cx, |cx, id, capability, payload, answer| {
+        document_query(runtime, id, capability, payload, answer, cx)
+    }).await;RETAINED_EXTENSION_CURSOR.set((index+1)%requests::REQUEST_SLOTS);
     receive_retained_extension_invocation(index,owner,result)
 }
 
@@ -316,17 +432,10 @@ pub fn retained_command_ingress_occupancy(state:std::pin::Pin<&ReactorTurnState>
 /// document-backbone effects so the answer's ordering against them is explicit rather than
 /// incidental (answers trail, so a request that also wrote the document publishes the write first).
 ///
-/// 📥️ The inbound half of the `request`/`respond` seam (`📜️.wit`'s `request-event`,
-/// "every 'someone else calls INTO this actor' seam is now one inbound `request`,
-/// answered with the `respond` effect within a bounded number of turns"). This actor's
-/// installed `ExtensionBundle` is the ONE capability table that answers it, so the
-/// request is served inline and answered on the SAME turn — an extension handler is a
-/// pure `Fn(&[u8]) -> Result<Vec<u8>, Fault>` with nothing to await. An actor with no
-/// bundle answers the bundle's own typed refusal (`extension.inactive`/
-/// `extension.missing`), never silence: dropping the event stranded every caller's
-/// parked request forever (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
+/// 📥️ The exact shell-origin document may answer through its read-only query hook. Other
+/// requests are handled by the installed extension bundle, which supplies its own typed refusals.
 pub async fn drive_extension_turn<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, effects: &mut Vec<Effect>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-    if let Some(effect)=advance_retained_extension_invocation(cx).await?{effects.push(effect);}
+    if let Some(effect)=advance_retained_extension_invocation(runtime, cx).await?{effects.push(effect);}
     let original_extension_grant = runtime.mounted_owner_policy().close;
     let remaining=cx.retained_grant();
     let extension_grant = semio_framework_value::RetainedCloneGrant { maximum_items: original_extension_grant.maximum_items.min(remaining.maximum_items),maximum_copy_bytes:original_extension_grant.maximum_copy_bytes.min(remaining.maximum_copy_bytes),maximum_capacity_bytes:original_extension_grant.maximum_capacity_bytes.min(remaining.maximum_capacity_bytes),maximum_release_bytes:original_extension_grant.maximum_release_bytes.min(remaining.maximum_release_bytes),maximum_depth:original_extension_grant.maximum_depth.min(remaining.maximum_depth) };
@@ -344,6 +453,15 @@ mod mounted_exchange_retirement_tests {
  use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller};
  use semio_framework_value::RetainedCloneGrant;
  fn clock()->Option<u64>{Some(1)}
+ #[test]
+ fn document_query_origin_uses_exact_mounted_instance() {
+     assert_eq!(document_query_instance(0, "9"), Some(9));
+     assert_eq!(document_query_instance(0, "0"), None);
+     assert_eq!(document_query_instance(2, "0"), Some(0));
+     assert_eq!(document_query_instance(2, "9"), None);
+     assert_eq!(document_query_instance(0, "plugin#9"), None);
+     assert_eq!(document_query_instance(1, "9"), None);
+ }
  #[test]
  fn mounted_origin_retires_with_the_real_exchange_owner(){
   let stock=RetainedCloneGrant{maximum_items:1000,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64};

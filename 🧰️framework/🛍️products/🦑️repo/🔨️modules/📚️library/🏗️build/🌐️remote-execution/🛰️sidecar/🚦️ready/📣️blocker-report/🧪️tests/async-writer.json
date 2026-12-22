@@ -1,0 +1,7 @@
+[
+  {"name":"exact","file":"a/b","claims":[{"origin":"g1-m02","path":"a/b"}],"expected":"g1-m02"},
+  {"name":"claim-parent","file":"a/b/c","claims":[{"origin":"g1-m03","path":"a/b"}],"expected":"g1-m03"},
+  {"name":"claim-child","file":"a/b","claims":[{"origin":"g1-m04","path":"a/b/c"}],"expected":"g1-m04"},
+  {"name":"component-boundary","file":"a/b","claims":[{"origin":"g1-m05","path":"a/bc"}],"expected":null},
+  {"name":"first-match","file":"a/b","claims":[{"origin":"g1-m06","path":"a"},{"origin":"g1-m07","path":"a/b"}],"expected":"g1-m06"}
+]

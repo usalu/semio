@@ -1,11 +1,16 @@
-import{createHash}from"node:crypto";
-import{mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
+import{createHash,randomUUID}from"node:crypto";
+import{closeSync,createReadStream,fstatSync,mkdirSync,openSync,renameSync,rmSync,statSync}from"node:fs";
+import{open as openFile}from"node:fs/promises";
 import{basename,dirname,join,resolve,sep}from"node:path";
-import type{RemoteExecutionContentV1}from"../../../🗄️content/🟦️.ts";
+import{retryRemoteExecutionContentOutageV1,type RemoteExecutionContentV1}from"../../../🗄️content/🟦️.ts";
+import{readRemoteExecutionPolicyV1}from"../../../🟦️.ts";
 import{REMOTE_OPERATION_POLICY_V1 as policy,type RemoteArtifactV1}from"../📐️policy/🟦️.ts";
 
 /** 🧩️ One file a build left behind that the operation returns: where it lies on the worker (`source`) and where it goes below the requester output folder (`path`). */
 export type RemoteArtifactSourceV1=Readonly<{source:string;path:string}>;
+
+/** 📊️ Progress through one artifact transfer phase. */
+export type RemoteArtifactProgressV1=Readonly<{phase:"hash"|"upload"|"download";path:string;bytes:number;total:number}>;
 
 /** 🔎️ The package name of a Cargo `package_id`: the new form `<source>#<name>@<version>` (or `<source>/<name>#<version>` when the folder carries the name) and the old form `<name> <version> (<source>)`. Pure.
  * @see ../🧪️tests/📦️artifacts/🟦️.ts */
@@ -49,27 +54,38 @@ export function remoteArtifactsProblemV1(artifacts:readonly RemoteArtifactV1[]):
  return bytes>limits.maximumArtifactBytes?`bytes ${bytes}`:undefined;
 }
 
-/** 📤️ Writes the files of a finished build into the content store under their digests (the worker side) and names them: sizes are measured before anything is read, the total is bounded by the policy, a file that is missing, changes while it is read or does not fit refuses the whole set (nothing is returned half). */
-export async function putRemoteArtifactsV1(input:Readonly<{files:readonly RemoteArtifactSourceV1[];content:RemoteExecutionContentV1;instance:string;signal?:AbortSignal;read?:(path:string)=>Uint8Array}>):Promise<readonly RemoteArtifactV1[]>{
- const read=input.read??(path=>readFileSync(path)),limits=policy.limits;
- if(input.files.length>limits.maximumArtifactFiles)throw Error(`files ${input.files.length}`);
+/** 📤️ Streams bounded files to the content store after hashing their held descriptors, refusing changes during either pass. */
+export async function putRemoteArtifactsV1(input:Readonly<{files:readonly RemoteArtifactSourceV1[];content:RemoteExecutionContentV1;instance:string;signal?:AbortSignal;progress?:(event:RemoteArtifactProgressV1)=>void}>):Promise<readonly RemoteArtifactV1[]>{
+ const limits=policy.limits,problem=remoteArtifactsProblemV1(input.files.map(file=>({path:file.path,sha256:"0".repeat(64),bytes:0})));
+ if(problem!==undefined)throw Error(problem);
  const sizes=input.files.map(file=>statSync(file.source).size),total=sizes.reduce((sum,size)=>sum+size,0);
  if(total>limits.maximumArtifactBytes)throw Error(`bytes ${total}`);
  const rows:RemoteArtifactV1[]=[];
  for(const [index,file] of input.files.entries()){
-  input.signal?.throwIfAborted();
-  const bytes=read(file.source),sha256=createHash("sha256").update(bytes).digest("hex");
-  if(bytes.length!==sizes[index])throw Error(`changed ${file.path}`);
-  await input.content.write(input.instance,{hash:sha256,size:bytes.length},bytes,input.signal);
-  rows.push({path:file.path,sha256,bytes:bytes.length});
+  input.signal?.throwIfAborted();const fd=openSync(file.source,"r");
+  try{
+   const initial=fstatSync(fd,{bigint:true}),same=(row:typeof initial)=>row.dev===initial.dev&&row.ino===initial.ino&&row.size===initial.size&&row.mtimeNs===initial.mtimeNs&&row.ctimeNs===initial.ctimeNs;
+   if(!initial.isFile()||initial.size!==BigInt(sizes[index]!))throw Error(`changed ${file.path}`);
+   const chunks=()=>createReadStream(file.source,{fd,autoClose:false,start:0,highWaterMark:1024*1024,...input.signal===undefined?{}:{signal:input.signal}});
+   const first=createHash("sha256");let counted=0;
+   for await(const chunk of chunks()){input.signal?.throwIfAborted();first.update(chunk as Buffer);counted+=(chunk as Buffer).length;input.progress?.({phase:"hash",path:file.path,bytes:counted,total:sizes[index]!});}
+   if(counted!==sizes[index]||!same(fstatSync(fd,{bigint:true})))throw Error(`changed ${file.path}`);
+   const sha256=first.digest("hex");
+   await retryRemoteExecutionContentOutageV1(async()=>{
+    const second=createHash("sha256");let sent=0,complete=false;
+    const body=(async function*(){for await(const chunk of chunks()){input.signal?.throwIfAborted();const bytes=chunk as Buffer;second.update(bytes);sent+=bytes.length;input.progress?.({phase:"upload",path:file.path,bytes:sent,total:counted});yield bytes;}complete=true;})();
+    try{await input.content.write(input.instance,{hash:sha256,size:counted},counted===0?new Uint8Array(0):body,input.signal);}finally{if(!complete)await body.return(undefined);}
+    input.signal?.throwIfAborted();
+    if(complete&&(sent!==counted||second.digest("hex")!==sha256)||!same(fstatSync(fd,{bigint:true}))||!same(statSync(file.source,{bigint:true})))throw Error(`changed ${file.path}`);
+   },readRemoteExecutionPolicyV1().worker.outage,input.signal);
+   rows.push({path:file.path,sha256,bytes:counted});
+  }finally{closeSync(fd);}
  }
- const problem=remoteArtifactsProblemV1(rows);
- if(problem!==undefined)throw Error(problem);
  return rows;
 }
 
-/** 📥️ Reads the artifacts a worker returned out of the content store (the requester side) into `output`: the set is checked against the policy first, every blob must have the stated size and sha256 before it is written, each file lands atomically (written aside, renamed), nothing leaves `output`. Returns the absolute paths written. */
-export async function fetchRemoteArtifactsV1(input:Readonly<{artifacts:readonly RemoteArtifactV1[];content:RemoteExecutionContentV1;instance:string;output:string;signal?:AbortSignal}>):Promise<readonly string[]>{
+/** 📥️ Streams verified blobs into unique temporary files and atomically publishes each completed artifact. */
+export async function fetchRemoteArtifactsV1(input:Readonly<{artifacts:readonly RemoteArtifactV1[];content:RemoteExecutionContentV1;instance:string;output:string;signal?:AbortSignal;progress?:(event:RemoteArtifactProgressV1)=>void}>):Promise<readonly string[]>{
  const problem=remoteArtifactsProblemV1(input.artifacts);
  if(problem!==undefined)throw Error(problem);
  const base=resolve(input.output),written:string[]=[];
@@ -77,11 +93,22 @@ export async function fetchRemoteArtifactsV1(input:Readonly<{artifacts:readonly 
   input.signal?.throwIfAborted();
   const target=resolve(base,...item.path.split("/"));
   if(!target.startsWith(base+sep))throw Error(`path ${item.path}`);
-  const bytes=item.bytes===0?new Uint8Array(0):await input.content.read(input.instance,{hash:item.sha256,size:item.bytes},input.signal);
-  if(bytes===undefined||bytes.length!==item.bytes||createHash("sha256").update(bytes).digest("hex")!==item.sha256)throw Error(`digest ${item.path}`);
   mkdirSync(dirname(target),{recursive:true});
-  const aside=join(dirname(target),`.${basename(target)}.${process.pid}.part`);
-  try{writeFileSync(aside,bytes);renameSync(aside,target);}catch(error){rmSync(aside,{force:true});throw error;}
+  await retryRemoteExecutionContentOutageV1(async()=>{
+  const aside=join(dirname(target),`.${basename(target)}.${process.pid}.${randomUUID()}.part`),hash=createHash("sha256");let size=0,handle:Awaited<ReturnType<typeof openFile>>|undefined;
+  try{
+   handle=await openFile(aside,"wx",0o600);
+   const stream=item.bytes===0?(async function*(){})():await input.content.stream(input.instance,{hash:item.sha256,size:item.bytes},input.signal);
+   if(stream===undefined)throw Error(`digest ${item.path}`);
+   for await(const chunk of stream){
+    input.signal?.throwIfAborted();size+=chunk.length;if(size>item.bytes)throw Error(`digest ${item.path}`);hash.update(chunk);
+    for(let offset=0;offset<chunk.length;){const result=await handle.write(chunk,offset,chunk.length-offset);if(result.bytesWritten<=0)throw Error(`write ${item.path}`);offset+=result.bytesWritten;}
+    input.progress?.({phase:"download",path:item.path,bytes:size,total:item.bytes});
+   }
+   input.signal?.throwIfAborted();if(size!==item.bytes||hash.digest("hex")!==item.sha256)throw Error(`digest ${item.path}`);
+   await handle.close();handle=undefined;input.signal?.throwIfAborted();renameSync(aside,target);
+  }catch(error){await handle?.close().catch(()=>{});rmSync(aside,{force:true});throw error;}
+  },readRemoteExecutionPolicyV1().worker.outage,input.signal);
   written.push(target);
  }
  return written;

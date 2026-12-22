@@ -31,7 +31,7 @@ pub use semio_ui_scene_plane::{
 pub use semio_ui_scene_surface::{decode, encode, SurfaceDocError, SurfaceEncodeError};
 pub use semio_ui_scene_views::{
     apply_draft_changes, compose_draft_step, rebase_text_edits, write_draft_changes_json_into, AppliedTextSplice, BlockListBlock, BlockListPaletteEntry, BlockListScene, BlockListSelectionTarget, BlockListStep, DiffViewScene, DraftChange,
-    DraftChangesJsonCursor, EventFeedScene, GraphTimelineScene, IconRenderScene, LocatedTextSplice, TableScene, TextEditorScene, TextSplice, TextSpliceComposition, VirtualFileSystemScene, DRAFT_SPLICES_ARGUMENT, TABLE_COLUMNS_LANE_KEY,
+    DraftChangesJsonCursor, EventFeedScene, GraphTimelineScene, IconRenderScene, LocatedTextSplice, TableScene, TextEditorScene, TextSplice, TextSpliceComposition, VirtualFileSystemScene, DRAFT_SPLICES_ARGUMENT, ICON_RENDER_REQUEST_LANE_KEY, TABLE_COLUMNS_LANE_KEY,
     TABLE_ROWS_LANE_KEY, TEXT_EDITOR_BUFFER_LANE_KEY, TEXT_EDITOR_TYPING_BUFFER_ARG, TEXT_EDITOR_TYPING_COMMIT_ARG, TEXT_EDITOR_TYPING_IDLE_MS, TEXT_SPLICE_CONTEXT_SCALARS, TEXT_SPLICE_MIN_TWO_SIDED_SCALARS,
 };
 pub use semio_ui_scene_world3d::{
@@ -45,27 +45,27 @@ pub use semio_ui_scene_world3d::{
 
 /// 🧭️ A paged lane's surface family, kept distinct even when lane names coincide.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SceneResourceKind { World3d, Canvas2d }
+pub enum SceneResourceKind { World3d, Canvas2d, IconRender }
 
 /// 🚚️ A canonical paged lane and its surface family.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SceneResourceLane { World3d(World3dSceneLane), Canvas2d(Canvas2dSceneLane) }
+pub enum SceneResourceLane { World3d(World3dSceneLane), Canvas2d(Canvas2dSceneLane), IconRenderRequest }
 
 impl From<World3dSceneLane> for SceneResourceLane { fn from(lane: World3dSceneLane) -> Self { Self::World3d(lane) } }
 impl From<Canvas2dSceneLane> for SceneResourceLane { fn from(lane: Canvas2dSceneLane) -> Self { Self::Canvas2d(lane) } }
 
 impl SceneResourceKind {
     pub fn lane(self, index: usize) -> Option<SceneResourceLane> {
-        match self { Self::World3d => World3dSceneLane::ALL.get(index).copied().map(SceneResourceLane::World3d), Self::Canvas2d => Canvas2dSceneLane::ALL.get(index).copied().map(SceneResourceLane::Canvas2d) }
+        match self { Self::World3d => World3dSceneLane::ALL.get(index).copied().map(SceneResourceLane::World3d), Self::Canvas2d => Canvas2dSceneLane::ALL.get(index).copied().map(SceneResourceLane::Canvas2d), Self::IconRender => (index == 0).then_some(SceneResourceLane::IconRenderRequest) }
     }
 }
 
 impl SceneResourceLane {
-    pub fn kind(self) -> SceneResourceKind { match self { Self::World3d(_) => SceneResourceKind::World3d, Self::Canvas2d(_) => SceneResourceKind::Canvas2d } }
-    pub fn kind_name(self) -> &'static str { match self.kind() { SceneResourceKind::World3d => "world-3d", SceneResourceKind::Canvas2d => "canvas-2d" } }
-    pub fn name(self) -> &'static str { match self { Self::World3d(lane) => lane.name(), Self::Canvas2d(lane) => lane.name() } }
-    pub fn body_key(self) -> &'static str { match self { Self::World3d(lane) => lane.body_key(), Self::Canvas2d(lane) => lane.body_key() } }
-    pub fn from_body_key(key: &str) -> Option<Self> { World3dSceneLane::from_body_key(key).map(Self::World3d).or_else(|| Canvas2dSceneLane::from_body_key(key).map(Self::Canvas2d)) }
+    pub fn kind(self) -> SceneResourceKind { match self { Self::World3d(_) => SceneResourceKind::World3d, Self::Canvas2d(_) => SceneResourceKind::Canvas2d, Self::IconRenderRequest => SceneResourceKind::IconRender } }
+    pub fn kind_name(self) -> &'static str { match self.kind() { SceneResourceKind::World3d => "world-3d", SceneResourceKind::Canvas2d => "canvas-2d", SceneResourceKind::IconRender => "icon-render" } }
+    pub fn name(self) -> &'static str { match self { Self::World3d(lane) => lane.name(), Self::Canvas2d(lane) => lane.name(), Self::IconRenderRequest => "request" } }
+    pub fn body_key(self) -> &'static str { match self { Self::World3d(lane) => lane.body_key(), Self::Canvas2d(lane) => lane.body_key(), Self::IconRenderRequest => ICON_RENDER_REQUEST_LANE_KEY } }
+    pub fn from_body_key(key: &str) -> Option<Self> { World3dSceneLane::from_body_key(key).map(Self::World3d).or_else(|| Canvas2dSceneLane::from_body_key(key).map(Self::Canvas2d)).or_else(|| (key == ICON_RENDER_REQUEST_LANE_KEY).then_some(Self::IconRenderRequest)) }
 }
 
 #[cfg(test)]

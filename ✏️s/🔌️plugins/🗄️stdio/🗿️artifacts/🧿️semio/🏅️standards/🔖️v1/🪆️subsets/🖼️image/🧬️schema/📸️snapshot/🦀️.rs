@@ -25,7 +25,7 @@ pub const STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA: &str = "stdio.semio.image";
 /// 🎨️ Source pixel colorspace — every frame's `rgba8` buffer is always normalized to RGBA8 on
 /// decode (per the master plan's snapshot spec), so this field records the SOURCE colorspace for
 /// honest round-trip/re-encode decisions, not a second in-memory pixel layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, Default, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslScalar)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, Default, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslScalar)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub enum SemioColorspace {
@@ -42,7 +42,7 @@ pub enum SemioColorspace {
 /// 🖼️ One decoded frame: always-RGBA8 pixels (row-major, `width*height*4` bytes) plus its
 /// animation delay. A single-frame image (png/jpg/bmp/tiff) has exactly one `SemioImageFrame`
 /// with `delay_ms: 0`. Strong entity — per-field diffable (see `🔺️diff`).
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, Default, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, Default, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct SemioImageFrame {
@@ -56,7 +56,7 @@ pub struct SemioImageFrame {
 //#region 🔖️Metadata
 /// 🏷️ One textual metadata entry (png tEXt/iTXt, exif-as-text, gif comment-extension-derived, …)
 /// — name-keyed by `key`. Weak/value entity: its "diff" is the whole new value, never sub-diffed.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, Default, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, Default, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct SemioImageMetadataEntry {
@@ -67,7 +67,7 @@ pub struct SemioImageMetadataEntry {
 //#endregion 🔖️Metadata
 
 //#region 🔖️Snapshot
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, ArtifactSchema, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, ArtifactSchema, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslRecord)]
 #[dsl(layout = "lines")]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
@@ -183,6 +183,21 @@ pub fn demo_image_snapshot() -> SemioImageSnapshot {
 //#endregion 🔖️Demo
 
 //#region 🔖️Tests
+
+#[cfg(test)]
+#[test]
+fn image_snapshot_retirement_accounts_for_every_owned_allocation() {
+    use semio_framework_value::retirement::RetireOwned;
+    let image = demo_image_snapshot();
+    let bytes = image.schema.capacity()
+        + image.frames.capacity() * std::mem::size_of::<SemioImageFrame>()
+        + image.frames.iter().map(|frame| frame.rgba8.capacity()).sum::<usize>()
+        + image.icc.as_ref().map_or(0, Vec::capacity)
+        + image.metadata.capacity() * std::mem::size_of::<SemioImageMetadataEntry>()
+        + image.metadata.iter().map(|entry| entry.key.capacity() + entry.value.capacity()).sum::<usize>();
+    assert_eq!(image.retirement_cold_bytes(), Some(bytes));
+    assert_eq!(image.retirement_cold_release().ok(), Some(bytes));
+}
 
 //#endregion 🔖️Tests
 

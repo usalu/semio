@@ -89,6 +89,7 @@ fn decode_with(bytes: &[u8], fixture: &serde_json::Value, grant: semio_framework
     let (outcome, heap) = observe(|| receive(&mut native, grant, WorkLoan(&stock, dispatch.identity()), &dispatch, |control| {
         let mut owner = NativeSnapshotDecodeOwner::new(control, grant);
         let outcome = FixturePresence::decode_presence_native(bytes, &mut owner);
+        if outcome.result.is_ok() { owner.release_receiving_frame().result.unwrap(); }
         progress = owner.progress();
         drop(owner);
         outcome
@@ -100,19 +101,29 @@ fn decode_with(bytes: &[u8], fixture: &serde_json::Value, grant: semio_framework
 }
 
 fn encode_with(value: &FixturePresence, fixture: &serde_json::Value, grant: semio_framework_value::RetainedCloneGrant, alive: &std::cell::Cell<bool>) -> Observed<Vec<u8>> {
+    let issuer=OriginalSourceTurnIssuer::new();
+    let dispatch=issuer.issue().unwrap();
+    let mut construction=OriginalConstructionAuthority::new(ConstructionLoan{current:grant,submitted:Default::default(),turn:dispatch.identity()});
+    let stock=1u128<<40;
+    let mut work=OriginalWorkAuthority::new(WorkLoan(&stock,dispatch.identity()));
     let mut callback = |_| alive.get();
     let mut recipient = NativeEncodeRetirementRecipient::new();
     let mut native = NativeEncodeControl::new_retained(&mut callback);
     native.install_retirement_recipient(&mut recipient).unwrap();
     native.admit_turn_capacity(grant.maximum_capacity_bytes.min(fixture["nativeMaximumBytes"].as_u64().unwrap() as usize)).unwrap();
-    let mut owner = NativeSnapshotEncodeOwner::new(&mut native, grant);
-    let (outcome, heap) = observe(|| value.encode_presence_native(&mut owner));
-    let result = outcome.result;
-    let progress = owner.progress();
-    drop(owner);
+    let (outcome,heap,progress)=work.with_loan(&mut (),|work|construction.with_loan(&mut (),|construction|native.with_work_recipient(work,|native|native.with_construction_recipient(construction,|native|{
+        let mut owner=NativeSnapshotEncodeOwner::new(native,grant);
+        let (outcome,heap)=observe(||value.encode_presence_native(&mut owner));
+        Ok::<_,ValueError>((outcome,heap,owner.progress()))
+    })))).unwrap().unwrap().unwrap();
+    let result=outcome.result;
     alive.set(true);
-    let ((), closure) = observe(|| { for _ in 0..100_000 { if !native.has_retirement_owner() { return } native.admit_turn_capacity(CLOSE_GRANT.maximum_capacity_bytes).unwrap(); close_paid(|effect| close_encode(&mut native, effect)); } panic!("retirement did not terminate") });
-    Observed { result, progress, heap, closure }
+    let ((),closure)=observe(|| {for _ in 0..100_000 {
+        if !native.has_retirement_owner(){return}
+        native.admit_turn_capacity(CLOSE_GRANT.maximum_capacity_bytes).unwrap();
+        close_paid(|effect|close_encode(&mut native,effect));
+    } panic!("retirement did not terminate")});
+    Observed{result,progress,heap,closure}
 }
 
 fn close_encode(native: &mut NativeEncodeControl<'_>, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
@@ -136,7 +147,7 @@ fn settle_close(poll: OriginalRetirementPoll) {
 }
 
 fn primary(failure: &NativeSnapshotFailure) -> &ValueError {
-    match failure.original_fields().cause { Some(NativeSnapshotCause::Value(error)) => error, _ => panic!("refusal carries a value cause") }
+    failure.primary_error().unwrap_or_else(||panic!("refusal carries an exact original cause: {failure:?}"))
 }
 
 fn alive() -> std::cell::Cell<bool> { std::cell::Cell::new(true) }
@@ -209,4 +220,88 @@ fn undersized_grants_and_cancellation_refuse_typed_without_leaking() {
     let encoded = encode_with(&value, &fixture, grant(&fixture), &dead);
     assert_eq!(encoded.result.as_ref().unwrap_err().kind(), ValueRefusalKind::Canceled);
     assert_eq!(refused_net(&encoded), 0, "canceled encode: no leak");
+}
+
+#[test]
+fn receiving_turn_without_work_or_progress_yields() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/receiving-turn.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap(){
+        let progress=semio_framework_value::RetainedCloneProgress{copied_items:row["items"].as_u64().unwrap() as usize,..Default::default()};
+        let result=receiving_turn_progress(row["resumable"].as_bool().unwrap(),row["work"].as_u64().unwrap() as u128,progress);
+        let actual=match result {Ok(())=>"continue",Err(failure) if failure.is_suspended()=>"suspended",Err(_)=>"refused"};
+        assert_eq!(actual,row["outcome"].as_str().unwrap());
+    }
+}
+
+#[test]
+fn suspended_original_presence_resumes_on_the_same_source() {
+    let fixture=fixture();
+    let bytes=fixture["accepted"][1]["input"].as_str().unwrap().as_bytes();
+    let expected:FixturePresence=serde_json::from_slice(bytes).unwrap();
+    let issuer=OriginalSourceTurnIssuer::new();
+    let dispatch=issuer.issue().unwrap();
+    let mut callback=|_|true;
+    let mut recipient=NativeDecodeRetirementRecipient::new();
+    let mut native=NativeDecodeControl::new_retained(&mut callback);
+    native.install_retirement_recipient(&mut recipient).unwrap();
+    let stock=1u128<<40;
+    let full=grant(&fixture);
+    let short=semio_framework_value::RetainedCloneGrant{maximum_items:1,..full};
+    native.admit_turn_capacity(short.maximum_capacity_bytes).unwrap();
+    let first=receive(&mut native,short,WorkLoan(&stock,dispatch.identity()),&dispatch,|control|{
+        let mut owner=NativeSnapshotDecodeOwner::new(control,short).resumable();
+        let outcome=FixturePresence::decode_presence_native(bytes,&mut owner);
+        assert!(owner.progress().fits(short));
+        outcome
+    });
+    assert!(first.result.as_ref().is_err_and(NativeSnapshotFailure::is_suspended),"first turn: {:?}",first.result);
+    let mut decoded=None;
+    for _ in 0..64 {
+        native.admit_turn_capacity(full.maximum_capacity_bytes).unwrap();
+        let turn=receive(&mut native,full,WorkLoan(&stock,dispatch.identity()),&dispatch,|control|{
+            let mut owner=NativeSnapshotDecodeOwner::new(control,full).resumable();
+            let outcome=FixturePresence::decode_presence_native(bytes,&mut owner);
+            if outcome.result.is_ok(){owner.release_receiving_frame().result.unwrap();}
+            assert!(owner.progress().fits(full));
+            outcome
+        });
+        match turn.result{Ok(value)=>{decoded=Some(value);break},Err(failure) if failure.is_suspended()=>{},Err(failure)=>panic!("resumed presence refused: {failure:?}")}
+    }
+    assert_eq!(decoded.expect("the same source resumes to completion"),expected);
+    assert!(!native.has_retirement_owner(),"the completed owner releases its receiving frame");
+}
+
+#[derive(Clone,Debug,PartialEq,serde::Deserialize,ToValue,semio_framework_value_derive::NativeReceive,semio_framework_value::RetireOwned)]
+#[serde(rename_all="camelCase",deny_unknown_fields)]
+#[value(rename_all="camelCase",deny_unknown_fields)]
+struct BoundedCamera {position:[f64;3],target:[f64;3],zoom:f64,fov:f64,#[serde(default)]#[value(default)]up:Option<[f64;3]>,#[serde(default)]#[value(default)]projection:Option<String>}
+#[derive(Clone,Debug,PartialEq,serde::Deserialize,ToValue,semio_framework_value_derive::NativeReceive,semio_framework_value::RetireOwned)]
+#[serde(rename_all="camelCase",deny_unknown_fields)]
+#[value(rename_all="camelCase",deny_unknown_fields)]
+struct BoundedPresence {selected_shot_ids:Vec<String>,camera:BoundedCamera}
+impl ArtifactPresenceSnapshot for BoundedPresence{fn decode_presence_native(bytes:&[u8],owner:&mut NativeSnapshotDecodeOwner<'_,'_>)->RetainedWorkOutcome<Self,NativeSnapshotFailure>{decode_presence_json(bytes,owner)}}
+
+#[test]
+fn bounded_presence_turns_make_progress_until_completion() {
+    let fixture=fixture();let input=serde_json::to_string(&fixture["shootingShaped"]).unwrap();let bytes=input.as_bytes();
+    let expected:BoundedPresence=serde_json::from_slice(bytes).unwrap();
+    let issuer=OriginalSourceTurnIssuer::new();let dispatch=issuer.issue().unwrap();
+    let axes=&fixture["boundedGrant"];let grant=semio_framework_value::RetainedCloneGrant{maximum_items:axes["items"].as_u64().unwrap() as usize,maximum_copy_bytes:axes["copyBytes"].as_u64().unwrap() as usize,maximum_capacity_bytes:axes["capacityBytes"].as_u64().unwrap() as usize,maximum_release_bytes:axes["releaseBytes"].as_u64().unwrap() as usize,maximum_depth:axes["depth"].as_u64().unwrap() as usize};
+    let stock=1u128<<40;let mut work=OriginalWorkAuthority::new(WorkLoan(&stock,dispatch.identity()));
+    let mut construction=OriginalConstructionAuthority::new(ConstructionLoan{current:grant,submitted:Default::default(),turn:dispatch.identity()});
+    let mut callback=|_|true;let mut recipient=NativeDecodeRetirementRecipient::new();let mut native=NativeDecodeControl::new_retained(&mut callback);
+    native.install_retirement_recipient(&mut recipient).unwrap();
+    let mut decoded=None;let mut idle=0;
+    for _ in 0..1024 {
+        native.admit_turn_capacity(grant.maximum_capacity_bytes).unwrap();
+        let mut progress=semio_framework_value::RetainedCloneProgress::default();
+        let result=native.with_source_witness(Some(dispatch.witness()),|native|work.with_loan(&mut (),|work|construction.with_loan(&mut (),|construction|native.with_work_recipient(work,|native|native.with_construction_recipient(construction,|native|{
+            let mut owner=NativeSnapshotDecodeOwner::new(native,grant).resumable();let outcome=BoundedPresence::decode_presence_native(bytes,&mut owner);
+            if outcome.result.is_ok(){owner.release_receiving_frame().result.unwrap();}
+            progress=owner.progress();Ok::<_,ValueError>(outcome)
+        })))).unwrap().unwrap().unwrap());
+        let outcome=result;assert!(progress.fits(grant));
+        match outcome.result {Ok(value)=>{decoded=Some(value);break},Err(failure) if failure.is_suspended()=>{idle=if progress==Default::default(){idle+1}else{0};assert!(idle<8,"eight consecutive no-progress receiving turns")},Err(failure)=>panic!("bounded decode refused: {failure:?}")}
+    }
+    assert_eq!(decoded.expect("bounded turns finish"),expected);assert!(!native.has_retirement_owner());
 }

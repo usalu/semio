@@ -29,7 +29,7 @@ export type RunStreamCaptureV1 = Readonly<
   { route: "supervisor-pipe"; completeness: "unknown"; reason: "drain-boundary" | "wait-error" | "abandoned" | "unsettled" }
 >;
 export type RunCaptureV1 = Readonly<{ stdout: RunStreamCaptureV1; stderr: RunStreamCaptureV1 }>;
-export type RunRecordV1=Readonly<{version:1;id:string;command:string;pid:number;startedAtMs:number;state:RunStateV1;ticket?:string;agent?:string;finishedAtMs?:number;exitCode?:number;durationMs?:number;signal?:number;result?:readonly string[];reason?:RunAbandonReasonV1;firstFailure?:RunFirstFailureV1;capture?:RunCaptureV1}>;
+export type RunRecordV1=Readonly<{version:1;id:string;command:string;pid:number;startedAtMs:number;state:RunStateV1;attemptOf?:Readonly<{runId:string;ordinal:number}>;ticket?:string;agent?:string;finishedAtMs?:number;exitCode?:number;durationMs?:number;signal?:number;result?:readonly string[];reason?:RunAbandonReasonV1;firstFailure?:RunFirstFailureV1;capture?:RunCaptureV1}>;
 /** 🔎️ The declared first-failure patterns of every kind of output (cargo, tsc, bun test, panic).
  * @see ./🧬️schema/🔣️.json */
 export const RUN_FAILURE_POLICY_V1=schema.definitions.Failure.const;
@@ -109,6 +109,67 @@ function withExistingRunDirectory<T>(directory:string,body:(owned?:WindowsPrivat
  }
 }
 
+const activeRunFolderV1=(runs:string)=>join(runs,RUN_RECORD_POLICY_V1.activeDirectory);
+
+function trackRunV1(directory:string,pid:number,startedAtMs:number):void{
+ const policy=RUN_RECORD_POLICY_V1,folder=activeRunFolderV1(dirname(directory)),id=basename(directory);
+ const bytes=new TextEncoder().encode(JSON.stringify({version:policy.version,pid,startedAtMs})+"\n");
+ if(process.platform==="win32"){
+  try{withWindowsPrivateDirectoryV1(folder,true,owned=>owned.file(id,bytes));}
+  catch(error){
+   if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
+   withWindowsPrivateDirectoryV1(folder,false,owned=>owned.file(id,bytes));
+  }
+ }else{
+  mkdirSync(folder,{recursive:true,mode:policy.privateStorage.directoryMode});
+  if(!lstatSync(folder).isDirectory())throw Error("Physical active run directory required");
+  writeFileSync(join(folder,id),bytes,{flag:"wx",mode:policy.privateStorage.fileMode});
+ }
+}
+
+function forgetRunV1(directory:string):void{
+ const folder=activeRunFolderV1(dirname(directory)),id=basename(directory);
+ try{
+  if(process.platform==="win32")withWindowsPrivateDirectoryV1(folder,false,owned=>{
+   owned.verifyFile(id);
+   unlinkSync(join(folder,id));
+  });
+  else if(lstatSync(folder).isDirectory())unlinkSync(join(folder,id));
+ }catch{}
+}
+
+function retireUnpublishedRunV1(directory:string,birth:(pid:number)=>ProcessStartReadV1,bootAtMs:number):void{
+ const policy=RUN_RECORD_POLICY_V1;
+ try{lstatSync(join(directory,policy.recordFile));return;}
+ catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")return;}
+ const folder=activeRunFolderV1(dirname(directory)),id=basename(directory),path=join(folder,id);
+ const observe=()=>{
+  if(!lstatSync(path).isFile())return;
+  const file=openSync(path,"r");
+  try{
+   const limit=policy.maximumActiveClaimBytes;
+   const facts=fstatSync(file);
+   if(!facts.isFile()||facts.size>limit)return;
+   const bytes=Buffer.alloc(limit+1);
+   let count=0;
+   while(count<bytes.length){
+    const read=readSync(file,bytes,count,bytes.length-count,count);
+    if(read===0)break;
+    count+=read;
+   }
+   if(count>limit)return;
+   const claim=JSON.parse(bytes.toString("utf8",0,count));
+   if(claim===null||typeof claim!=="object"||Object.keys(claim).length!==3||claim.version!==policy.version||
+    !Number.isSafeInteger(claim.startedAtMs)||claim.startedAtMs<0)return;
+   if(runAbandonReasonV1({state:"running",pid:claim.pid,startedAtMs:claim.startedAtMs},birth,bootAtMs))unlinkSync(path);
+  }finally{closeSync(file);}
+ };
+ try{
+  if(process.platform==="win32")withWindowsPrivateDirectoryV1(folder,false,owned=>{owned.verifyFile(id);observe();});
+  else if(lstatSync(folder).isDirectory())observe();
+ }catch{}
+}
+
 /** 📖️ The record of a run folder, `null` when it is missing or not a record of this version. */
 export function readRunRecordV1(directory:string):RunRecordV1|null{
  try{const value=JSON.parse(readFileSync(join(directory,RUN_RECORD_POLICY_V1.recordFile),"utf8")) as RunRecordV1;return value.version===1&&typeof value.id==="string"&&(RUN_RECORD_POLICY_V1.states as readonly string[]).includes(value.state)?value:null;}catch{return null;}
@@ -125,7 +186,10 @@ export function startRunV1(root:string,input:Readonly<{command:string;pid?:numbe
    mkdirSync(directory,{mode:policy.privateStorage.directoryMode});
    writeFileSync(outputPath,"",{flag:"ax",mode:policy.privateStorage.fileMode});
   }
-  writeRecord(directory,{version:1,id,command:input.command.slice(0,policy.maximumCommandCharacters),pid,startedAtMs,state:"running",...input.ticketFolder===undefined?{}:{ticket:input.ticketFolder},...input.agent===undefined?{}:{agent:input.agent}},owned);
+  trackRunV1(directory,pid,startedAtMs);
+  try{
+   writeRecord(directory,{version:1,id,command:input.command.slice(0,policy.maximumCommandCharacters),pid,startedAtMs,state:"running",...input.ticketFolder===undefined?{}:{ticket:input.ticketFolder},...input.agent===undefined?{}:{agent:input.agent}},owned);
+  }catch(error){forgetRunV1(directory);throw error;}
  };
  mkdirSync(dirname(directory),{recursive:true});
  if(process.platform==="win32")withWindowsPrivateDirectoryV1(directory,true,prepare);
@@ -145,7 +209,14 @@ const matchesV1=(line:string,pattern:PatternV1):boolean=>{
  for(const fragment of pattern.contains??[]){const found=line.indexOf(fragment,at);if(found<0)return false;at=found+fragment.length;}
  return !(pattern.excludes??[]).some(fragment=>line.includes(fragment));
 };
-const cutV1=(text:string,characters:number):string=>Array.from(text).slice(0,characters).join("");
+const cutV1=(text:string,characters:number):string=>{
+ let end=0;
+ for(const character of text){
+  if(characters--<=0)break;
+  end+=character.length;
+ }
+ return text.slice(0,end);
+};
 const captureV1=(line:string,task:Readonly<{after:string;until?:string}>):string|undefined=>{
  const found=line.indexOf(task.after);if(found<0)return undefined;
  let rest=line.slice(found+task.after.length);
@@ -156,25 +227,42 @@ const captureV1=(line:string,task:Readonly<{after:string;until?:string}>):string
 /** 🔎️ The first failure of the lines of a run: the earliest line any declared pattern matches (cut to the declared characters, a panic carries the message of its next line), the kind of its pattern and the first failing task found by the declared task patterns (on the line itself, after it or before it), `undefined` when no line matches. Pure.
  * @see ./🧬️schema/🔣️.json */
 export function firstFailureV1(lines:readonly string[]):RunFirstFailureV1|undefined{
+ return scanFailureV1(lines);
+}
+
+function scanFailureV1(lines:Iterable<string>):RunFirstFailureV1|undefined{
  const policy=RUN_FAILURE_POLICY_V1;
- for(let index=0;index<lines.length;index++){
-  const line=lines[index]!,pattern=policy.patterns.find(row=>matchesV1(line,row as PatternV1));
-  if(pattern===undefined)continue;
-  const follow=(pattern as {followLine?:boolean}).followLine===true&&index+1<lines.length?" "+lines[index+1]!.trim():"";
-  const text=cutV1(line.trim()+follow,policy.lineCharacters);
-  for(const task of policy.tasks){
-   if(!(task.kinds as readonly string[]).includes(pattern.kind))continue;
-   const range=task.scope==="same"?[index]:task.scope==="after"?Array.from({length:lines.length-index},(_,offset)=>index+offset):Array.from({length:index+1},(_,offset)=>index-offset);
-   for(const at of range){
-    const row=lines[at]!;
-    if(!matchesV1(row,task as PatternV1))continue;
-    const name=captureV1(row,task);
-    if(name!==undefined)return Object.freeze({kind:pattern.kind,task:name,line:text});
+ const tasks=policy.tasks.map(rule=>({rule,name:undefined as string|undefined}));
+ let applicable:typeof tasks=[],kind:string|undefined,summary="",follow=false;
+ for(const line of lines){
+  const first=kind===undefined;
+  if(first){
+   for(const task of tasks){
+    if(task.rule.scope==="before"&&matchesV1(line,task.rule))task.name=captureV1(line,task.rule)??task.name;
+   }
+   const pattern=policy.patterns.find(row=>matchesV1(line,row as PatternV1));
+   if(pattern===undefined)continue;
+   kind=pattern.kind;
+   applicable=tasks.filter(({rule})=>(rule.kinds as readonly string[]).includes(pattern.kind));
+   follow=(pattern as {followLine?:boolean}).followLine===true;
+   summary=cutV1(line.trim(),policy.lineCharacters);
+  }else if(follow){
+   const room=policy.lineCharacters-Array.from(summary).length;
+   if(room>0)summary+=" "+cutV1(line.trim(),room-1);
+   follow=false;
+  }
+  for(const task of applicable){
+   const {rule}=task;
+   if(task.name===undefined&&(rule.scope==="after"||first&&rule.scope==="same")&&matchesV1(line,rule)){
+    task.name=captureV1(line,rule);
    }
   }
-  return Object.freeze({kind:pattern.kind,line:text});
+  const decisive=applicable.find(({name,rule})=>name!==undefined||rule.scope==="after");
+  if(!follow&&(decisive===undefined||decisive.name!==undefined))break;
  }
- return undefined;
+ if(kind===undefined)return undefined;
+ const task=applicable.find(({name})=>name!==undefined)?.name;
+ return Object.freeze({kind,line:summary,...task===undefined?{}:{task}});
 }
 
 /** 🗣️ The bilingual line naming the first failure of a run: its kind, its task and its first error line; `undefined` without a failure. */
@@ -185,14 +273,14 @@ export function firstFailureTextV1(failure:RunFirstFailureV1|undefined,language:
  return language==="both"?one("en")+" / "+one("de"):one(language);
 }
 
-const outputLinesV1=(file:string,from:"head"|"tail",bytes:number):string[]=>{
+const tailLinesV1=(file:string,bytes:number):string[]=>{
  let handle:number|undefined;
  try{
   handle=openSync(file,"r");
   const size=fstatSync(handle).size,length=Math.min(size,bytes),buffer=Buffer.alloc(length);
-  readSync(handle,buffer,0,length,from==="tail"?size-length:0);
+  readSync(handle,buffer,0,length,size-length);
   const lines=buffer.toString("utf8").split("\n");
-  if(from==="tail"&&size>length)lines.shift();
+  if(size>length)lines.shift();
   return lines;
  }catch{return [];}finally{if(handle!==undefined)closeSync(handle);}
 };
@@ -200,11 +288,37 @@ const outputLinesV1=(file:string,from:"head"|"tail",bytes:number):string[]=>{
 /** 🧾️ The result lines of a run: the last non-empty lines of its output, each cut to the declared characters. */
 export function runResultLinesV1(outputPath:string):readonly string[]{
  const policy=RUN_RECORD_POLICY_V1;
- return outputLinesV1(outputPath,"tail",policy.tailReadBytes).map(line=>line.trimEnd()).filter(line=>line!=="").slice(-policy.resultLines).map(line=>cutV1(line,policy.resultLineCharacters));
+ return tailLinesV1(outputPath,policy.tailReadBytes).map(line=>line.trimEnd()).filter(line=>line!=="").slice(-policy.resultLines).map(line=>cutV1(line,policy.resultLineCharacters));
+}
+
+function* failureLinesV1(file:string):Generator<string>{
+ const handle=openSync(file,"r"),policy=RUN_RECORD_POLICY_V1;
+ try{
+  const buffer=Buffer.allocUnsafe(policy.failureReadChunkBytes),prefix=Buffer.allocUnsafe(policy.failureLineMaximumBytes);
+  let remaining=policy.failureScanBytes,used=0;
+  while(remaining>0){
+   const read=readSync(handle,buffer,0,Math.min(remaining,buffer.length),null);
+   if(read===0)break;
+   remaining-=read;
+   const chunk=buffer.subarray(0,read);
+   let from=0;
+   while(from<read){
+    const newline=chunk.indexOf(10,from),end=newline===-1?read:newline;
+    used+=chunk.copy(prefix,used,from,Math.min(end,from+prefix.length-used));
+    if(newline===-1)break;
+    yield prefix.toString("utf8",0,used);
+    used=0;
+    from=end+1;
+   }
+  }
+  yield prefix.toString("utf8",0,used);
+ }finally{closeSync(handle);}
 }
 
 /** 🔎️ The first failure in the output file of a run, scanned from its start up to the declared bytes. */
-export const runFirstFailureV1=(outputPath:string):RunFirstFailureV1|undefined=>firstFailureV1(outputLinesV1(outputPath,"head",RUN_RECORD_POLICY_V1.failureScanBytes));
+export function runFirstFailureV1(outputPath:string):RunFirstFailureV1|undefined{
+ try{return scanFailureV1(failureLinesV1(outputPath));}catch{return undefined;}
+}
 
 /** 🧯️ The bilingual diagnosis of a run the host warden killed: the exit codes of a kill by signal (137 for SIGKILL, 143 for SIGTERM), the cancel records the warden wrote, before it signalled, for a process below the run's own pid since the run started, rendered as the English and the German text of the warden (its name, the kind, pid, owner and megabytes of every victim and the reason). `undefined` for any other exit code, for a kill nobody announced and when the warden is unavailable. The warden is loaded on demand, never at startup.
  * @see ../🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts */
@@ -238,6 +352,7 @@ function finishRunInDirectory(directory:string,input:RunFinishInputV1,owned?:Win
  const writers = processWriterCaptureV1(directory, record.id, record.pid);
  const capture = finishPendingCapture(record.capture, "unsettled") ?? writers;
  writeRecord(directory,{...record,...capture===undefined?{}:{capture},state:input.exitCode===0?"finished":"failed",finishedAtMs,durationMs:Math.max(0,finishedAtMs-record.startedAtMs),exitCode:input.exitCode,...signal===undefined?{}:{signal},result,...failure===undefined?{}:{firstFailure:failure}},owned);
+ forgetRunV1(directory);
  if (writers) forgetProcessWriterCaptureV1(directory);
  const line=runReferenceTextV1("run.finished",{id:record.id,path:directory,code:input.exitCode}),failureLine=firstFailureTextV1(failure),extra=[failureLine,diagnosis].filter((row):row is string=>row!==undefined);
  if(extra.length===0)return line;
@@ -330,13 +445,15 @@ export function abandonRunDirectoryV1(directory:string,input:RunAbandonInputV1={
 
 function abandonRunInDirectory(directory:string,input:RunAbandonInputV1,owned?:WindowsPrivateDirectoryV1):RunRecordV1|undefined{
  const record=readRunRecordV1(directory);
- if(record===null)return undefined;
+ if(record===null||record.id!==basename(directory))return undefined;
+ if(record.state!=="running"){forgetRunV1(directory);return undefined;}
  const reason=runAbandonReasonV1(record,input.birth,input.bootAtMs);
  if(reason===undefined)return undefined;
  const finishedAtMs=(input.now??Date.now)(),output=join(directory,RUN_RECORD_POLICY_V1.outputFile),failure=runFirstFailureV1(output);
  const capture = finishPendingCapture(record.capture, "abandoned");
  const settled:RunRecordV1={...record,...capture===undefined?{}:{capture},state:"abandoned",finishedAtMs,durationMs:Math.max(0,finishedAtMs-record.startedAtMs),reason,result:runResultLinesV1(output),...failure===undefined?{}:{firstFailure:failure}};
  writeRecord(directory,settled,owned);
+ forgetRunV1(directory);
  appendOutput(directory,"\n"+runAbandonedTextV1(settled,directory)+"\n",owned);
  return settled;
 }
@@ -344,17 +461,22 @@ function abandonRunInDirectory(directory:string,input:RunAbandonInputV1,owned?:W
 /** 👁️ The process table as the reaper reads it: a pid the kernel does not know is gone without any process spawn (a dead pid would otherwise cost one `ps` each), a live pid is judged by its start time. */
 export const runOwnerBirthV1=(pid:number):ProcessStartReadV1=>processPidLivenessV1(pid)==="absent"?"gone":readProcessStartV1(pid);
 
-/** 🧹️ Finalizes every run of the central folder whose owner is gone as `abandoned`, newest first; the records of runs that live or are settled are not touched. Throttled by the declared interval through the mtime of a marker file unless `force`; answers the abandoned records. A listing or a start calls it, so no record stays `running` after its process died (a kill -9, a crash, a reboot).
+/** 🧹️ Recovers tracked active records in newest-first order, or audits the full ledger when forced. A recent completed sweep skips automatic recovery.
  * @see ./🧪️tests/🟦️.ts */
 export function reapAbandonedRunsV1(root:string,input:Readonly<{now?:()=>number;birth?:(pid:number)=>ProcessStartReadV1;bootAtMs?:number;force?:boolean;directory?:string}>={}):readonly RunRecordV1[]{
  const policy=RUN_RECORD_POLICY_V1,runs=input.directory??runsDirectoryV1(root),now=input.now??Date.now,birth=input.birth??runOwnerBirthV1,marker=join(runs,policy.reapMarkerFile);
- let names:string[];
- try{names=readdirSync(runs).filter(name=>idPattern.test(name)).sort().reverse();}catch{return [];}
  if(input.force!==true){try{if(now()-statSync(marker).mtimeMs<policy.reapIntervalMilliseconds)return [];}catch{}}
+ const force=input.force===true;
+ let names:string[];
+ try{
+  names=readdirSync(force?runs:activeRunFolderV1(runs),{withFileTypes:true})
+   .filter(entry=>(force?entry.isDirectory():entry.isFile())&&idPattern.test(entry.name)).map(entry=>entry.name).sort().reverse();
+ }catch{return [];}
  const bootAtMs=input.bootAtMs??Math.round(now()-uptime()*1000),abandoned:RunRecordV1[]=[];
  for(const name of names){
   const folder=join(runs,name),settled=abandonRunDirectoryV1(folder,{now,birth,bootAtMs});
   if(settled!==undefined)abandoned.push(settled);
+  else retireUnpublishedRunV1(folder,birth,bootAtMs);
  }
  try{writeFileSync(marker,"");utimesSync(marker,new Date(now()),new Date(now()));}catch{}
  return abandoned;

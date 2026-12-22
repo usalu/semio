@@ -79,9 +79,6 @@ path = "../../📇️registry/🧬️contract/📦️packages/🦀️rust"
 [workspace.dependencies.semio-s-artifact-stdio-deflate]
 path = "../🗜️deflate/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-artifact-stdio-zip]
-path = "../🎒️zip/📦️packages/🦀️rust"
-
 [workspace.dependencies.serde_json]
 version = "1.0.149"
 features = [ "raw_value" ]

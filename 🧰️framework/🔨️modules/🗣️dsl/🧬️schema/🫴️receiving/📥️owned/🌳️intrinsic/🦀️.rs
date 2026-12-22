@@ -141,7 +141,7 @@ impl<I:SourceOwner,T:SourceReceived<I>,O:NativeSourceOrigin<I>>OwnedFieldReceivi
   let poll=match self.receiver.get_mut(){Some(receiver)if !receiver.output_ready()=>physical(receiver.advance(native,witness,body,maximum_work_units,child_grant(g)).map_err(primary)),_=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})};self.advanced(poll)
  }
  fn recovery_pending(&self)->bool{self.receiver.get().is_some_and(|receiver|receiver.pending_recovery_required())}
- fn recover_pending(&mut self,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->OwnedPoll{
+ fn recover_pending(&mut self,control:&mut crate::NativeRetirementDecodeControl<'_, '_>)->OwnedPoll{
   let Some(receiver)=self.receiver.get_mut()else{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})};
   let poll=if receiver.pending_own_action(){receiver.recover_pending_own(control)}else if receiver.pending_nested_action(){receiver.recover_pending_nested(control)}else{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})};
   self.advanced(physical(poll.map_err(primary)))

@@ -64,15 +64,14 @@ export function identityDigestV1(path,options={}){
  try{return createHash("sha256").update(readFileSync(path)).digest("hex");}catch{return undefined;}
 }
 
-/** 🔍️ Proves an installed or restored binary has the exact designated signature of the approved machine pin. */
-export function verifyStableIdentityV1(path,pin,{platform=process.platform,run=(tool,args)=>runToolV1("/usr/bin/"+tool,args)}={}){
+/** 🛡️ Requires the current executable to satisfy the exact published signer and binary kind. */
+export function verifyStableIdentityV1(path,pin,{kind="repo",platform=process.platform,run=runToolV1}={}){
  if(!supportedV1(platform))return false;
  try{
-  const requirement=requirementV1("repo",pin);
-  const proof=run(policy.tool,["--verify","--strict","--all-architectures",`-R=${verifyExpressionV1(requirement)}`,path]);
-  if(proof.status!==0)return false;
+  const requirement=requirementV1(kind,pin);
   const displayed=run(policy.tool,["-d","-r-",path]);
-  return displayed.status===0&&lineOf(displayed.output)===requirement;
+  if(displayed.status!==0||lineOf(displayed.output)!==requirement)return false;
+  return run(policy.tool,["--verify","--strict",`-R=${verifyExpressionV1(requirement)}`,path]).status===0;
  }catch{return false;}
 }
 

@@ -90,6 +90,7 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
     if(preparing){
       role=(await import("../../🧰️tool-setup/🎯️role-scope/🟦️.ts")).parseToolsSetupAllV1(resolved.args).role;
       if(process.platform==="darwin"){
+        await (await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🛠️setup.ts")).rebirthUndersizedDarwinCompilerChildV1(invocation,phaseControl);
         await (await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🛠️setup.ts")).provisionDarwinCompilerSubstrateV1(invocation,phaseControl);
         await (await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🟦️.ts")).retireFoldSafeOriginalCompilerV1(root,invocation,phaseControl);
         await (await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🟦️.ts")).retireOrphanedOriginalCompilerV1(root,phaseControl);

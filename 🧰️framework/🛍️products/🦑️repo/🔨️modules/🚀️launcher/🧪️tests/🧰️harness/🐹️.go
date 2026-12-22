@@ -30,8 +30,10 @@ import (
 
 var launcherTestRoot = flag.String("launcher-test-root", "", "Short owned temporary root for native launcher cases")
 
+// 🧫️launcherSandbox answers a fresh checkout directory and withdraws any declared machine state, so that no case reads or writes the stores of the running machine.
 func launcherSandbox(t *testing.T) string {
 	t.Helper()
+	t.Setenv(machineStateEnvironment, "")
 	root := *launcherTestRoot
 	if root == "" {
 		root = os.TempDir()

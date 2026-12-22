@@ -6,20 +6,24 @@ import offloadSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {checkoutExecutionPlatformIsV1,type CheckoutExecutionPlatformV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {createRemoteAdoptPortV1} from "../🧲️adopt/🟦️.ts";
-import {remoteDeclineOfV1,runRemoteOperationV1,type RemoteDeclineV1,type RemoteOperationPortsV1} from "../🔌️client/🟦️.ts";
+import {remoteDeclineOfV1,runRemoteOperationV1,type RemoteDeclineV1,type RemoteOperationPortsV1,type RemotePlacementTargetV1} from "../🔌️client/🟦️.ts";
 import {remoteRequestMemoryMegabytesV1} from "../📏️measured/🟦️.ts";
 import {cleanRemoteRootsV1} from "../🧼️clean/🟦️.ts";
-import {REMOTE_OPERATION_POLICY_V1,remoteFaultV1,remoteOperationProblemV1,remoteProgressLineV1,remoteOperationBothV1,remoteOperationTextV1,remoteOperationTableV1,resolveRemoteOperationV1,type RemoteArgumentValueV1,type RemoteNativeSourceRequestV1,type RemoteTargetV1} from "../📐️policy/🟦️.ts";
+import {createRemoteStatesV1,remoteStateShownV1,type RemoteStatesV1} from "../🚦️states/🟦️.ts";
+import {REMOTE_OPERATION_POLICY_V1,remoteFaultV1,remoteOperationProblemV1,remoteProgressLineV1,remoteOperationBothV1,remoteOperationTextV1,remoteOperationTableV1,resolveRemoteOperationV1,type RemoteArgumentValueV1,type RemoteNativeSourceRequestV1,type RemoteRetainedSourceRequestV1} from "../📐️policy/🟦️.ts";
 import {openRemoteRunningV1,remoteRunningDirectoryV1} from "../📋️registry/🟦️.ts";
 import nativeArguments from "./🧬️native-arguments.json" with {type:"json"};
+import processMatrix from "../🧾️process-matrix/🔣️.json" with {type:"json"};
+import {PROCESS_MATRIX_OPERATION_V1,processMatrixWorkspaceArgumentsV1,readProcessMatrixWorkerTerminalV1} from "../🧾️process-matrix/🟦️.ts";
 import {automaticRemoteTargetV1,remoteRunLocalFallbackEnabledV1,splitRemoteRunControlsV1} from "./🚩️controls/🟦️.ts";
 import {localOutputTailV1,runLocalV1,type RemoteLocalRunV1} from "./🏠️local/🟦️.ts";
+import {boundRemoteRunV1,remoteDeadlineMillisecondsV1} from "../⏳️deadline/🟦️.ts";
 export type {RemoteLocalRunV1} from "./🏠️local/🟦️.ts";
 import {observeProcessLinesV1} from "../../../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
 import type {TestFileResultV1} from "../../../../🔬️test-file/🟦️.ts";
 
 /** 🧷️ The parsed form of `repo fleet run`: the operation id, the target, the typed arguments and the budget overrides. */
-export type RemoteRunArgumentsV1=Readonly<{id:string;target:RemoteTargetV1;platform?:CheckoutExecutionPlatformV1;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;seconds?:number;memoryMegabytes?:number}>;
+export type RemoteRunArgumentsV1=Readonly<{id:string;target:RemotePlacementTargetV1;platform?:CheckoutExecutionPlatformV1;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;retainedSource?:RemoteRetainedSourceRequestV1;seconds?:number;memoryMegabytes?:number}>;
 
 /** 🗣️ One clause of a decline in the language of the run: the worker, the predicate that kept it from the operation and, when memory decided, the measured and the needed megabytes; `undefined` when the decline names no predicate. */
 function declineClauseV1(language:"en"|"de",decline:RemoteDeclineV1):string|undefined{
@@ -51,7 +55,9 @@ export function remoteRunArgumentsV1(args:readonly string[],table:ReturnType<typ
  const id=words.length===2&&table.has(words.join(" "))?words.join(" "):words.length>=1&&table.has(words[0]!)?words[0]!:"";
  if(id==="")syntax();
  const row=table.get(id)!,taken=id.split(" ").length,positional=[...words.slice(taken),...rest.slice(index).filter(item=>!item.startsWith("--")),...literal],values:Record<string,RemoteArgumentValueV1>={};
- for(const item of rest.slice(index).filter(entry=>entry.startsWith("--"))){
+ const matrix=id===PROCESS_MATRIX_OPERATION_V1,cutPrefix=processMatrix.sourceCutFlag+"=",cuts=matrix?rest.slice(index).filter(entry=>entry.startsWith(cutPrefix)):[];
+ if(matrix&&(cuts.length!==1||!/^[a-f0-9]{64}$/u.test(cuts[0]!.slice(cutPrefix.length))||positional.length>0))syntax();
+ for(const item of rest.slice(index).filter(entry=>entry.startsWith("--")&&!(matrix&&entry.startsWith(cutPrefix)))){
   const [flag,...more]=item.split("="),spec=row.spec.arguments.find(entry=>entry.flag===flag);
   if(spec===undefined)syntax();
   values[spec!.name]=spec!.kind==="flag"?true:more.length===0?syntax():more.join("=");
@@ -66,7 +72,12 @@ export function remoteRunArgumentsV1(args:readonly string[],table:ReturnType<typ
  }
  if(memory===undefined&&workspace!==undefined&&row.spec.measuredBy!==undefined)memory=remoteRequestMemoryMegabytesV1(workspace,row,values);
  const defaultHeadroom=Math.min(row.spec.measuredBy===undefined?row.spec.memoryMegabytes:memory??row.spec.memoryMegabytes,REMOTE_OPERATION_POLICY_V1.budget.maximumMemoryMegabytes);
- return Object.freeze({id,target:on===automaticRemoteTargetV1?{kind:"any" as const,capability:capability??row.spec.capability,headroomMegabytes:headroom??defaultHeadroom}:{kind:"worker" as const,name:on},arguments:values,...platform===undefined?{}:{platform},...seconds===undefined?{}:{seconds},...memory===undefined?{}:{memoryMegabytes:memory}});
+ return Object.freeze({id,target:on===automaticRemoteTargetV1?{kind:"any" as const,capability:capability??row.spec.capability,headroomMegabytes:headroom??defaultHeadroom}:{kind:"worker" as const,name:on},arguments:values,...matrix?{retainedSource:{version:1 as const,digest:cuts[0]!.slice(cutPrefix.length)}}:{},...platform===undefined?{}:{platform},...seconds===undefined?{}:{seconds},...memory===undefined?{}:{memoryMegabytes:memory}});
+}
+
+/** 🧾️ Accepts the exit of a local retained Process matrix run only when its terminal carries the complete, exact local evidence of the requested cut, else the run failed. */
+function localProcessMatrixExitV1(digest:string,exitCode:number,stdout:string):number{
+ try{readProcessMatrixWorkerTerminalV1({version:1,operation:PROCESS_MATRIX_OPERATION_V1,nonce:"0".repeat(32),worker:"local",sourceDigest:digest},exitCode,stdout);return 0;}catch{return 1;}
 }
 
 /** 🧭 Reads the launcher-bound native dashboard form, deferring every other shape to the catalogue parser. */
@@ -87,11 +98,14 @@ export async function nativeDashboardArgumentsV1(args:readonly string[],environm
 }
 
 /** 🎛️ What `repo fleet run` touches besides the checkout; tests replace them. */
-export type RemoteRunCommandPortsV1=Readonly<{local?:RemoteLocalRunV1;ports?:RemoteOperationPortsV1;now?:()=>number;signal?:AbortSignal;registry?:string;scratch?:string;progress?:(line:string)=>void}>;
+export type RemoteRunCommandPortsV1=Readonly<{local?:RemoteLocalRunV1;ports?:RemoteOperationPortsV1;now?:()=>number;signal?:AbortSignal;registry?:string;scratch?:string;progress?:(line:string)=>void;states?:(line:string)=>void;deadline?:Readonly<{milliseconds?:number;settleMilliseconds?:number}>}>;
 
 /** ▶️ Runs `repo fleet run`: ships the operation to the worker (progress with rate and eta on stderr-style lines through `write`, Ctrl-C cancels the worker's whole process tree), records itself for `repo fleet status` while it runs, prints the worker's structured result or the typed bilingual fault, adopts a sealed generation by digest. Exit codes: 0 done, 1 the operation failed on the worker, 2 refused, cancelled or no worker. */
-export async function runFleetRunCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void,own:RemoteRunCommandPortsV1={}):Promise<number>{
- const language=resolveLanguageV1(["en","de"] as const,args,environment).language as "en"|"de",controller=new AbortController(),interrupt=():void=>controller.abort();
+export async function runFleetRunCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,report:(line:string)=>void,own:RemoteRunCommandPortsV1={}):Promise<number>{
+ let closed=false;
+ const write=(line:string):void=>{if(!closed)report(line);};
+ let states:RemoteStatesV1|undefined;
+ const language=resolveLanguageV1(["en","de"] as const,args,environment).language as "en"|"de",controller=new AbortController(),interrupt=():void=>{states?.cancel();controller.abort();};
  if(own.signal?.aborted)interrupt();
  own.signal?.addEventListener("abort",interrupt,{once:true});process.once("SIGINT",interrupt);process.once("SIGTERM",interrupt);
  let parsed:RemoteRunArgumentsV1;
@@ -99,6 +113,8 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
  finally{own.signal?.removeEventListener("abort",interrupt);process.off("SIGINT",interrupt);process.off("SIGTERM",interrupt);}
  const row=remoteOperationTableV1().get(parsed.id)!;
  const wire=environment.SEMIO_FLEET_RUN_WIRE==="1",diagnosticLine=own.progress??((line:string)=>process.stderr.write(line+"\n")),progressLine=wire?diagnosticLine:write;
+ const stateLine=own.states??((line:string):void=>{process.stderr.write(line+"\n");});
+ states=createRemoteStatesV1({operation:parsed.id,abort:()=>controller.abort(),emit:event=>{if(remoteStateShownV1(event))stateLine(event[language]);}});
  const sourceRequest=environment.SEMIO_FLEET_NATIVE_SOURCE;
  let nativeSource:RemoteNativeSourceRequestV1|undefined;
  if(sourceRequest!==undefined){
@@ -115,11 +131,18 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
  own.signal?.addEventListener("abort",interrupt,{once:true});process.once("SIGINT",interrupt);process.once("SIGTERM",interrupt);
  const registry=openRemoteRunningV1({directory:own.registry??remoteRunningDirectoryV1(root),nonce:[...crypto.getRandomValues(new Uint8Array(16))].map(byte=>byte.toString(16).padStart(2,"0")).join(""),operation:parsed.id,worker:parsed.target.kind==="worker"?parsed.target.name:"any",...own.now===undefined?{}:{now:own.now}});
  let memoRoot:string|undefined;
+ const heartbeat=setInterval(()=>states!.tick(),1000);heartbeat.unref?.();
  try{
+  const lifecycle=async(enter:(phase:string)=>void):Promise<number>=>{
+  let phase:string|undefined,lastProgress:Readonly<{worker:string;line:string}>|undefined;
   const adopt=row.spec.adopts===undefined?undefined:await createRemoteAdoptPortV1(root,environment),ports:RemoteOperationPortsV1={...own.ports,...own.ports?.adopt===undefined&&adopt!==undefined?{adopt}:{}};
   const arguments_=parsed.id==="test-file"&&!wire?{...parsed.arguments,json:true}:parsed.arguments;
   const outputName=row.spec.arguments.find(entry=>entry.kind==="output")?.name,output=outputName===undefined?undefined:parsed.arguments[outputName];
-  const outcome=await runRemoteOperationV1({root,memoRoot:memoRoot=mkdtempSync(join(own.scratch??tmpdir(),"semio-remote-run-")),environment,id:parsed.id,arguments:arguments_,...typeof output==="string"?{output:resolve(output)}:{},target:parsed.target,...nativeSource===undefined?{}:{nativeSource},...parsed.platform===undefined?{}:{platform:parsed.platform},budget:{seconds:parsed.seconds??row.spec.seconds,memoryMegabytes:parsed.memoryMegabytes??remoteRequestMemoryMegabytesV1(root,row,arguments_)},language,signal:controller.signal,ports,
+  const outcome=await runRemoteOperationV1({root,memoRoot:memoRoot=mkdtempSync(join(own.scratch??tmpdir(),"semio-remote-run-")),environment,id:parsed.id,arguments:arguments_,...typeof output==="string"?{output:resolve(output)}:{},target:parsed.target,...nativeSource===undefined?{}:{nativeSource},...parsed.retainedSource===undefined?{}:{retainedSource:parsed.retainedSource},...parsed.platform===undefined?{}:{platform:parsed.platform},budget:{seconds:parsed.seconds??row.spec.seconds,memoryMegabytes:parsed.memoryMegabytes??remoteRequestMemoryMegabytesV1(root,row,arguments_)},language,signal:controller.signal,ports,onOutput:text=>{const shown=states!.output(text);if(shown!=="")stateLine(shown.trimEnd());},onPhase:next=>{
+    if(next!==phase){phase=next;lastProgress=undefined;}
+    enter(next);
+    states!.phase(next);
+   },
    onDeclined:(worker,category,detail)=>{
     const name=/^[a-zA-Z0-9._-]{1,64}$/u.test(worker)?worker:"worker";
     const reason=detail&&(offloadSchema.definitions.Reason.enum as readonly string[]).includes(detail.reason)?`${language==="de"?(detail.phase==="upload"?"Upload":"Ausführung"):detail.phase}: ${detail.reason}`:undefined;
@@ -130,29 +153,40 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
     const message=category==="upload-timeout"?remoteOperationTextV1(language,"line.upload-timeout",{})+(uploadStage===undefined?"":" "+remoteOperationTextV1(language,"line.upload-stage."+uploadStage,{})):`${language==="de"?"abgelehnt":"declined"} (${category}${fields?`; ${fields}`:""})`;
     diagnosticLine(`${name}: ${message}`);
    },
-   onWaiting:(declines,seconds)=>progressLine(remoteOperationTextV1(language,"line.waiting",{operation:parsed.id,reasons:declines.map(row=>declineClauseV1(language,row)??row.worker).join("; "),seconds})),
+   onWaiting:(declines,seconds)=>{progressLine(remoteOperationTextV1(language,"line.waiting",{operation:parsed.id,reasons:declines.map(row=>declineClauseV1(language,row)??row.worker).join("; "),seconds}));states!.waiting(declines.map(row=>declineClauseV1(language,row)??row.worker),seconds);},
    onInfrastructureFailure:phase=>diagnosticLine(remoteOperationTextV1(language,phase==="scheduler-preparation"?"line.scheduler-preparation":"line.infrastructure",{})),
-   onAccepted:worker=>{registry.worker(worker);progressLine(remoteOperationTextV1(language,"line.accepted",{operation:parsed.id,worker}));},
+   onAccepted:worker=>{lastProgress=undefined;registry.worker(worker);progressLine(remoteOperationTextV1(language,"line.accepted",{operation:parsed.id,worker}));states!.accepted(worker);},
    onLogUploadRefused:(notice,worker)=>progressLine(`${worker}: ${notice.trimEnd()}`),
-   onProgress:(progress,worker)=>{registry.progress(progress);progressLine(remoteProgressLineV1(language,parsed.id,worker,progress));}});
+   onProgress:(progress,worker)=>{
+    registry.progress(progress);
+    states!.progress(progress);
+    const line=remoteProgressLineV1(language,parsed.id,worker,progress);
+    if(lastProgress?.worker===worker&&lastProgress.line===line)return;
+    lastProgress={worker,line};
+    progressLine(line);
+   }});
+  if(controller.signal.aborted&&outcome.kind!=="fault"){const fault=remoteFaultV1("cancelled",{operation:parsed.id});write(wire?JSON.stringify({version:1,operation:parsed.id,kind:"fault",fault}):fault[language]);return 2;}
+  states.finish(outcome.kind==="fault"?"failed":"done",outcome.kind==="fault"?outcome.fault[language]:undefined);
   if(outcome.kind==="fault"&&outputName===undefined&&parsed.target.kind==="any"&&(REMOTE_OPERATION_POLICY_V1.fallback.faults as readonly string[]).includes(outcome.fault.code)&&remoteRunLocalFallbackEnabledV1(environment)&&!controller.signal.aborted){
    const resolved=resolveRemoteOperationV1(remoteOperationTableV1(),parsed.id,parsed.arguments);
    if(resolved.ok){
     diagnosticLine(remoteOperationTextV1(language,"line.fallback-local",{operation:parsed.id,reason:outcome.fault[language]}));
-    const began=Date.now(),ran=await(own.local??runLocalV1)(resolved.argv,{root,environment,signal:controller.signal}),seconds=Math.round((Date.now()-began)/1000);
+    enter("fallback");
+    const began=Date.now(),retained=parsed.retainedSource,argv=retained===undefined?resolved.argv:processMatrixWorkspaceArgumentsV1([...resolved.argv,processMatrix.sourceCutFlag+"="+retained.digest]);
+    const ran=await(own.local??runLocalV1)(argv,{root,environment,signal:controller.signal}).catch(error=>{if(controller.signal.aborted)return{exitCode:130,stdout:"",stderr:"",truncated:false};throw error;}),seconds=Math.round((Date.now()-began)/1000);
     if(controller.signal.aborted){
      const fault=remoteFaultV1("cancelled",{operation:parsed.id});
      write(wire?JSON.stringify({version:1,operation:parsed.id,kind:"fault",fault}):fault[language]);
      return 2;
     }
-    const tail={stdout:localOutputTailV1(ran.stdout),stderr:localOutputTailV1(ran.stderr)};
-    if(wire){write(JSON.stringify({version:1,operation:parsed.id,kind:"done",worker:REMOTE_OPERATION_POLICY_V1.fallback.worker,seconds,result:{version:1,kind:"operation",origin:REMOTE_OPERATION_POLICY_V1.fallback.worker,operation:parsed.id,status:ran.exitCode===0?"done":"failed",exitCode:ran.exitCode,seconds,tail}}));return 0;}
+    const tail={stdout:localOutputTailV1(ran.stdout),stderr:localOutputTailV1(ran.stderr)},exitCode=retained===undefined?ran.exitCode:localProcessMatrixExitV1(retained.digest,ran.exitCode,ran.stdout);
+    if(wire){write(JSON.stringify({version:1,operation:parsed.id,kind:"done",worker:REMOTE_OPERATION_POLICY_V1.fallback.worker,seconds,result:{version:1,kind:"operation",origin:REMOTE_OPERATION_POLICY_V1.fallback.worker,operation:parsed.id,status:exitCode===0?"done":"failed",exitCode,seconds,tail}}));return 0;}
     if(ran.truncated||tail.stdout.length<ran.stdout.length||tail.stderr.length<ran.stderr.length){
      diagnosticLine(remoteOperationTextV1(language,"line.fallback-output-truncated",{maximum:REMOTE_OPERATION_POLICY_V1.limits.maximumTailCharacters}));
     }
     if(tail.stdout!=="")write(tail.stdout.trimEnd());
     if(tail.stderr!=="")diagnosticLine(tail.stderr.trimEnd());
-    return ran.exitCode===0?0:1;
+    return exitCode===0?0:1;
    }
   }
   if(wire)write(JSON.stringify({version:1,operation:parsed.id,...outcome}));
@@ -160,6 +194,7 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
   if(wire)return 0;
   let verified=true,summary:string|undefined;
   if(parsed.id==="test-file"){
+   enter("receipt");
    const {verifyFleetTestReceiptV1}=await import("../../../../🔬️test-file/🧾️fleet/🟦️.ts");
    verified=await verifyFleetTestReceiptV1(root,parsed.arguments.paths,outcome.result.result,environment,controller.signal);
    if(controller.signal.aborted){
@@ -177,7 +212,14 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
   if(outcome.adopted!==undefined)write(remoteOperationTextV1(language,"line.adopted",{generation:outcome.adopted.generation,owners:outcome.result.adoption?.owners??0,worker:outcome.worker,digest:outcome.adopted.digest.slice(0,12)}));
   if(summary!==undefined)write(summary);else if(outcome.result.result!==undefined)write(JSON.stringify(outcome.result.result));else if(outcome.result.tail.stdout!=="")write(outcome.result.tail.stdout);
   return verified?0:1;
- }finally{registry.end();own.signal?.removeEventListener("abort",interrupt);process.off("SIGINT",interrupt);process.off("SIGTERM",interrupt);if(memoRoot!==undefined)try{rmSync(memoRoot,{recursive:true,force:true});}catch{}}
+  };
+  const budgetSeconds=parsed.seconds??row.spec.seconds,graceSeconds=REMOTE_OPERATION_POLICY_V1.deadline.graceSeconds;
+  const bounded=await boundRemoteRunV1({milliseconds:own.deadline?.milliseconds??remoteDeadlineMillisecondsV1(budgetSeconds,graceSeconds),...own.deadline?.settleMilliseconds===undefined?{}:{settleMilliseconds:own.deadline.settleMilliseconds},abort:()=>{closed=true;interrupt();},...own.now===undefined?{}:{now:own.now},run:lifecycle});
+  if(bounded.kind==="settled")return bounded.value;
+  const phase=(language:"en"|"de")=>remoteOperationTextV1(language,"phase."+bounded.phase),fault=remoteFaultV1("deadline",{operation:parsed.id,seconds:budgetSeconds,grace:graceSeconds,elapsed:bounded.elapsedSeconds},{en:{phase:phase("en")},de:{phase:phase("de")}});
+  report(wire?JSON.stringify({version:1,operation:parsed.id,kind:"fault",fault}):fault[language]);
+  return 2;
+ }finally{clearInterval(heartbeat);registry.end();own.signal?.removeEventListener("abort",interrupt);process.off("SIGINT",interrupt);process.off("SIGTERM",interrupt);if(memoRoot!==undefined)try{rmSync(memoRoot,{recursive:true,force:true});}catch{}}
 }
 
 /** 🧼️ Runs `repo fleet clean <name>...`: the store-safe removal of named overlay and clone folders of this machine (`cleanRemoteRootsV1`), the operation `fleet clean` the fleet runs remotely. */

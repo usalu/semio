@@ -82,3 +82,9 @@ async fn definition_declares_the_world_3d_surface_and_body_key() {
     assert!(matches!(definition.surface_kind, SurfaceKind::World3d));
     assert!(definition.options.measures.is_empty(), "measures are config-derived per frame, never frozen into the manifest");
 }
+
+#[test]
+fn inline_mesh_identity_uses_stable_asset_id() {
+    let asset = ShootingAsset { id: "asset-7".into(), name: "inline".into(), url: format!("data:model/gltf-binary;base64,{}", "QUJD".repeat(1000)), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None };
+    assert_eq!(super::asset_mesh_id(&asset), "mesh:shooting:asset-7");
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "formula": "CONVERT(1,\"mi\",\"km\")",
+    "result": 1.609344
+  },
+  {
+    "formula": "CONVERT(6,\"gal\",\"l\")",
+    "result": 22.712470704
+  },
+  {
+    "formula": "CONVERT(68,\"F\",\"C\")",
+    "result": 20
+  },
+  {
+    "formula": "CONVERT(0,\"C\",\"K\")",
+    "result": 273.15
+  },
+  {
+    "formula": "CONVERT(273.15,\"K\",\"Reau\")",
+    "result": 0
+  },
+  {
+    "formula": "CONVERT(1,\"m^2\",\"cm^2\")",
+    "result": 10000
+  },
+  {
+    "formula": "CONVERT(1,\"mm^3\",\"L\")",
+    "result": 1e-06
+  },
+  {
+    "formula": "CONVERT(1,\"ha\",\"m2\")",
+    "result": 10000
+  },
+  {
+    "formula": "CONVERT(1,\"Nmi\",\"m\")",
+    "result": 1852
+  },
+  {
+    "formula": "CONVERT(1,\"lbm\",\"kg\")",
+    "result": 0.45359237
+  },
+  {
+    "formula": "CONVERT(12,\"in\",\"ft\")",
+    "result": 1
+  },
+  {
+    "formula": "CONVERT(1,\"day\",\"hr\")",
+    "result": 24
+  },
+  {
+    "formula": "CONVERT(1,\"ms\",\"sec\")",
+    "result": 0.001
+  },
+  {
+    "formula": "CONVERT(1,\"MPa\",\"Pa\")",
+    "result": 1000000.0
+  },
+  {
+    "formula": "CONVERT(1,\"eV\",\"J\")",
+    "result": 1.602176634e-19
+  },
+  {
+    "formula": "CONVERT(1,\"Wh\",\"J\")",
+    "result": 3600
+  },
+  {
+    "formula": "CONVERT(1,\"ga\",\"T\")",
+    "result": 0.0001
+  },
+  {
+    "formula": "CONVERT(1,\"km/h\",\"m/s\")",
+    "result": 0.2777777777777778
+  },
+  {
+    "formula": "CONVERT(1,\"KiB\",\"byte\")",
+    "result": "#N/A"
+  },
+  {
+    "formula": "CONVERT(1,\"Mibyte\",\"bit\")",
+    "result": 8388608
+  },
+  {
+    "formula": "CONVERT(1,\"kibyte\",\"byte\")",
+    "result": 1024
+  },
+  {
+    "formula": "CONVERT(1,\"kiPa\",\"Pa\")",
+    "result": "#N/A"
+  },
+  {
+    "formula": "CONVERT(1,\"kg\",\"km\")",
+    "result": "#N/A"
+  },
+  {
+    "formula": "CONVERT(1,\"KM\",\"m\")",
+    "result": "#N/A"
+  },
+  {
+    "formula": "CONVERT(1,\"daL\",\"L\")",
+    "result": 10
+  }
+]

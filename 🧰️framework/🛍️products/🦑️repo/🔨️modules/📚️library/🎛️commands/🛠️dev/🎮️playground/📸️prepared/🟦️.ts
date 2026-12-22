@@ -1,3 +1,4 @@
+import {preparedWgpuRequestSelectionV1} from "../🧊️wgpu/📋️selection/🟦️.ts";
 import {prepareBinaryen} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts";
 import {withRepositoryToolingStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
 import {isAbsolute,join,relative,sep} from "node:path";
@@ -22,13 +23,14 @@ import {buildComponentClosureV1,playgroundComponentClosureV1,scopedPlaygroundCom
 import {repositoryCargoNetworkV1} from "../../../../📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import {substitutePrototypePlanV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧩️prototype/🟦️.ts";
 import {prototypeSelectionForPlaygroundV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧩️prototype/📋️selection.ts";
-import {playgroundCatalog} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/📋️plan/🟦️.ts";
+import {playgroundCatalog,resolvePlaygroundFilter} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/📋️plan/🟦️.ts";
+import {loadDevContribution} from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🧩️contribution/📥️loading/🟦️.ts";
 import {componentSnapshotPlanV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🟦️.ts";
 import {withReusablePreparedBrowserCompletionV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts";
 import {runtimeCatalogBuildInventoryV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
 import {prepareComponentCutSealV1,sealPreparedComponentCutV1,requirePreparedComponentCutV1,requirePreparedIndependentComponentSelectionsV1,requirePreparedComponentFactoryRostersV1,type PreparedComponentCutV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import {retainedPlaygroundCatalogRootV1} from "../🟦️.ts";
-import {reactPlaygroundGeneratedArgumentsV1} from "../../📡️scan-feed/⚛️react/🟦️.ts";
+import {reactPlaygroundGeneratedArgumentsV1,reactPlaygroundGeneratedWorkV1} from "../../📡️scan-feed/⚛️react/🟦️.ts";
 import {runPlaygroundStageV1} from "../🧱️stages/🟦️.ts";
 import {withPreparedComponentDemandV1} from "../🧩️demand/🏭️producer/🟦️.ts";
 import {descriptorEmitterPinArgumentsV1,descriptorEmitterPreparedRequestSelectionV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
@@ -77,13 +79,13 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
 
  const previousCatalog=process.env.SEMIO_PLUGIN_CATALOG;
  const select=()=>request.sourceCutComponent?new Set(sourceCutPluginsV1(request.sourceCutComponent).flatMap(id=>[...scopedPlaygroundComponentClosureV1(request.variant,id)])):playgroundComponentClosureV1(request.variant,"full");
- const wgpu=request.renderer==="wgpu"?await import("../🟦️.ts"):undefined;
+ const wgpuSelection=preparedWgpuRequestSelectionV1(request),wgpu=wgpuSelection?await import("../🟦️.ts"):undefined;
  const rendererEngines=preparedRendererRequestV1(request)?await import("../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/📋️contract/🟦️.ts"):undefined;
  const selectionsFor=(sourceRoot:string,selected:ReadonlySet<string>)=>{
   const rows=playgroundCatalog().filter(row=>row.variant===request.variant&&selected.has(row.pluginId)),prototype=rows.length?prototypeSelectionForPlaygroundV1(sourceRoot,request,rows):undefined,base=componentSnapshotPlanV1(workspace,sourceRoot,selected,original.buildMode),plan=prototype&&selected.has(prototype.pluginId)?substitutePrototypePlanV1(base,prototype,join(workspace,prototype.manifest)):base;
   const selections: {manifest:string;packages:readonly string[]}[]=plan.passes.map(pass=>({manifest:relative(workspace,pass.manifest).split(sep).join("/"),packages:pass.packages.map(row=>row.name)}));
   if(emitterSelection)selections.push(emitterSelection);
-  if(wgpu)selections.push(wgpu.preparedWgpuCargoSelectionV1());
+  if(wgpuSelection)selections.push(wgpuSelection);
   if(rendererEngines){if(!rendererEngines.preparedRendererRequestV1(request))throw refuseDevV1("invalid","playground.exact-prepared-renderer-request-required");selections.push(...rendererEngines.preparedRendererCargoSelectionsV1(sourceRoot,request));}
   return selections;
  };
@@ -101,8 +103,8 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   await new SupportScript(support,workspace,invocation).runWithPreparedComponentCutV1([],proof,cutControl);
   const boot=scopedXlsx?selected:playgroundComponentClosureV1(request.variant,"boot");
   if(request.variant==="sourcing")requireSourcingBootSelectionV1(selected,boot);
-  const serialCompilerGrowth=(request.variant==="generation3d"||request.variant==="bim")&&preparedSerialCompilerGrowthV1(request,process.env);
-  const {grouped,selections:bootSelections}=await preparedBootSelectionsV1(proof,invocation,cutControl,boot,serialCompilerGrowth&&preparedIndependentSerialGrowthV1(request,process.env));
+  const serialCompilerGrowth=(request.variant==="generation3d"||request.variant==="bim"||request.variant==="process3d")&&preparedSerialCompilerGrowthV1(request,process.env);
+  const {grouped,selections:bootSelections}=await preparedBootSelectionsV1(proof,invocation,cutControl,boot,request.variant==="flow"||serialCompilerGrowth&&preparedIndependentSerialGrowthV1(request,process.env));
   const activateAndServe=async(recheck?:()=>Promise<void>)=>{
    await recheck?.();
    await publishPreparedFontArtifactV1(workspace,invocation,cutControl,proof);
@@ -167,7 +169,11 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
  if(!catalogRelative||catalogRelative===".."||catalogRelative.startsWith(".."+sep)||isAbsolute(catalogRelative))throw refuseDevV1("invalid","playground.workspace-playground-catalog-required");
  process.env.SEMIO_PLUGIN_CATALOG=catalog;
  const generatedPorts:GeneratedScanControlV1={...generatedScanPortsV1(workspace),signal:control.signal,report:stage=>advanceScriptInvocation(invocation,"playground:generated-inputs",stage)};
- const generated=request.renderer==="react"?await reactPlaygroundGeneratedArgumentsV1(workspace,request.variant,catalog,generatedPorts):await generatedPrerequisiteArgumentsV1(workspace,generatedPorts);
+  let generated=request.renderer==="react"?await reactPlaygroundGeneratedArgumentsV1(workspace,request.variant,catalog,generatedPorts):await generatedPrerequisiteArgumentsV1(workspace,generatedPorts);
+  if(request.renderer==="react"){
+   const contribution=loadDevContribution(workspace,resolvePlaygroundFilter(request.variant));
+   if(contribution){const work=await reactPlaygroundGeneratedWorkV1(workspace,contribution.browserEntry,generated,control.signal);generated=[...work.immediate,...work.remaining];}
+  }
  for(const args of generated)await runOwnedBuildChildInvocationV1(workspace,args,invocation,control);
 
  if(wgpu)await wgpu.ensureWgpuBrowserInputsV1(workspace,invocation,[]);

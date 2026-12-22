@@ -1,34 +1,11 @@
 [
-  {
-    "name": "foreign file",
-    "reason": "foreign"
-  },
-  {
-    "name": "changed backing identity",
-    "reason": "identity"
-  },
-  {
-    "name": "changed receipt",
-    "reason": "receipt"
-  },
-  {
-    "name": "active mapping",
-    "reason": "mapped"
-  },
-  {
-    "name": "missing creator claim",
-    "reason": "claim"
-  },
-  {
-    "name": "cancelled",
-    "reason": "cancel"
-  },
-  {
-    "name": "wrong witnessed mount",
-    "reason": "witness"
-  },
-  {
-    "name": "unverified creator witness",
-    "reason": "witness-check"
-  }
+  {"name": "foreign file", "reason": "foreign"},
+  {"name": "changed backing identity", "reason": "identity"},
+  {"name": "changed receipt", "reason": "receipt"},
+  {"name": "active mapping", "reason": "mapped"},
+  {"name": "missing creator claim", "reason": "claim"},
+  {"name": "cancelled", "reason": "cancel"},
+  {"name": "wrong witnessed mount", "reason": "witness"},
+  {"name": "unverified creator witness", "reason": "witness-check"},
+  {"name": "foreign custody record", "reason": "custody"}
 ]

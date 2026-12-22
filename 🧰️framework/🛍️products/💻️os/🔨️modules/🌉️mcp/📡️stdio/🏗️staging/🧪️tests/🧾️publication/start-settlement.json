@@ -1,8 +1,34 @@
 {
-  "preparedWithoutClient": ["serve"],
-  "startingNative": ["serve", "rebuild"],
-  "admittedNative": ["serve", "rebuild", "serve"],
-  "cancelQueued": ["serve", "rebuild", "serve"],
-  "cancelSpawned": ["serve", "rebuild"],
-  "settleSpawned": ["serve", "rebuild", "serve"]
+  "preparedWithoutClient": [
+    "serve",
+    "rebuild",
+    "serve"
+  ],
+  "startingNative": [
+    "serve",
+    "rebuild",
+    "serve",
+    "rebuild"
+  ],
+  "admittedNative": [
+    "serve",
+    "rebuild",
+    "serve",
+    "rebuild",
+    "serve"
+  ],
+  "cancelQueued": [
+    "serve",
+    "rebuild",
+    "serve"
+  ],
+  "cancelSpawned": [
+    "serve",
+    "rebuild"
+  ],
+  "settleSpawned": [
+    "serve",
+    "rebuild",
+    "serve"
+  ]
 }

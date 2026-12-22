@@ -148,6 +148,14 @@ test("a restore is complete or a miss: a damaged block and a failing check never
  expect(readdirSync(join(three.root,".cache","f")).includes("setup-tmp")?readdirSync(join(three.root,".cache","f","setup-tmp")):[],"no staging directory is left").toEqual([]);
 });
 
+test("cancellation during staged verification keeps the prior output and does not build",async()=>{
+ const store=directory("stage-cancel"),one=machine(store),two=machine(store),spec=(m:ReturnType<typeof machine>):SetupOutputV1=>({task:"stage-cancel",inputs:{lock:"z"},kind:"host",base:m.home,roots:["tool"]});
+ await fleetSetupOutputV1(one.context,spec(one),async()=>{writeFileSync(join(one.home,"tool"),"candidate");},{host:darwin,say:()=>{}});
+ writeFileSync(join(two.home,"tool"),"prior");let cancelled=false,built=false;
+ await expect(fleetSetupOutputV1(two.context,spec(two),async()=>{built=true;},{host:darwin,say:()=>{},check:()=>{if(cancelled)throw Error("cancelled");},verifyStaged:async()=>{cancelled=true;return true;}})).rejects.toThrow("cancelled");
+ expect(readFileSync(join(two.home,"tool"),"utf8")).toBe("prior");expect(built).toBe(false);
+});
+
 test("a record that is not signed by a registered origin is refused and the output is built here",async()=>{
  const store=directory("store"),one=machine(store),two=machine(store);
  const spec=(m:ReturnType<typeof machine>):SetupOutputV1=>({task:"signed",inputs:{lock:"z"},kind:"host",base:m.home,roots:["bin/tool"]});

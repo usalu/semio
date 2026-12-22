@@ -31,6 +31,8 @@
         "serve"
       ]
     },
+    "preparedFlow": {"const": true},
+    "flowBrowser": {"const": true},
     "engines": {
       "enum": [
         "none",
@@ -39,5 +41,6 @@
         "distribution"
       ]
     }
-  }
+  },
+  "allOf": [{"if": {"properties": {"preparedFlow": true}, "required": ["preparedFlow"]}, "then": {"properties": {"mode": {"const": "prototype"}, "renderer": {"const": "react"}, "command": {"const": "serve"}}, "not": {"properties": {"flowBrowser": true}, "required": ["flowBrowser"]}}}, {"if": {"properties": {"flowBrowser": true}, "required": ["flowBrowser"]}, "then": {"properties": {"renderer": {"const": "react"}, "command": {"const": "serve"}}}}]
 }

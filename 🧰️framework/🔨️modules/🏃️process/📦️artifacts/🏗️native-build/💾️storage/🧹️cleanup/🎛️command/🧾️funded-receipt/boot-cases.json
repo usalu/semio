@@ -1,0 +1,100 @@
+[
+  {
+    "name": "reboot",
+    "facts": {
+      "publishedDevice": "31",
+      "currentDevice": "30",
+      "publishedBoot": "old",
+      "currentBoot": "new",
+      "publishedStamp": "31:8:1:581:10:11",
+      "currentStamp": "30:8:1:581:10:11",
+      "publishedBacking": "31:99",
+      "currentBacking": "30:99"
+    },
+    "ok": true
+  },
+  {
+    "name": "same boot",
+    "facts": {
+      "publishedDevice": "31",
+      "currentDevice": "30",
+      "publishedBoot": "old",
+      "currentBoot": "old",
+      "publishedStamp": "31:8:1:581:10:11",
+      "currentStamp": "30:8:1:581:10:11",
+      "publishedBacking": "31:99",
+      "currentBacking": "30:99"
+    },
+    "ok": false
+  },
+  {
+    "name": "changed inode",
+    "facts": {
+      "publishedDevice": "31",
+      "currentDevice": "30",
+      "publishedBoot": "old",
+      "currentBoot": "new",
+      "publishedStamp": "31:8:1:581:10:11",
+      "currentStamp": "30:9:1:581:10:11",
+      "publishedBacking": "31:99",
+      "currentBacking": "30:99"
+    },
+    "ok": false
+  },
+  {
+    "name": "different current devices",
+    "facts": {
+      "publishedDevice": "31",
+      "currentDevice": "30",
+      "publishedBoot": "old",
+      "currentBoot": "new",
+      "publishedStamp": "31:8:1:581:10:11",
+      "currentStamp": "29:8:1:581:10:11",
+      "publishedBacking": "31:99",
+      "currentBacking": "30:99"
+    },
+    "ok": false
+  },
+  {
+    "name": "different old devices",
+    "facts": {
+      "publishedDevice": "31",
+      "currentDevice": "30",
+      "publishedBoot": "old",
+      "currentBoot": "new",
+      "publishedStamp": "31:8:1:581:10:11",
+      "currentStamp": "30:8:1:581:10:11",
+      "publishedBacking": "32:99",
+      "currentBacking": "30:99"
+    },
+    "ok": false
+  },
+  {
+    "name": "changed backing",
+    "facts": {
+      "publishedDevice": "31",
+      "currentDevice": "30",
+      "publishedBoot": "old",
+      "currentBoot": "new",
+      "publishedStamp": "31:8:1:581:10:11",
+      "currentStamp": "30:8:1:581:10:11",
+      "publishedBacking": "31:99",
+      "currentBacking": "30:100"
+    },
+    "ok": false
+  },
+  {
+    "name": "same boot same device",
+    "facts": {
+      "publishedDevice": "31",
+      "currentDevice": "31",
+      "publishedBoot": "old",
+      "currentBoot": "old",
+      "publishedStamp": "31:8:1:581:10:11",
+      "currentStamp": "31:8:1:581:10:11",
+      "publishedBacking": "31:99",
+      "currentBacking": "31:99"
+    },
+    "ok": true
+  }
+]

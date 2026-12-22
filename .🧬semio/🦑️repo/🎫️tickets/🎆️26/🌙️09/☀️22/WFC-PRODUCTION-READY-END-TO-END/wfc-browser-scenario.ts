@@ -2,6 +2,7 @@
 import { appendFileSync, readFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import type { Response } from "playwright";
 import { incompleteStepProgress, pausedStepWitness, progressiveStepWitness, stepProgress, type StepPreview } from "./wfc-step-witness.ts";
 import { bitmapPinProjection } from "./wfc-bitmap-pin-witness.ts";
@@ -13,16 +14,18 @@ import { page, renderer, OUT, stamp, mod, currentLocale, cancelled, expectedRelo
 import { verdict, note } from "@semio-tech/framework-time-travel-ts/testing/report";
 import { waitUntil, sleep } from "@semio-tech/framework-time-travel-ts/testing/page";
 import { openHistory } from "@semio-tech/framework-time-travel-ts/testing/history";
-import { closePanels, openTab, waitForBoot } from "@semio-tech/framework-time-travel-ts/testing/chrome";
+import { closePanels, openTab, resolveDomId, waitForBoot } from "@semio-tech/framework-time-travel-ts/testing/chrome";
 import { attachFolder } from "@semio-tech/framework-time-travel-ts/testing/history-session";
+import { productLabelCataloguesV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🟦️.ts";
+import { resolveLabelV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🟦️.ts";
 import { click, clickCommandRow, clickUncovered, fillStagedArgument, submitStagedVerb, unfoldActionsRail, readShell, witness } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🟦️.ts";
 
 type Form = { action: string; args: Record<string, string>; window?: string };
 type Workload = { forms: Form[]; slots?: { count: number; idPrefix: string; columns: number; spacing: number } };
 type ReloadSurface = { window: string; surface: string; meaning: string };
 type SurfaceWitness = { pixels: string; accessibility: string; geometry: string | null };
-type Variant = { reloadSurfaces: ReloadSurface[]; variant: string; port: number; authorWindow: string; previewWindow: string; projection: "canvas" | "grid3d" | "wfc3d"; preview: string; forms: Form[]; workload: Workload; keep?: string; keepWindow?: string };
-type Cases = { schema: string; timeoutMs: number; setupTimeoutMs: number; pauseHoldMs: number; variants: Variant[]; controlCoverage: { pause: string; abort: string; terminalRace: string } };
+type Variant = { reloadSurfaces: ReloadSurface[]; variant: string; port: number; authorWindow: string; previewWindow: string; projection: "canvas" | "grid3d" | "wfc3d"; preview: string; forms: Form[]; workload: Workload; keep?: string; keepWindow?: string; examples: { directory: string; ids: string[] }; history: { form: Form } };
+type Cases = { schema: string; timeoutMs: number; setupTimeoutMs: number; pauseHoldMs: number; acceptance: { steps: number[] }; variants: Variant[]; controlCoverage: { pause: string; abort: string; terminalRace: string } };
 type Run = { scope: string; status: string; progress: string };
 type Context = { folder: string; ledger: string[]; controlsPrepared: boolean; pinnedOutput: string | null; pinProjection: string | null; importedSlots: number | null };
 const cases = JSON.parse(readFileSync(new URL("./wfc-browser-cases.json", import.meta.url), "utf8")) as Cases;
@@ -1058,11 +1061,89 @@ async function smokeFill(variant: Variant): Promise<void> {
   verdict(variant.variant + ".smoke.renders-solution", visible.ok, { projection: variant.projection, world: variant.projection === "canvas" ? null : await worldProjection(variant) });
 }
 
+/** 📚️ The bilingual example labels of one variant, read from the example modules the picker is built from, so a renamed or removed example refuses here instead of passing against stale text.
+ * @see ../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🟦️.ts */
+export function exampleLabels(variant: Pick<Variant, "examples">, locale: "en" | "de"): { id: string; label: string }[] {
+  const workspace = fileURLToPath(new URL("../../../../../../../", import.meta.url));
+  const catalogues = productLabelCataloguesV1(workspace, { examples: { kind: "rust-examples", directory: variant.examples.directory } });
+  return variant.examples.ids.map(id => ({ id, label: resolveLabelV1(catalogues, "examples:examples[" + id + "].label", locale) }));
+}
+
+/** 🎯️ The first listed example whose label differs from the one the picker shows, or null when none does. */
+export function nonDefaultExample(listed: readonly { id: string; label: string }[], shown: string): { id: string; label: string } | null {
+  return listed.find(row => row.label !== shown.trim()) ?? null;
+}
+
+/** 🔁️ Undo returns the rendered input to its state before the edit, and redo returns it to the state after the edit; absent or unchanged renderings never witness it. */
+export function undoRedoWitness(before: string | null, edited: string | null, undone: string | null, redone: string | null): { edited: boolean; undone: boolean; redone: boolean } {
+  const changed = before !== null && edited !== null && edited !== before;
+  return { edited: changed, undone: changed && undone !== null && undone === before, redone: changed && redone !== null && redone === edited };
+}
+
+async function inputWitness(variant: Variant): Promise<string | null> {
+  const target = variant.reloadSurfaces[0]!;
+  const witness = await surfaceWitness(target, variant.projection === "canvas");
+  return witness === null ? null : createHash("sha256").update(JSON.stringify([witness.pixels, witness.accessibility, witness.geometry])).digest("hex");
+}
+
+async function selectExample(variant: Variant): Promise<void> {
+  const name = variant.variant + ".example";
+  const locale = currentLocale as "en" | "de";
+  const listed = exampleLabels(variant, locale);
+  verdict(name + ".catalogue-read", listed.length === variant.examples.ids.length && listed.length >= 2, { listed });
+  await closePanels();
+  const trigger = page.locator('[id="playground.navbar.fixture"]').first();
+  const present = await waitUntil(() => trigger.isVisible().catch(() => false), visible => visible, 20000, 100);
+  if (!verdict(name + ".picker-present", present.ok)) return;
+  const shown = ((await trigger.textContent()) ?? "").trim();
+  const chosen = nonDefaultExample(listed, shown);
+  if (!verdict(name + ".non-default-available", chosen !== null, { shown, listed })) return;
+  const before = await inputWitness(variant);
+  if (!verdict(name + ".input-rendered-before", before !== null)) return;
+  await trigger.click({ timeout: 8000 });
+  const option = page.getByRole("option", { name: chosen!.label, exact: true }).first();
+  const offered = await waitUntil(() => option.isVisible().catch(() => false), visible => visible, 8000, 100);
+  if (!verdict(name + ".option-offered", offered.ok, { chosen })) return;
+  await option.click({ timeout: 8000 });
+  const selected = await waitUntil(async () => ((await trigger.textContent()) ?? "").trim(), text => text === chosen!.label, 15000, 100);
+  if (!verdict(name + ".selected", selected.ok, { chosen, shown: selected.value })) return;
+  const changed = await waitUntil(() => inputWitness(variant), value => value !== null && value !== before, 30000, 500);
+  verdict(name + ".input-changes", changed.ok, { chosen, before, after: changed.value });
+}
+
+async function historyControl(kind: "undo" | "redo"): Promise<"ok" | "absent" | "disabled"> {
+  await closePanels();
+  if (!(await openHistory())) await openHistory();
+  const domId = (await resolveDomId("framework.history." + kind + ".run")) ?? (await resolveDomId("framework.history." + kind));
+  if (domId === null) return "absent";
+  const control = page.locator('[id="' + domId + '"]').first();
+  if (!(await control.isEnabled().catch(() => false))) return "disabled";
+  await control.click({ timeout: 8000 });
+  return "ok";
+}
+
+async function historyUndoRedo(variant: Variant, context: Context): Promise<void> {
+  const name = variant.variant + ".history";
+  const before = await inputWitness(variant);
+  if (!verdict(name + ".input-rendered-before", before !== null)) return;
+  if (!(await forms(variant, context, [variant.history.form], "history"))) return;
+  const edited = await waitUntil(() => inputWitness(variant), value => value !== null && value !== before, 30000, 500);
+  if (!verdict(name + ".edit-changes-input", edited.ok, { before, edited: edited.value })) return;
+  const undoPressed = await historyControl("undo");
+  if (!verdict(name + ".undo-pressed", undoPressed === "ok", { undoPressed })) return;
+  const undone = await waitUntil(() => inputWitness(variant), value => value === before, 30000, 500);
+  const redoPressed = undone.ok ? await historyControl("redo") : "absent";
+  const redone = redoPressed === "ok" ? await waitUntil(() => inputWitness(variant), value => value === edited.value, 30000, 500) : null;
+  const witnessed = undoRedoWitness(before, edited.value, undone.ok ? undone.value : null, redone?.ok ? redone.value : null);
+  verdict(name + ".undo-restores-input", witnessed.undone, { before, undone: undone.value });
+  verdict(name + ".redo-reapplies-edit", witnessed.redone, { redoPressed, edited: edited.value, redone: redone?.value ?? null });
+}
+
 /** 🧩️ One wrapper selects a catalog variant; the harness owns launch, locales, cancellation and reports. */
-export function createWfcScenario(variantId: string, smoke = false, archiveReplay = false): TimeTravelScenarioV1<Context> {
+export function createWfcScenario(variantId: string, smoke = false, archiveReplay = false, acceptance = false): TimeTravelScenarioV1<Context> {
   const variant = cases.variants.find(row => row.variant === variantId);
   if (!variant) throw new Error("unknown WFC variant " + variantId);
-  const steps = archiveReplay ? [105] : smoke ? [104] : [101, 102, 103];
+  const steps = acceptance ? cases.acceptance.steps : archiveReplay ? [105] : smoke ? [104] : [101, 102, 103];
   return {
     variant: variantId, defaultServes: { react: "http://127.0.0.1:" + variant.port + "/", wgpu: "http://127.0.0.1:" + variant.port + "/" },
     bootWindowPrefix: variant.authorWindow, editorNumbers: [], paletteQuery: { en: "WFC", de: "WFC" },
@@ -1070,7 +1151,7 @@ export function createWfcScenario(variantId: string, smoke = false, archiveRepla
     context: () => ({ folder: "", ledger: [], controlsPrepared: false, pinnedOutput: null, pinProjection: null, importedSlots: null }),
     prepare: async () => renderer === "react" ? null : { name: "wfc.scenario.react-required", prerequisite: "these public DOM observers target React; WGPU needs a mirror observer", exempt: [] },
     beforeStep: async () => {}, afterSteps: async () => {},
-    steps: { 101: async context => prepareControls(variant, context), 102: async context => { if (!verdict(variant.variant + ".controls.workload-ready", context.controlsPrepared)) return; try { await solve(variant, context); } finally { const run = await readRun().catch(() => null); if (run && !terminal.test(run.status)) await control("toolRunAbort", run.scope).catch(() => false); } }, 103: async context => reload(variant, context), 104: async () => smokeFill(variant), 105: replayArchive },
+    steps: { 101: async context => prepareControls(variant, context), 102: async context => { if (!verdict(variant.variant + ".controls.workload-ready", context.controlsPrepared)) return; try { await solve(variant, context); } finally { const run = await readRun().catch(() => null); if (run && !terminal.test(run.status)) await control("toolRunAbort", run.scope).catch(() => false); } }, 103: async context => reload(variant, context), 104: async () => smokeFill(variant), 105: replayArchive, 106: async () => selectExample(variant), 107: async context => historyUndoRedo(variant, context) },
     diagnostics: async () => ({ variant: variantId, run: await readRun(), shell: await readShell(page) }),
     exploreInventory: async () => ({ variant: variantId, shell: await readShell(page) }),
   };

@@ -21,6 +21,7 @@ extern crate semio_os_kernel as store;
                     }
                 }
             }
+            #[cfg(feature = "jpg")]
             #[path = "."]
             pub mod jpg {
                 #[path = "."]
@@ -33,6 +34,7 @@ extern crate semio_os_kernel as store;
                     }
                 }
             }
+            #[cfg(feature = "gif")]
             #[path = "."]
             pub mod gif {
                 #[path = "."]
@@ -45,6 +47,7 @@ extern crate semio_os_kernel as store;
                     }
                 }
             }
+            #[cfg(feature = "bmp")]
             #[path = "."]
             pub mod bmp {
                 #[path = "."]
@@ -57,6 +60,7 @@ extern crate semio_os_kernel as store;
                     }
                 }
             }
+            #[cfg(feature = "tiff")]
             #[path = "."]
             pub mod tiff {
                 #[path = "."]
@@ -78,7 +82,17 @@ use semio_plugin::{deserializer_entry_of, io::{register_composer_entries, Compos
 /// 🧾️ This direction's composer rows, built once.
 pub fn entries() -> &'static [ComposerEntry] {
     static ENTRIES: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    ENTRIES.get_or_init(|| vec![deserializer_entry_of::<deserializers::artifacts::png::v1_2::any::SemioImageFromPng>(), deserializer_entry_of::<deserializers::artifacts::jpg::v_jfif_1_01::any::SemioImageFromJpg>(), deserializer_entry_of::<deserializers::artifacts::gif::v89a::any::SemioImageFromGif>(), deserializer_entry_of::<deserializers::artifacts::bmp::v_v3::any::SemioImageFromBmp>(), deserializer_entry_of::<deserializers::artifacts::tiff::v6_0::any::SemioImageFromTiff>()]).as_slice()
+    ENTRIES.get_or_init(|| vec![
+        deserializer_entry_of::<deserializers::artifacts::png::v1_2::any::SemioImageFromPng>(),
+        #[cfg(feature = "jpg")]
+        deserializer_entry_of::<deserializers::artifacts::jpg::v_jfif_1_01::any::SemioImageFromJpg>(),
+        #[cfg(feature = "gif")]
+        deserializer_entry_of::<deserializers::artifacts::gif::v89a::any::SemioImageFromGif>(),
+        #[cfg(feature = "bmp")]
+        deserializer_entry_of::<deserializers::artifacts::bmp::v_v3::any::SemioImageFromBmp>(),
+        #[cfg(feature = "tiff")]
+        deserializer_entry_of::<deserializers::artifacts::tiff::v6_0::any::SemioImageFromTiff>(),
+    ]).as_slice()
 }
 
 /// 🔌️ Registers and declares this direction's composer rows; consumers name it in `register` / `declaration`.

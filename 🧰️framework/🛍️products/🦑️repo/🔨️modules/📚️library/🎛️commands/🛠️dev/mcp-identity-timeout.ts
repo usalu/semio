@@ -1,7 +1,7 @@
 import schema from "../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧬️schema/🔣️.json" with {type:"json"};
 
 /** ⏱️ The distinct admission and computation budgets of optional MCP source identity. */
-export const mcpIdentityBudgetV1=Object.freeze({admissionMilliseconds:schema.definitions.Policy.const.identityAdmissionMilliseconds,computeMilliseconds:schema.definitions.Policy.const.identityMaximumMilliseconds});
+export const mcpIdentityBudgetV1=Object.freeze({admissionMilliseconds:schema.definitions.Policy.const.identityAdmissionMilliseconds,computeMilliseconds:schema.definitions.Policy.const.identityComputeMilliseconds});
 
 /** 🎟️ Bounds admission independently and starts the computation budget only once admitted. */
 export async function admittedMcpIdentityV1(signal:AbortSignal,budget:Readonly<{admissionMilliseconds:number;computeMilliseconds:number}>,admit:(signal:AbortSignal,body:()=>Promise<string|undefined>)=>Promise<string|undefined>,compute:(signal:AbortSignal)=>Promise<string|undefined>):Promise<string|undefined>{

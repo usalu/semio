@@ -197,11 +197,22 @@ use std::collections::BTreeMap;
 
     #[semio_framework_async_macros::async_test]
     async fn a_scene_that_declares_no_lanes_still_publishes_one_childless_surface() {
-        let scene = semio_ui_scene::IconRenderScene { request_json: r#"{"meshId":"box"}"#.into(), footer: None, frame_json: None };
+        let scene = semio_ui_scene::IconRenderScene { request_json: r#"{"meshId":"box"}"#.into(), footer: None, frame_json: None, lanes: Vec::new() };
         let (projection, lanes) = project_scene_surface(crate::window_surface::scene_surface("preview", semio_ui_contract::SurfaceKind::IconRender, &scene, "Scene", None).unwrap());
         assert!(lanes.is_empty());
         assert_eq!(projection["component"]["type"], "surface");
         assert_eq!(semio_plugin_testing_instance_laws::decode_fixture_scene_with_lanes::<semio_ui_scene::IconRenderScene>(&serde_json::to_string(&projection).unwrap()).unwrap(), scene);
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn large_icon_request_round_trips_through_its_paged_lane() {
+        let request = format!("{{\"assetUrl\":\"data:model/gltf-binary;base64,{}\",\"format\":\"svg\"}}", "QUJD".repeat(32_768));
+        let scene = semio_ui_scene::IconRenderScene { request_json: request.clone(), footer: None, frame_json: None, lanes: Vec::new() };
+        let (projection, lanes) = project_scene_surface(crate::window_surface::scene_surface("preview", semio_ui_contract::SurfaceKind::IconRender, &scene, "Scene", None).unwrap());
+        assert!(request.len() > 96 * 1024);
+        assert_lane_carrier(lanes.get(semio_ui_scene::ICON_RENDER_REQUEST_LANE_KEY).unwrap(), &request);
+        let assembled = semio_plugin_testing_instance_laws::decode_fixture_scene_with_lanes::<semio_ui_scene::IconRenderScene>(&serde_json::to_string(&projection).unwrap()).unwrap();
+        assert_eq!(assembled.request_json, request);
     }
 
     #[semio_framework_async_macros::async_test]

@@ -1,0 +1,32 @@
+[
+  {
+    "kind": "isolate",
+    "base": "stock",
+    "value": "piece-1",
+    "expected": "piece-1"
+  },
+  {
+    "kind": "isolate",
+    "base": "piece-1",
+    "value": null,
+    "expected": null
+  },
+  {
+    "kind": "append",
+    "base": "[{\"id\":1}]",
+    "value": "[{\"id\":2}]",
+    "expected": "[{\"id\":1},{\"id\":2}]"
+  },
+  {
+    "kind": "append",
+    "base": "[]",
+    "value": "[{\"id\":2}]",
+    "expected": "[{\"id\":2}]"
+  },
+  {
+    "kind": "append",
+    "base": "[{\"id\":1}]",
+    "value": "[]",
+    "expected": "[{\"id\":1}]"
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "kind": "bind",
+      "target": "package",
+      "expected": "copied"
+    },
+    {
+      "kind": "bind",
+      "target": "workspace",
+      "expected": "overlay"
+    },
+    {
+      "kind": "bind",
+      "target": "prefix",
+      "expected": "live"
+    },
+    {
+      "kind": "bind",
+      "target": "missing",
+      "expected": "refused"
+    },
+    {
+      "kind": "bind",
+      "target": "escape",
+      "expected": "refused"
+    },
+    {
+      "kind": "relink",
+      "target": "package",
+      "expected": "copied"
+    },
+    {
+      "kind": "relink",
+      "target": "escape",
+      "expected": "refused"
+    }
+  ]
+}

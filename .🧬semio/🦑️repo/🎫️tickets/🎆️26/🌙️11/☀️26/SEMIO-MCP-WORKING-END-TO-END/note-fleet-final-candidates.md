@@ -1,0 +1,5 @@
+# Note Final Fleet Candidates
+
+The second same-cut pass was still progressing with 721 reused units; no new final-unit result had been observed. A bounded read-only fleet census reported `g1-server` advertising macOS/arm64, toolchain `312cc5b2932fbb31` and `semio-rustc-target-wasm32-wasip2=1`, with `headroom=true`. A host sample approximately 19 seconds old reported 32,768 MiB total and 15,852 MiB available; a separate later execution status sample had two running actions. `g1-m14` also advertised the target and `headroom=true`, but its host sample reported 16,384 MiB total and 6,974 MiB available. Samples are not atomic and neither establishes that the governed worker can fund this exact 6,144 MiB final unit.
+
+The authored offload parser accepts `SEMIO_OFFLOAD=pin:g1-server` as an origin selector. It selects a compatible worker and retains the scheduler's normal queue, admission and refusal; it does not reserve memory or guarantee execution and cannot change an already running process. This audit dispatched no work and did not restart or alter any worker.

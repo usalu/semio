@@ -1,0 +1,7 @@
+# Managed Cut 44536 Admission Audit
+
+Observed `/Users/ueli/.l/3f08/c/44536bf43979/.snapshot.json`: digest `44536bf439793649e6f4658072e2370e23ad0ae580b603b45eac9494bafdd27f`, 18 selected roots, `omitGeneratedOutputs:true`, no `portableDependencyBindings` selection. Its `.snapshot.rows` has 314 `node_modules` link rows, including `node_modules` targeting absolute `/Users/ueli/Documents/semio/.cache/b/d/m/j/2284918eb79014cc363f/node_modules`. These facts are independent of whether the listed source files and prototype catalog match.
+
+Stock Fleet worker `🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧾️process-matrix/📸️source/🟦️.ts:21–34` requires `portableDependencyBindings:true` and forbids absolute dependency targets, so this cut cannot pass that worker contract. Matrix source reproduction `🎛️commands/🛠️dev/📸️matrix-source/🟦️.ts:81–83,107–113` chooses portable bindings for an expected digest; the extant nonportable cut does not establish exact reproduction.
+
+Normal React retained admission `🎛️commands/🛠️dev/📸️cut/🟦️.ts:87–105` compares current root membership against the cut and strictly verifies the ledger and links. The actual checkout has nonexcluded entries such as `.bazelrc` and `README.md` absent from this 18-root selection, so standard non-borrow retained selection fails the root membership check. Internal borrow path has different closure coverage obligations; no stock user-facing invocation or successful overlay/strict-link verification was established. No build, source modifications or expensive validation was performed.

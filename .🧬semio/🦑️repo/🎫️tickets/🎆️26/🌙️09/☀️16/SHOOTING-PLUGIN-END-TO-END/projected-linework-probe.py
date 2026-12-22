@@ -20,7 +20,7 @@ linework_fixture = json.loads(next(projection.glob("*tests/*fixtures/🔣️.jso
 
 def modules():
     result = []
-    for name in ("frustum", "visibility", "linework"):
+    for name in ("frustum", "visibility", "linework", "silhouette"):
         module = next(projection.glob(f"*{name}/🦀️.rs"))
         result.append(f'#[path = "{os.path.relpath(module, output)}"] mod {name};')
     return result
@@ -35,6 +35,22 @@ def visibility_cases():
     height = geometry_fixture["height"]
     for sample in geometry_fixture["cases"]:
         yield f'check_visibility(({width}, {height}), {rust_array(sample["line"])}, &{rust_array(sample["triangles"])}, [&{rust_array(sample["visible"])}, &{rust_array(sample["hidden"])}]);'
+
+def silhouette_cases():
+    for sample in geometry_fixture["silhouetteTopology"]:
+        yield "{ let mut topology = silhouette::SmoothSilhouettes::default(); let mut edges = Vec::new();"
+        for triangle, facing in zip(sample["triangles"], sample["facing"]):
+            yield f'edges.extend(topology.add({rust_array(triangle)}, {float(facing)}));'
+        yield f'assert_eq!(edges, Vec::<[[f32;3];2]>::from({rust_array(sample["expected"])}));'
+        yield 'while !topology.close_step() {} assert!(topology.is_empty()); assert_eq!(topology.len(), 0); }'
+    sample = geometry_fixture["silhouette"]
+    a, b = sample["triangles"]
+    yield '{ let mut topology = silhouette::SmoothSilhouettes::default();'
+    yield f'for _ in 0..65 {{ topology.add({rust_array(b)}, 1.0); }}'
+    yield f'topology.add({rust_array(a)}, 1.0); assert!(topology.begin({rust_array(b)}, -1.0));'
+    yield 'assert!(topology.step().is_none()); let result = loop { if let Some(result) = topology.step() { break result; } };'
+    yield f'assert_eq!(result, vec![{rust_array(sample["expected"])}]);'
+    yield 'while !topology.close_step() {} assert!(topology.is_empty()); }'
 
 def linework_cases():
     for sample in linework_fixture["linework"]:
@@ -79,5 +95,5 @@ fn path(segments: &[[[f32;2];2]], merge: bool, radius: f32) -> String {
     assert!(graph.is_empty());
     path
 }
-""", tests("clip_geometry", clip_cases()), tests("visibility", visibility_cases()), tests("linework", linework_cases())]) + "\n")
+""", tests("clip_geometry", clip_cases()), tests("visibility", visibility_cases()), tests("linework", linework_cases()), tests("silhouette", silhouette_cases())]) + "\n")
 print(source.relative_to(root))

@@ -9,13 +9,24 @@ pub fn renderer_asset_io() -> &'static Mutex<WorldAssetIoAuthority> {
     RENDERER_ASSET_IO.get_or_init(|| Mutex::new(WorldAssetIoAuthority::default()))
 }
 
+fn next_renderer_asset_generation() -> Result<u64, WorldAssetFault> {
+    RENDERER_ASSET_GENERATION.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| (value != 0 && value != u64::MAX).then(|| value + 1)).map_err(|_| WorldAssetFault::Stale)
+}
+
 pub fn reserve_renderer_asset_request(kind: WorldAssetRequestKind, url: &str) -> Result<WorldAssetRequestToken, WorldAssetFault> {
-    let generation = RENDERER_ASSET_GENERATION.fetch_add(1, Ordering::Relaxed).max(1);
+    let generation = next_renderer_asset_generation()?;
     let mut authority = renderer_asset_io().lock().expect("renderer asset authority lock");
     match kind {
-        WorldAssetRequestKind::Glb => authority.reserve_exact_request(generation, 0, kind, url),
+        WorldAssetRequestKind::Glb => authority.reserve_exact_request(generation, generation, kind, url),
         _ => authority.reserve_request(generation, 0, kind, url),
     }
+}
+
+pub fn reserve_renderer_inline_glb(handle: &str, source: RetainedSource) -> Result<WorldAssetRequestToken, WorldAssetFault> {
+    let generation = next_renderer_asset_generation()?;
+    renderer_asset_io().lock().expect("renderer asset authority lock")
+        .reserve_inline_request(generation, generation, WorldAssetRequestKind::Glb, handle, source)
+        .map_err(|(fault, _)| fault)
 }
 
 pub fn take_next_renderer_asset() -> Option<WorldAssetFetchOwner> {

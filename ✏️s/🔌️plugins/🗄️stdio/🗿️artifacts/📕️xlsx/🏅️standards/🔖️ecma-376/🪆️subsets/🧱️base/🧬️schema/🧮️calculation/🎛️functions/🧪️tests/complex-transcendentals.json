@@ -1,0 +1,162 @@
+[
+  {
+    "formula": "IMREAL(IMCOS(\"0.75-0.4j\"))",
+    "result": 0.7910086209212176
+  },
+  {
+    "formula": "IMAGINARY(IMCOS(\"0.75-0.4j\"))",
+    "result": 0.27998470603693176
+  },
+  {
+    "formula": "IMREAL(IMCOSH(\"0.75-0.4j\"))",
+    "result": 1.1924822731033748
+  },
+  {
+    "formula": "IMAGINARY(IMCOSH(\"0.75-0.4j\"))",
+    "result": -0.32022521860311787
+  },
+  {
+    "formula": "IMREAL(IMCOT(\"0.75-0.4j\"))",
+    "result": 0.7874767211256044
+  },
+  {
+    "formula": "IMAGINARY(IMCOT(\"0.75-0.4j\"))",
+    "result": 0.7011190996017995
+  },
+  {
+    "formula": "IMREAL(IMCSC(\"0.75-0.4j\"))",
+    "result": 1.1634990812216877
+  },
+  {
+    "formula": "IMAGINARY(IMCSC(\"0.75-0.4j\"))",
+    "result": 0.4745297856988712
+  },
+  {
+    "formula": "IMREAL(IMCSCH(\"0.75-0.4j\"))",
+    "result": 0.9149031070789906
+  },
+  {
+    "formula": "IMAGINARY(IMCSCH(\"0.75-0.4j\"))",
+    "result": 0.609014354855785
+  },
+  {
+    "formula": "IMREAL(IMLN(\"0.75-0.4j\"))",
+    "result": -0.16251892949777488
+  },
+  {
+    "formula": "IMAGINARY(IMLN(\"0.75-0.4j\"))",
+    "result": -0.48995732625372834
+  },
+  {
+    "formula": "IMREAL(IMLOG10(\"0.75-0.4j\"))",
+    "result": -0.07058107428570724
+  },
+  {
+    "formula": "IMAGINARY(IMLOG10(\"0.75-0.4j\"))",
+    "result": -0.21278576316006545
+  },
+  {
+    "formula": "IMREAL(IMLOG2(\"0.75-0.4j\"))",
+    "result": -0.2344652536370229
+  },
+  {
+    "formula": "IMAGINARY(IMLOG2(\"0.75-0.4j\"))",
+    "result": -0.7068590048334699
+  },
+  {
+    "formula": "IMREAL(IMSEC(\"0.75-0.4j\"))",
+    "result": 1.1234544328406055
+  },
+  {
+    "formula": "IMAGINARY(IMSEC(\"0.75-0.4j\"))",
+    "result": -0.39765692914754364
+  },
+  {
+    "formula": "IMREAL(IMSECH(\"0.75-0.4j\"))",
+    "result": 0.7821822102923939
+  },
+  {
+    "formula": "IMAGINARY(IMSECH(\"0.75-0.4j\"))",
+    "result": 0.21004460605230182
+  },
+  {
+    "formula": "IMREAL(IMSIN(\"0.75-0.4j\"))",
+    "result": 0.7369008310354492
+  },
+  {
+    "formula": "IMAGINARY(IMSIN(\"0.75-0.4j\"))",
+    "result": -0.3005429046539532
+  },
+  {
+    "formula": "IMREAL(IMSINH(\"0.75-0.4j\"))",
+    "result": 0.7574038665020196
+  },
+  {
+    "formula": "IMAGINARY(IMSINH(\"0.75-0.4j\"))",
+    "result": -0.5041734185335756
+  },
+  {
+    "formula": "IMREAL(IMTAN(\"0.75-0.4j\"))",
+    "result": 0.7083615366489273
+  },
+  {
+    "formula": "IMAGINARY(IMTAN(\"0.75-0.4j\"))",
+    "result": -0.6306799800481047
+  },
+  {
+    "formula": "IMREAL(IMPOWER(\"2+3i\",3))",
+    "result": -46.0
+  },
+  {
+    "formula": "IMAGINARY(IMPOWER(\"2+3i\",3))",
+    "result": 9.0
+  },
+  {
+    "formula": "IMREAL(IMPOWER(\"2+3i\",-2))",
+    "result": -0.029585798816568046
+  },
+  {
+    "formula": "IMAGINARY(IMPOWER(\"2+3i\",-2))",
+    "result": -0.07100591715976332
+  },
+  {
+    "formula": "IMREAL(IMPOWER(\"2+3i\",0.5))",
+    "result": 1.6741492280355401
+  },
+  {
+    "formula": "IMAGINARY(IMPOWER(\"2+3i\",0.5))",
+    "result": 0.895977476129838
+  },
+  {
+    "formula": "IMPOWER(\"i\",2)",
+    "result": "-1"
+  },
+  {
+    "formula": "IMPOWER(0,2)",
+    "result": "0"
+  },
+  {
+    "formula": "IMPOWER(0,-1)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "IMPOWER(\"2+i\",\"wrong\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "IMSQRT(-4)",
+    "result": "2i"
+  },
+  {
+    "formula": "IMLN(0)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "IMCSC(0)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "IMCOT(0)",
+    "result": "#NUM!"
+  }
+]

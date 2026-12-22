@@ -1,0 +1,55 @@
+[
+  {
+    "formula": "=IF(A1,SUM(1,2),3)",
+    "caret": 14,
+    "name": "SUM",
+    "argument": 1
+  },
+  {
+    "formula": "=IF(A1,\"a,b\",3)",
+    "caret": 12,
+    "name": "IF",
+    "argument": 1
+  },
+  {
+    "formula": "=IF(A1;SUM(1;2);3)",
+    "caret": 17,
+    "name": "IF",
+    "argument": 2
+  },
+  {
+    "formula": "=SUM(\"a,b\",1)",
+    "caret": 8,
+    "name": "SUM",
+    "argument": 0
+  },
+  {
+    "formula": "=A1+2",
+    "caret": 5,
+    "name": null
+  },
+  {
+    "formula": "=IF(\"a\"\"b,c\",SUM(1,2),0)",
+    "caret": 12,
+    "name": "IF",
+    "argument": 0
+  },
+  {
+    "formula": "=SUM((1+2),3)",
+    "caret": 10,
+    "name": "SUM",
+    "argument": 0
+  },
+  {
+    "formula": "=IF(A1,{1,2;3,4},0)",
+    "caret": 15,
+    "name": "IF",
+    "argument": 1
+  },
+  {
+    "formula": "=_xlfn._xlws.FILTER(A1,",
+    "caret": 23,
+    "name": "FILTER",
+    "argument": 1
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "user": true,
+      "tools": true,
+      "expected": "user"
+    },
+    {
+      "user": true,
+      "tools": false,
+      "expected": "user"
+    },
+    {
+      "user": false,
+      "tools": true,
+      "expected": "platform"
+    },
+    {
+      "user": false,
+      "tools": false,
+      "expected": null
+    }
+  ]
+}

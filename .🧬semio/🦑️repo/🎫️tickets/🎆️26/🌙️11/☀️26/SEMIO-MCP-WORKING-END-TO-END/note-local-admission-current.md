@@ -1,0 +1,7 @@
+# Note local admission snapshot
+
+Read-only capacity sample at 2026-12-21 around 04:46 local: host available 4607 MB of 16384, floor 3276 MB, current gate headroom -2757 MB and reachable 2161 MB. SDK gateway PID 56349 (`sdk-check.mjs --configured --surface --note --note-history --note-export`) retained 1024 MB and reported a 2286 MB process tree; its child model-passes PID 59491 retained 1536 MB and reported 1577 MB. These measurements overlap: the stage is a child, not an additional disjoint physical sample. Both were live.
+
+Tooling freshness PID 30419 had a 2048 MB grant and was actively running the ordinary `repo-mcp:install`; four existing client-owned gateway grants had serving marks, and the fleet status worker was independent. A serving mark does not authorize stopping a client, and no safely drainable owned optional process was established.
+
+An intentionally optimistic hypothetical that frees all 2286 MB of the current SDK root tree once gives 4607 + 2286 - 3276 = 3617 MB above the physical floor: 2527 MB short of a full 6144 MB linker. This assumes every measured root-tree byte becomes free, omits replacement launcher footprint and unrealized reservations, and uses one changing host sample; it is an upper bound under those assumptions, not a future admission promise. The actual gate reported reachable 2161 MB with current activity. No process was stopped, build launched, or cache cleaned.

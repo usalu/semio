@@ -1,0 +1,3 @@
+# Dev bootstrap blocker
+
+`🎛️commands/🛠️dev/📸️cut/🌱️bootstrap/🟦️.ts` statically imports `../🔗️dependencies/📦️materialize/🧬️.json`, but the materialize directory is absent. It also dynamically imports `../🔗️dependencies/📦️materialize/🟦️.ts`. A search of all TypeScript under the repo library found the exported function names `verifyMaterializationReceiptV1` and `selectMaterializationSourcesV1` only in this bootstrap, so there is no apparent relocated implementation there. Restore the matching complete materialize module and schema from a known peer or authoritative source; redirecting the schema import alone would leave the dynamic module missing. Restoration is reversible by removing those restored files.

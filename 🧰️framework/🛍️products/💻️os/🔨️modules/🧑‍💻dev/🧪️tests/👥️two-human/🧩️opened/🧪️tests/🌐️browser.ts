@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 import { withBuildTestInvocationV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +11,7 @@ import { openedBlobMimeV1, openedUiOwnerV1 } from "../🔒️adapter/🟦️.ts"
 import { openSessions } from "../../🔑️sessions/🟦️.ts";
 
 test("real browser port observes, interacts, chooses, downloads and aborts", async () => {
-  const repoRoot = fileURLToPath(new URL("../../../../../../../../../", import.meta.url));
+  const repoRoot = resolve(fileURLToPath(new URL("../../../../../../../../../", import.meta.url)));
   const html = '<button id="click" onclick="this.textContent=\'clicked\'">start</button><input id="key"><input id="file" type="file" multiple><a id="download" download="report.txt" href="data:text/plain,hello">download</a><button class="duplicate">a</button><button class="duplicate">b</button>' + '<span class="many">x</span>'.repeat(65) + '<p id="long">' + 'x'.repeat(8193) + '</p>' + `<canvas id="canvas" width="16" height="16"></canvas><a id="blob" download="report.json">blob</a><a id="revoked">revoked</a><script>const ctx=document.getElementById('canvas').getContext('2d');ctx.fillStyle='red';ctx.fillRect(0,0,8,16);ctx.fillStyle='blue';ctx.fillRect(8,0,8,16);const good=URL.createObjectURL(new Blob(['{}'],{type:'application/json'}));document.getElementById('blob').href=good;const gone=URL.createObjectURL(new Blob(['x'],{type:'text/plain'}));document.getElementById('revoked').href=gone;URL.revokeObjectURL(gone)</script>`;
   const server = createServer((_request, response) => { response.writeHead(200, { "content-type": "text/html" }); response.end(html); });
   await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
@@ -26,6 +27,10 @@ test("real browser port observes, interacts, chooses, downloads and aborts", asy
       const controller = new AbortController(), owner = openedUiOwnerV1(page, controller.signal), ui = owner.ui;
       expect((await ui.observe("#click", ["id"]))[0]?.text).toBe("start");
       expect((await ui.canvas("#canvas"))?.colors).toBe(2);
+      await expect(ui.observe(".many", [])).rejects.toThrow();
+      const census = await ui.census(".many", "class");
+      expect([census.count, census.rendered]).toEqual([65, 65]);
+      expect(census.digest).toBe(createHash("sha256").update(JSON.stringify(Array(65).fill("many"))).digest("hex"));
       await ui.click("#click");
       expect((await ui.observe("#click", []))[0]?.text).toBe("clicked");
       await ui.press("#key", "A");

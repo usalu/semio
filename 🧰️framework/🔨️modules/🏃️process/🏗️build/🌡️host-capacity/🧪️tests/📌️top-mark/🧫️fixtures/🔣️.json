@@ -184,6 +184,66 @@
    ]
   },
   {
+   "name": "an older starving marked request keeps its place ahead of newer marked growth",
+   "availableMegabytes": 18000,
+   "marks": ["grow", "big"],
+   "waiters": [
+    {"id": "big", "megabytes": 12000, "waitedSeconds": 3600},
+    {"id": "grow", "megabytes": 273, "waitedSeconds": 3000, "growthOf": "grant0xxxxxxxx"}
+   ],
+   "admitted": []
+  },
+  {
+   "name": "an older young marked request keeps its turn ahead of a young marked growth",
+   "availableMegabytes": 18000,
+   "marks": ["grow", "big"],
+   "waiters": [
+    {"id": "big", "megabytes": 12000, "waitedSeconds": 20},
+    {"id": "grow", "megabytes": 273, "waitedSeconds": 5, "growthOf": "grant0xxxxxxxx"}
+   ],
+   "admitted": []
+  },
+  {
+   "name": "a young marked growth precedes an aged unmarked head",
+   "availableMegabytes": 18000,
+   "marks": ["grow"],
+   "waiters": [
+    {"id": "big", "megabytes": 12000, "waitedSeconds": 3600},
+    {"id": "grow", "megabytes": 273, "waitedSeconds": 5, "growthOf": "grant0xxxxxxxx"}
+   ],
+   "admitted": ["grow"]
+  },
+  {
+   "name": "essential work inside a holder proceeds while marked growth waits",
+   "availableMegabytes": 18000,
+   "marks": ["grow"],
+   "waiters": [
+    {"id": "grow", "megabytes": 12000, "waitedSeconds": 3600, "growthOf": "grant0xxxxxxxx"},
+    {"id": "inner", "megabytes": 600, "waitedSeconds": 5, "holder": "grant0xxxxxxxx"}
+   ],
+   "admitted": ["inner"]
+  },
+  {
+   "name": "an older starving marked growth keeps its place when it does not fit",
+   "availableMegabytes": 18000,
+   "marks": ["grow", "big"],
+   "waiters": [
+    {"id": "grow", "megabytes": 12000, "waitedSeconds": 3600, "growthOf": "grant0xxxxxxxx"},
+    {"id": "big", "megabytes": 273, "waitedSeconds": 3000}
+   ],
+   "admitted": []
+  },
+  {
+   "name": "an older starving marked growth precedes a newer starving marked request",
+   "availableMegabytes": 18000,
+   "marks": ["grow", "big"],
+   "waiters": [
+    {"id": "grow", "megabytes": 273, "waitedSeconds": 3600, "growthOf": "grant0xxxxxxxx"},
+    {"id": "big", "megabytes": 12000, "waitedSeconds": 3000}
+   ],
+   "admitted": ["grow"]
+  },
+  {
    "name": "a request that runs inside the grant of a running holder (elastic, essential) is never held behind a marked request",
    "availableMegabytes": 18000,
    "marks": [

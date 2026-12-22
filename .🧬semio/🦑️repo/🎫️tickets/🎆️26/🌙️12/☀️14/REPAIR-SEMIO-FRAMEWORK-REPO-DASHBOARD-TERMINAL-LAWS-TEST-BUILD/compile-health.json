@@ -3,16 +3,9 @@
  "crate": "semio-framework-repo-dashboard-terminal-laws",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261219T0000",
- "origin": "g1-m03",
- "atMs": 1797678337765,
- "digest": "23357ae153855bdc",
- "firstError": {
-  "code": "E0432",
-  "target": "lib:semio_framework_repo_dashboard_terminal_laws",
-  "message": "unresolved import `dashboard_terminal_fleet_view`",
-  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🏛️laws/../🔬️unit/📊️fleet/🦀️.rs",
-  "line": 62
- }
+ "status": "ok",
+ "revision": "tree-20261221T1200",
+ "origin": "g1-m16",
+ "atMs": 1797872047358,
+ "digest": ""
 }

@@ -180,23 +180,3 @@ fn delivered_publication_keeps_its_retiring_phase_until_the_box_returns() {
     assert_eq!(previews, 1);
     assert!(saw_empty_retiring_header, "inner retirement and box removal are separate admitted turns");
 }
-
-#[test]
-fn zz_probe_publication_close() {
-    let fixture = fixture();
-    let mut publication = publication(&fixture["vectors"][0]);
-    let mut driver = TestJobDriver::new(allocate_operation_id(), Generation(1));
-    for _ in 0..POLL_BOUND {
-        let _ = poll_once(&mut publication, 1, &mut driver);
-        if publication.publication.as_ref().unwrap().state_cursor > 0 { break; }
-    }
-    let mut log = Vec::new();
-    for i in 0..POLL_BOUND {
-        if publication.terminal_is_empty() { log.push(format!("empty at {i}")); break; }
-        let demand = crate::job::publication_retirement_demands(&publication.publication).unwrap();
-        let grant = frontier(demand);
-        let result = driver.turn(|cx| cx.with_retained_loan(grant, |same| publication.close_step(same)));
-        if i < 12 || i % 200 == 0 { log.push(format!("{i}: demand={demand:?} grant={grant:?} -> {:?}", result.as_ref().map(|s| format!("{s:?}")).map_err(|e| format!("{e:?}")))); }
-    }
-    eprintln!("PROBE-PUB POLL_BOUND={POLL_BOUND} inner_empty={}\n{}", publication.publication.as_ref().map(|p| p.terminal_is_empty()).unwrap_or(true), log.join("\n"));
-}

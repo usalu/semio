@@ -230,7 +230,7 @@ async function withTrustedPublicationSourceV1<T>(host:LocalHubHostV1,control:Com
 }
 
 /** 🟢️ Publishes current metadata only after exact GIS proof and isolated candidate validation. */
-export async function validateAndPublishTrustedStdioGisCandidate(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,stalePlan?:Record<string,any>,sourceRoot?:string):Promise<Record<string,any>>{
+export async function validateAndPublishTrustedStdioGisCandidate(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,stalePlan?:Record<string,any>,sourceRoot?:string,onPublished?:(published:TrustedBootstrapPublishedV1)=>void):Promise<Record<string,any>>{
  return withTrustedPublicationSourceV1(host,phaseControl,sourceRoot,sourceCutDigest=>withLocalHubHostTaskV1(host,phaseControl,async context=>{
   const {invocation,workspace:repoRoot,dataRoot,control}=context,expectedCurrent=trustedBootstrapReadCurrentPointer(dataRoot),validationRoot=trustedBootstrapValidationRoot(dataRoot);
   await proveTrustedGisColdMapComponentV1(invocation,control,repoRoot,receipt,sourceRoot);
@@ -245,7 +245,8 @@ export async function validateAndPublishTrustedStdioGisCandidate(host:LocalHubHo
     envelope=await issueLocalCredential(candidate,profile.profileId,"native");
     if(stalePlan)await proveTrustedStdioGisStalePlanRejected(candidate,stalePlan,envelope);
     const plan=await proveTrustedStdioGisCandidatePlan(candidate,receipt,envelope);
-    await publishTrustedBootstrapCurrent(host,actual,receipt,validationRoot,expectedCurrent,sourceCutDigest);
+    const published=await publishTrustedBootstrapCurrent(host,actual,receipt,validationRoot,expectedCurrent,sourceCutDigest);
+    onPublished?.(published);
     return plan;
    }),[()=>{if(envelope)envelope.capability="";},()=>finishLocalHub(candidate)]);
   });

@@ -1,5 +1,7 @@
 import { strict as assert } from "node:assert";
+import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { parseTomlV1 } from "../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🪶️portable/📄️toml/🟦️.ts";
 
 const receiving = "semio-framework-dsl-record-receiving-owned";
 const loan = "semio-framework-value-native-decoding-loan";
@@ -18,7 +20,7 @@ const locks = [
 
 export async function assertSourcingLoanManifest(root: string) {
   const path = join(root, receivingManifest);
-  const manifest = Bun.TOML.parse(await Bun.file(path).text()) as { dependencies?: Record<string, { path?: string }> };
+  const manifest = parseTomlV1(await readFile(path, "utf8")) as { dependencies?: Record<string, { path?: string }> };
   const dependency = manifest.dependencies?.[loan]?.path;
   assert.ok(dependency, `${receivingManifest} requires a direct path dependency on ${loan}`);
   assert.equal(resolve(dirname(path), dependency, "Cargo.toml"), resolve(root, loanManifest));
@@ -26,7 +28,7 @@ export async function assertSourcingLoanManifest(root: string) {
 
 export async function assertSourcingLoanLocks(root: string) {
   for (const path of locks) {
-    const lock = Bun.TOML.parse(await Bun.file(join(root, path)).text()) as { package: { name: string; dependencies?: string[] }[] };
+    const lock = parseTomlV1(await readFile(join(root, path), "utf8")) as { package: { name: string; dependencies?: string[] }[] };
     const rows = lock.package.filter(row => row.name === receiving);
     assert.equal(rows.length, 1, `${path} requires one ${receiving} package`);
     assert.ok(rows[0]?.dependencies?.some(edge => edge === loan || edge.startsWith(`${loan} `)), `${path} requires the locked ${receiving} dependency on ${loan}`);

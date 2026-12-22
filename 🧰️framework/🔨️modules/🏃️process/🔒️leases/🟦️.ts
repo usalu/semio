@@ -10,7 +10,7 @@ import {leaseUnpublishedHolderV1} from "./🔎️holders/🟦️.ts";
 export {LeaseOrderErrorV1,formatLeaseViolationV1,leaseInheritanceEnvironmentV1,leaseInvocationChainV1,otherLeaseHoldersV1,withLeaseTaskV1} from "./🧭️order/🟦️.ts";
 import {readIssuedResourceControlCapabilitiesV1,requireIssuedResourceControlV1,requireAcceptedPhysicalCleanupDescendantV1,requireAcceptedPhysicalCleanupControlV1,checkAcceptedPhysicalCleanupV1,noteAcceptedPhysicalCleanupProgressV1,readAcceptedPhysicalCleanupV1,requireIssuedResourceControlRefinementV1,requireIssuedResourceControlDescendantV1,withAcceptedPhysicalCleanupOperationV1,closeAcceptedPhysicalCleanupChildrenV1} from "./🦥️routing/🟦️.ts";
 import type {AcceptedPhysicalCleanupV1} from "../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
-import { appendFileSync, closeSync, lstatSync, openSync, statSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statfsSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, fstatSync, lstatSync, openSync, statSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statfsSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import {readLeaseQueueTicketV1,leaseDatabaseReplacedV1,leaseDatabaseUnopenableBusyV1,leaseFileBusyV1,leaseFilePortsV1,leaseRemovalOptionsV1,leaseUnopenablePausesV1,settleLeaseFileV1,type LeaseFilePortsV1} from "./🪟️windows/🟦️.ts";
@@ -33,7 +33,10 @@ import { freeSpaceSyncV1, type FreeSpaceV1 } from "../🆓️free-space/🟦️.
 
 const retirementSchema=queueSchema.definitions.RetirementPolicy,custodySchema=queueSchema.definitions.ClaimCustodyPolicy,retentionSchema=queueSchema.definitions.ClaimRetentionPolicy,boundedContract=compileJsonSchemaSubset(boundedSchema);
 
+const publishedOrFreshLeaseV1=Symbol("published-or-fresh");
+
 export type LeaseOptions = ResourceAccess & {
+  readonly [publishedOrFreshLeaseV1]?: true;
   readonly directory: string;
   readonly signal: AbortSignal;
   readonly timeoutMs?: number;
@@ -223,9 +226,9 @@ export function resourceLeaseMaximumPagesV1(maximumDatabaseBytes:number):number{
 /** 🗃️ Uses the hosting runtime's system SQLite through the owned runtime connection class. */
 function openDatabase(path: string, readonly=false,create=!readonly): Promise<LeaseDatabase> {return openResourceLeaseDatabaseV1(path,readonly,create);}
 /** 🪟️ Opens the database of one acquisition; a Windows host that reports the file unopenable only because a scanner or a retiring peer still holds it is retried on the declared pauses (a try-lock waits at most those pauses once), and a fault that outlasts them is explained like any other unopenable store. */
-async function openLeaseDatabaseWaitingV1(path:string,options:LeaseOptions,started:number,cleanup?:CleanupLeaseScope):Promise<LeaseDatabase>{
+async function openLeaseDatabaseWaitingV1(path:string,options:LeaseOptions,started:number,cleanup?:CleanupLeaseScope,create=true):Promise<LeaseDatabase>{
  for(let attempt=0;;attempt++){
-  try{return await openDatabase(path);}
+  try{return await openDatabase(path,false,create);}
   catch(error){
    const replaced=leaseDatabaseReplacedV1(error);
    if(!replaced&&!leaseDatabaseUnopenableBusyV1(error))throw error;
@@ -316,7 +319,21 @@ async function acquireUngatedResourceLease(options: LeaseOptions,started:number,
   remaining(options, started,cleanup);
   if(options.resource===retentionSchema.properties.resource.const&&options.maximumDatabaseBytes!==undefined&&options.maximumDatabaseBytes>retentionSchema.properties.maximumDatabaseBytes.const)throw Error("Fixed retirement catalog capacity required");const maximumDatabaseBytes=options.maximumDatabaseBytes??(options.resource===retentionSchema.properties.resource.const?retentionSchema.properties.maximumDatabaseBytes.const:undefined),maximumPages=maximumDatabaseBytes===undefined?undefined:resourceLeaseMaximumPagesV1(maximumDatabaseBytes),path=await settledDatabasePathV1(options,started,cleanup);
   if(maximumPages!==undefined){try{if(lstatSync(path).size>maximumDatabaseBytes!)throw Error("Original bootstrap SQLite exceeds capacity");}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}}
-  let database = await openLeaseDatabaseWaitingV1(path, options, started, cleanup);
+  let freshIdentity:Readonly<{dev:number;ino:number}>|undefined,existing:ReturnType<typeof captureResourceLeaseCandidateV1>;
+  if(options[publishedOrFreshLeaseV1]){
+   existing=captureResourceLeaseCandidateV1(resolve(options.directory),basename(path));
+   if(!existing){
+    if(lstatSync(path,{throwIfNoEntry:false})!==undefined||options.resource===admissionResource||["-journal","-wal","-shm"].some(suffix=>lstatSync(path+suffix,{throwIfNoEntry:false})!==undefined))throw Error("Published resource lease or absent fresh leaf required");
+    const fd=openSync(path,"wx",0o600);try{const facts=fstatSync(fd);if(!facts.isFile()||facts.nlink!==1)throw Error("Fresh single-link resource lease required");freshIdentity={dev:facts.dev,ino:facts.ino};}finally{closeSync(fd);}
+   }
+  }
+  const checkFresh=()=>{if(freshIdentity){const facts=lstatSync(path);if(!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1||facts.dev!==freshIdentity.dev||facts.ino!==freshIdentity.ino)throw Error("Original fresh resource lease identity required");}};
+  let database:LeaseDatabase;
+  try{database=await openLeaseDatabaseWaitingV1(path,options,started,cleanup,!options[publishedOrFreshLeaseV1]);}
+  catch(error){
+   if(freshIdentity)try{const facts=lstatSync(path,{throwIfNoEntry:false});if(facts?.isFile()&&!facts.isSymbolicLink()&&facts.nlink===1&&facts.dev===freshIdentity.dev&&facts.ino===freshIdentity.ino&&facts.size===0&&["-journal","-wal","-shm"].every(suffix=>lstatSync(path+suffix,{throwIfNoEntry:false})===undefined))unlinkSync(path);}catch(cleanupError){throw new AggregateError([error,cleanupError],"Fresh resource lease open and cleanup failed");}
+   throw error;
+  }
   let nextProgress = 0, acquired = false,failed=false,failure:unknown,unopenable=0,replaced=0,configured=false;
   try {
     for (;;) {
@@ -324,10 +341,12 @@ async function acquireUngatedResourceLease(options: LeaseOptions,started:number,
       if (options.timeoutMs !== 0 && budget <= 0) throw leaseTimeoutErrorV1(options,started);
       try {
         if(!configured){database.exec("PRAGMA busy_timeout = 0; PRAGMA trusted_schema = OFF");configured=true;}
+        if(options[publishedOrFreshLeaseV1]){checkFresh();if(existing){requireResourceLeaseCandidateV1(existing);if(readOwnedResourceLeaseV1(database,resolve(options.directory),path)!==options.resource)throw Error("Exact published resource lease identity required");}}
     if(maximumPages!==undefined){database.exec("PRAGMA page_size=4096");if(database.read("PRAGMA page_size")?.page_size!==4096||Number(database.read(`PRAGMA max_page_count=${maximumPages}`)?.max_page_count)!==maximumPages)throw Error("Actual bootstrap SQLite page cap refused");}
         if (database.read("PRAGMA journal_mode")?.journal_mode !== "delete") throw new Error("Resource lease requires rollback journal mode");
-        initialize(database, options.resource);
+        if(!options[publishedOrFreshLeaseV1]||freshIdentity)initialize(database, options.resource);
         database.exec(options.mode === "exclusive" ? "BEGIN EXCLUSIVE" : "BEGIN");
+        if(options[publishedOrFreshLeaseV1]){checkFresh();if(existing){requireResourceLeaseCandidateV1(existing);if(readOwnedResourceLeaseV1(database,resolve(options.directory),path)!==options.resource)throw Error("Exact published resource lease identity required");}}
         const row = database.read("SELECT version, resource FROM semio_resource_lease WHERE id = 1");
         if (row?.version !== 1 || row.resource !== options.resource || database.read("PRAGMA application_id")?.application_id !== APPLICATION_ID) throw new Error("Resource lease identity mismatch");
         if (remaining(options, started,cleanup) <= 0 && options.timeoutMs !== 0) throw leaseTimeoutErrorV1(options,started);
@@ -340,7 +359,7 @@ async function acquireUngatedResourceLease(options: LeaseOptions,started:number,
       } catch (error) {
         try { database.exec("ROLLBACK"); } catch {}
         const code = error as { code?: string; errcode?: number; errno?: number };
-        if (leaseDatabaseReplacedV1(error)) { if (++replaced > leaseUnopenablePausesV1.length) throw explainReplacedLeaseV1(error, path, replaced - 1); try { database.close(); } catch {} await delay(Math.max(1, Math.min(leaseUnopenablePausesV1[replaced - 1]!, remaining(options, started, cleanup))), undefined, { signal: options.signal }).catch(failure => { options.signal.throwIfAborted(); throw failure; }); database = await openLeaseDatabaseWaitingV1(path, options, started, cleanup); configured = false; continue; }
+        if (leaseDatabaseReplacedV1(error)) { if (++replaced > leaseUnopenablePausesV1.length) throw explainReplacedLeaseV1(error, path, replaced - 1); try { database.close(); } catch {} await delay(Math.max(1, Math.min(leaseUnopenablePausesV1[replaced - 1]!, remaining(options, started, cleanup))), undefined, { signal: options.signal }).catch(failure => { options.signal.throwIfAborted(); throw failure; }); database = await openLeaseDatabaseWaitingV1(path, options, started, cleanup,!options[publishedOrFreshLeaseV1]); configured = false; continue; }
         if (code.code !== "SQLITE_BUSY" && code.errcode !== 5 && code.errno !== 5 && !(leaseDatabaseUnopenableBusyV1(error) && ++unopenable <= leaseUnopenablePausesV1.length)) throw code.code === "SQLITE_CANTOPEN" ? explainUnopenableLeaseV1(error, path) : error;
       }
       const elapsedMs = Date.now() - started;
@@ -375,6 +394,13 @@ function releaseUnderAdmission(lease:ResourceLease|undefined,gate:ResourceLease)
 
 /** 🔑️ Fences every opener until actual identity SELECT or failed connection close settles. */
 export function acquireResourceLease(options:LeaseOptions):Promise<ResourceLease>{return traceLeaseV1(options,()=>acquireOrderedResourceLeaseV1(options));}
+
+/** 🪪️ Acquires an owned existing or exclusively born fresh resource under its published directory admission. */
+export function acquirePublishedOrFreshResourceLeaseV1(options:LeaseOptions):Promise<ResourceLease>{
+ if(options.mode!=="exclusive")throw Error("Exclusive published-or-fresh resource lease required");
+ const request=Object.freeze({...options,[publishedOrFreshLeaseV1]:true as const});
+ return traceLeaseV1(request,()=>acquireOrderedResourceLeaseV1(request));
+}
 
 /** 🕳️ Names the refusal of an existing-only reader that finds no lease database: nothing was ever published below the directory, so no custody can exist there. */
 export class ExistingResourceLeaseAbsentErrorV1 extends Error{constructor(){super("Existing lease database required");this.name="ExistingResourceLeaseAbsentErrorV1";}}
@@ -490,7 +516,7 @@ function admitResourceLeaseV1(options:Pick<LeaseOptions,"directory"|"resource"|"
 async function acquireResourceLeaseBody(options:LeaseOptions,cleanup?:CleanupLeaseScope):Promise<ResourceLease>{
  options=Object.freeze({...options});options.signal.throwIfAborted();if(options.resource===admissionResource)throw refuseProcessV1("refused", "leases.admission-resource-reserved");if(typeof options.resource!=="string"||!options.resource.length||options.resource.length>4096||options.resource.includes("\0"))throw refuseProcessV1("invalid", "leases.invalid-resource");if(!["shared","exclusive"].includes(options.mode))throw refuseProcessV1("invalid", "leases.invalid-access-mode");if(options.timeoutMs!==undefined&&(!Number.isFinite(options.timeoutMs)||options.timeoutMs<0))throw refuseProcessV1("invalid", "leases.invalid-timeout");const started=Date.now();remaining(options,started,cleanup);
  const attempt=():Promise<ResourceLease>=>!cleanup&&options.timeoutMs!==0&&leaseOrderPolicyV1().gate.releaseWhileWaiting?acquireWaitingOutsideGate(options,started):acquireHoldingGate(options,started,cleanup);
- if(cleanup||options.control===undefined||reliefRunning)return attempt();
+ if(cleanup||options[publishedOrFreshLeaseV1]||options.control===undefined||reliefRunning)return attempt();
  await relieveLeaseStoreBeforeCreateV1(options);
  try{return await attempt();}
  catch(error){
@@ -568,7 +594,7 @@ async function acquireWaitingOutsideGate(options:LeaseOptions,started:number):Pr
 }
 async function acquireHoldingGate(options:LeaseOptions,started:number,cleanup?:CleanupLeaseScope):Promise<ResourceLease>{
  let gate:ResourceLease|undefined,lease:ResourceLease|undefined,failed=false,failure:unknown;
- try{gate=await directoryAdmission(options,"shared",started,cleanup);if(cleanup)cleanupLeaseIdentity(cleanup);lease=await acquireUnderAdmission(options,gate,started,cleanup);}catch(error){failed=true;failure=error;if(error instanceof Error&&error.message==="Resource lease timed out: "+admissionResource){failure=leaseTimeoutErrorV1(options,started,error);const context=Object.getOwnPropertyDescriptor(error,"resourceLeaseAdmission");if(context)Object.defineProperty(failure,"resourceLeaseAdmission",context);}}
+ try{gate=await directoryAdmission(options,options[publishedOrFreshLeaseV1]?queueSchema.definitions.PublishedOrFresh.const.admission as "exclusive":"shared",started,cleanup);if(cleanup)cleanupLeaseIdentity(cleanup);lease=await acquireUnderAdmission(options,gate,started,cleanup);}catch(error){failed=true;failure=error;if(error instanceof Error&&error.message==="Resource lease timed out: "+admissionResource){failure=leaseTimeoutErrorV1(options,started,error);const context=Object.getOwnPropertyDescriptor(error,"resourceLeaseAdmission");if(context)Object.defineProperty(failure,"resourceLeaseAdmission",context);}}
  try{releaseAdmission(gate);}catch(error){if(!failed){failed=true;failure=error;}try{lease?.release();}catch{if(gate&&lease)protectAdmission(gate,originalLeases.get(lease)!.database);}}
  if(failed)throw failure;return lease!;
 }

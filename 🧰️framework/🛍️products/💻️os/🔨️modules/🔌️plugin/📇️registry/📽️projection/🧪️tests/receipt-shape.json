@@ -1,0 +1,40 @@
+[
+  {
+    "name": "receipt",
+    "expected": [
+      "a.json"
+    ],
+    "actual": [
+      "a.json",
+      "🧾️receipt.json"
+    ],
+    "unexpected": []
+  },
+  {
+    "name": "extra",
+    "expected": [
+      "a.json"
+    ],
+    "actual": [
+      "a.json",
+      "🧾️receipt.json",
+      "rogue.json"
+    ],
+    "unexpected": [
+      "rogue.json"
+    ]
+  },
+  {
+    "name": "nested",
+    "expected": [
+      "a.json"
+    ],
+    "actual": [
+      "a.json",
+      "nested/🧾️receipt.json"
+    ],
+    "unexpected": [
+      "nested/🧾️receipt.json"
+    ]
+  }
+]

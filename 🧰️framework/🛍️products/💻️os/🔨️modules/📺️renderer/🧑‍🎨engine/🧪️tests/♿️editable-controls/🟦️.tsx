@@ -889,3 +889,48 @@ it("preserves an explicitly empty idle presentation", () => {
   const control = view.getByRole("textbox", { name: "Cell" }) as HTMLInputElement;
   expect(control.value).toBe(idlePresentation.emptyPresentation); expect(control.hasAttribute("placeholder")).toBe(false); fireEvent.focus(control); expect(control.value).toBe(idlePresentation.emptyValue); fireEvent.blur(control); expect(control.value).toBe(idlePresentation.emptyPresentation); expect(intents).toHaveLength(0);
 });
+
+for (const [provider, label] of [["xlsx-formula-en", "Function suggestions"], ["xlsx-formula-de", "Funktionsvorschläge"]]) it("offers accessible spreadsheet completions in " + provider, () => {
+  const store = new UiDocumentStore("formula");
+  const intents: unknown[] = [];
+  store.loadSnapshot({ surface: "formula", revision: 1, root: 1, layoutEpoch: 0n, nodes: [{
+    id: 1, key: "cell", component: { type: "input", kind: "text", value: "", commit: "blur", completion: provider }, children: [], layout: { kind: "leaf", width: "hug", height: "hug" }, style: {}, accessibility: { label: "A1" }, bindings: [{ trigger: "commit", action: { scope: "xlsx", name: "set-cell", version: 1 }, args: {} }],
+  }] } as any);
+  const view = render(createElement(InterpretedUiNode, { store, onAction: () => {}, onIntent: intent => { intents.push(intent); } }));
+  const input = view.getByRole("combobox", { name: "A1" }) as HTMLInputElement;
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "=SU", selectionStart: 3, selectionEnd: 3 } });
+  expect(view.getByRole("listbox", { name: label })).toBeDefined();
+  expect(view.getByRole("option", { name: "SUM" })).toBeDefined();
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(input.value).toBe("=SUM(");
+  expect(view.getByRole("status", { name: provider === "xlsx-formula-de" ? "Funktionsargumente" : "Function arguments" }).textContent).toContain(provider === "xlsx-formula-de" ? "Zahl1" : "number1");
+  fireEvent.change(input, { target: { value: "=AV", selectionStart: 3, selectionEnd: 3 } });
+  fireEvent.mouseDown(view.getByRole("option", { name: "AVERAGE" }));
+  expect(input.value).toBe("=AVERAGE(");
+  fireEvent.change(input, { target: { value: "=_xlfn._xlws.FIL", selectionStart: 16, selectionEnd: 16 } });
+  fireEvent.mouseDown(view.getByRole("option", { name: "FILTER" }));
+  expect(input.value).toBe("=_xlfn._xlws.FILTER(");
+  expect(view.getByRole("status", { name: provider === "xlsx-formula-de" ? "Funktionsargumente" : "Function arguments" }).textContent).toContain(provider === "xlsx-formula-de" ? "Matrix" : "array");
+  fireEvent.change(input, { target: { value: "=SU", selectionStart: 3, selectionEnd: 3 } });
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(view.queryByRole("listbox")).toBeNull();
+  expect(input.value).toBe("=SU");
+  expect(intents).toEqual([]);
+});
+
+it("queries formula preview only for a changed draft", async () => {
+  const store = new UiDocumentStore("preview-guard");
+  const queries: string[] = [];
+  store.loadSnapshot({ surface: "preview-guard", revision: 1, root: 1, layoutEpoch: 0n, nodes: [{
+    id: 1, key: "cell", component: { type: "input", kind: "text", value: "=SUM(1,2)", commit: "blur", completion: "xlsx-formula-en", publicationRevision: "1" }, children: [], layout: { kind: "leaf", width: "hug", height: "hug" }, style: {}, accessibility: { label: "A1" }, bindings: [{ trigger: "commit", action: { scope: "xlsx", name: "set-cell", version: 1 }, args: {} }],
+  }] } as any);
+  const view = render(createElement(InterpretedUiNode, { store, onAction: () => {}, onIntent: () => {}, queryDraft: async (_record: unknown, value: string) => { queries.push(value); return "4"; } } as any));
+  const input = view.getByRole("combobox", { name: "A1" });
+  await act(async () => { fireEvent.focus(input); await Promise.resolve(); });
+  expect(queries).toEqual([]);
+  await act(async () => { fireEvent.change(input, { target: { value: "=SUM(1,3)", selectionStart: 9, selectionEnd: 9 } }); await Promise.resolve(); });
+  expect(queries).toEqual(["=SUM(1,3)"]);
+  expect(view.getByText("Preview: 4")).toBeDefined();
+});

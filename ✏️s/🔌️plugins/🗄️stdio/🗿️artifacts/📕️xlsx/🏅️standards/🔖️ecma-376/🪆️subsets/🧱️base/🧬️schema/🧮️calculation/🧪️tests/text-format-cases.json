@@ -1,0 +1,52 @@
+[
+  {
+    "value": 12.345,
+    "format": "0.00",
+    "expected": "12.35"
+  },
+  {
+    "value": -12.345,
+    "format": "0.00",
+    "expected": "-12.35"
+  },
+  {
+    "value": 1234.5,
+    "format": "#,##0.00",
+    "expected": "1,234.50"
+  },
+  {
+    "value": 0.125,
+    "format": "0.0%",
+    "expected": "12.5%"
+  },
+  {
+    "value": 7,
+    "format": "00000",
+    "expected": "00007"
+  },
+  {
+    "value": 2,
+    "format": "\"USD \"0.00",
+    "expected": "USD 2.00"
+  },
+  {
+    "value": 2,
+    "format": "0.##",
+    "expected": "2"
+  },
+  {
+    "value": 1.25,
+    "format": "0.##",
+    "expected": "1.25"
+  },
+  {
+    "value": 45000,
+    "format": "yyyy-mm-dd",
+    "expected": "2023-03-15"
+  },
+  {
+    "value": 0.5,
+    "format": "hh:mm",
+    "expected": "12:00"
+  }
+]

@@ -38,6 +38,8 @@ type Planned = Result<XlsxPlan, String>;
 
 #[path = "numeric-batch.rs"]
 mod numeric_batch;
+#[path = "dynamic-array-metadata.rs"]
+pub(super) mod dynamic_array_metadata;
 pub(super) use numeric_batch::set_numeric_cells_plan;
 
 mod restore_shared {
@@ -346,7 +348,7 @@ impl ArrayCreationPreview {
         if formula.is_none() { return Err("missing array formula"); }
         let (worksheet, part_index) = worksheet.take().expect("checked worksheet authority").into_parts(snapshot).expect("checked workbook owner");
         let (first_row, first_col, last_row, last_col) = bounds;
-        let creation = ArrayCreation { worksheet, first_row, first_col, last_row, last_col, formula: formula.take().expect("checked formula") };
+        let creation = ArrayCreation { worksheet, first_row, first_col, last_row, last_col, dynamic: false, formula: formula.take().expect("checked formula") };
         Ok(Self::at_validated_part(Arc::clone(snapshot), creation, part_index, bounds))
     }
 
@@ -562,21 +564,29 @@ pub(super) fn create_array_formula_plan(snapshot: &XlsxSnapshot, create: &create
     finish_array_formula_plan(snapshot, create, mode, checked_array_creation(snapshot, create)?, None)
 }
 
-fn prepare_array_insertion(snapshot: &XlsxSnapshot, create: &ArrayCreation, resolved: cell_address::ResolvedXlsxWorksheetAddress<'_>, inverse: bool, placement: Option<(Option<usize>, WorksheetInsertionProbe)>) -> Result<CellInsertion, String> {
+fn prepare_array_insertion(snapshot: &XlsxSnapshot, create: &ArrayCreation, resolved: cell_address::ResolvedXlsxWorksheetAddress<'_>, metadata_cell: Option<usize>, inverse: bool, placement: Option<(Option<usize>, WorksheetInsertionProbe)>) -> Result<CellInsertion, String> {
     let vacancy = cell_address::XlsxCellVacancyAddress { worksheet: create.worksheet.clone(), row: create.first_row, column: create.first_col, placement: None };
     let coordinates = ArrayAnchorCoordinates::new(create.first_row, create.first_col, create.last_row, create.last_col)?;
     let value = XlsxCellValue::Formula { expr: create.formula.clone(), cached: None };
-    prepare_cell_insertion(snapshot, &vacancy, &value, None, true, Some((coordinates.range().to_owned(), resolved, inverse, placement)))
+    prepare_cell_insertion(snapshot, &vacancy, &value, None, true, Some((coordinates.range().to_owned(), resolved, metadata_cell, inverse, placement)))
 }
 
-fn inverse_array_insertion(create: &ArrayCreation, location: (Option<usize>, usize), worksheet: XlsxWorksheetAddress) -> XlsxMutation {
-    XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor { worksheet, first_row: create.first_row, first_col: create.first_col, last_row: create.last_row, last_col: create.last_col, row_index: location.0, child_index: location.1, result_revision: create.worksheet.revision.clone(), formula: None })
+fn inverse_array_insertion(create: &ArrayCreation, location: (Option<usize>, usize), worksheet: XlsxWorksheetAddress, metadata_cell: Option<usize>, metadata_edit: Option<dynamic_array_metadata::DynamicMetadataReceipt>) -> XlsxMutation {
+    XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor { worksheet, first_row: create.first_row, first_col: create.first_col, last_row: create.last_row, last_col: create.last_col, row_index: location.0, child_index: location.1, result_revision: create.worksheet.revision.clone(), formula: None, metadata_cell, metadata_edit })
+}
+
+fn array_metadata(snapshot: &XlsxSnapshot, dynamic: bool) -> Result<(Option<usize>, XlsxDiff, Option<dynamic_array_metadata::DynamicMetadataReceipt>), String> {
+    if !dynamic { return Ok((None, XlsxDiff::default(), None)); }
+    let (index, diff, receipt) = dynamic_array_metadata::plan_dynamic_metadata(snapshot)?;
+    Ok((Some(index), diff, receipt))
 }
 
 fn finish_array_formula_plan(snapshot: &XlsxSnapshot, create: &ArrayCreation, mode: ArrayCreationPlanMode, resolved: cell_address::ResolvedXlsxWorksheetAddress<'_>, verified_placement: Option<(Option<usize>, WorksheetInsertionProbe)>) -> Planned {
     let include_inverse = matches!(mode, ArrayCreationPlanMode::WithInverse);
-    let CellInsertion { mut diff, post_worksheet, array_location, .. } = prepare_array_insertion(snapshot, create, resolved, include_inverse, verified_placement)?;
-    let mut inverse = post_worksheet.into_iter().map(|worksheet| inverse_array_insertion(create, array_location.expect("array insertion location"), worksheet)).collect::<Vec<_>>();
+    let (metadata_cell, metadata_diff, metadata_edit) = array_metadata(snapshot, create.dynamic)?;
+    let CellInsertion { mut diff, post_worksheet, array_location, .. } = prepare_array_insertion(snapshot, create, resolved, metadata_cell, include_inverse, verified_placement)?;
+    protocol::ColdMutationDiff::absorb(&mut diff, metadata_diff);
+    let mut inverse = post_worksheet.map(|worksheet| inverse_array_insertion(create, array_location.expect("array insertion location"), worksheet, metadata_cell, metadata_edit)).into_iter().collect::<Vec<_>>();
     if let Some(calculation) = super::calculation_properties::plan_full_calculation(snapshot, true)? {
         let calculation = calculation.plan(snapshot, include_inverse).map_err(|_| "array calculation request was refused")?;
         inverse.splice(0..0, calculation.inverse);
@@ -587,14 +597,17 @@ fn finish_array_formula_plan(snapshot: &XlsxSnapshot, create: &ArrayCreation, mo
 
 pub(super) fn set_array_anchor_plan(snapshot: &XlsxSnapshot, edit: &set_array_anchor::SetArrayAnchor, inverse: bool) -> Planned {
     if let Some(formula) = &edit.formula {
-        let create = ArrayCreation { worksheet: edit.worksheet.clone(), first_row: edit.first_row, first_col: edit.first_col, last_row: edit.last_row, last_col: edit.last_col, formula: formula.clone() };
+        let create = ArrayCreation { worksheet: edit.worksheet.clone(), first_row: edit.first_row, first_col: edit.first_col, last_row: edit.last_row, last_col: edit.last_col, dynamic: edit.metadata_cell.is_some(), formula: formula.clone() };
         let resolved = checked_array_creation(snapshot, &create)?;
-        let CellInsertion { diff, post_worksheet, array_location, .. } = prepare_array_insertion(snapshot, &create, resolved, true, None)?;
+        let (metadata_cell, metadata_diff, metadata_edit) = array_metadata(snapshot, create.dynamic)?;
+        if metadata_cell != edit.metadata_cell || metadata_edit != edit.metadata_edit { return Err("dynamic array metadata reservation has changed".into()); }
+        let CellInsertion { mut diff, post_worksheet, array_location, .. } = prepare_array_insertion(snapshot, &create, resolved, metadata_cell, true, None)?;
+        protocol::ColdMutationDiff::absorb(&mut diff, metadata_diff);
         let location = (edit.row_index, edit.child_index);
         if array_location != Some(location) { return Err("array anchor insertion site has changed".into()); }
         let worksheet = post_worksheet.expect("array insertion requested its resulting worksheet");
         if worksheet.revision != edit.result_revision { return Err("array anchor would change its declared result revision".into()); }
-        let inverse = if inverse { vec![inverse_array_insertion(&create, location, worksheet)] } else { Vec::new() };
+        let inverse = if inverse { vec![inverse_array_insertion(&create, location, worksheet, metadata_cell, metadata_edit)] } else { Vec::new() };
         return Ok(XlsxPlan { diff, inverse });
     }
     remove_array_anchor(snapshot, edit, inverse)
@@ -633,7 +646,10 @@ fn remove_array_anchor(snapshot: &XlsxSnapshot, edit: &set_array_anchor::SetArra
     let coordinates = ArrayAnchorCoordinates::new(edit.first_row, edit.first_col, edit.last_row, edit.last_col)?;
     let value = XlsxCellValue::Formula { expr: formula.clone(), cached: None };
     let expected = new_cell(qualified_like(row_name, "c"), &scope, namespace, coordinates.reference(), &value)?;
-    if *cell != tag_array_anchor(expected, &scope, namespace, coordinates.range())? { return Err("array anchor XML has changed".into()); }
+    if *cell != tag_array_cell(expected, &scope, namespace, coordinates.range(), edit.metadata_cell)? { return Err("array anchor XML has changed".into()); }
+    if let Some(index) = edit.metadata_cell {
+        if !dynamic_array_metadata::dynamic_cell_index(snapshot, index)? { return Err("array anchor metadata has changed".into()); }
+    }
     let worksheet = cell_address::worksheet_address_in_view(snapshot, &edit.worksheet.part_path, &view, edit.worksheet.node_path.clone())?;
     if worksheet.revision != edit.result_revision { return Err("array anchor would change its declared result revision".into()); }
     let inverse = if inverse {
@@ -641,7 +657,13 @@ fn remove_array_anchor(snapshot: &XlsxSnapshot, edit: &set_array_anchor::SetArra
             worksheet, result_revision: edit.worksheet.revision.clone(), formula: Some(formula.clone()), ..edit.clone()
         })]
     } else { Vec::new() };
-    Ok(XlsxPlan { diff: part_diff(&edit.worksheet.part_path, &parent, children_leaf(vec![edit.child_index], Vec::new(), Vec::new())), inverse })
+    let mut diff = part_diff(&edit.worksheet.part_path, &parent, children_leaf(vec![edit.child_index], Vec::new(), Vec::new()));
+    if let Some(receipt) = &edit.metadata_edit {
+        if edit.metadata_cell != Some(receipt.cm_index) { return Err("array anchor metadata receipt does not match".into()); }
+        let rollback = dynamic_array_metadata::rollback_dynamic_metadata(snapshot, receipt, &edit.worksheet.part_path, &cell_path)?;
+        protocol::ColdMutationDiff::absorb(&mut diff, rollback);
+    }
+    Ok(XlsxPlan { diff, inverse })
 }
 
 /// 🧮️ Rewrites an array anchor and invalidates every existing member cache as one diff.
@@ -894,10 +916,19 @@ fn tag_array_anchor(mut cell: XmlNode, scope: &[(String, String)], namespace: &s
     Ok(cell)
 }
 
-fn prepare_cell_insertion(snapshot: &XlsxSnapshot, address: &cell_address::XlsxCellVacancyAddress, value: &XlsxCellValue, exact: Option<&XmlNode>, whole_array: bool, array: Option<(String, cell_address::ResolvedXlsxWorksheetAddress<'_>, bool, Option<(Option<usize>, WorksheetInsertionProbe)>)>) -> Result<CellInsertion, String> {
-    let (array_range, resolved, mint_array_inverse, verified_placement) = match array {
-        Some((range, worksheet, mint_array_inverse, verified)) => (Some(range), worksheet, mint_array_inverse, verified),
-        None => (None, cell_address::resolve_xlsx_cell_vacancy_address(snapshot, address)?, false, None),
+fn tag_array_cell(cell: XmlNode, scope: &[(String, String)], namespace: &str, range: &str, metadata_cell: Option<usize>) -> Result<XmlNode, String> {
+    let mut cell = tag_array_anchor(cell, scope, namespace, range)?;
+    if let Some(index) = metadata_cell {
+        let XmlNode::Element { attrs, .. } = &mut cell else { return Err("array anchor is not a cell".into()) };
+        set_attr(attrs, "cm", Some(index.to_string()));
+    }
+    Ok(cell)
+}
+
+fn prepare_cell_insertion(snapshot: &XlsxSnapshot, address: &cell_address::XlsxCellVacancyAddress, value: &XlsxCellValue, exact: Option<&XmlNode>, whole_array: bool, array: Option<(String, cell_address::ResolvedXlsxWorksheetAddress<'_>, Option<usize>, bool, Option<(Option<usize>, WorksheetInsertionProbe)>)>) -> Result<CellInsertion, String> {
+    let (array_range, resolved, metadata_cell, mint_array_inverse, verified_placement) = match array {
+        Some((range, worksheet, metadata_cell, mint_array_inverse, verified)) => (Some(range), worksheet, metadata_cell, mint_array_inverse, verified),
+        None => (None, cell_address::resolve_xlsx_cell_vacancy_address(snapshot, address)?, None, false, None),
     };
     if !whole_array { refuse_partial_array(snapshot, &address.worksheet.part_path, address.row, address.column)?; }
     let worksheet = &address.worksheet;
@@ -920,7 +951,7 @@ fn prepare_cell_insertion(snapshot: &XlsxSnapshot, address: &cell_address::XlsxC
             Ok(node.clone())
         } else {
             let cell = new_cell(cell_name, scope, namespace, &reference, value)?;
-            match &array_range { Some(range) => tag_array_anchor(cell, scope, namespace, range), None => Ok(cell) }
+            match &array_range { Some(range) => tag_array_cell(cell, scope, namespace, range, metadata_cell), None => Ok(cell) }
         }
     };
     let mut matching_row = verified_placement.and_then(|(row, _)| row).map(|index| (index, &rows[index], namespace_scope(&sheet_data_scope, &rows[index])));

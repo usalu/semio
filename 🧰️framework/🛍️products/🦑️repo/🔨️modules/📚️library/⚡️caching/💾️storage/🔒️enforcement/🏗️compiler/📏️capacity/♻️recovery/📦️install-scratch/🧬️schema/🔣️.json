@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cargo Installed Tool Release Scratch Preview",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "profile": "release",
+        "previewEnvironment": "SEMIO_CARGO_INSTALL_SCRATCH_PREVIEW",
+        "retireEnvironment": "SEMIO_CARGO_INSTALL_SCRATCH_RETIRE_STAMP",
+        "stampPattern": "^[0-9a-f]{64}$",
+        "directories": [".fingerprint", "build", "deps", "examples", "incremental"],
+        "maximumEntries": 100000,
+        "maximumBytes": 4294967296
+      }
+    },
+    "Entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "bytes"],
+      "properties": {
+        "name": {"type": "string"},
+        "kind": {"enum": ["directory", "file", "symlink", "other"]},
+        "bytes": {"type": "integer", "minimum": 0, "maximum": 4294967296}
+      }
+    }
+  }
+}

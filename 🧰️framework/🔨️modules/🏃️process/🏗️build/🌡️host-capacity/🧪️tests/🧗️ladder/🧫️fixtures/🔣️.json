@@ -405,7 +405,7 @@
  ],
  "serving": [
   {
-   "name": "a dev server that booked 4096 MB for its build and serves from 900 MB is charged 1350 MB",
+   "name": "a dev server that booked 4096 MB for its build and serves from 900 MB is charged 1125 MB",
    "grant": {
     "reserved": 4096,
     "observed": 900,
@@ -464,6 +464,24 @@
     "reserved": 4096,
     "servingSinceMs": 10000,
     "nowMs": 100000
+   }
+  },
+  {
+   "name": "an idle MCP gateway that reserved 1024 MB and holds 205 MB is charged its footprint plus the bounded margin of 257 MB",
+   "grant": {
+    "reserved": 1024,
+    "observed": 205,
+    "servingSinceMs": 1000000,
+    "nowMs": 1060000
+   }
+  },
+  {
+   "name": "a serving service that grows is charged along with its footprint, 750 MB for 600 MB",
+   "grant": {
+    "reserved": 1024,
+    "observed": 600,
+    "servingSinceMs": 1000000,
+    "nowMs": 1060000
    }
   }
  ],

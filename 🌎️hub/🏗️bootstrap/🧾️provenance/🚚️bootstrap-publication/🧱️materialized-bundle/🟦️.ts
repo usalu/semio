@@ -1,6 +1,7 @@
 /** 🧱️ Trusted bootstrap materialized bundle: materializes the selected trusted catalog bundle into a verified directory and reads the current bundle back.
  * @see ../../../../📦️packages/🦀️rust/📜️script.ts
  */
+import type {TrustedBootstrapPublishedV1} from "../../🗃️bootstrap-bundle/🟦️.ts";
 import { withTrustedCatalogCleanupV1 } from "../../🧹️settlement/🟦️.ts";
 import { trustedCargoCompilationPlanV1 } from "../../📦️cargo/🟦️.ts";
 import { readCompletedCargoPublicationReferenceV1, type CompletedCargoPublicationReferenceV1 } from "@semio-tech/process/artifacts/native-build/receipt/retention/reference";
@@ -50,14 +51,14 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
 }
 
 /** 🔏️ Lends a retained materialization only through its verified publication operation. */
-export function withRetainedMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,publish:()=>Promise<void>)=>Promise<T>):Promise<T>{
+export function withRetainedMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,publish:()=>Promise<TrustedBootstrapPublishedV1>)=>Promise<T>):Promise<T>{
   if(typeof consume!=="function")throw Error("Actual retained catalog publication consumer required");
   return withRetainedMaterializedTrustedCatalogProductionV1(host,phaseControl,selection,(receipt,phase,sourceRoot)=>withRetainedCatalogPublicationV1(host,phase,receipt,sourceRoot,consume));
 }
 
-async function withRetainedCatalogPublicationV1<T>(host:LocalHubHostV1,phase:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,sourceRoot:string,consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,publish:()=>Promise<void>)=>Promise<T>):Promise<T>{
-  let live=true,publication:Promise<void>|undefined;
-  const publish=()=>{if(!live||publication)throw Error("One live retained catalog publication required");publication=validateAndPublishTrustedStdioGisCandidate(host,phase,receipt,undefined,sourceRoot).then(()=>{});return publication;};
+async function withRetainedCatalogPublicationV1<T>(host:LocalHubHostV1,phase:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,sourceRoot:string,consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,publish:()=>Promise<TrustedBootstrapPublishedV1>)=>Promise<T>):Promise<T>{
+  let live=true,publication:Promise<TrustedBootstrapPublishedV1>|undefined;
+  const publish=()=>{if(!live||publication)throw Error("One live retained catalog publication required");let published:TrustedBootstrapPublishedV1|undefined;publication=validateAndPublishTrustedStdioGisCandidate(host,phase,receipt,undefined,sourceRoot,value=>{published=value;}).then(()=>{if(!published)throw Error("Exact retained publication evidence required");return published;});return publication;};
   try{const result=await consume(receipt,phase,publish);if(!publication)throw Error("Retained catalog publication was not requested");await publication;return result;}
   catch(error){if(publication)try{await publication;}catch(failure){if(failure!==error)throw new AggregateError([error,failure],"Retained catalog publication failed");}throw error;}
   finally{live=false;}

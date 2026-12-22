@@ -67,6 +67,11 @@ fn mesh_leaves(mesh: &semio_framework_mesh_engine::MeshData) -> ContentLeaves {
     content
 }
 
+/// 🛤️ The document's summary of one motion track.
+fn motion_track_summary(track: &MotionTrack) -> MotionTrackSummary {
+    MotionTrackSummary { id: format!("track-{}", track.id), length: track.length, class: if track.moving { TrackClass::Moving } else { TrackClass::Static }, mean_speed_m_s: track.mean_speed as f32 }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
 enum ProductPhase {
     Sparse,
@@ -114,10 +119,11 @@ pub(super) struct ProductPreparation {
     pub(super) geo: Option<GeoProducts>,
     pending: VecDeque<ProductYield>,
     pub(super) gcp_count: usize,
+    base_tracks: Vec<MotionTrackSummary>,
 }
 
 impl ProductPreparation {
-    pub(super) fn new(gcp_count: usize) -> Self {
+    pub(super) fn new(gcp_count: usize, base_tracks: Vec<MotionTrackSummary>) -> Self {
         Self {
             phase: ProductPhase::Sparse,
             camera_cursor: 0,
@@ -140,6 +146,7 @@ impl ProductPreparation {
             geo: None,
             pending: VecDeque::new(),
             gcp_count,
+            base_tracks,
         }
     }
 
@@ -277,6 +284,12 @@ impl ProductPreparation {
                 let trajectory = (!self.trajectory.is_empty()).then(|| CameraTrajectory { poses: std::mem::take(&mut self.trajectory) });
                 if self.sparse.is_none() && self.mesh.is_none() {
                     return ProductYield::Done;
+                }
+                if engine.params.motion.is_some() {
+                    let tracks: Vec<MotionTrackSummary> = engine.motion_tracks().iter().map(motion_track_summary).collect();
+                    if tracks != self.base_tracks {
+                        self.pending.push_back(ProductYield::Op(replace_tracks(tracks)));
+                    }
                 }
                 ProductYield::Op(commit_reconstruction(CommitReconstruction { sparse: self.sparse.take(), trajectory, mesh: self.mesh.take(), geo: self.geo.take(), qc: self.qc.take(), assets: std::mem::take(&mut self.assets) }))
             }

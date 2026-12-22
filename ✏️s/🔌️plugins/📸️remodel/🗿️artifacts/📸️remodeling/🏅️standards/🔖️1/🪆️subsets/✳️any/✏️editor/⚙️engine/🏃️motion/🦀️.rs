@@ -36,8 +36,18 @@ pub use camera_motion_compensation::*;
 mod non_rigid_and_pose;
 pub use non_rigid_and_pose::*;
 
+#[path = "⏳️bounded-tracking/🦀️.rs"]
+mod bounded_tracking;
+pub use bounded_tracking::*;
+
 // #region 🔖️Tests
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️step-ceiling/🦀️.rs"]
+mod step_ceiling;
+#[cfg(test)]
+#[path = "🧪️tests/⏳️bounded-tracking/🦀️.rs"]
+mod bounded_tracking_tests;
 // #endregion 🔖️Tests

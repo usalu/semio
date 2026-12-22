@@ -1,0 +1,61 @@
+[
+  {
+    "id": "late-finalize",
+    "timeoutMs": 180000,
+    "samples": [
+      {
+        "at": 0,
+        "run": 1,
+        "status": "finalizing"
+      },
+      {
+        "at": 131000,
+        "run": 1,
+        "status": "finalized"
+      }
+    ],
+    "expectedMs": 131000,
+    "matched": true
+  },
+  {
+    "id": "wrong-run",
+    "timeoutMs": 2000,
+    "samples": [
+      {
+        "at": 0,
+        "run": 1,
+        "status": "finalizing"
+      },
+      {
+        "at": 500,
+        "run": 2,
+        "status": "finalized"
+      },
+      {
+        "at": 1500,
+        "run": 1,
+        "status": "finalized"
+      }
+    ],
+    "expectedMs": 1500,
+    "matched": true
+  },
+  {
+    "id": "timeout",
+    "timeoutMs": 2000,
+    "samples": [
+      {
+        "at": 0,
+        "run": 1,
+        "status": "finalizing"
+      },
+      {
+        "at": 2500,
+        "run": 1,
+        "status": "finalized"
+      }
+    ],
+    "expectedMs": 2000,
+    "matched": false
+  }
+]

@@ -401,17 +401,21 @@ fn cancelled_after_chrome_frame_returns_its_exact_presented_input_candidate() {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn component_close_transiently_retires_the_creating_frame_and_readmits_the_same_generation() {
+fn component_close_transiently_retires_the_creating_frame_and_admits_a_fresh_presentation() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/♻️frame-close/🎟️transient-surface-close.json")).unwrap();
+    let generation = |key: &str| Generation(fixture[key].as_u64().unwrap());
     let (runtime, witness) = runtime_with_presented_input_candidate();
     let operation = OperationId(95);
-    let generation = Generation(95);
-    let mut original=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::with_identity(fixture_frame_grant(),operation,generation);
-    let presentation = semio_renderer_wgpu_runtime_mailbox::RuntimePresentationWitness { scene_revision: 1, input_generation: generation.0 };
-    let mut transaction = semio_renderer_wgpu_frame_transaction::FrameTransaction::new(FrameDirectives::default(), operation, generation, fixture_frame_grant());
+    let business = generation("businessGeneration");
+    let creating = generation("creatingPresentationGeneration");
+    let successor = generation("successorPresentationGeneration");
+    let mut original=semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::with_identity(fixture_frame_grant(),operation,business);
+    let presentation = semio_renderer_wgpu_runtime_mailbox::RuntimePresentationWitness { scene_revision: 1, input_generation: creating.0 };
+    let mut transaction = semio_renderer_wgpu_frame_transaction::FrameTransaction::new(FrameDirectives::default(), operation, creating, fixture_frame_grant()).with_business_generation(business);
     let mut cursor = semio_renderer_wgpu_app_runtime::FrameBuildCursor::new(presentation, fixture_frame_grant());
     cursor.input_candidate = Some(witness);
     transaction.build_cursor = Some(cursor);
-    let mut active = ActiveFrameBuild::new(runtime.clone(), FrameBuildInputs::default(), operation, generation, original.alias(), fixture_frame_grant());
+    let mut active = ActiveFrameBuild::new(runtime.clone(), FrameBuildInputs::default(), operation, business, original.alias(), fixture_frame_grant());
     active.phase = ActiveFramePhase::Build(transaction);
 
     let wake_count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -421,26 +425,40 @@ fn component_close_transiently_retires_the_creating_frame_and_readmits_the_same_
         wake_counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }));
     handle.original_job=Some(active);
-    handle.original_presentation_generation=Some(generation);
+    handle.original_presentation_generation=Some(creating);
     let binding=original.turn(|cx|(cx.operation(),cx.generation(),cx.original_clock_binding(),cx.original_recipient_identity()));
 
-    assert!(!original.turn(|cx|handle.retire_for_component_surface_close_step(cx)).expect("same original transient close"), "one bounded close unit cannot discard the whole retained frame");
+    let stages = fixture["stages"].as_array().unwrap();
+    let assert_stage = |handle: &FrameBuildHandle, stage: &serde_json::Value| {
+        assert_eq!(handle.has_live_session(), stage["liveSession"].as_bool().unwrap());
+        assert_eq!(handle.original_presentation_generation.map(|value| value.0), stage["retainedGeneration"].as_u64());
+        assert_eq!(handle.original_event_terminal_is_empty(), stage["externalCloseMayStart"].as_bool().unwrap());
+    };
+    assert_stage(&handle, &stages[0]);
     for _ in 0..262_144 {
-        if original.turn(|cx|handle.retire_for_component_surface_close_step(cx)).expect("same original transient close") {
+        if !handle.has_live_session() {
             break;
         }
+        assert!(!original.turn(|cx|handle.retire_for_component_surface_close_step(cx)).expect("same original transient close"));
     }
-    assert!(!handle.has_live_session(), "the exact creating frame reaches terminal before the external owner starts");
+    assert_stage(&handle, &stages[1]);
+    for _ in 0..4 {
+        if handle.original_event_terminal_is_empty() {
+            break;
+        }
+        original.turn(|cx|handle.retire_for_component_surface_close_step(cx)).expect("same original scalar retirement");
+    }
+    assert_stage(&handle, &stages[2]);
     original.turn(|cx|{assert!(!cx.is_cancelled(),"closing a child does not cancel its original supplier");assert_eq!((cx.operation(),cx.generation(),cx.original_clock_binding(),cx.original_recipient_identity()),binding);});
     assert!(!handle.closing, "component handoff does not permanently close the reusable frame handle");
     let before=wake_count.load(std::sync::atomic::Ordering::SeqCst);
     runtime.0.waker.lock().unwrap().as_ref().expect("the actual installed runtime wake survives handoff")();
     assert_eq!(wake_count.load(std::sync::atomic::Ordering::SeqCst),before+1);
-    assert_eq!(handle.original_presentation_generation, None, "native may readmit the same generation after terminal handoff");
     assert_candidate_returned(&runtime, witness);
 
-    let _ = original.turn(|cx|handle.poll_runtime_on_original_caller(runtime,FrameBuildInputs::default(),generation,cx)).expect("same original same-generation successor");
-    assert!(handle.has_live_session(), "the reusable handle admits a same-generation successor without new host input");
+    let _ = original.turn(|cx|handle.poll_runtime_on_original_caller(runtime,FrameBuildInputs::default(),successor,cx)).expect("same original fresh presentation");
+    assert!(handle.has_live_session(), "the reusable handle admits the next presentation under its original business authority");
+    assert_eq!(handle.original_presentation_generation, Some(successor));
     for _ in 0..262_144 {
         if original.turn(|cx|handle.retire_for_component_surface_close_step(cx)).expect("same original transient close") {
             break;

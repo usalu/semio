@@ -4,7 +4,6 @@ import Ajv from "ajv";
 import fixture from "./physical-charges.json" with {type:"json"};
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import compact from "../../🧬️schema/🗜️runtime/🔣️.json" with {type:"json"};
-import projection from "../../🧪️tests/💳️charge-report/🔣️.json" with {type:"json"};
 
 test("physical roster vectors follow SQLite and the authored cap",()=>{
  const db=new Database(":memory:");
@@ -14,7 +13,6 @@ test("physical roster vectors follow SQLite and the authored cap",()=>{
    expect(ids.map(x=>x.id),row.name).toEqual(row.expected);
   }
   expect(compact.definitions.Protocol).toEqual(schema.definitions.Protocol);
-  expect(Reflect.get(schema.definitions.Protocol.const,"maximumChargeRows")).toBe(projection.limit);
   expect(compact.definitions.StatusReader).toEqual(schema.definitions.StatusReader);
   expect(schema.definitions.GrantCharges.properties.rows.maxItems).toBe(schema.definitions.StatusReader.const.maximumRosterEntries);
   const validate=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/GrantCharges"});

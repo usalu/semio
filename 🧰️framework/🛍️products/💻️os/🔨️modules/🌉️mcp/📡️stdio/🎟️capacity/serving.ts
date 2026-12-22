@@ -54,6 +54,11 @@ export function createMcpServingCapacityV1(port: ScriptServiceCapacityV1 | undef
   };
   return Object.freeze({
     begin,
+    standby: () => {
+      if (closed) return;
+      warm = true;
+      void idle();
+    },
     warmReady: () => {
       if (closed) return;
       warm = true;
@@ -72,4 +77,19 @@ export function createMcpServingCapacityV1(port: ScriptServiceCapacityV1 | undef
       if (failure) throw failure.error;
     },
   });
+}
+
+/** 🪶️ Releases the root reservation while an independently admitted preparation stage waits or runs. */
+export async function withMcpPreparationCapacityV1<T>(owner: ReturnType<typeof createMcpServingCapacityV1> | undefined, signal: AbortSignal, work: (stage: <R>(run: () => Promise<R>) => Promise<R>) => Promise<T>): Promise<T> {
+  let end = owner ? await owner.begin(signal) : undefined;
+  const stage = async <R>(run: () => Promise<R>): Promise<R> => {
+    signal.throwIfAborted();
+    owner?.standby();
+    end?.();
+    end = undefined;
+    try { const result = await run(); signal.throwIfAborted(); return result; }
+    finally { if (owner && !signal.aborted) end = await owner.begin(signal); }
+  };
+  try { return await work(stage); }
+  finally { end?.(); }
 }

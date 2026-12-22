@@ -1,0 +1,20 @@
+[
+  {
+    "id": "unmounted-device-remains",
+    "mapping": "orphan",
+    "expected": false,
+    "failure": "remains mounted or changed"
+  },
+  {
+    "id": "device-remains-after-detach",
+    "mapping": "residual",
+    "expected": false,
+    "failure": "remains mounted or changed"
+  },
+  {
+    "id": "clean-detach",
+    "mapping": "none",
+    "expected": true,
+    "failure": null
+  }
+]

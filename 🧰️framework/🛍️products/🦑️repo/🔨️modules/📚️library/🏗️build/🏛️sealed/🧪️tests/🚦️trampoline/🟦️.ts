@@ -304,6 +304,21 @@ test("a busy green promotion retries and launches the exact captured source",asy
  }finally{process.exitCode=exit??0;db.close();}
 });
 
+test("a second install launches the entries an earlier run sealed while their source is unchanged",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,marker=joinTrampolineV1(root,"launched.txt"),entryFile=joinTrampolineV1(root,fixtureEntryV1),source=readFileSync(entryFile,"utf8");let calls=0;
+ const policy={...testPolicyV1,lock:{...testPolicyV1.lock,pollMilliseconds:1}};
+ const options={entry:fixtureEntryV1,policy,promotionCapacity:(env:NodeJS.ProcessEnv,_say:unknown,signal:AbortSignal|undefined,work:(env:NodeJS.ProcessEnv,signal:AbortSignal)=>Promise<unknown>)=>work(env,signal??new AbortController().signal),promote:async()=>{calls++;return resolveSealedImplementationV1(root,sealedEntryOfV1(root,fixtureEntryV1,policy),{capture:fixtureCaptureV1(root),loader:fixtureLoaderV1,policy,current:true});}};
+ const install=()=>startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed",SEMIO_REPO_INSTALL_SOURCE:"green",FIXTURE_LAUNCHED:marker},options as never);
+ try{
+  writeFileSync(entryFile,source.replace('import{writeSync}from"node:fs"','import{writeSync,writeFileSync}from"node:fs"').replace('console.log("DOOR "+v','if(process.env.FIXTURE_LAUNCHED)writeFileSync(process.env.FIXTURE_LAUNCHED,"yes");console.log("DOOR "+v'));
+  process.exitCode=0;await install();
+  expect(process.exitCode).toBe(0);expect(readFileSync(marker,"utf8")).toBe("yes");expect(calls).toBeGreaterThan(0);
+  rmSync(marker,{force:true});await new Promise(accept=>setTimeout(accept,5));
+  process.exitCode=0;await install();
+  expect(process.exitCode).toBe(0);expect(readFileSync(marker,"utf8")).toBe("yes");
+ }finally{process.exitCode=exit??0;}
+});
+
 test("a green install can cancel while waiting between busy promotions",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,prior=new Set(process.listeners("SIGINT"));let calls=0;
  const policy={...testPolicyV1,lock:{...testPolicyV1.lock,pollMilliseconds:1000}};

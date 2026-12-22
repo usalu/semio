@@ -1,0 +1,7 @@
+# Shooting preparation close law
+
+The failing config camera case reaches the preparation law's 100,000-turn close bound. The driver in snapshot-clone/⚖️law/🦀️.rs calls close_step directly on every turn; it neither checks has_pending_receiving_recovery nor passes the original retirement loan. PagedOneItemPreparation advertises a receiving recovery for a closing edit or custody at 📬️paged-one-item/🦀️.rs:904-905 and implements finish_receiving_recovery at 917 onward.
+
+The production sequence appears in ⚙️engine/🧳️bundle/🦀️.rs:532-550: service pending receiving with the same original decoder and retirement control, otherwise use close_original_step with the original close loan. The exact-demand law in 📬️paged-one-item/🧪️tests/🔗️source-custody/🦀️.rs:122-137 demonstrates both routes. The snapshot-clone law should preserve its allocator and complete-turn receipt checks while following those routes, with the receiving scope separately funded and the step restricted to its own quote. Runtime proof and a fix are outstanding; no source edit or Cargo run was made.
+
+The authoritative updated preparation_law executable c595e513b6a5c820 passed both document and config camera cases (2 passed). The law now uses the original decoder for pending receiving recovery and its dedicated retirement turn with original close loan. A separate small scalar first-close unit test and neutral fixture were added; that new unit test has not yet been compiled or run. Temporary last-turn diagnostics were removed after the passing run.

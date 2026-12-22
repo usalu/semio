@@ -147,18 +147,22 @@ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/�
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-image-export]
+default-features = false
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🚪️io/📤️export/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-image-import]
+default-features = false
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🚪️io/📥️import/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-mesh]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-mesh-export]
+default-features = false
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-mesh-import]
+default-features = false
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-stl]

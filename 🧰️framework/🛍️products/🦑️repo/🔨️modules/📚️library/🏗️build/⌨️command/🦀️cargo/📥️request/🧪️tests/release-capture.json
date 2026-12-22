@@ -1,0 +1,62 @@
+{
+  "document": {
+    "version": 1,
+    "kind": "retained-release",
+    "sourceRoot": "/held",
+    "sourceDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+    "lock": "2222222222222222222222222222222222222222222222222222222222222222",
+    "configuration": "3333333333333333333333333333333333333333333333333333333333333333",
+    "toolchain": "4444444444444444444444444444444444444444444444444444444444444444",
+    "artifacts": [
+      {
+        "name": "repo",
+        "path": "/target/release/repo",
+        "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "bytes": 80493408
+      },
+      {
+        "name": "repo-dispatch",
+        "path": "/target/release/repo-dispatch",
+        "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "bytes": 1048576
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "unchanged",
+      "accepted": true
+    },
+    {
+      "name": "with portable Windows names",
+      "names": [
+        "repo.exe",
+        "repo-dispatch.exe"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "duplicate frontend",
+      "names": [
+        "repo",
+        "repo"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "incorrect digest",
+      "sourceDigest": "BAD",
+      "accepted": false
+    },
+    {
+      "name": "missing dispatcher",
+      "artifacts": 1,
+      "accepted": false
+    },
+    {
+      "name": "out of bounded artifact size",
+      "bytes": 536870913,
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "mime": "image/png",
+    "head": "data:image/png;base64,",
+    "body": "iVBORw0KGgo=",
+    "expected": [
+      137,
+      80,
+      78,
+      71,
+      13,
+      10,
+      26,
+      10
+    ]
+  },
+  {
+    "mime": "image/jpeg",
+    "head": "data:image/jpeg;base64,",
+    "body": "/9j/2Q==",
+    "expected": [
+      255,
+      216,
+      255,
+      217
+    ]
+  },
+  {
+    "mime": "image/png",
+    "head": "data:image/jpeg;base64,",
+    "body": "QQ==",
+    "expected": null
+  },
+  {
+    "mime": "image/png",
+    "head": "data:image/png;base64,",
+    "body": "QR==",
+    "expected": null
+  },
+  {
+    "mime": "image/png",
+    "head": "data:image/png;base64,",
+    "body": "Q===",
+    "expected": null
+  },
+  {
+    "mime": "image/png",
+    "head": "data:image/png;base64,",
+    "body": "QQ==QUJD",
+    "expected": null
+  },
+  {
+    "mime": "image/png",
+    "head": "data:image/png;base64,",
+    "body": "",
+    "expected": null
+  }
+]

@@ -1,7 +1,17 @@
 import type { World3dScene } from "../🌐️world3d/🟦️.ts";
-import type { Board2dScene, Canvas2dScene, Paint2dScene, TiledMapScene } from "../📄️documents/🟦️.ts";
+import type { Board2dScene, Canvas2dScene, IconRenderScene, Paint2dScene, TiledMapScene } from "../📄️documents/🟦️.ts";
 import { type SceneLane, sceneFromLanes } from "../🚚️lane-contract/🟦️.ts";
 export { type SceneLane, type SceneLaneRef, sceneFromLanes, sceneOverlayLaneText } from "../🚚️lane-contract/🟦️.ts";
+
+/** 🖼️ The Icon request travels separately from its bounded scene spine. */
+export const ICON_RENDER_SCENE_LANES: readonly SceneLane<IconRenderScene>[] = [
+  { lane: "request", field: "requestJson", bodyKey: "framework.scene.icon-render.request", optional: false },
+];
+
+/** 🧩️ Reassembles the exact retained Icon request. */
+export function iconRenderSceneFromLanes(spine: IconRenderScene, laneTexts: ReadonlyMap<string, string>): IconRenderScene {
+  return sceneFromLanes(spine, laneTexts, ICON_RENDER_SCENE_LANES);
+}
 
 //#region 🚚️World3dSceneLanes
 /** 🚚️ One world-3d payload lane. */

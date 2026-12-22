@@ -1,0 +1,17 @@
+# Compiler Maintenance Adopted Placement
+
+The registered current-store inactive-retirement command opened the configured rust partition directly. On Darwin, standard compiler admission instead selects a committed deterministic child via repositoryRegisteredDarwinCompilerPlacementV1 and holds its recovered parent and child commitments, mounted image and case-sensitive custody via withAdoptedDarwinCompilerChildV1. The old maintenance command therefore could inspect or retire a different image.
+
+The new maintenance selector derives the same compiler host from the actual invocation and workspace, adopts the already registered child when available, and invokes the unchanged maintenance body under that issued image control. It never calls the lane birth owner. If no committed registered child exists or the host is not Darwin, it keeps the previously supported rust-partition route. An adoption failure propagates rather than falling back to another image. The maintenance command now quotes the selected image's actual physical capacity when recovering its compiler reservation, derives its layout from that image root, and retains the existing exclusive writer custody and bounded retirement policy. Historical maintenance remains separate.
+
+The combined existing retirement suite and neutral selection fixture passed: 13 tests, 1491 assertions. The selection vectors cover Darwin adopted, no registered child, non-Darwin and failed adoption, with SQLite independent selection; the existing command tests cover Original control, writer and diagnostics lifetimes, errors and policy. The new module imported successfully. No actual preview, collector, image mutation, child birth, signal or app launch was performed.
+
+A preview or retirement still waits for legitimate exclusive compiler-writer custody and may not produce usable headroom. The selection fixture uses controlled ports; it does not physically exercise this host's live child. As before, the ordinary rust-partition fallback may open its declared image; the fix adds no alternative arbitrary-path authority.
+
+## Files and further custody findings
+
+Production changes: 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧹️pruning/🏪️budget/📍️compiler.ts and its 📜️script.ts caller. Updated existing dispatcher fixture: the same owner's 🧪️tests/🟦️.ts. Neutral cases are maintenance-image-selection.json and maintenance-image-selection.test.ts in this ticket. The direct Bun test command selected those two test files; 13 tests and 1491 assertions passed, and the new module imported.
+
+Existing-only refers to backing identity, not a read-only operation. Registering a committed placement can create custody.json and republish retired lease rows. Recovering a host commitment can append a backing binding to an already matching unbound reservation. The existing-read entrance uses openRemountedExistingNativePlatformImageV1 and can remount a previously unmounted existing image. It does not create a new child backing. The owner checks original parent and child physical image geometry, APFS container and journal commitment, mounted mapping and the parent's committed child allocation before returning the selected image, then rechecks custody around the callback.
+
+Current preview/retire retains the prior exclusive writer request with wait:true and the script's 600000 ms issued control and abort signal. A shared compiler can block it; cancellation propagates through the queued lease. These semantics were reviewed in code and mock tests, not exercised against the active Graph writer.

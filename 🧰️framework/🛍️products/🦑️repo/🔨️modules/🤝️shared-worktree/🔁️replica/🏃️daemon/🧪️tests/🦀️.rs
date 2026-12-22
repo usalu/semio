@@ -548,3 +548,57 @@ fn a_native_replica_far_behind_the_journal_jumps_to_the_newest_snapshot_and_read
     assert!(joiner.cursors["x"].segment >= 1);
     assert_eq!(joiner.manifest.len(), count + tail.len());
 }
+
+#[test]
+fn sliced_walk_trust_uses_its_true_start_and_requires_a_stable_uninterrupted_walk() {
+    let fixture: Value = serde_json::from_str(include_str!("🔏️walk-trust.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let number = |name| row[name].as_u64().unwrap();
+        let actual = super::walk_trust_start(number("started"), row["uninterrupted"].as_bool().unwrap(), row["held"].as_bool().unwrap(), number("published"), number("deleted"), row["settled"].as_bool().unwrap());
+        assert_eq!(actual.is_some(), row["eligible"].as_bool().unwrap(), "{}", row["name"]);
+        let mut trust = semio_framework_trust::Tracker::new();
+        trust.failure("journal", number("loss"));
+        if let Some(started) = actual { trust.verified(semio_framework_trust::Part::Walk, started); }
+        let state = trust.record();
+        assert_eq!(state.verified_ms.is_some_and(|verified| state.lost_ms.is_none_or(|lost| verified > lost)), row["trusted"].as_bool().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn idle_follow_yields_bounded_time_to_a_verification_walk() {
+    let fixture: Value = serde_json::from_str(include_str!("🚰️walk-follow.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let number = |name| row[name].as_u64().unwrap();
+        let actual = super::walk_follow_delay(row["verifying"].as_bool().unwrap(), row["idle"].as_bool().unwrap(), number("cost"), number("poll"), number("cap"));
+        assert_eq!(actual, row["delay"].as_u64(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn verification_follow_delay_never_skips_known_replication_work() {
+    let fixture: Value = serde_json::from_str(include_str!("🚰️walk-follow-guard.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let flag = |name| row[name].as_bool().unwrap();
+        let ready = super::walk_follow_ready(flag("draining"), row["open"].as_u64().unwrap() as usize, flag("more"), flag("retained"), flag("capped"), flag("pending"), flag("fault"));
+        assert_eq!(ready, flag("ready"), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn verification_walk_rejects_watcher_gaps() {
+    let fixture: Value = serde_json::from_str(include_str!("🔏️walk-observation.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let flag = |name| row[name].as_bool().unwrap();
+        let actual = super::walk_observation_continues(flag("previous"), flag("full"), flag("resubscribed"), flag("observing"));
+        assert_eq!(actual, flag("continuous"), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn verification_requires_probed_native_watcher() {
+    let fixture: Value = serde_json::from_str(include_str!("🔏️watch-proof.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let actual = super::tiers::verification_source(row["backend"].as_str(), row["probed"].as_bool().unwrap(), row["live"].as_bool().unwrap());
+        assert_eq!(actual, row["verified"].as_bool().unwrap(), "{}", row["name"]);
+    }
+}

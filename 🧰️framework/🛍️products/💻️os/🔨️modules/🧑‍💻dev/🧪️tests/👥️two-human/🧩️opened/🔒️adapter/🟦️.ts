@@ -1,5 +1,6 @@
 import policy from "../🧬️schema/📏️policy.json" with { type: "json" };
 import { isAbsolute } from "node:path";
+import { createHash } from "node:crypto";
 import type { Page } from "playwright";
 import type { OpenedUiV1 } from "../🟦️.ts";
 
@@ -81,6 +82,16 @@ export function openedUiOwnerV1(page: Page, signal: AbortSignal): { ui: OpenedUi
         }
         return { width: node.width, height: node.height, visiblePixels, colors: colors.size };
       }, undefined, { timeout: policy.selectorTimeoutMs });
+    },
+    async census(selector, attribute) {
+      check();
+      const seen = await page.locator(selector).evaluateAll((nodes, { name, max }) => {
+        if (nodes.length > max) throw Error("Census exceeds its bound");
+        const painted = (node: Element): boolean => { const style = getComputedStyle(node); if (style.display === "contents") return [...node.children].some(painted); const box = node.getBoundingClientRect(); return box.width > 0 && box.height > 0 && style.visibility !== "hidden"; };
+        return { count: nodes.length, rendered: nodes.filter(node => (node.textContent ?? "").trim().length > 0 && painted(node)).length, values: JSON.stringify(nodes.map(node => node.getAttribute(name))) };
+      }, { name: attribute, max: policy.maxCensusElements });
+      check();
+      return { count: seen.count, rendered: seen.rendered, digest: createHash("sha256").update(seen.values).digest("hex") };
     },
     async click(selector) { check(); await (await one(selector)).click({ timeout: policy.selectorTimeoutMs }); check(); },
     async press(selector, key) { check(); await (await one(selector)).press(key, { timeout: policy.selectorTimeoutMs }); check(); },
@@ -185,6 +196,7 @@ export function openedUiOwnerV1(page: Page, signal: AbortSignal): { ui: OpenedUi
   const ui: OpenedUiV1 = {
     observe: (selector, attributes, readText) => track(() => operations.observe(selector, attributes, readText)),
     canvas: selector => track(() => operations.canvas(selector)),
+    census: (selector, attribute) => track(() => operations.census(selector, attribute)),
     click: selector => track(() => operations.click(selector)),
     press: (selector, key) => track(() => operations.press(selector, key)),
     chooseFiles: (selector, paths) => track(() => operations.chooseFiles(selector, paths)),

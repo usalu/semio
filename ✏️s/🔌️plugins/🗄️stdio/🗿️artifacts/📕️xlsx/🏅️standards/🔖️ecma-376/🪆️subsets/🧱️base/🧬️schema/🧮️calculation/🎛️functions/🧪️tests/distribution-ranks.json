@@ -1,0 +1,58 @@
+[
+  {
+    "formula": "PERCENTRANK.EXC({1,2,3,6,6,6,7,8,9},5.43)",
+    "result": 0.381
+  },
+  {
+    "formula": "PERCENTRANK.EXC({1,2,3,6,6,6,7,8,9},6)",
+    "result": 0.4
+  },
+  {
+    "formula": "PERCENTRANK.EXC({1,2,3,6,6,6,7,8,9},6.5)",
+    "result": 0.65
+  },
+  {
+    "formula": "PERCENTRANK.EXC({1,2,3,6,6,6,7,8,9},5.43,1)",
+    "result": 0.3
+  },
+  {
+    "formula": "PERCENTRANK({13,12,11,8,4,3,2,1,1,1},1)",
+    "result": 0
+  },
+  {
+    "formula": "PERCENTRANK.INC({1,2,3},3)",
+    "result": 1
+  },
+  {
+    "formula": "PERCENTRANK.INC({1,2,3},0)",
+    "result": "#N/A"
+  },
+  {
+    "formula": "PERCENTRANK.INC({1,2,3},1.7,1)",
+    "result": 0.3
+  },
+  {
+    "formula": "PERCENTRANK.INC({1,2,3},2,0)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "TRIMMEAN({1,2,3,5,8,19},0.5)",
+    "result": 4.5
+  },
+  {
+    "formula": "TRIMMEAN({1,2,3},1)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "TRIMMEAN(A1:A3,0)",
+    "result": 3
+  },
+  {
+    "formula": "STANDARDIZE(41,36,6)",
+    "result": 0.8333333333333334
+  },
+  {
+    "formula": "STANDARDIZE(41,36,0)",
+    "result": "#NUM!"
+  }
+]

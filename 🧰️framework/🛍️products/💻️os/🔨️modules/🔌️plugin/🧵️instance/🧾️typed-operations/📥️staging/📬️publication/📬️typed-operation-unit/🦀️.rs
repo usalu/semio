@@ -708,10 +708,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Err(plugin_sdk_fault("mounted archive source became stale").into());
         }
         let (port, media) = media.as_ref().ok_or_else(|| plugin_sdk_fault("archive completion lost its source media"))?;
+        let semio_framework::MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::Bytes(_) } = &media.payload else { return Err(plugin_sdk_fault("archive completion is not intrinsic byte media").into()); };
+        if !A::original_archive_media_type(port, schema).is_some_and(|expected| expected == media.media_type) { return Err(plugin_sdk_fault("archive completion changed its declared port, schema or media type").into()); }
         if archive.is_none() {
-            if !semio_plugin_decl_app::prepares_original_archive_media::<A>(port, media) {
-                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "mounted app did not declare this archive input").into());
-            }
             let envelope = self.stores.store.envelope();
             let target = semio_plugin_decl_app::OriginalMediaArchiveTarget { document_id: &envelope.id, dialect: A::DIALECT, owner: envelope.owner.as_ref(), witness: (self.child_composition.document_incarnation, self.stores.store.generation_now()) };
             if picker.archive_producer.is_none() {

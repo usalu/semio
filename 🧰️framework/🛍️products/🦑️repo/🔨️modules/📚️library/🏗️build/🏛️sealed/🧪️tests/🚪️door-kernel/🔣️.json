@@ -17,6 +17,10 @@
     {"environment": {"SEMIO_SEALED_DOOR_KERNEL": ""}, "defaultKernel": true},
     {"environment": {"SEMIO_SEALED_DOOR_KERNEL": "a/b/🟦️.ts"}, "entry": "a/b/🟦️.ts"}
   ],
+  "partitionRoots": [
+    {"workspace": "selected-workspace", "pinRoot": null, "kernelRoot": "selected-workspace"},
+    {"workspace": "selected-workspace", "pinRoot": "retained-partition", "kernelRoot": "retained-partition"}
+  ],
   "selfCheck": {
     "variable": "SEMIO_SEALED_SELF_CHECK",
     "commands": [["repo", "leases", "status"], ["repo", "capacity", "status"]],

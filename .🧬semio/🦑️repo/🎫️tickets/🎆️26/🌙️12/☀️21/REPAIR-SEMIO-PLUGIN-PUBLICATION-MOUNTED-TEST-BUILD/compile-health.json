@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-publication-mounted",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261221T1200",
+ "origin": "g1-server",
+ "atMs": 1797893980977,
+ "digest": "343a89855683d10e",
+ "firstError": {
+  "code": "E0425",
+  "target": "lib:semio_plugin_publication_mounted",
+  "message": "cannot find type `NativeRetirementDecodeControl` in crate `semio_framework_job`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/🧾️receipt/📦️group/👤️member/🧪️tests/🦀️.rs",
+  "line": 31
+ }
+}

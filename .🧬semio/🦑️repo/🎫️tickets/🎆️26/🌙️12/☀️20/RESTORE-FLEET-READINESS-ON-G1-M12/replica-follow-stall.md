@@ -30,3 +30,6 @@ At 20:53 UTC the native `repo replica status` source was traced: `facts::gather`
 
 
 At 21:29 UTC `repo replica status --json` reported sync enabled, daemon running, store ok, and a `converge` record with status `converged` at 21:26:35 UTC. Its shared-source trust record had a non-null `verifiedMs`. This is the replica’s reported state at that instant, not proof that all historical conflicting versions were integrated.
+
+
+At 01:08 UTC the `repo replica verify` route was inspected. When a daemon is running it writes a nonce into the single `.cache/f/verify-request.json`, waits up to one hour for the matching report, and removes that request on cancellation. It is not a passive status read, and a concurrent request could be replaced. No verification was started while the build and current daemon walk are active; a full verification remains necessary when its slot and resources are available.

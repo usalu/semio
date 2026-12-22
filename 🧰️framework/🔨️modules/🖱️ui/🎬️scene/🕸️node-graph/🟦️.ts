@@ -171,9 +171,8 @@ export type NodeGraphScene = {
   readonly capabilitiesJson?: string;
   readonly hostSnapshotJson?: string;
   readonly presencePeersJson?: string;
-  /** 🧵️ Channel-structured eval outputs from an off-main-thread `flowEvalTick` chain, applied via
-   * `FlowWasmSession.applyEvalOutputsJson` — lets the canvas session pick up results without ever
-   * evaluating itself. */
+  /** 🧵️ Channel-structured eval output for the canvas. A Flow editor supplies its execution
+   * source beside the channels so the canvas can check that they belong to the installed scene. */
   readonly evalJson?: string;
 };
 

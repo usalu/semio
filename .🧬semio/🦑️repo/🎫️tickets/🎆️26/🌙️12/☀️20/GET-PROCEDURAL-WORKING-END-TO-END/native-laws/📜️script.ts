@@ -1,12 +1,13 @@
 #!/usr/bin/env repo
 import {dirname,relative,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
-import {Script,ScriptRouter,withScriptInvocationSignalV1} from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {Script,ScriptRouter,scriptResourceProcessEnvironmentV1,withScriptInvocationSignalV1} from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {runRepoScriptMain} from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏃️process/🟦️.ts";
 import {createNativeBuildCallerCapabilitiesV1} from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🟦️.ts";
 import {requireRanHereV1,withBuildCapacityV1} from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts";
-import {CargoRelayScript} from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts";
+import {runOwnedCommand} from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {CARGO_RELAY_SCRIPT} from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 
 const common=["test","--locked","--no-fail-fast","-j","1"];
@@ -24,8 +25,11 @@ class Laws extends Script {
   const control=scriptCompilerAdmissionControlV1(this.invocation,"native-laws:"+args[0],0);
   const outcome=await withBuildCapacityV1(admission,process.env,async({signal,handle})=>{
    const signals=[control.signal,signal,handle?.preempted].filter((value):value is AbortSignal=>value!==undefined);
-   await withScriptInvocationSignalV1(this.invocation,AbortSignal.any(signals),child=>new CargoRelayScript(this.root,this.repoRoot,child).run(cargo));
-   if(Number(process.exitCode??0)!==0)throw Error("Native law Cargo relay failed");
+   await withScriptInvocationSignalV1(this.invocation,AbortSignal.any(signals),async child=>{
+    const childControl=scriptCompilerAdmissionControlV1(child,"native-laws:relay",0);
+    const env=scriptResourceProcessEnvironmentV1(childControl,process.env);
+    await runOwnedCommand("repo",[CARGO_RELAY_SCRIPT,"relay",...cargo],this.repoRoot,"native-laws:relay",0,{env,control:childControl,signal:childControl.signal});
+   });
   },{control,cwd:this.repoRoot,repositoryRoot:this.repoRoot,exitCode:()=>process.exitCode});
   requireRanHereV1(outcome);
  }

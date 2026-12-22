@@ -35,10 +35,13 @@ semio_ui_locale::app_labels! {
         drawing_fill: native_en "Face fills", native_de "Flächenfüllungen", reuse_en "Face fills", reuse_de "Flächenfüllungen";
         drawing_visible_lines: native_en "Visible lines", native_de "Sichtbare Linien", reuse_en "Visible lines", reuse_de "Sichtbare Linien";
         drawing_hidden_lines: native_en "Hidden lines", native_de "Verdeckte Linien", reuse_en "Hidden lines", reuse_de "Verdeckte Linien";
+        drawing_outline_lines: native_en "Outline", native_de "Umriss", reuse_en "Outline", reuse_de "Umriss";
         drawing_visible_color: native_en "Visible line color", native_de "Farbe sichtbarer Linien", reuse_en "Visible line color", reuse_de "Farbe sichtbarer Linien";
         drawing_hidden_color: native_en "Hidden line color", native_de "Farbe verdeckter Linien", reuse_en "Hidden line color", reuse_de "Farbe verdeckter Linien";
+        drawing_outline_color: native_en "Outline color", native_de "Umrissfarbe", reuse_en "Outline color", reuse_de "Umrissfarbe";
         drawing_visible_width: native_en "Visible line width (px)", native_de "Sichtbare Linienbreite (px)", reuse_en "Visible line width (px)", reuse_de "Sichtbare Linienbreite (px)";
         drawing_hidden_width: native_en "Hidden line width (px)", native_de "Verdeckte Linienbreite (px)", reuse_en "Hidden line width (px)", reuse_de "Verdeckte Linienbreite (px)";
+        drawing_outline_width: native_en "Outline width (px)", native_de "Umrissbreite (px)", reuse_en "Outline width (px)", reuse_de "Umrissbreite (px)";
         drawing_line_easing: native_en "Corner radius (px)", native_de "Eckenradius (px)", reuse_en "Corner radius (px)", reuse_de "Eckenradius (px)";
         drawing_merge_lines: native_en "Merge connected lines", native_de "Verbundene Linien zusammenführen", reuse_en "Merge connected lines", reuse_de "Verbundene Linien zusammenführen";
         drawing_enabled: native_en "On", native_de "Ein", reuse_en "On", reuse_de "Ein";

@@ -20,11 +20,10 @@ import { semioPlaygroundReactRefreshCoherenceVitePlugin, semioSourceFreshnessVit
 import { semioAgentBridgeRendezvousVitePlugin } from "../../🔌️vite-plugins/🛰️agent-bridge-rendezvous/🟦️.ts";
 import { semioAgentCredentialInstallVitePlugin } from "../../🔌️vite-plugins/🔐️agent-credential-install/🟦️.ts";
 import { playgroundOptimizerEntryV1 } from "./📥️entry/🟦️.ts";
+import {frameworkOsViteServeAllowV1} from "./📥️artifacts/🌐️allow/🟦️.ts";
+export {frameworkOsViteServeAllowV1} from "./📥️artifacts/🌐️allow/🟦️.ts";
 
 export type FrameworkOsDevBuildInventoryV1 = { readonly plugins: readonly DeployedRegistryEntryV1[]; readonly extensions: readonly DeployedRegistryEntryV1[]; readonly playgrounds: readonly (Omit<PlaygroundEntry,"assets"> & { readonly assets: readonly AssetDeliveryDeclarationV1[] })[]; readonly moduleDirectories: readonly ModuleDirectory[]; readonly assetProviders: readonly AssetDeliveryProviderV1[]; readonly defaultVariant?: string;readonly browserHost?:()=>Readonly<{moduleRoot:string;activationRoot:string;extensionsRoot:string}>|undefined;readonly activation?:()=>ActivationReceipt|undefined };
-
-/** 🛂 Admits only the selected managed engine package directories alongside existing Vite roots. */
-export function frameworkOsViteServeAllowV1(roots:readonly string[],deliveries:readonly Readonly<{root:string}>[]):string[]{return [...roots,...deliveries.map(row=>row.root)];}
 
 /** 📦️ Config-shaped graph: the heavy build owners load once, at config-resolve time, through one opaque dynamic import (esbuild does not follow a computed specifier),
  * so Vite's native config parse/watch set stays inside the declared module bound (see fixtures config-graph). */
@@ -52,6 +51,7 @@ const cutDemand = sourceCut === undefined ? undefined : (await import(new URL(".
 const workspaceRoot = cutData?.workspaceRoot ?? repoRoot;
 const products = repositoryCachePartitionRootDataV1(workspaceRoot, "products");
 const productsRoot = sourceCut === undefined ? products : (await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href)).sourceCutProductsRootV1(products, sourceCut);
+const flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command});
 const engineDeliveries=renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"distribution":cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet});
 const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
 const lazyChannel=puzzleDelivery===undefined?undefined:semioRuntimeChannelV1("puzzle-wasm-v1");
@@ -198,7 +198,7 @@ return {
             },
           }
         : {}),
-    fs: { allow: frameworkOsViteServeAllowV1([repoRoot, pluginModulesDir, installedExtensionsDir, rendererModulesDir],managedEngineDeliveries) },
+    fs: { allow: frameworkOsViteServeAllowV1([repoRoot, pluginModulesDir, installedExtensionsDir, rendererModulesDir],managedEngineDeliveries,flowDelivery) },
     watch: null,
   },
   plugins: [
@@ -216,7 +216,7 @@ return {
       entry: options.browserEntry,
     }),
     semioEmojiIndexHtmlVitePlugin(playDir),
-    playgroundFlowWasmDevStubPlugin(repoRoot,flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command})),
+    playgroundFlowWasmDevStubPlugin(repoRoot,flowDelivery),
     semioServiceWorkerScopeVitePlugin(),
     ...linkedHubGuards,
     semioDescriptorRouteGuardVitePlugin([

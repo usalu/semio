@@ -1,0 +1,9 @@
+# Document media retained scope diagnostics
+
+The retained Stdio run `w5ShyoJ` failed with E0282 at `document-archive-load/📥️paged-parent.rs` lines 99 and 163. Both failures are closure inference for the retained output of an untyped receiving scope. The JSON diagnostics are in `l/cargo-prototype-00-lean.jsonl` lines 10849–10850.
+
+Live source was already repaired by concurrent work: relative to held 2aba, both `let mut scope=None` declarations are explicitly `Option<semio_framework_job::OriginalNativeDecodeSource>`, with no other differences. Live file SHA-256 at inspection was `73699174276b26a6666ffa75076eee7dd5d3f47ff8775032ea8decbf04138ad5`. Authenticated held ad07 contains the same annotations. No product source or held cut was modified in this investigation.
+
+The held ad07 type chain is coherent at source level: job reexports context; context reexports the failure owner; that owner exports `OriginalNativeDecodeSource = OriginalNativeReceivingOutcome<OriginalNativeDecodePoll>`. Both receiving APIs accept `Option<OriginalNativeReceivingOutcome<T>>`, and the decoder poll implements conversion from `RetainedWorkPoll<RetainedCloneStep, NativeReceivingFailure>`. Both call sites map into that poll. This is source-level evidence, not a successful Rust compile.
+
+The existing language-neutral JSON fixture and SQLite oracle were run with the registered Bun test on live (run `20261221T055741033Z-29411-oldgj8`) and held ad07 (run `20261221T055754940Z-30396-g0i4e1`): each passed one test and one assertion, checking the two qualified scope types and failure variants. The fixture field name `oldQualifiedType` is misleading; its SQL requires two occurrences, not zero. This structural test does not compile Rust or prove runtime custody semantics. The retained product launch must still successfully build the affected crate and complete the Stdio component before the compiler blocker is considered resolved.

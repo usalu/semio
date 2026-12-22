@@ -148,10 +148,24 @@ function link(source:string,destination:string):void{
  else symlinkSync(source,destination,"file");
 }
 
+const aliveV1=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}};
+
+/** 🧷️ Records the calling process as a user of a mirror (`<mirror>/<holders>/<pid>.lock/owner`, the shape the `snapshot` guard of the cache ledger reads) and forgets the users that ended, so no collector removes the directory a running Cargo has as its working directory. */
+export function holdMirrorV1(root:string,pid:number=process.pid):void{
+ const holders=join(root,policy.mirror.holders),own=join(holders,pid+".lock");
+ mkdirSync(own,{recursive:true});writeFileSync(join(own,"owner"),String(pid));
+ for(const name of readdirSync(holders)){const other=Number(name.slice(0,-".lock".length));if(!aliveV1(other))rmSync(join(holders,name),{recursive:true,force:true});}
+}
+
+/** 🫴️ Whether a live process still uses a mirror. */
+export function mirrorHeldV1(root:string):boolean{
+ try{return readdirSync(join(root,policy.mirror.holders)).some(name=>aliveV1(Number(name.slice(0,-".lock".length))));}catch{return false;}
+}
+
 function collect(directory:string,keep:string):void{
  try{
   const now=Date.now(),rows=readdirSync(directory).filter(name=>name.endsWith(".complete")).map(name=>({name:name.slice(0,-".complete".length),at:statSync(join(directory,name)).mtimeMs})).sort((left,right)=>right.at-left.at);
-  for(const row of rows.slice(policy.keep))if(row.name!==keep&&now-row.at>policy.keepSeconds*1000){rmSync(join(directory,row.name+".complete"),{force:true});rmSync(join(directory,row.name),{recursive:true,force:true});}
+  for(const row of rows.slice(policy.keep))if(row.name!==keep&&now-row.at>policy.keepSeconds*1000&&!mirrorHeldV1(join(directory,row.name))){rmSync(join(directory,row.name+".complete"),{force:true});rmSync(join(directory,row.name),{recursive:true,force:true});}
   for(const name of readdirSync(directory))if(name.startsWith(".tmp-")&&now-statSync(join(directory,name)).mtimeMs>policy.keepSeconds*1000)rmSync(join(directory,name),{recursive:true,force:true});
  }catch{}
 }
@@ -173,12 +187,12 @@ export function mirrorIntactV1(workspace:ClosedWorkspaceV1,final:string,parts:re
  }catch{return false;}
 }
 
-/** 🪞️ Writes the generated manifest and lock and mirrors the checkout beside them: every entry of the checkout root, and of each directory down to the workspace, is a directory link (a junction on Windows, no privilege needed; a copy for a file there), except the generated files and the machine-local directories of the policy, so each crate keeps the path below the workspace root that Cargo hashes into its unit identity, and an ancestor workspace manifest of a crate outside the workspace is found where it always was. `settle` is handed the generated manifest while the directory is still private and lets Cargo write the lock it would write for the closed manifest (the reachable lock still holds the edges that only members outside the closure ask for, such as a feature of a dependency that no member of the closure enables, and `--locked` compares the text), which must only drop from the seeded one ({@link lockWithinV1}). The directory is named by the digest and written once through a temporary one; returns the checkout mirror root and the generated manifest.
+/** 🪞️ Writes the generated manifest and lock and mirrors the checkout beside them: every entry of the checkout root, and of each directory down to the workspace, is a directory link (a junction on Windows, no privilege needed; a copy for a file there), except the generated files and the machine-local directories of the policy, so each crate keeps the path below the workspace root that Cargo hashes into its unit identity, and an ancestor workspace manifest of a crate outside the workspace is found where it always was. `settle` is handed the generated manifest while the directory is still private and lets Cargo write the lock it would write for the closed manifest (the reachable lock still holds the edges that only members outside the closure ask for, such as a feature of a dependency that no member of the closure enables, and `--locked` compares the text), which must only drop from the seeded one ({@link lockWithinV1}). The directory is named by the digest, written once through a temporary one and held by the calling process ({@link holdMirrorV1}); returns the checkout mirror root and the generated manifest.
  * @see ./🧬️schema/🔣️.json */
 export function materializeClosedWorkspaceV1(workspace:ClosedWorkspaceV1,directory:string,settle:(manifest:string)=>void=()=>{}):Readonly<{root:string;manifest:string}>{
  const name=workspace.digest.slice(0,policy.nameCharacters),final=join(directory,name),marker=final+".complete",parts=workspace.workspace==="."?[]:workspace.workspace.split("/"),manifest=join(final,...parts,policy.manifest);
  if(existsSync(marker)){
-  if(mirrorIntactV1(workspace,final,parts)){try{const now=new Date();utimesSync(marker,now,now);utimesSync(final,now,now);}catch{}return {root:final,manifest};}
+  if(mirrorIntactV1(workspace,final,parts)){try{const now=new Date();utimesSync(marker,now,now);utimesSync(join(final,policy.mirror.file),now,now);utimesSync(final,now,now);}catch{}holdMirrorV1(final);return {root:final,manifest};}
   rmSync(marker,{force:true});rmSync(final,{recursive:true,force:true});
  }
  mkdirSync(directory,{recursive:true,mode:0o700});
@@ -193,7 +207,8 @@ export function materializeClosedWorkspaceV1(workspace:ClosedWorkspaceV1,directo
   }
   writeFileSync(join(to,policy.manifest),workspace.manifest);writeFileSync(join(to,policy.lock),workspace.lock);
   settle(join(to,policy.manifest));lockWithinV1(readFileSync(join(to,policy.lock),"utf8"),workspace.lock);
-  try{renameSync(temporary,final);}catch(error){if(!existsSync(final))throw error;rmSync(temporary,{recursive:true,force:true});}
+  holdMirrorV1(temporary);
+  try{renameSync(temporary,final);}catch(error){if(!existsSync(final))throw error;rmSync(temporary,{recursive:true,force:true});holdMirrorV1(final);}
   writeFileSync(marker,workspace.digest);
  }catch(error){rmSync(temporary,{recursive:true,force:true});throw error;}
  collect(directory,name);

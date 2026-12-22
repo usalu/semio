@@ -1,0 +1,36 @@
+{
+  "attempts": [
+    "current-a",
+    "current-b"
+  ],
+  "events": [
+    {
+      "attempt": "old",
+      "kind": "remote-hit"
+    },
+    {
+      "attempt": "current-a",
+      "kind": "hit"
+    },
+    {
+      "attempt": "current-b",
+      "kind": "remote-hit"
+    },
+    {
+      "attempt": "other",
+      "kind": "hit"
+    },
+    {
+      "attempt": "current-a",
+      "kind": "miss"
+    }
+  ],
+  "expected": {
+    "local": 1,
+    "fleet": 1
+  },
+  "afterReplay": {
+    "local": 2,
+    "fleet": 2
+  }
+}

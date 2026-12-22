@@ -23,6 +23,23 @@ fn vectors() -> Vec<Value> { fixture("🔣️.json")["vectors"].as_array().expec
 fn plan_json(plan: &Plan) -> Value { json!({"keep": plan.keep.iter().map(|(path, why)| json!({"path": path, "why": why})).collect::<Vec<_>>(), "remove": plan.remove.iter().map(|(path, reason)| json!({"path": path, "reason": reason})).collect::<Vec<_>>()}) }
 fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 }
 
+/// 📜️ Every name the collector's sources read (found by the oracle of `🐍️policy.py`) exists with the type it is read as in the policy this test binary embeds, so a stale or incomplete policy fails here and not in a collection.
+#[test]
+fn every_policy_name_the_collector_reads_exists_with_its_type() {
+    let _serial = serial();
+    let answer = Command::new("python3").arg("-I").arg(here().join("🧪️tests/🐍️policy.py")).output().expect("python3");
+    assert!(answer.status.success(), "{}", String::from_utf8_lossy(&answer.stderr));
+    let report: Value = serde_json::from_slice(&answer.stdout).expect("reads");
+    assert_eq!(report["dynamic"], json!([]), "a policy name no scan can follow");
+    let reads = report["reads"].as_array().expect("reads");
+    assert!(reads.iter().any(|read| read["path"] == json!(["apply", "measureThreads"])));
+    let missing: Vec<String> = reads.iter().filter(|read| {
+        let value = read["path"].as_array().expect("path").iter().try_fold(policy(), |value, part| value.get(part.as_str().expect("part")));
+        !value.is_some_and(|value| match read["type"].as_str().expect("type") { "count" => value.is_u64(), "number" => value.is_number(), "word" => value.is_string(), "list" => value.is_array(), _ => !value.is_null() })
+    }).map(|read| format!("{} ({}) read by {}", read["path"], read["type"], read["file"])).collect();
+    assert!(missing.is_empty(), "{missing:#?}");
+}
+
 #[test]
 fn the_planner_answers_every_vector() {
     let _serial = serial();

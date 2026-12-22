@@ -1,0 +1,162 @@
+[
+  {
+    "formula": "BIN2DEC(1100100)",
+    "result": 100
+  },
+  {
+    "formula": "BIN2DEC(1111111111)",
+    "result": -1
+  },
+  {
+    "formula": "BIN2DEC(102)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "BIN2HEX(11111011,4)",
+    "result": "00FB"
+  },
+  {
+    "formula": "BIN2HEX(1111111111)",
+    "result": "FFFFFFFFFF"
+  },
+  {
+    "formula": "BIN2OCT(1001,3)",
+    "result": "011"
+  },
+  {
+    "formula": "DEC2BIN(-100)",
+    "result": "1110011100"
+  },
+  {
+    "formula": "DEC2BIN(512)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "DEC2BIN(9,4)",
+    "result": "1001"
+  },
+  {
+    "formula": "DEC2HEX(-54)",
+    "result": "FFFFFFFFCA"
+  },
+  {
+    "formula": "DEC2HEX(100,4)",
+    "result": "0064"
+  },
+  {
+    "formula": "DEC2OCT(-100)",
+    "result": "7777777634"
+  },
+  {
+    "formula": "HEX2BIN(\"F\",8)",
+    "result": "00001111"
+  },
+  {
+    "formula": "HEX2BIN(\"FFFFFFFFFF\")",
+    "result": "1111111111"
+  },
+  {
+    "formula": "HEX2DEC(\"8000000000\")",
+    "result": -549755813888
+  },
+  {
+    "formula": "HEX2OCT(\"F\",3)",
+    "result": "017"
+  },
+  {
+    "formula": "OCT2BIN(\"7777777777\")",
+    "result": "1111111111"
+  },
+  {
+    "formula": "OCT2DEC(\"7777777777\")",
+    "result": -1
+  },
+  {
+    "formula": "OCT2HEX(\"77\")",
+    "result": "3F"
+  },
+  {
+    "formula": "BASE(100,2,10)",
+    "result": "0001100100"
+  },
+  {
+    "formula": "BASE(35,36)",
+    "result": "Z"
+  },
+  {
+    "formula": "BASE(0,16)",
+    "result": "0"
+  },
+  {
+    "formula": "DECIMAL(\"FF\",16)",
+    "result": 255
+  },
+  {
+    "formula": "DECIMAL(\"zz\",36)",
+    "result": 1295
+  },
+  {
+    "formula": "DECIMAL(\"X\",16)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "BITAND(13,11)",
+    "result": 9
+  },
+  {
+    "formula": "BITOR(13,11)",
+    "result": 15
+  },
+  {
+    "formula": "BITXOR(13,11)",
+    "result": 6
+  },
+  {
+    "formula": "BITAND(-1,5)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "BITLSHIFT(4,2)",
+    "result": 16
+  },
+  {
+    "formula": "BITLSHIFT(13,-2)",
+    "result": 3
+  },
+  {
+    "formula": "BITRSHIFT(13,2)",
+    "result": 3
+  },
+  {
+    "formula": "BITRSHIFT(4,-2)",
+    "result": 16
+  },
+  {
+    "formula": "BITLSHIFT(1,48)",
+    "result": 281474976710656
+  },
+  {
+    "formula": "DELTA(3,3)",
+    "result": 1
+  },
+  {
+    "formula": "DELTA(3)",
+    "result": 0
+  },
+  {
+    "formula": "GESTEP(-0.1)",
+    "result": 0
+  },
+  {
+    "formula": "GESTEP(4,4)",
+    "result": 1
+  },
+  {
+    "formula": "BITLSHIFT(1,54)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "BITLSHIFT(281474976710656,1)",
+    "result": "#NUM!"
+  }
+]

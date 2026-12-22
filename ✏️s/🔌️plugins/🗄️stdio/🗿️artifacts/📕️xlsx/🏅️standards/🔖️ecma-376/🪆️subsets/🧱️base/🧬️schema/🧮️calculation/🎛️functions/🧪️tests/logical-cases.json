@@ -1,0 +1,79 @@
+[
+  {
+    "formula": "IFNA(NA(),42)",
+    "result": 42
+  },
+  {
+    "formula": "IFNA(1/0,42)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "IFNA(17,1/0)",
+    "result": 17
+  },
+  {
+    "formula": "CHOOSE(2,1/0,42,NA())",
+    "result": 42
+  },
+  {
+    "formula": "CHOOSE(2.7,1,2,3)",
+    "result": 2
+  },
+  {
+    "formula": "CHOOSE(0,40,50)",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "XOR(TRUE,TRUE,FALSE)",
+    "result": false
+  },
+  {
+    "formula": "XOR(TRUE,FALSE,FALSE)",
+    "result": true
+  },
+  {
+    "formula": "TRUE()",
+    "result": true
+  },
+  {
+    "formula": "FALSE()",
+    "result": false
+  },
+  {
+    "formula": "IFS(FALSE,1,TRUE,2,TRUE,3)",
+    "result": 2
+  },
+  {
+    "formula": "IFS(FALSE,1,FALSE,2)",
+    "result": "#N/A"
+  },
+  {
+    "formula": "IFS(\"TRUE\",5)",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "IFS(TRUE,1/0)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "SWITCH(2,1,10,2,20,2,30,99)",
+    "result": 20
+  },
+  {
+    "formula": "SWITCH(\"Alpha\",\"alpha\",11,12)",
+    "result": 11,
+    "oracleFormula": "SWITCH(LOWER(\"Alpha\"),LOWER(\"alpha\"),11,12)"
+  },
+  {
+    "formula": "SWITCH(3,1,10,2,20,30)",
+    "result": 30
+  },
+  {
+    "formula": "SWITCH(3,1,10,2,20)",
+    "result": "#N/A"
+  },
+  {
+    "formula": "SWITCH(1,\"1\",9,4)",
+    "result": 4
+  }
+]

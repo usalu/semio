@@ -639,17 +639,25 @@ func (h Host) Execute(ctx context.Context, root, kind string, args []string) (co
 				return talk.fail(Failure{ID: "cancelled"})
 			}
 			var failure Failure
-			if asFailure(err, &failure) {
+			foreign := asFailure(err, &failure) && failure.ID == "namespaceForeignState"
+			if asFailure(err, &failure) && !foreign {
 				return talk.fail(err)
 			}
 			values := map[string]string{"reason": err.Error(), "command": RepairCommand}
 			operation, free := NamedOperation(OperationsWithoutDependencies(root, registry), args)
 			if kind != "build" || !free {
+				if foreign {
+					return talk.fail(err)
+				}
 				return talk.failWith("namespaceUnusable", values)
 			}
 			values["operation"] = operation
 			if talk.choose() {
-				h.Stderr(talk.text("namespaceBypassed", values))
+				if foreign {
+					h.Stderr(talk.text(failure.ID, failure.Values))
+				} else {
+					h.Stderr(talk.text("namespaceBypassed", values))
+				}
 			}
 		}
 	}

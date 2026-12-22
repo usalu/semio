@@ -8,7 +8,15 @@ import {join} from "node:path";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 import receiptMisses from "./receipt-misses.json" with {type:"json"};
-import {captureSchedulerReceiptV1,detachSchedulerExecutableV1,inspectSchedulerReceiptExecutablesV1,schedulerReceiptMissLineV1,readSchedulerReceiptV1,schedulerIdentityV1,schedulerDirectoriesV1,schedulerAvailableDirectoriesV1,schedulerInputsV1,schedulerSourceDigestV1,schedulerExecutableMatchesV1,schedulerSelectedManifestV1,schedulerReceiptHoldsV1,writeSchedulerReceiptV1,type SchedulerReceiptV1} from "../🟦️.ts";
+import {captureSchedulerReceiptV1,detachSchedulerExecutableV1,inspectCapturedSchedulerReceiptV1,inspectSchedulerReceiptExecutablesV1,schedulerReceiptMissLineV1,readSchedulerReceiptV1,schedulerIdentityV1,schedulerDirectoriesV1,schedulerAvailableDirectoriesV1,schedulerInputsV1,schedulerSourceDigestV1,schedulerExecutableMatchesV1,schedulerSelectedManifestV1,schedulerReceiptHoldsV1,writeSchedulerReceiptV1,type SchedulerReceiptV1} from "../🟦️.ts";
+import capturedCases from "./captured.json" with {type:"json"};
+
+test("captured scheduler receipt binds source bytes, compiler and executable",()=>{
+ const root=mkdtempSync(join(tmpdir(),"scheduler-captured-")),db=new Database(":memory:");
+ try{const live=join(root,"live"),held=join(root,"held"),binary=join(root,"scheduler"),file=join(root,"receipt");for(const dir of [live,held]){mkdirSync(join(dir,"src"),{recursive:true});writeFileSync(join(dir,"Cargo.toml"),fixture.manifest);writeFileSync(join(dir,"Cargo.lock"),fixture.lock);writeFileSync(join(dir,"src","bin.rs"),fixture.source);}writeFileSync(binary,"binary");const identity=schedulerIdentityV1("toolchain",{}),receipt=captureSchedulerReceiptV1(identity,join(live,"Cargo.toml"),new Map([["semio-build-scheduler",binary]]))!;writeSchedulerReceiptV1(file,receipt);
+  for(const row of capturedCases){writeFileSync(join(held,"src","bin.rs"),fixture.source+(row.same?"":" changed"));const actual=inspectCapturedSchedulerReceiptV1(file,row.identity?identity:"foreign",join(held,"Cargo.toml"),()=>row.binary);const oracle=db.query("select ?1 and ?2 and ?3 accepted").get(row.same,row.identity,row.binary) as {accepted:number};expect(Boolean(actual.value),row.name).toBe(row.accepted);expect(Boolean(actual.value),row.name).toBe(Boolean(oracle.accepted));}
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
+});
 
 const pause=()=>new Promise<void>(done=>setTimeout(done,15));
 for(const row of fixture.environment)test("scheduler identity: "+row.name,()=>{expect(schedulerIdentityV1("t",row.left)===schedulerIdentityV1("t",row.right)).toBe(row.equal);});

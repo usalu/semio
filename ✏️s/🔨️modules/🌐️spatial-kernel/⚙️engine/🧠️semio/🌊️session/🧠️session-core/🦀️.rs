@@ -1686,6 +1686,32 @@ pub fn plan_mesh_export(&self, handle: &str, tolerance: f64, format: brep_engine
     self.with_original_geometry_query(|kernel| NativeMeshExport::plan(kernel, handle, tolerance, format))
 }
 
+/// 🎟️ Admits exact certified BRep edges under the live session kernel.
+pub fn plan_brep_payload(&self, handle: &str) -> Result<CertifiedBrepPayload, ValueError> {
+    self.with_original_geometry_query(|kernel| CertifiedBrepPayload::plan(kernel, handle))
+}
+
+pub fn brep_payload_demand(&self, handle: &str, payload: &CertifiedBrepPayload, copy: usize) -> Result<RetirementDemand, ValueError> {
+    self.with_original_geometry_query(|kernel| payload.demand(kernel, handle, copy))
+}
+
+pub fn step_brep_payload(&self, handle: &str, payload: &mut CertifiedBrepPayload, output: &mut [u8], effect: &mut RetainedAllocationEffect) -> Result<(bool, RetainedCloneProgress), ValueError> {
+    self.with_original_geometry_query(|kernel| payload.step(kernel, handle, output, effect))
+}
+
+/// 🎟️ Admits a certified source to retained GLB publication.
+pub fn plan_glb_export(&self, handle: &str, tolerance: f64) -> Result<NativeGlbExport, ValueError> {
+    self.with_original_geometry_query(|kernel| NativeGlbExport::plan(kernel, handle, tolerance))
+}
+
+pub fn glb_export_demand(&self, handle: &str, export: &NativeGlbExport, copy: usize) -> Result<RetirementDemand, ValueError> {
+    self.with_original_geometry_query(|kernel| export.demand(kernel, handle, copy))
+}
+
+pub fn step_glb_export(&self, handle: &str, export: &mut NativeGlbExport, output: &mut [u8], effect: &mut RetainedAllocationEffect) -> Result<(bool, RetainedCloneProgress), ValueError> {
+    self.with_original_geometry_query(|kernel| export.step(kernel, handle, output, effect))
+}
+
 pub fn mesh_export_demand(&self, handle: &str, export: &NativeMeshExport) -> Result<RetirementDemand, ValueError> {
     self.with_original_geometry_query(|kernel| export.demand(kernel, handle))
 }

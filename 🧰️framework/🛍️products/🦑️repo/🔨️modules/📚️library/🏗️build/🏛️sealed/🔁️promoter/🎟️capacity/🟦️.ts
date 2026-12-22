@@ -16,7 +16,7 @@ export type PublicationDueV1=(()=>Promise<void>)&Readonly<{mode:()=>PublicationM
 export type PublicationDueLikeV1=(()=>Promise<void>)&Partial<Readonly<{mode:()=>PublicationModeV1}>>;
 /** 🧩️ Whether the publication behind `due` runs segmented; a `due` of a caller that knows no modes never does. */
 export const publicationSegmentedV1=(due:PublicationDueLikeV1|undefined):boolean=>due?.mode?.()==="segmented";
-type Ports=Readonly<{background?:boolean;rules?:PublicationRulesV1;phased?:boolean;check?:(directory:string,megabytes:number,ceilingMegabytes:number)=>number;read?:typeof readLiveHostCapacityReservationV1;reserve?:typeof reserveRootCommandCapacityV1;declare?:typeof declareHostCapacityNeedV1;upgrade?:typeof upgradeBuildCapacityV1;size?:(directory:string,environment:Environment,megabytes:number)=>PublicationSizeV1;guard?:(environment:Environment,signal:AbortSignal,directory:string,learn?:(peakMegabytes:number,outgrown:boolean)=>void)=>Promise<Readonly<{signal:AbortSignal;close:()=>void}>|undefined>}>;
+type Ports=Readonly<{background?:boolean;rules?:PublicationRulesV1;phased?:boolean;progressiveGrowth?:boolean;check?:(directory:string,megabytes:number,ceilingMegabytes:number)=>number;read?:typeof readLiveHostCapacityReservationV1;reserve?:typeof reserveRootCommandCapacityV1;declare?:typeof declareHostCapacityNeedV1;upgrade?:typeof upgradeBuildCapacityV1;size?:(directory:string,environment:Environment,megabytes:number)=>PublicationSizeV1;guard?:(environment:Environment,signal:AbortSignal,directory:string,learn?:(peakMegabytes:number,outgrown:boolean)=>void)=>Promise<Readonly<{signal:AbortSignal;close:()=>void}>|undefined>}>;
 
 const PUBLICATION_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication"),CHECK_LINEAGE_V1=hostEstimateLineageV1("command","tooling-check"),STOPPED_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication-stopped"),SEGMENTED_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication-segmented");
 
@@ -114,7 +114,7 @@ export async function withSealedPromotionCapacityV1<T>(environment:Environment,w
      await degradingV1({...size,segmentMegabytes:size.megabytes},rules,actual,async(megabytes,rung)=>{
       if(!(ports.declare??declareHostCapacityNeedV1)(admitted,megabytes))throw new RangeError("Cannot declare the publication capacity need. / Der Speicherbedarf für die Veröffentlichung kann nicht angemeldet werden.");
       if(await (ports.upgrade??upgradeBuildCapacityV1)(rung,admitted)==="absent")throw new RangeError("The tooling reservation is gone and cannot grow to the publication size. / Die Zusage für die Werkzeuge ist entfallen und kann nicht auf die Größe der Veröffentlichung wachsen.");
-     });
+     },ports.progressiveGrowth===true?watch:undefined);
      const live=(ports.read??readLiveHostCapacityReservationV1)(admitted,policy);
      mode=live!==undefined&&live.reservedMegabytes<need?"segmented":"full";published=true;
     })():Promise.resolve()),{mode:()=>mode});

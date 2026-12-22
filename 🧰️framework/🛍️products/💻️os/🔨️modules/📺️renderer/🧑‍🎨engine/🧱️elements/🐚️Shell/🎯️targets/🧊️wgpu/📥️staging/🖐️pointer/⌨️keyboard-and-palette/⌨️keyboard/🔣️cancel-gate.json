@@ -1,0 +1,74 @@
+{
+  "cases": [
+    {
+      "name": "idle",
+      "handle": 0,
+      "terrain": 0,
+      "stroke": 0,
+      "owed": 0,
+      "dialog": 0,
+      "focused": 0,
+      "abort": 0
+    },
+    {
+      "name": "handle",
+      "handle": 1,
+      "terrain": 0,
+      "stroke": 0,
+      "owed": 0,
+      "dialog": 1,
+      "focused": 0,
+      "abort": 1
+    },
+    {
+      "name": "terrain",
+      "handle": 0,
+      "terrain": 1,
+      "stroke": 1,
+      "owed": 0,
+      "dialog": 1,
+      "focused": 0,
+      "abort": 1
+    },
+    {
+      "name": "terrain-disabled",
+      "handle": 0,
+      "terrain": 0,
+      "stroke": 1,
+      "owed": 0,
+      "dialog": 0,
+      "focused": 0,
+      "abort": 0
+    },
+    {
+      "name": "owed-focused",
+      "handle": 0,
+      "terrain": 0,
+      "stroke": 0,
+      "owed": 1,
+      "dialog": 0,
+      "focused": 1,
+      "abort": 1
+    },
+    {
+      "name": "owed-foreign",
+      "handle": 0,
+      "terrain": 0,
+      "stroke": 0,
+      "owed": 1,
+      "dialog": 0,
+      "focused": 0,
+      "abort": 0
+    },
+    {
+      "name": "owed-modal",
+      "handle": 0,
+      "terrain": 0,
+      "stroke": 0,
+      "owed": 1,
+      "dialog": 1,
+      "focused": 1,
+      "abort": 0
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 //! 💾️ Loads the scheduler owner's checkpoint and journal without taking its writer lock.
 
-use super::{number, policy, rank, service_cost, store_protocol, text, Environment};
+use super::{number, policy, rank, service_cost, store_protocol, text, Environment, SCHEMA};
 use serde_json::{json, Value};
 use std::fs::File;
 use std::io::{self, Read};
@@ -44,9 +44,27 @@ fn read_checkpoint(path: &Path) -> Result<(u64, Value), &'static str> {
     let mut wire: Value = serde_json::from_slice(&bytes).map_err(|_| "checkpointUnreadable")?;
     let n = wire["n"].as_u64().ok_or("checkpointShape")?;
     let state = wire["state"].take();
+    if writer_version(&state).is_some() { return Err("checkpointWriterVersion"); }
     if state["version"] != 1 || state["seq"].as_u64().is_none() || state["virtualTime"].as_u64().is_none()
         || !["jobs","ticketJob","keyJob","agents"].iter().all(|field| state[*field].is_object()) || !state["finished"].is_array() { return Err("checkpointShape"); }
     Ok((n, state))
+}
+
+fn writer_version(state: &Value) -> Option<u64> {
+    state["version"].as_u64().filter(|found| *found != number(&store_protocol()["recordVersion"]))
+}
+
+fn known_event(kind: &str) -> bool {
+    SCHEMA["definitions"]["Event"]["oneOf"].as_array().is_some_and(|rows| rows.iter().any(|row| row["properties"]["type"]["const"] == kind))
+}
+
+/// 🚧️ Names the writer of scheduler records this binary cannot interpret: a checkpoint version or a journal event kind that its compiled schema does not declare.
+pub fn incompatible_writer(directory: &Path) -> Option<String> {
+    let checkpoint = read(&directory.join(text(&store_protocol()["checkpoint"])))?;
+    if let Some(found) = serde_json::from_slice::<Value>(&checkpoint).ok().and_then(|wire| writer_version(&wire["state"])) { return Some(format!("version {found}")); }
+    let journal = read(&directory.join(text(&store_protocol()["journal"])))?;
+    journal.split(|byte| *byte == b'\n').filter_map(|line| serde_json::from_slice::<Value>(line).ok())
+        .find_map(|row| row["e"]["type"].as_str().filter(|kind| !known_event(kind)).map(|kind| format!("event {kind}")))
 }
 
 pub fn load(directory: &Path) -> Option<Value> {
@@ -88,6 +106,7 @@ pub(super) fn try_load_journal(directory: &Path) -> Result<Journal, &'static str
                 if n == 0 || n >= 1 << 53 || previous.is_some_and(|prev| prev.checked_add(1) != Some(n)) { return Err("journalSequence"); }
                 previous = Some(n);
                 if n > sequence {
+                    if row["e"]["type"].as_str().is_some_and(|kind| !known_event(kind)) { return Err("journalWriterEvent"); }
                     if last.checked_add(1) != Some(n) { return Err("journalSequence"); }
                     apply(policy(), &mut state, &row["e"]).ok_or("eventRejected")?;
                     last = n;

@@ -51,3 +51,17 @@ test("arming the successor never releases the predecessor on a transport callbac
  offer.release();callback?.(null);expect(offer.state()).toBe("sending");
  expect(offer.receive({kind:"warden-armed-v1",...fields,pid:21},2)).toBe(false);expect(offer.state()).toBe("failed");
 });
+
+test("handover wire schemas reject malformed and extra identity fields",()=>{
+ const fields={pid:child,parent:owner.pid,start:owner.start,code};
+ for(const [validate,kind] of [[validReady,"warden-ready-v1"],[validArm,"warden-release-v1"],[validArmed,"warden-armed-v1"]] as const){
+  const value={kind,...fields};
+  expect(validate(value)).toBe(true);
+  expect(validate({...value,extra:true})).toBe(false);
+  expect(validate({...value,pid:0})).toBe(false);
+  expect(validate({...value,start:""})).toBe(false);
+  expect(validate({...value,code:"invalid"})).toBe(false);
+ }
+ expect(validClaim({...claim,extra:true})).toBe(false);
+ expect(validClaim({...claim,deadline:0})).toBe(false);
+});

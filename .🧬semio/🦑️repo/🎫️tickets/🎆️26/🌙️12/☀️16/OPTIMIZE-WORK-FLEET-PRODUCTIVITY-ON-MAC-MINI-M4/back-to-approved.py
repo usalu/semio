@@ -24,10 +24,10 @@ def events(since):
     return out
 def service(): return next((f.get('tail') or [] for f in (call('log').get('result') or {}).get('files', []) if f['name'] == 'service'), [])
 b = boot()
-if 'publishes no native' not in open(glob.glob(V + o + '/ready-log-repo-mcp.txt')[0], errors='replace').read() and 'keeps the native daemon' not in open(glob.glob(V + o + '/ready-log-repo-mcp.txt')[0], errors='replace').read():
+if glob.glob(V + o + '/ready-log-repo-mcp.txt') and 'publishes no native' not in open(glob.glob(V + o + '/ready-log-repo-mcp.txt')[0], errors='replace').read() and 'keeps the native daemon' not in open(glob.glob(V + o + '/ready-log-repo-mcp.txt')[0], errors='replace').read():
     gate = subprocess.run([S + 'mc.sh', o, 'read', json.dumps({'paths': ['🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🟦️.ts']}, ensure_ascii=False)], capture_output=True, text=True, env={**os.environ, 'CAP': '9000000'}).stdout
     if 'nativeReleaseOriginV1' not in __import__('base64').b64decode((re.search(r'"base64":"([^"]+)"', gate) or [None, ''])[1] or '').decode(errors='replace'): stop('the worker does not have the release gate of 20:41 yet')
-ready = json.load(open(V + o + '/ready.json'))
+ready = json.load(open(V + o + '/ready.json')) if os.path.exists(V + o + '/ready.json') else {}
 if ready.get('state') == 'running' and ready.get('stage') in ('repo-mcp', 'native'): stop('an install runs on the worker (stage ' + str(ready.get('stage')) + '); it could stage its own build again')
 if call('sync-off').get('ok') is not True: stop('sync-off refused')
 subprocess.run(['python3', HERE + '/unpublished-refresh.py', o], timeout=600)

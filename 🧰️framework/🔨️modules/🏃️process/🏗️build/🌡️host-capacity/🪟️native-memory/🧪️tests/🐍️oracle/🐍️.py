@@ -18,5 +18,6 @@ out={"sizes":{"status":struct.calcsize(STATUS),"entry":struct.calcsize(ENTRY),"c
  "status":[status(r) for r in request.get("status",[])],
  "entries":[entry(r) for r in request.get("entries",[])],
  "counters":[counters(r) for r in request.get("counters",[])],
- "commandLines":[command_line(r) for r in request.get("commandLines",[])]}
+ "commandLines":[command_line(r) for r in request.get("commandLines",[])],
+ "birthTimes":[struct.pack("<Q",116444736000000000+ms*10000).hex() for ms in request.get("birthEpochMs",[])]}
 json.dump(out,sys.stdout)

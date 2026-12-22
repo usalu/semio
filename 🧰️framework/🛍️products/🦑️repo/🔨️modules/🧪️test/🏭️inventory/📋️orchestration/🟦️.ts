@@ -61,7 +61,8 @@ export class InventoryScript extends Script {
       }
       const probe=await captureOwnedCommandResultV1(bridge.command,bridge.args,this.repoRoot,{control,output:{maximumBytes:16777216,maximumLines:65536},env:scriptInvocationEnvironment(this.invocation,{...process.env,SEMIO_MUTATION_ARTIFACT:manifest.artifact,SEMIO_MUTATION_STANDARD:manifest.standard,SEMIO_MUTATION_SUBSET:manifest.subset,SEMIO_MUTATION_SURFACE:manifest.surface??""})});
       if ((probe.status ?? 1) !== 0) {
-        console.error(`[inventory] ${coordinate}: bridge exited ${probe.status} — ${probe.stderr.trim().split("\n").slice(-3).join(" | ")}`);
+        const detail = probe.stderr.trim().replace(/\r?\n/gu, " | ") || "no stderr";
+        console.error(`[inventory] ${coordinate}: bridge exited ${probe.status} — ${detail.slice(0, 1000)}`);
         failed += 1;
         continue;
       }

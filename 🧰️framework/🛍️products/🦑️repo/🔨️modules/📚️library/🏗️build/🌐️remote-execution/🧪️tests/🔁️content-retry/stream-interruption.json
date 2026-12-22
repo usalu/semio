@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "name": "socket reset",
+      "message": "connection reset",
+      "code": 14
+    },
+    {
+      "name": "short response",
+      "message": "response terminated",
+      "code": 14
+    }
+  ]
+}

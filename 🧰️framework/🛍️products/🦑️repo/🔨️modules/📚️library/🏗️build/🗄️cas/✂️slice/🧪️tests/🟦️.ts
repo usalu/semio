@@ -123,3 +123,11 @@ test("batches run side by side up to `sliceConcurrency`, a whole pass visits eve
  await collectCasSlicesV1({root:second.root,policy:{...policy,sliceConcurrency:2},now:()=>NOW,signal:controller.signal,collect:stuck});
  expect((await readCasSliceStateV1(second.root)).cursor,"batches after the unfinished one do not move the cursor past it").toBe(0);
 });
+
+test("slices judge by the guard figure with the inflow since the last walk when it is larger than the measured figure, so writes never wait above the cap while slices see nothing to do",async()=>{
+ const {root,rows}=build(29,600,0),total=rows.reduce((sum,row)=>sum+row.size,0),policy={...CAS_POLICY_V1,capBytes:Math.floor(total*0.6),minimumCapBytes:1,minAgeMs:0,sliceMilliseconds:60_000,sliceShards:256};
+ writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes:10,atMs:NOW-60000,measuredBytes:Math.floor(total*0.3),measuredAtMs:NOW-1000}));
+ expect((await collectCasSlicesV1({root,policy,now:()=>NOW})).status).toBe("idle");
+ const guarded=await collectCasSlicesV1({root,policy,now:()=>NOW+policy.sliceCooldownMs+1,usedBytes:total});
+ expect(guarded.status).toBe("collected");expect(guarded.freedBytes).toBeGreaterThan(0);
+});

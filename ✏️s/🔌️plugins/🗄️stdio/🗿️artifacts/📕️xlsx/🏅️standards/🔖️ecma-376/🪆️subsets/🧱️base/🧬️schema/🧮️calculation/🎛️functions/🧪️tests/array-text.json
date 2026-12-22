@@ -1,0 +1,47 @@
+[
+  {
+    "formula": "ARRAYTOTEXT({1,2;3,4})",
+    "result": "1, 2, 3, 4",
+    "oracleFormula": "TEXTJOIN(\", \",FALSE,{1,2;3,4})"
+  },
+  {
+    "formula": "ARRAYTOTEXT({TRUE,#VALUE!;1234.01234,\"Seattle\";\"Hello\",\"1,123\"},1)",
+    "result": "{TRUE,#VALUE!;1234.01234,\"Seattle\";\"Hello\",\"1,123\"}",
+    "oracleFormula": "\"{\"&TEXTJOIN(\",\",FALSE,IF(TRUE,\"TRUE\",\"FALSE\"),IFERROR(#VALUE!,\"#VALUE!\"))&\";\"&TEXTJOIN(\",\",FALSE,1234.01234,\"\"\"Seattle\"\"\")&\";\"&TEXTJOIN(\",\",FALSE,\"\"\"Hello\"\"\",\"\"\"1,123\"\"\")&\"}\""
+  },
+  {
+    "formula": "ARRAYTOTEXT({TRUE,#VALUE!;1234.01234,\"Seattle\";\"Hello\",\"1,123\"},0)",
+    "result": "TRUE, #VALUE!, 1234.01234, Seattle, Hello, 1,123",
+    "oracleFormula": "TEXTJOIN(\", \",FALSE,IF(TRUE,\"TRUE\",\"FALSE\"),IFERROR(#VALUE!,\"#VALUE!\"),1234.01234,\"Seattle\",\"Hello\",\"1,123\")"
+  },
+  {
+    "formula": "ARRAYTOTEXT(A1:B2,1)",
+    "result": "{2,;\"x\",}",
+    "oracleFormula": "\"{\"&A1&\",\"&T(B1)&\";\"&CHAR(34)&A2&CHAR(34)&\",\"&T(B2)&\"}\""
+  },
+  {
+    "formula": "ARRAYTOTEXT(B1:B2,1)",
+    "result": "{;}",
+    "oracleFormula": "\"{\"&T(B1)&\";\"&T(B2)&\"}\""
+  },
+  {
+    "formula": "ARRAYTOTEXT(B1:B2,0)",
+    "result": ", ",
+    "oracleFormula": "T(B1)&\", \"&T(B2)"
+  },
+  {
+    "formula": "ARRAYTOTEXT({\"\"\"quote\"\"\",\"\"},1)",
+    "result": "{\"\"\"quote\"\"\",\"\"}",
+    "oracleFormula": "\"{\"&CHAR(34)&SUBSTITUTE(CHAR(34)&\"quote\"&CHAR(34),CHAR(34),REPT(CHAR(34),2))&CHAR(34)&\",\"&REPT(CHAR(34),2)&\"}\""
+  },
+  {
+    "formula": "ARRAYTOTEXT(SEQUENCE(2,2),1)",
+    "result": "{1,2;3,4}",
+    "oracleFormula": "\"{\"&TEXTJOIN(\",\",FALSE,1,2)&\";\"&TEXTJOIN(\",\",FALSE,3,4)&\"}\""
+  },
+  {
+    "formula": "ARRAYTOTEXT({1,2},2)",
+    "result": "#VALUE!",
+    "oracleFormula": "VALUE(\"bad\")"
+  }
+]

@@ -1,0 +1,5 @@
+# Focused Rust fleet test route
+
+The repository registers `fleet run test-file` with test capability, and its test-file router contains a Cargo runner. The public test-file schema selects files, not a named Rust test. The requested test is in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🎟️typed-operation-slots/🦀️.rs`, an included module; the read-only router dry run did not return promptly, so this exact file route and a one-test filter remain unproven. No remote execution was launched.
+
+At the 2026-12-21 live check, g1-m14 reported setup ready and registered with the scheduler. Host status reported 7,379 MB available and 24.9 GB disk free; its remote execution view had one running and one queued, so readiness and host capacity are not proof that this request would be admitted. m04, m10, m03 and m21 had stale readiness records; m06 withheld cargo, and m18 was still preparing. The default fleet readiness query could not read its store; the individual checks used the explicitly configured `/Volumes/semio-store`.

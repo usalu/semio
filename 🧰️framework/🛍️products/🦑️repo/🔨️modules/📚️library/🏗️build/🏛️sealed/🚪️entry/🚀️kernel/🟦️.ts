@@ -33,7 +33,7 @@ export async function runDoorKernelV1(workspace:string,argv:readonly string[],en
  const languages=sealedLanguagesV1(environment,policy),entry=doorKernelEntryV1(environment),store=partitionRootOfV1(workspace,environment),resolution=resolvePartitionPinV1(environment,partitionPinPortsV1(store,policy));
  if("refusal"in resolution)throw Error(sealedTextV1(languages,resolution.refusal,{},policy));
  try{
-  const pinned=pinnedCommandEnvironmentV1(environment,resolution,store),pointer=resolution.group.kernels.find(value=>value.entry===entry),kernelStore=sealedEntryOfV1(workspace,entry,policy);
+  const pinned=pinnedCommandEnvironmentV1(environment,resolution,store),pointer=resolution.group.kernels.find(value=>value.entry===entry),kernelStore=sealedEntryOfV1(store,entry,policy);
   if(!pointer)throw Error(sealedTextV1(languages,"partitionKernelMissing",{entry},policy));
   const loader=readSealedLoaderV1(kernelStore,pointer);
   if(loader===undefined)throw Error(sealedTextV1(languages,"partitionIncomplete",{entry},policy));

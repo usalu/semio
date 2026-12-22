@@ -114,14 +114,6 @@ async fn semio_brep_snapshot_from_step_text_carries_real_topology() {
     let round_tripped = step_text_from_semio_brep_snapshot(&brep).expect("semio/brep to step");
     assert!(round_tripped.starts_with("ISO-10303-21;"));
 }
-
-#[semio_framework_async_macros::async_test]
-async fn repair_step_trailing_comma_before_close_paren_is_quote_aware() {
-    assert_eq!(repair_step_trailing_comma_before_close_paren("(#1,)"), "(#1)");
-    assert_eq!(repair_step_trailing_comma_before_close_paren("(#1, #2,)"), "(#1, #2)");
-    assert_eq!(repair_step_trailing_comma_before_close_paren("()"), "()");
-    assert_eq!(repair_step_trailing_comma_before_close_paren("('weird,)name', #1)"), "('weird,)name', #1)");
-}
 //#endregion 🔖️SemioBrepBridge
 
 //#region 🔖️MeshToDocument

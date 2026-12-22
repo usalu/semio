@@ -41,8 +41,8 @@ class MockDashboard(http.server.BaseHTTPRequestHandler):
         fixture = {"error": "temporarily unavailable"} if status == 503 else {
             "nodes": [{"id": "local", "os": "Fixture OS", "cpu": request * 10,
                        "memory": 42, "power": 16, "at": request, "blockers": []}],
-            "samples": [{"node": "local", "cpu": 10, "memory": 40, "power": 14},
-                        {"node": "local", "cpu": 20, "memory": 44, "power": 18}],
+            "samples": [{"node": "local", "at":1,"cpu": 10, "memory": 40, "power": 14},
+                        {"node": "local", "at":2,"cpu": 20, "memory": 44, "power": 18}],
             "clients": ["codex"],
             "projects": ["fixture"],
         }
@@ -70,6 +70,7 @@ def await_call(number, timeout=3):
 class Terminal:
     def __init__(self, base, data, plain=False):
         self.master, self.slave = pty.openpty()
+        self.plain = plain
         self.before = termios.tcgetattr(self.slave)
         self.output = bytearray()
         env = os.environ.copy()
@@ -97,7 +98,9 @@ class Terminal:
         assert needle in self.output, self.output.decode(errors="replace")[-2000:]
 
     def quit(self):
-        self.send("q\n")
+        self.send("q\n" if self.plain else "q")
+        if not self.plain:
+            self.wait("\x1b[?1049l")
         assert self.process.wait(timeout=1) == 0
         assert self.before == termios.tcgetattr(self.slave), "terminal settings were not restored"
 
@@ -117,30 +120,32 @@ with http.server.ThreadingHTTPServer(("127.0.0.1", 0), MockDashboard) as server:
         try:
             terminal.wait("Refreshing")
             await_call(1)
-            terminal.send("d")
-            terminal.wait("> d")
+            terminal.send("L")
+            terminal.wait("Übersicht")
             first.set()
-            terminal.wait("CPU 10.0%")
-            terminal.send("e\n")
-            terminal.wait("Flottenübersicht")
+            terminal.wait("10.0%")
             terminal.wait("Mittel 15.0%")
             terminal.wait("Max 20.0%")
-            terminal.send("retry\n")
+            terminal.output.clear()
+            terminal.send("r")
+            terminal.wait("Wird aktualisiert")
             await_call(2)
-            terminal.send(b"\x03")
-            terminal.wait("Aktualisierung abgebrochen")
+            terminal.send("p")
+            terminal.wait("Pause · r")
             stalled.set()
-            terminal.send("retry\n")
+            terminal.output.clear()
+            terminal.send("r")
+            terminal.wait("temporarily unavailable")
             await_call(3)
-            terminal.wait("Aktualisierung fehlgeschlagen")
-            await_call(4, timeout=8)
-            terminal.wait("CPU 40.0%")
-            assert b"CPU 20.0%  RAM" not in terminal.output
-            terminal.send("at 100\n")
+            terminal.wait("40.0%",timeout=9)
+            await_call(4)
+            terminal.send("t\x15100\r")
+            terminal.output.clear()
+            terminal.wait("Wird aktualisiert")
             await_call(5)
             assert calls[4] == "/api/state?at=100", calls
             terminal.quit()
-            print("Enhanced terminal: live refresh, partial input, German stats, cancel, retry, history, responsive quit and TTY restoration passed")
+            print("Enhanced terminal: live refresh, keyboard navigation, German stats, cancel, retry, history, responsive quit and TTY restoration passed")
         finally:
             last.set()
             terminal.close()

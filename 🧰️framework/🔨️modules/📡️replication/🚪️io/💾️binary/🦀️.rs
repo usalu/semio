@@ -26,6 +26,8 @@ pub trait OpBinaryReceiving: OpBinary + semio_framework_value::retirement::Retir
 }
 /// 📩️ Retains original parse, typed binding and output custody across bounded native loans.
 pub trait OpBinaryReceivingCursor<M:OpBinaryReceiving>:semio_framework_value::retirement::RetireOwned{
+    /// 📍️ Optional original receiving frontier for diagnostics.
+    fn diagnostic_progress(&self)->Option<(u8,usize,usize)>{None}
     fn demands(&self,source:&[u8],maximum_copy_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>;
     /// ⛽️ Work units one native step may spend; the funded effect records the actual performed work.
     const STEP_WORK:u64=1;

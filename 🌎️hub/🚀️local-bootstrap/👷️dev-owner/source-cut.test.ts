@@ -3,7 +3,7 @@ import Ajv from "ajv";
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync,readFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import ts from "typescript";
-import {fileURLToPath} from "node:url";
+import {tmpdir} from "node:os";
 import schema from "../../🗿️artifact-authority/🔏️trusted-catalog/🧬️schema/🔣️.json";
 import fixture from "./source-cut.fixture.json";
 import {trustedBootstrapReadCurrentPointer} from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🔄️rotation-and-current-pointer/🟦️.ts";
@@ -15,7 +15,7 @@ test("publication schema admits a real source binding and refuses malformed clai
  for(const [name,value] of [["TrustedCatalogCurrentPointerV1",pointer],["TrustedCatalogPublicationCommandV1",command]] as const){expect(check(name,value)).toBe(true);expect(check(name,{...value,sourceCutDigest:"bad"})).toBe(false);}
 });
 test("canonical native pointer retains its source identity",()=>{
- const base=fileURLToPath(new URL("../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/",import.meta.url));
+ const base=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();
  const root=mkdtempSync(join(base,"source-pointer-"));try{const dir=join(root,"trusted-catalog");mkdirSync(dir);writeFileSync(join(dir,"current.json"),JSON.stringify(pointer)+"\n");expect(trustedBootstrapReadCurrentPointer(root)?.pointer).toEqual(pointer);}
  finally{rmSync(root,{recursive:true,force:true});}
 });
@@ -34,6 +34,6 @@ test("four-package retained owner routes publication through the source-bound si
  const selected=trustedBootstrapSelectPackages("stdio,gis,space,process");expect(selected.map(row=>row.pluginId).sort()).toEqual(["gis","process","space","stdio"]);
  const owner=readFileSync(new URL("./🟦️.ts",import.meta.url),"utf8"),material=readFileSync(new URL("../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts",import.meta.url),"utf8"),publication=readFileSync(new URL("../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts",import.meta.url),"utf8");
  expect(owner).toContain("withRetainedMaterializedTrustedCatalogBundleV1(host,context.control,selection");
- expect(material).toContain("validateAndPublishTrustedStdioGisCandidate(host,phase,receipt,undefined,sourceRoot)");
+ expect(material).toContain("validateAndPublishTrustedStdioGisCandidate(host,phase,receipt,undefined,sourceRoot,value=>");
  expect(publication).toContain("withTrustedPublicationSourceV1(host,phaseControl,sourceRoot");expect(publication).toContain("publishTrustedBootstrapCurrent(host,actual,receipt,validationRoot,expectedCurrent,sourceCutDigest)");
 });

@@ -1,0 +1,5 @@
+[
+  { "preview": 18, "raster": 18, "business": 3, "caller": 3, "fault": null },
+  { "preview": 18, "raster": 17, "business": 3, "caller": 3, "fault": "raster producer generation is stale" },
+  { "preview": 18, "raster": 18, "business": 3, "caller": 4, "fault": "prepared render generation is stale" }
+]

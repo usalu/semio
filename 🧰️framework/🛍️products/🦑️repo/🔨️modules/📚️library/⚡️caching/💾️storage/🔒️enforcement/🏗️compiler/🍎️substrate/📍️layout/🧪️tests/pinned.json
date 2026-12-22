@@ -1,0 +1,75 @@
+{
+  "unitBytes": 1048576,
+  "workspaceMiB": 4096,
+  "artifactMiB": 1024,
+  "declaredMiB": 98305,
+  "pinned": [
+    {
+      "id": "committed child keeps its own size",
+      "receipt": true,
+      "image": {
+        "filesystemBytes": 12348030976,
+        "maximumPhysicalBytes": 12349079552
+      },
+      "filesystemMiB": 11776
+    },
+    {
+      "id": "larger committed child keeps its own size",
+      "receipt": true,
+      "image": {
+        "filesystemBytes": 16000221184,
+        "maximumPhysicalBytes": 16001269760
+      },
+      "filesystemMiB": 15259
+    },
+    {
+      "id": "child without a receipt is not committed",
+      "receipt": false,
+      "image": {
+        "filesystemBytes": 12348030976,
+        "maximumPhysicalBytes": 12349079552
+      }
+    },
+    {
+      "id": "torn record",
+      "receipt": true,
+      "image": "{torn"
+    },
+    {
+      "id": "record without headroom unit",
+      "receipt": true,
+      "image": {
+        "filesystemBytes": 12348030976,
+        "maximumPhysicalBytes": 12348030976
+      }
+    },
+    {
+      "id": "record below the payload",
+      "receipt": true,
+      "image": {
+        "filesystemBytes": 1048576,
+        "maximumPhysicalBytes": 2097152
+      }
+    }
+  ],
+  "undersized": [
+    {
+      "id": "pinned below the quote",
+      "pinnedMiB": 11776,
+      "quotedMiB": 15360,
+      "undersized": true
+    },
+    {
+      "id": "pinned equals the quote",
+      "pinnedMiB": 15360,
+      "quotedMiB": 15360,
+      "undersized": false
+    },
+    {
+      "id": "pinned above the quote",
+      "pinnedMiB": 16384,
+      "quotedMiB": 15360,
+      "undersized": false
+    }
+  ]
+}

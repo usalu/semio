@@ -1,4 +1,5 @@
-import {dirname,relative,resolve,sep} from "node:path";
+import {access,readFile} from "node:fs/promises";
+import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {DESCRIPTOR_EMITTER_MANIFEST_V1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import {frameworkOsEngineBindingsV1,frameworkOsEngineFacetV1,frameworkOsEngineSourceOwnersV1} from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
 import {loadDevContribution} from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🧩️contribution/📥️loading/🟦️.ts";
@@ -9,6 +10,77 @@ import {playgroundGeneratedScanPortsV1} from "../🟦️.ts";
 
 const PLAYGROUND_FONT_TOOL_V1 = "🧰️framework/🔨️modules/🖼️canvas/🔤️fonts/📦️packages/🦀️rust";
 const PLAYGROUND_NATIVE_TRANSPILE_V1 = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile";
+
+/** 🏭️ Names declared project-local generators with explicit outputs. */
+export function reactPlaygroundProjectTargetsV1(projects: readonly unknown[]): readonly (readonly string[])[] {
+  const targets = new Set<string>();
+  for (const value of projects) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid playground project");
+    const project = value as {name?:unknown;targets?:Record<string,{outputs?:unknown}>;metadata?:{semio?:{playgroundGeneratedTargets?:unknown}}};
+    const declared = project.metadata?.semio?.playgroundGeneratedTargets;
+    if (declared === undefined) continue;
+    if (typeof project.name !== "string" || !/^@?[A-Za-z0-9][A-Za-z0-9@/_.-]*$/.test(project.name) || !Array.isArray(declared) || !declared.length || new Set(declared).size !== declared.length) throw new Error("Invalid playground generated targets");
+    for (const target of declared) {
+      const outputs = typeof target === "string" ? project.targets?.[target]?.outputs : undefined;
+      if (typeof target !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(target) || !Array.isArray(outputs) || !outputs.length || outputs.some(output => typeof output !== "string" || !output)) throw new Error("Invalid playground generated target");
+      targets.add(`${project.name}:${target}`);
+    }
+  }
+  return [...targets].sort().map(target => Object.freeze(["run", target]));
+}
+
+type ProjectV1 = {name:string;targets:Record<string,{outputs:string[]}>;metadata?:{semio?:{playgroundGeneratedTargets?:string[]}}};
+type ProjectRowV1 = Readonly<{directory:string;project:ProjectV1}>;
+type ProjectOutputV1 = Readonly<{request:readonly string[];outputs:readonly string[]}>;
+
+async function reactPlaygroundAncestorProjectsV1(workspace:string, entry:string, signal?:AbortSignal):Promise<readonly ProjectRowV1[]> {
+  const root=resolve(workspace), file=resolve(root,entry), tail=relative(root,file);
+  if (!tail || isAbsolute(tail) || tail === ".." || tail.startsWith(`..${sep}`)) throw new Error("Playground entry outside workspace");
+  const projects:ProjectRowV1[]=[];
+  for(let directory=dirname(file);;directory=dirname(directory)) {
+    signal?.throwIfAborted();
+    try { projects.push({directory,project:JSON.parse(await readFile(join(directory,"📋️project.json"),"utf8"))}); }
+    catch(error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+    if(directory===root) break;
+  }
+  return projects;
+}
+
+/** 🧭️ Collects generator declarations from the selected entry's project ancestors. */
+export async function reactPlaygroundAncestorTargetsV1(workspace:string, entry:string, signal?:AbortSignal):Promise<readonly (readonly string[])[]> {
+  return reactPlaygroundProjectTargetsV1((await reactPlaygroundAncestorProjectsV1(workspace,entry,signal)).map(row=>row.project));
+}
+
+/** ⏳️ Selects only project generators whose explicitly declared output is missing. */
+export async function reactPlaygroundPendingProjectsV1(rows:readonly ProjectOutputV1[], present:(path:string)=>Promise<boolean>):Promise<readonly (readonly string[])[]> {
+  const pending:(readonly string[])[]=[];
+  for(const row of rows) if((await Promise.all(row.outputs.map(present))).some(value=>!value)) pending.push(row.request);
+  return pending;
+}
+
+/** 🏭️ Splits immediately needed browser outputs from Rust prerequisites without dropping their launch authority. */
+export async function reactPlaygroundGeneratedWorkV1(workspace:string,entry:string,requests:readonly (readonly string[])[],signal?:AbortSignal):Promise<Readonly<{immediate:readonly (readonly string[])[];remaining:readonly (readonly string[])[]}>> {
+  const root=resolve(workspace), projects=await reactPlaygroundAncestorProjectsV1(root,entry,signal), rows:ProjectOutputV1[]=[];
+  for(const {directory,project} of projects) {
+    for(const request of reactPlaygroundProjectTargetsV1([project])) {
+      const target=request[1]!.slice(project.name.length+1), outputs=project.targets[target]!.outputs.map(output=>{
+        if(!output.startsWith("{workspaceRoot}/")&&!output.startsWith("{projectRoot}/")) throw new Error("Exact workspace playground output required");
+        const path=resolve(output.replaceAll("{workspaceRoot}",root).replaceAll("{projectRoot}",directory));
+        const tail=relative(root,path);
+        if(!tail||isAbsolute(tail)||tail===".."||tail.startsWith(`..${sep}`)||/[{}*?\[\]]/.test(path)) throw new Error("Exact workspace playground output required");
+        return path;
+      });
+      rows.push({request,outputs});
+    }
+  }
+  const ids=new Set(rows.map(row=>row.request[1]));
+  if(rows.some(row=>!requests.some(request=>request.length===2&&request[0]==="run"&&request[1]===row.request[1]))) throw new Error("Playground generator authority changed");
+  const immediate=await reactPlaygroundPendingProjectsV1(rows,async path=>{
+    signal?.throwIfAborted();
+    try { await access(path); return true; } catch(error) { if((error as NodeJS.ErrnoException).code==="ENOENT") return false; throw error; }
+  });
+  return {immediate,remaining:requests.filter(request=>!ids.has(request[1]))};
+}
 
 /** 🧭️ Selects the closed Cargo roots and owned generators of a React playground. */
 export function reactPlaygroundGeneratorTargetsV1(
@@ -58,7 +130,10 @@ export async function reactPlaygroundGeneratedArgumentsV1(
     }),
   ];
   const targets = reactPlaygroundGeneratorTargetsV1(entries, selected, owners, [PLAYGROUND_FONT_TOOL_V1, PLAYGROUND_NATIVE_TRANSPILE_V1, dirname(DESCRIPTOR_EMITTER_MANIFEST_V1)], Object.values(TAXONOMY.generatorContracts), roots => manifestClosureV1(workspace, roots, { scope: "package", tests: false }));
-  return generatedPrerequisiteArgumentsV1(workspace, control, targets);
+  const native = await generatedPrerequisiteArgumentsV1(workspace, control, targets);
+  const project = contribution ? await reactPlaygroundAncestorTargetsV1(workspace, contribution.browserEntry, control.signal) : [];
+  const merged = new Map([...native,...project].map(args => [args[1]!, args]));
+  return [...merged.values()].sort((left,right)=>left[1]! < right[1]! ? -1 : left[1]! > right[1]! ? 1 : 0);
 }
 
 /** ⚛️ Runs the React generated-input scan in its stage without loading the playground server. */

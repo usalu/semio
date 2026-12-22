@@ -1,0 +1,34 @@
+[
+  {
+    "formula": "FIXED(1234.567)",
+    "expected": "1,234.57"
+  },
+  {
+    "formula": "FIXED(1234.567,1)",
+    "expected": "1,234.6"
+  },
+  {
+    "formula": "FIXED(1234.567,2,TRUE)",
+    "expected": "1234.57"
+  },
+  {
+    "formula": "FIXED(-1234.5,0)",
+    "expected": "-1,235"
+  },
+  {
+    "formula": "FIXED(1234.56,-1)",
+    "expected": "1,230"
+  },
+  {
+    "formula": "FIXED(1234.56,-2,TRUE)",
+    "expected": "1200"
+  },
+  {
+    "formula": "FIXED(12.5,,TRUE)",
+    "expected": "12.50"
+  },
+  {
+    "formula": "FIXED(1234.5,0,FALSE)",
+    "expected": "1,235"
+  }
+]

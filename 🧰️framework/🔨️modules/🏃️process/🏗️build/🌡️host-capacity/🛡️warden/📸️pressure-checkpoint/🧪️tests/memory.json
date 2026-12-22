@@ -5,23 +5,23 @@
       {
         "pid": 31,
         "parent": 0,
-        "s": 3100,
+        "s": 3000,
         "r": 23,
-        "wall": "Thu Jan 1 00:00:03 1970"
+        "posix": true
       },
       {
         "pid": 53,
         "parent": 31,
-        "s": 5300,
+        "s": 5000,
         "r": 17,
-        "wall": "Thu Jan 1 00:00:05 1970"
+        "posix": true
       },
       {
         "pid": 56,
         "parent": 53,
-        "s": 5600,
+        "s": 6000,
         "r": 0,
-        "wall": "Thu Jan 1 00:00:06 1970"
+        "posix": true
       },
       {
         "pid": 61,
@@ -156,16 +156,16 @@
       {
         "pid": 31,
         "parent": 0,
-        "s": 3100,
+        "s": 3000,
         "r": 9007199254740991,
-        "wall": "Thu Jan 1 00:00:03 1970"
+        "posix": true
       },
       {
         "pid": 33,
         "parent": 0,
-        "s": 3300,
+        "s": 3000,
         "r": 1,
-        "wall": "Thu Jan 1 00:00:03 1970"
+        "posix": true
       },
       {
         "pid": 41,

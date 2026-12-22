@@ -1,7 +1,7 @@
-import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { activeLauncherWithCurrentSchema } from "./cad-launcher-schema.ts";
 
 const staleGenerations = new Set(process.argv.slice(2));
 if (!staleGenerations.size || [...staleGenerations].some(generation => !/^[a-f0-9]{64}$/u.test(generation))) {
@@ -28,11 +28,10 @@ const start = (args: string[]) => {
 
 const pointer = join(homedir(), ".local", "share", "semio", "repo", "current.json");
 const wait = () => delay(5000, undefined, { signal: cancellation.signal });
-console.log("Waiting for the managed installer to activate a new repo generation.");
+console.log("Waiting for the managed installer to activate a repo generation with the current capacity schema.");
 for (;;) {
-  const snapshot = await readFile(pointer, "utf8").catch(() => undefined);
-  const generation = snapshot && JSON.parse(snapshot).generation;
-  if (typeof generation === "string" && /^[a-f0-9]{64}$/u.test(generation) && !staleGenerations.has(generation)) {
+  const generation = await activeLauncherWithCurrentSchema(pointer, process.cwd(), staleGenerations);
+  if (generation !== undefined) {
     console.log(`Changed repo generation ${generation.slice(0, 12)}`);
     break;
   }

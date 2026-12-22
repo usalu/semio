@@ -7,6 +7,7 @@ import{backgroundPromotionV1,backgroundRefreshCommandV1,withBackgroundPromotionC
 import{runSealedDoorV1,type SealedDoorNotStartedV1}from"./🚀️launch/🟦️.ts";
 import{replacementEnvironmentV1,superviseWorkersV1}from"../../🧷️format-stamps/🔄️reexec/🤝️supervision/🟨️.mjs";
 import{closeSync,fstatSync,openSync,rmSync}from"node:fs";
+import{realpath}from"node:fs/promises";
 import{fileURLToPath}from"node:url";
 import{repositoryCommandKernelV1,repositoryCommandKernelKeyV1,repositoryCommandMemoryCappedV1,repositoryCommandPartitionPlanV1}from"../../⌨️command/🧭️selection/🟦️.ts";
 import kernelSchema from"../../⌨️command/🧭️selection/🧬️schema/🔣️.json"with{type:"json"};
@@ -91,9 +92,9 @@ export interface TrampolineDemandV1{readonly current?:true;readonly signal:Abort
 export interface TrampolineOptionsV1{readonly entry?:string;readonly backgroundAdmission?:<T>(environment:NodeJS.ProcessEnv,stageMegabytes:number,body:(environment:NodeJS.ProcessEnv)=>Promise<T>)=>Promise<T>;readonly promote?:(root:string,entry:string,environment:NodeJS.ProcessEnv,write:(text:string)=>void,stage?:boolean,generation?:NxAuthorizerReadSessionV1,demand?:TrampolineDemandV1,startedAtMs?:number)=>Promise<TrampolinePromotionV1>;readonly commit?:(root:string,entry:string,staged:SealedStagedV1,environment:NodeJS.ProcessEnv,write:(text:string)=>void,tested:Readonly<Record<string,unknown>>|null,signal?:AbortSignal)=>Promise<SealedStagedV1>;readonly discard?:(root:string,entry:string,staged:SealedStagedV1)=>unknown;readonly refresh?:(argv:readonly string[],environment:NodeJS.ProcessEnv)=>number|undefined;readonly refreshIdle?:(environment:NodeJS.ProcessEnv)=>boolean;readonly promotionCapacity?:(environment:NodeJS.ProcessEnv,write:(text:string)=>void,signal:AbortSignal|undefined,work:(admitted:NodeJS.ProcessEnv,signal:AbortSignal,due?:()=>Promise<void>)=>Promise<number>,ports?:Readonly<{phased?:boolean}>)=>Promise<number>;readonly groupRefresh?:(root:string,entry:string,kernels:readonly string[],environment:NodeJS.ProcessEnv)=>number|undefined;readonly policy?:SealedPolicyV1}
 /** ⏳️ What a start does with the pointer it found. Under explicit promotion (the policy's `promotion.rule`) every command runs the promoted snapshot and a drift is only announced (`changed`), unless the snapshot is aged or this start is the restart of a command whose implementation yielded to a moved format stamp, see `sealedExplicitActionV1`. Under `drift` a heavy command promotes a drifted tree (or a snapshot without a receipt); a light command never waits for the stat walk while its snapshot is fresh, checks the tree once it is older, and then promotes before it runs only when the snapshot is old enough that running it would be wrong, or starts a detached promotion while it runs the snapshot. The facts of a check are kept in the store, so the next light commands skip it.
  * @see ../🟦️.ts the policy `light` and the plan, ../🧪️tests/🗂️store/🟦️.ts the laws */
-function startVerdictV1(root:string,store:SealedEntryV1,mode:ImplementationModeV1,pointer:SealedPointerV1|undefined,light:boolean,policy:SealedPolicyV1,restarted:boolean,current=false,stage=false,now=Date.now()):Readonly<{action:"run"|"promote"|"refresh";start:boolean;changed:readonly string[]}>{
+export function startVerdictV1(root:string,store:SealedEntryV1,mode:ImplementationModeV1,pointer:SealedPointerV1|undefined,light:boolean,policy:SealedPolicyV1,restarted:boolean,current=false,stage=false,now=Date.now(),environment:Readonly<Record<string,string|undefined>>=process.env):Readonly<{action:"run"|"promote"|"refresh";start:boolean;changed:readonly string[]}>{
  if(mode==="promote"||!pointer)return{action:"promote",start:false,changed:[]};
- if(current)return{action:sealedExactSourceV1(root,readSealedReceiptV1(store,pointer.digest),policy)?"run":"promote",start:false,changed:[]};
+ if(current)return{action:sealedExactSourceV1(root,readSealedReceiptV1(store,pointer.digest),policy,environment)?"run":"promote",start:false,changed:[]};
  if(policy.promotion.rule==="explicit"){
   let changed:readonly string[]=[];
   const checked=readSealedCheckedV1(store,pointer.digest),plan=sealedExplicitActionV1({now,promotedAtMs:pointer.promotedAtMs,checked,restarted,drifted:()=>{const receipt=readSealedReceiptV1(store,pointer.digest);changed=receipt?.tree?sealedTreeDriftV1(root,receipt.tree).changed:["."];return changed.length>0;},changedAtMs:()=>sealedChangedAtV1(root,changed),blocked:()=>{const known=readSealedBlockedV1(store);return known!==undefined&&!known.transient&&known.tree!=null&&sealedTreeDriftV1(root,known.tree).fresh;},current,stage},policy);
@@ -123,6 +124,19 @@ function withdrawV1(store:SealedEntryV1,digest:string):void{try{if(readSealedPoi
 const promoteLiveV1=async(root:string,entry:string,environment:NodeJS.ProcessEnv,write:(text:string)=>void,stage?:boolean,generation?:NxAuthorizerReadSessionV1,demand?:TrampolineDemandV1,startedAtMs?:number):Promise<TrampolinePromotionV1>=>(await import("../🔁️promoter/🟦️.ts")).promoteLiveTreeV1(root,entry,environment,write,demand?.signal,{stage:stage===true,...startedAtMs!==undefined?{commandStartedMs:startedAtMs}:{},...generation!==undefined?{generation}:{},...demand?.current===true?{current:true}:{},...demand?.due!==undefined?{due:demand.due}:{}});
 const commitLiveV1=async(root:string,entry:string,staged:SealedStagedV1,environment:NodeJS.ProcessEnv,write:(text:string)=>void,tested:Readonly<Record<string,unknown>>|null,signal?:AbortSignal):Promise<SealedStagedV1>=>(await import("../🔁️promoter/🟦️.ts")).commitStagedLiveTreeV1(root,entry,staged,environment,write,tested,signal);
 const discardLiveV1=async(root:string,entry:string,staged:SealedStagedV1):Promise<unknown>=>(await import("../🔁️promoter/🟦️.ts")).discardStagedLiveTreeV1(root,entry,staged);
+
+/** 🏡️ Holds the retained implementation while scoped dependency sync operates on its matching original working directory. */
+export async function withSealedDependencySyncWorkspaceV1<T>(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,signal:AbortSignal,body:(workspace:string)=>Promise<T>,workingDirectory=process.cwd()):Promise<T>{
+ if(!args.includes("dependencies"))return body(root);
+ const {parseBuildInvocationV1,readBuildDependencyInvocationV1,buildInvocationRequestsHelpV1}=await import("../../🧭️invocation/🟦️.ts"),selected=parseBuildInvocationV1(args,environment).args;
+ if(selected[0]!=="dependencies"||selected[1]!=="sync"||selected[2]!=="--scope"||buildInvocationRequestsHelpV1(selected))return body(root);
+ readBuildDependencyInvocationV1(selected);
+ const {withSealedCaptureSourceV1}=await import("../🔁️promoter/🟦️.ts");
+ return withSealedCaptureSourceV1(root,signal,async held=>{
+  if(held&&held.origin!==await realpath(workingDirectory).catch(()=>undefined))throw Error("Retained dependency sync requires its original working directory / Synchronisierung aus einem festgehaltenen Quellstand erfordert dessen ursprüngliches Arbeitsverzeichnis");
+  return body(held?.origin??root);
+ });
+}
 
 /** 🚦️ Starts the build tool's front door from the sealed snapshot. This is the only code of the tool that runs from the live tree on every start, so it imports Node built-ins and the store reader only; everything heavier is loaded when it is needed. In `sealed` mode it compares the live tree with the tree the current snapshot was captured from (a stat fingerprint, no file read) and, when the tree drifted, promotes it from live code first (the store promotes only a tree that parses and boots, under one lock for all processes); a promotion that is blocked or fails says so in English and German and the last good snapshot runs, so a half-finished edit anywhere in the tool cannot stop a command. The live tree is never executed: `promote` promotes the whole generation (the door and every kernel) and runs nothing, a store without a snapshot that cannot be promoted, and a sealed door that ends before it reported that it started (a snapshot that no longer loads here; not on Windows, where the report cannot be trusted and a command must never run twice) end with exit 75 and, for the second, the withdrawn pointer, so the next start promotes again. Signals reach the sealed door, its exit code is ours. A light command checks the live tree only once its snapshot is older than `light.freshMilliseconds`: a drifted tree older than `light.promoteAfterMilliseconds` is promoted before the command runs, a younger one is promoted by a detached process while the command runs the snapshot (one notice, debounced), and a snapshot still older than `light.refuseAfterMilliseconds` after the promotion attempt is refused with exit 75 (under the `drift` rule; under explicit promotion a light command whose aged promotion did not move the snapshot runs the last good one, as a heavy command does). On POSIX the snapshot reaches the sealed door as an inherited read-only descriptor of its stored file (one read instead of a pipe through this process).
  * @see ../🛬️landing/🟦️.ts who promotes after a landing, ../🔁️promoter/🟦️.ts the promoter, ../🚪️entry/🟦️.ts the entry the snapshot runs, ../🟦️.ts the policy and the store */
@@ -182,6 +196,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
   foregroundStarted=true;
   const capacity=options.promotionCapacity??(await import("../🔁️promoter/🎟️capacity/🟦️.ts")).withSealedPromotionCapacityV1;
   const retryBusy=currentCommand&&sealedAdoptionEnvironmentV1(environment,policy)!==undefined&&!automaticReinstallV1(argv,environment);
+   const progressiveGrowth=(await import("../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts")).ownedSliceReportSinkV1(root,environment)!==undefined;
   for(;;){
   let outcomes:readonly(Readonly<{value:TrampolinePromotionV1}>|Readonly<{error:unknown}>)[]=[];
   const roundStartedMs=retryBusy?Date.now():startedAtMs;
@@ -193,7 +208,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
     outcomes=first.some(row=>"error" in row)?first:[...first,...await promoteBatchV1(doorFirst?paths.slice(1):paths,run,stageParallelOnHostV1(policy,admitted))];
     return 0;
    }finally{generation.files.clear();generation.directories.clear();generation.listings.clear();generation.kinds.clear();}
-  },{phased:true});
+  },{phased:true,progressiveGrowth});
   if(status!==0)throw Error("Foreground promotion capacity did not complete");
   if(retryBusy&&!stop.signal.aborted&&outcomes.some(row=>"value" in row&&row.value.status==="busy")&&outcomes.every(row=>"value" in row&&["busy","fresh","refreshed","promoted","served","drifted-served"].includes(row.value.status))){
    say(languages.map(language=>language==="de"?"[implementation] Eine Beförderung läuft; warte und versuche es erneut.":"[implementation] A promotion is running; waiting and retrying.").join(" / ")+"\n");
@@ -213,7 +228,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  let pin:string|undefined,pinned:string|undefined,noneSaid=false,pointer=inheritedGroup?.door??readSealedPointerV1(store);
  const light=sealedLightCommandV1(argv,door.light.map(row=>row.operation)),restarted=(Number.parseInt(environment[stamps.$defs.Protocol.const.reexecutionEnvironment]??"0",10)||0)>0,deferDrift=deferCapacityRunDriftV1(argv,mode,currentCommand,restarted,pointer!==undefined);
  if(inheritedToken&&!inheritedGroup){releaseSignals();say("Strict inherited partition admission required / Strikte Zulassung der geerbten Partition erforderlich\n");process.exitCode=1;return;}
- const verdict=storedOnly||inheritedGroup||deferDrift?{action:"run" as const,start:false,changed:[]}:startVerdictV1(root,store,mode,pointer,light,policy,restarted,currentCommand,stageCommand);
+ const verdict=storedOnly||inheritedGroup||deferDrift?{action:"run" as const,start:false,changed:[]}:startVerdictV1(root,store,mode,pointer,light,policy,restarted,currentCommand,stageCommand,startedAtMs,environment);
  if(!inheritedGroup&&verdict.action==="promote"){
   if(currentCommand)say(sealedTextV1(languages,"current",{command:commandLabel},policy)+"\n");
   try{
@@ -238,7 +253,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  const selectedPointers:SealedPointerV1[]=[],due:string[]=[];
  for(const selectedEntry of inheritedGroup?[]:allKernels){
   const kernelStore=sealedEntryOfV1(root,selectedEntry,policy),selected=readSealedPointerV1(kernelStore);
-  const kernelVerdict=storedOnly||deferDrift&&selected?{action:"run" as const,start:false}:startVerdictV1(root,kernelStore,mode,selected,light,policy,restarted,currentCommand,stageCommand);
+  const kernelVerdict=storedOnly||deferDrift&&selected?{action:"run" as const,start:false}:startVerdictV1(root,kernelStore,mode,selected,light,policy,restarted,currentCommand,stageCommand,startedAtMs,environment);
   if(kernelVerdict.action==="refresh"&&kernelVerdict.start&&selected&&!inheritedGroup)refreshPointer??=selected;
   if((kernelVerdict.action==="promote"||kernelVerdict.action==="refresh"&&!kernelVerdict.start)&&(!selected||!promoted.has(selectedEntry)))due.push(selectedEntry);
  }
@@ -248,7 +263,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  for(const selectedEntry of inheritedGroup?[]:allKernels){const selected=readSealedPointerV1(sealedEntryOfV1(root,selectedEntry,policy));if(selected)selectedPointers.push(selected);}
  let lastAttemptMilliseconds=0;
  for(let attempt=0;!storedOnly&&!deferDrift&&!inheritedGroup&&allKernels.length&&pointer&&selectedPointers.length===allKernels.length;attempt++){
-  const coherent=partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy),served=!coherent&&!currentCommand&&partitionServesV1(root,entry,allKernels,policy);
+  const coherent=partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy),served=!coherent&&!currentCommand&&partitionServesV1(root,entry,allKernels,policy,root);
   if(!partitionRetryAllowedV1({attempt,accepted:promotionAccepted,driftedServed,coherent,served,elapsedMilliseconds:Date.now()-startedAtMs,lastAttemptMilliseconds,current:currentCommand},policy)){if(served)await requestGroupRefreshV1(pointer,true);break;}
   const began=Date.now();
   try{const failed=(await promoteGroup([entry,...allKernels],true)).find(row=>"error" in row);if(failed&&"error" in failed)throw failed.error;}catch(error){promotionAccepted=false;failedReason??=promotionCauseTextV1(error,languages);say(sealedErrorTextV1(error,languages)+"\n");break;}
@@ -261,7 +276,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  if(stop.signal.aborted){process.exitCode=130;return;}
  if(currentCommand&&!inheritedGroup&&promotionAccepted){
   const session=sealedDriftSessionV1();
-  const bad=pointer&&[pointer,...selectedPointers].find(held=>!sealedExactSourceV1(root,readSealedReceiptV1(sealedEntryOfV1(root,held.entry,policy),held.digest),policy,environment,startedAtMs,session));
+  const bad=pointer&&[pointer,...selectedPointers].find(held=>!sealedExactSourceV1(root,readSealedReceiptV1(sealedEntryOfV1(root,held.entry,policy),held.digest),policy,environment,session));
   if(!pointer||selectedPointers.length!==allKernels.length||bad||(allKernels.length>0&&!partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy))){
    promotionAccepted=false;failedEntry??=bad?.entry??entry;failedStatus="unstable";failedReason??=sealedTextV1(languages,"currentExactSource",{},policy);
   }
@@ -275,7 +290,7 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
   environment={...environment,...adoption};
  }
  if(inheritedGroup&&inheritedToken){try{pin=adoptPartitionPinV1(pinRoot,inheritedToken,policy);pinned=partitionGroupDigestV1(inheritedGroup);}catch(error){say(sealedErrorTextV1(error,languages)+"\n");process.exitCode=1;return;}}
- else if(allKernels.length){try{const candidate=promotionAccepted&&pointer&&selectedPointers.length===allKernels.length?partitionGroupV1(pointer,selectedPointers):undefined,admission=acquirePartitionGroupV1(root,entry,allKernels,candidate,policy);if(currentCommand&&promotionAccepted&&!admission.committed){
+ else if(allKernels.length){try{const candidate=promotionAccepted&&pointer&&selectedPointers.length===allKernels.length?partitionGroupV1(pointer,selectedPointers):undefined,admission=acquirePartitionGroupV1(root,entry,allKernels,candidate,policy,root);if(currentCommand&&promotionAccepted&&!admission.committed){
   releasePartitionPinV1(pinRoot,admission.token,policy);
   say(sealedTextV1(languages,"currentRefused",{command:commandLabel,status:"unstable",rows:sealedTextV1(languages,"currentExactSource",{},policy)},policy)+"\n");process.exitCode=75;return;
  }if(servesWholeV1&&admission.missing.length){releasePartitionPinV1(pinRoot,admission.token,policy);say(unservedV1(admission.missing));process.exitCode=75;return;}pin=admission.token;pinned=partitionGroupDigestV1(admission.group);pointer=admission.group.door;if(admission.missing.length)say(sealedTextV1(languages,"partitionFallback",{missing:admission.missing.map(path=>path.split("/").slice(-2).join("/")).join(", "),promoted:new Date(pointer.promotedAtMs).toTimeString().slice(0,8)},policy)+"\n");}catch(error){const unserved=servesWholeV1||!promotionAccepted;say(unserved?unservedV1(allKernels)+sealedErrorTextV1(error,languages)+"\n":sealedErrorTextV1(error,languages)+"\n");process.exitCode=storedOnly||unserved?75:1;return;}}
@@ -286,12 +301,14 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  try{
  const launch=capturedLoaderArgumentsV1(loader,[pointer.digest,doorRoleV1,...argv],store.directory);
  if(!capturedCommandLineFitsV1(process.execPath,launch,policy.maximumCommandLineCharacters)){say(sealedTextV1(languages,"commandPublicationBounded",{},policy)+"\n");process.exitCode=2;return;}
+ await withSealedDependencySyncWorkspaceV1(root,kernelArgs,environment,stop.signal,async workspace=>{
  let snapshot:number|undefined;
  if(process.platform!=="win32")try{snapshot=openSync(store.snapshot(pointer.digest),"r");if(fstatSync(snapshot).size!==pointer.bytes){closeSync(snapshot);if(pin){say("Pinned authenticated door changed.\n");process.exitCode=1;return;}withdrawV1(store,pointer.digest);say(sealedTextV1(languages,"startup",{reason:"snapshot size changed / Größe des Schnappschusses geändert"},policy)+"\n");process.exitCode=75;return;}}catch{if(snapshot!==undefined)try{closeSync(snapshot);}catch{}if(pin){say("Pinned authenticated door is unavailable.\n");process.exitCode=1;return;}withdrawV1(store,pointer.digest);say(sealedTextV1(languages,"startup",{reason:"snapshot missing / Schnappschuss fehlt"},policy)+"\n");process.exitCode=75;return;}
  let notStarted:SealedDoorNotStartedV1|undefined;
- const code=await runSealedDoorV1({onNotStarted:value=>{notStarted=value;},launch,snapshotPath:store.snapshot(pointer.digest),...snapshot!==undefined?{snapshotDescriptor:snapshot}:{},root,environment:{...environment,...plan?{[kernelSchema.properties.door.const.kernelVariable]:repositoryCommandKernelKeyV1(plan.hostEntry??plan.entry)}:{},...plan?.namedFleetRun?{[kernelSchema.properties.nesting.const.namedFleetRun.fallbackEnvironment]:kernelSchema.properties.nesting.const.namedFleetRun.fallbackOff}:{}},readsGraph,...pin&&pinned?{pin,pinned,pinRoot}:{},startReportMilliseconds:policy.startReportMilliseconds});
+ const code=await runSealedDoorV1({onNotStarted:value=>{notStarted=value;},launch,snapshotPath:store.snapshot(pointer.digest),...snapshot!==undefined?{snapshotDescriptor:snapshot}:{},root:workspace,environment:{...environment,...plan?{[kernelSchema.properties.door.const.kernelVariable]:repositoryCommandKernelKeyV1(plan.hostEntry??plan.entry)}:{},...plan?.namedFleetRun?{[kernelSchema.properties.nesting.const.namedFleetRun.fallbackEnvironment]:kernelSchema.properties.nesting.const.namedFleetRun.fallbackOff}:{}},readsGraph,...pin&&pinned?{pin,pinned,pinRoot}:{},startReportMilliseconds:policy.startReportMilliseconds});
  if(code===undefined){say(sealedTextV1(languages,"startup",{reason:"no start report / keine Startmeldung"})+"\n");if(pin&&inheritedGroup){process.exitCode=1;return;}if(notStarted!==undefined&&!failedOwnedDoorStartV1(notStarted)){process.exitCode=75;return;}withdrawV1(store,pointer.digest);for(const kernel of selectedPointers)withdrawV1(sealedEntryOfV1(root,kernel.entry,policy),kernel.digest);if(environment["SEMIO_SEALED_START_RETRY"]!=="1"){retry=true;return;}process.exitCode=75;return;}
  process.exitCode=code;
+ });
  }finally{if(pin)releasePartitionPinV1(pinRoot,pin,policy);if(retry)await startOnceV1(root,argv,{...environment,SEMIO_SEALED_START_RETRY:"1"},options);}
 }
 

@@ -84,8 +84,8 @@ pub fn register(registry: &mut Registry) {
 // #region 🔖️Manifest
 /// 📦️ Flow extension manifest JSON contributed to host catalogues.
 pub fn extension_manifest_json() -> String {
-    use flow_extension_sdk::{build_manifest_json, FlowExtensionCommand};
-    build_manifest_json("logic", "Logic", env!("CARGO_PKG_VERSION"), &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![FlowExtensionCommand { id: "logic.showHelp".into(), title: "Logic: Show Help".into() }], vec![])
+    use flow_extension_sdk::build_manifest_json;
+    build_manifest_json("logic", "Logic", env!("CARGO_PKG_VERSION"), &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![])
 }
 
 /// 🌊️ Builds an in-process operator registry for this extension.

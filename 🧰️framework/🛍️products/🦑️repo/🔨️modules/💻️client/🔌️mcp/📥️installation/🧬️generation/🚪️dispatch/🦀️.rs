@@ -261,12 +261,16 @@ fn install_generation(layout: &Layout, store: &Store, directory: &Path, source: 
         if first.dispatch_digest() != digest {
             return Err(refused("Dispatcher differs from its stored native generation"));
         }
-        let decision = promotion(first.release_digest.is_some(), next.release_digest.is_some(), |incoming| {
-            let Some(signature) = machine else { return false; };
-            if incoming { return true; }
-            let candidate = if installed { layout.executable.clone() } else { first.dispatch_binary() };
-            signature(&candidate)
-        });
+        let decision = if first.release_digest.is_some() && next.release_digest.is_some() && first.dispatch_digest() != next.dispatch_digest() {
+            Promotion::Replace
+        } else {
+            promotion(first.release_digest.is_some(), next.release_digest.is_some(), |incoming| {
+                let Some(signature) = machine else { return false; };
+                if incoming { return true; }
+                let candidate = if installed { layout.executable.clone() } else { first.dispatch_binary() };
+                signature(&candidate)
+            })
+        };
         if decision != Promotion::Keep {
             write_dispatch(&store, "pendingDispatch", &next.id, next.dispatch_digest())?;
             (next.dispatch_binary(), next.dispatch_digest().to_owned(), decision)
@@ -587,6 +591,50 @@ mod tests {
         assert!(verify(&layout.executable));
         assert_eq!(store.active().unwrap().unwrap().frontend_digest, new.frontend);
         assert!(dispatcher(&store, "pendingDispatch").unwrap().is_none());
+    }
+
+    #[test]
+    fn a_new_release_replaces_an_older_release_dispatcher() {
+        let case: Value = serde_json::from_str(include_str!("🧪️tests/dispatcher-upgrade.json")).unwrap();
+        let scratch = root("dispatch");
+        let platform = Platform::host();
+        let old = Source::new(&scratch.path, "old", case["old"].as_str().unwrap());
+        let new = Source::new(&scratch.path, "new", case["frontend"].as_str().unwrap());
+        let separate = Source::new(&scratch.path, "separate", case["dispatcher"].as_str().unwrap());
+        let old_bytes = release_receipt(&old, "a");
+        let old_digest = sha256_hex(&old_bytes);
+        fs::write(old.path.with_file_name(release_filename()), old_bytes).unwrap();
+        let mut receipt: Value = serde_json::from_slice(&release_receipt(&new, "b")).unwrap();
+        let stem = release_policy()["dispatcherStem"].as_str().unwrap();
+        let filename = if platform == Platform::Windows { format!("{stem}.exe") } else { stem.to_owned() };
+        fs::copy(&separate.path, new.path.with_file_name(&filename)).unwrap();
+        receipt["dispatcher"] = json!({"name":filename,"sha256":separate.frontend,"bytes":fs::metadata(&separate.path).unwrap().len()});
+        let bytes = serde_json::to_vec(&receipt).unwrap();
+        let digest = sha256_hex(&bytes);
+        fs::write(new.path.with_file_name(release_filename()), bytes).unwrap();
+        let layout = layout_in(&scratch.path);
+        install(&layout, InstallSource { mode: "release", release_digest: Some(&old_digest), ..old.input() }, false, None, &mut |_| Ok(())).unwrap();
+        let store = Store::open(&layout.root, platform).unwrap();
+        let original = store.active().unwrap().unwrap();
+        let input = || InstallSource { mode: "release", release_digest: Some(&digest), ..new.input() };
+        assert!(install(&layout, input(), false, Some(&|_| false), &mut |_| Ok(())).is_err());
+        assert_eq!(store.active().unwrap(), Some(original.clone()));
+        assert!(digest_matches(&layout.executable, platform, &old.frontend));
+        for stopped in [1, 2] {
+            let mut steps = 0;
+            let error = install(&layout, input(), false, Some(&|_| true), &mut |stage| {
+                if stage == Progress::Activating { steps += 1; }
+                if steps == stopped { Err(io::Error::from(io::ErrorKind::Interrupted)) } else { Ok(()) }
+            }).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::Interrupted);
+            assert_eq!(store.active().unwrap(), Some(original.clone()));
+            let expected = if stopped == 1 { &old.frontend } else { &separate.frontend };
+            assert!(digest_matches(&layout.executable, platform, expected));
+        }
+        install(&layout, input(), false, Some(&|_| true), &mut |_| Ok(())).unwrap();
+        assert_eq!(case["expect"], "separate");
+        assert!(digest_matches(&layout.executable, platform, &separate.frontend));
+        assert_eq!(Store::open(&layout.root, platform).unwrap().active().unwrap().unwrap().frontend_digest, new.frontend);
     }
 
     #[test]

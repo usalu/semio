@@ -46,3 +46,28 @@ async fn create_shooting_viewer_builds_a_definition_for_the_viewer_role() {
 async fn viewer_dialect_matches_the_artifact_coordinate() {
     assert_eq!(<ShootingViewer as ArtifactViewer>::DIALECT, SHOOTING_DIALECT);
 }
+
+#[test]
+fn viewer_replay_catalog_requires_funding_and_retires_its_shared_semantic_issuer() {
+    use semio_plugin::__value::retained_clone::RetainedCloneGrant;
+    let demand = ShootingViewer::document_store_owners_source_demands().unwrap();
+    let denied = match ShootingViewer::build_document_store_owners(RetainedCloneGrant::default()) {
+        Some(Err(error)) => error,
+        _ => panic!("unfunded viewer catalog must refuse without constructing owners"),
+    };
+    assert!(denied.owners.is_none());
+    assert_eq!(denied.progress, Default::default());
+    let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+    assert!(demand.capacity_bytes <= grant.maximum_capacity_bytes && demand.copy_bytes <= grant.maximum_copy_bytes && demand.depth <= grant.maximum_depth);
+    let (mut owners, progress) = match ShootingViewer::build_document_store_owners(grant) {
+        Some(Ok(value)) => value,
+        _ => panic!("funded viewer catalog must admit its original semantic issuer"),
+    };
+    assert_eq!(progress.retained_capacity_bytes, demand.capacity_bytes);
+    assert!(owners.original_semantic_issuer_is_shared());
+    for _ in 0..512 {
+        if owners.uninstalled_owners_terminal_is_empty() { break; }
+        owners.close_uninstalled_owners_step_cold(grant).unwrap();
+    }
+    assert!(owners.uninstalled_owners_terminal_is_empty());
+}

@@ -5,12 +5,39 @@ import {existsSync,readFileSync} from "node:fs";
 import {dirname,resolve} from "node:path";
 import Parser from "web-tree-sitter";
 import Ajv from "ajv";
+import { Database } from "bun:sqlite";
 import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
 import law from "./🧫️fixtures/🫴️receiving.json";
 import { orderedRetirementSchema as grant } from "@semio-tech/value-ts/ordered/retirement/schema";
 import originalCloseSchema from "./🧬️schema/🧵️original-close.json";
 import originalClose from "./🧫️fixtures/🧵️original-close.json";
 import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
+
+test("surface close returns unsubmitted layout cancellation to its matching root", () => {
+  const validate = new Ajv({ strict: true }).compile(originalCloseSchema);
+  expect(validate(originalClose)).toBe(true);
+  const engine = new URL("../../🎯️targets/🧊️wgpu/⚙️engine/", import.meta.url);
+  const close = readFileSync(new URL("🏁️ui-state-and-presented-input/🦀️.rs", engine), "utf8").replace(/\s+/gu, "");
+  const admission = readFileSync(new URL("🪟️surfaces/🧯️candidate-baseline-close-and-layout-worker/🦀️.rs", engine), "utf8").replace(/\s+/gu, "");
+  const layout = readFileSync(new URL("📐️layout-stepping/🦀️.rs", engine), "utf8").replace(/\s+/gu, "");
+  expect(layout).toContain("cancel:cx.cancel_token(),");
+  expect(admission).toContain("witness.filter(|original|cancel.is_original_alias_witness(original))");
+  expect(admission).toContain("None=>cancel.close_step(effect)");
+  const routes = [...close.matchAll(/close_layout_admission\(cx,&mutwindow\.layout_admission,ui_contract::UI_WORKER_RETIREMENT_POLICY,(true|false)\)/gu)];
+  expect(routes).toHaveLength(2);
+  const db = new Database(":memory:");
+  try {
+    const oracle = db.query("SELECT CASE WHEN ? = ? THEN 'returnAlias' ELSE 'retireOwned' END AS mode");
+    for (const row of originalClose.pendingSurfaceAdmission) {
+      expect(oracle.get(row.callerRoot, row.cancelRoot)).toEqual({ mode: row.mode });
+      const witnessed = routes[row.recoverRefusal ? 0 : 1]?.[1] === "true";
+      const mode = witnessed && row.callerRoot === row.cancelRoot ? "returnAlias" : "retireOwned";
+      expect(mode).toBe(row.mode);
+    }
+  } finally {
+    db.close();
+  }
+});
 
 test("original UI close keeps both causes and one actual initiating context",()=>{
  const validate=new Ajv({strict:true}).compile(originalCloseSchema);expect(validate(originalClose)).toBe(true);for(const key of ["wholePrimary","wholeReceiptRefusal","sameSourcePointers","originalContext","debitOnce"]){expect(validate({...originalClose,[key]:false})).toBe(false);}expect(validate({...originalClose,terminalDrop:1})).toBe(false);

@@ -26,3 +26,20 @@ fn kinds_match_the_enum_and_the_catalog() {
         assert!(manifest.contains(&format!("\"{kind}\"")), "KINDS entry {kind:?} must also appear in the committed oracle manifest's catalog");
     }
 }
+
+#[test]
+fn original_mutation_receiving_and_collection_targets() {
+    use store::ArtifactOperationTargets;
+    fn receives<T: semio_framework_value::NativeReceive<semio_framework_value::DslValue>>() {}
+    receives::<GisMapMutation>();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("targets.json")).unwrap();
+    let operations = [GisMapMutation::DeletePosition(delete_position::DeletePosition { id: "p".into() }), GisMapMutation::DeleteRoute(delete_route::DeleteRoute { id: "r".into() }), GisMapMutation::DeleteRegion(delete_region::DeleteRegion { id: "a".into() })];
+    for (operation, expected) in operations.iter().zip(fixture.as_array().unwrap()) {
+        assert_eq!(operation.len(), 1);
+        let mut bytes = vec![0; operation.segment_len(0).unwrap()];
+        let size = operation.read_segment(0, 0, &mut bytes).unwrap();
+        assert_eq!(std::str::from_utf8(&bytes[..size]).unwrap(), expected.as_str().unwrap());
+        assert!(operation.segment_len(1).is_err());
+        assert!(operation.read_segment(0, bytes.len() + 1, &mut []).is_err());
+    }
+}

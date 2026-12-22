@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {"name":"active home","platform":"darwin","alternate":true,"workspace":"default","home":"active","accepted":true},
+    {"name":"same workspace default home","platform":"darwin","alternate":true,"workspace":"default","home":"default","accepted":true},
+    {"name":"arbitrary home","platform":"darwin","alternate":true,"workspace":"default","home":"other","accepted":false},
+    {"name":"other workspace home","platform":"darwin","alternate":true,"workspace":"default","home":"foreign","accepted":false},
+    {"name":"other workspace cut","platform":"darwin","alternate":true,"workspace":"foreign","home":"default","accepted":false},
+    {"name":"alternate cut with default home","platform":"darwin","alternate":true,"workspace":"alternate","home":"default","accepted":false},
+    {"name":"default only with alternate active","platform":"darwin","alternate":false,"workspace":"default","home":"default","accepted":false},
+    {"name":"other platform","platform":"linux","alternate":true,"workspace":"default","home":"default","accepted":false},
+    {"name":"ordinary publication","platform":"darwin","alternate":true,"workspace":"default","home":"default","pin":"none","accepted":false},
+    {"name":"mismatched pin digests","platform":"darwin","alternate":true,"workspace":"default","home":"default","pin":"bad","accepted":false}
+  ]
+}

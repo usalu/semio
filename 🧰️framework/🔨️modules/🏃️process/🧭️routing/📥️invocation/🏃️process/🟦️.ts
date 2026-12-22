@@ -38,7 +38,7 @@ export function attributedTerminationV1(pid:number=process.pid,directory?:string
  }catch{return undefined;}
 }
 
-/** 🪪️ Names the sender of a termination signal this process received (see `scriptProcessSignalSenderNoticeV1`): the kill record of the journal that targets this pid or its group, else the parent facts and the statement that the sender is outside the repo tooling. Loaded on demand; never throws. */
+/** 🪪️ Reports the kill record targeting this process or its group, or the available parent facts when the sender is unknown. */
 export function signalSenderNoticeV1(signal:string,languages:readonly("en"|"de")[],pid:number=process.pid,ppid:number=process.ppid,directory?:string):string{
  let journal:string|undefined,parent:string|undefined;
  try{journal=(createRequire(import.meta.url)("../../../🎛️owned-execution/🪦️death-note/🟦️.ts") as typeof import("../../../🎛️owned-execution/🪦️death-note/🟦️.ts")).killSenderV1(pid,directory);}catch{}

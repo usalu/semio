@@ -216,7 +216,7 @@ async fn unchanged_cell_drafts_preserve_types_and_cached_values() {
     let shared_strings: Vec<String> = serde_json::from_value(fixture["sharedStrings"].clone()).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         let original: XlsxCellValue = semio_framework_pack_json::from_json_str(&case["value"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-        let snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook {
+        let snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false,
             sheets: vec![XlsxSheet { name: "Sheet".into(), cells: vec![XlsxCell { row: 1, col: 0, value: original.clone() }] }],
             shared_strings: shared_strings.clone(),
         });
@@ -229,7 +229,7 @@ async fn unchanged_cell_drafts_preserve_types_and_cached_values() {
     let conflict = &fixture["sharedStringConflict"];
     let index = conflict["index"].as_u64().unwrap() as usize;
     let value = XlsxCellValue::SharedString(index);
-    let mut snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet".into(), cells: vec![XlsxCell { row: 1, col: 0, value }] }], shared_strings });
+    let mut snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet".into(), cells: vec![XlsxCell { row: 1, col: 0, value }] }], shared_strings });
     let revision = semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_cell_address(&snapshot, "Sheet", 1, 0).unwrap().revision;
     let command = XlsxEditorCommand::SetCell { sheet_name: "Sheet".into(), row: 1, column: 0, revision, value: conflict["draft"].as_str().unwrap().into() };
     semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::apply_xlsx_mutation(
@@ -256,7 +256,7 @@ async fn unchanged_cell_draft_fixture_matches_independent_spreadsheet_values_and
     let cases = fixture["cases"].as_array().unwrap();
     let cells =
         cases.iter().enumerate().map(|(index, case)| XlsxCell { row: index as u32 + 1, col: 0, value: semio_framework_pack_json::from_json_str(&case["value"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap() }).collect();
-    let snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet".into(), cells }], shared_strings: serde_json::from_value(fixture["sharedStrings"].clone()).unwrap() });
+    let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet".into(), cells }], shared_strings: serde_json::from_value(fixture["sharedStrings"].clone()).unwrap() });
     let mut reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(encode_xlsx(&snapshot).unwrap())).unwrap();
     let values = reference.worksheet_range("Sheet").unwrap();
     let formulas = reference.worksheet_formula("Sheet").unwrap();
@@ -532,7 +532,7 @@ async fn display_and_parse_are_inverse_over_representative_values_in_every_local
 
 #[semio_framework_async_macros::async_test]
 async fn recommitting_an_unchanged_text_cell_in_its_displayed_spelling_emits_nothing_and_keeps_its_type() {
-    let snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook {
+    let snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![XlsxSheet { name: "Sheet 1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }, XlsxCell { row: 2, col: 0, value: XlsxCellValue::InlineString("1,5".into()) }] }],
         shared_strings: vec!["007".into()],
     });
@@ -1068,4 +1068,128 @@ fn duplicate_sheet_name_cannot_bind_grid_to_another_part() {
     let selected = fixture["selected"].as_u64().unwrap() as usize;
     let error = match main::render_indexed(&snapshot, Locale::En, &semio_plugin::TreeWindows::unhosted(), main::BASE_CONTROLLER_ID, semio_plugin::UiPublicationRevision(23), &index, Some(selected)) { Ok(_) => panic!("ambiguous worksheet must be refused"), Err(error) => error };
     assert!(error.to_string().contains(fixture["expect"].as_str().unwrap()));
+}
+
+#[test]
+fn ordinary_array_edit_creates_array_or_preserves_blocker() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/🌊️automatic-spill.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut cells = if case["blocked"].as_bool().unwrap() { vec![XlsxCell { row: 2, col: 2, value: XlsxCellValue::Number(99.0) }] } else { vec![] };
+        for source in case["source"].as_array().into_iter().flatten() {
+            cells.push(XlsxCell {
+                row: source[0].as_u64().unwrap() as u32,
+                col: source[1].as_u64().unwrap() as u32,
+                value: XlsxCellValue::Number(source[2].as_f64().unwrap()),
+            });
+        }
+        cells.sort_unstable_by_key(|cell| (cell.row, cell.col));
+        let snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "S".into(), cells }], shared_strings: vec![] });
+        let address = cell_address::xlsx_cell_vacancy_address(&snapshot, "S", 1, 1).unwrap();
+        let command = XlsxEditorCommand::SetCell { sheet_name: "S".into(), row: 1, column: 1, revision: address.worksheet.revision.clone(), value: case["formula"].as_str().unwrap().into() };
+        let emit = xlsx_set_cell_command_emit(&snapshot, &command, None, "stdio.xlsx").unwrap();
+        let footprint = semio_plugin::plugin_app_close_prelude::store::os_store::one_item::ArtifactStoreOneItemFootprint::for_gesture::<XlsxSnapshot, XlsxMutation>(&emit.artifact_mutations).unwrap();
+        assert!(footprint.is_admissible());
+        assert!(footprint.work_items <= semio_s_artifact_stdio_xlsx_base_commands::xlsx_native_edit_work_items("set-cell"));
+        if case["blocked"].as_bool().unwrap() {
+            assert!(matches!(emit.artifact_mutations.first(), Some(XlsxMutation::InsertCell(insert)) if matches!(&insert.value, XlsxCellValue::Formula { cached: Some(cached), .. } if **cached == XlsxCellValue::Error("#SPILL!".into()))));
+        } else {
+            assert!(matches!(emit.artifact_mutations.first(), Some(XlsxMutation::CreateArrayFormula(create)) if create.dynamic));
+            let expected: Vec<_> = case["values"].as_array().unwrap().iter().map(|value| XlsxCellValue::Number(value.as_f64().unwrap())).collect();
+            assert!(emit.artifact_mutations.iter().any(|mutation| matches!(mutation, XlsxMutation::UpdateArrayFormula(update) if update.cache.as_ref() == Some(&expected))));
+        }
+        let mut after = snapshot.clone();
+        for mutation in &emit.artifact_mutations { assert!(apply_xlsx_mutation(&mut after, mutation).messages().is_empty()); }
+        let book = after.project_workbook().unwrap();
+        if case["blocked"].as_bool().unwrap() { assert!(book.sheets[0].cells.iter().any(|cell| cell.row == 2 && cell.col == 2 && cell.value == XlsxCellValue::Number(99.0))); }
+        let stale = XlsxEditorCommand::SetCell { sheet_name: "S".into(), row: 1, column: 1, revision: "stale".into(), value: case["formula"].as_str().unwrap().into() };
+        assert!(xlsx_set_cell_command_emit(&snapshot, &stale, None, "stdio.xlsx").is_err());
+        for formula in ["=SEQUENCE(A1)", "=1+SEQUENCE(2)", "=FILTER(A1:A3,A1:A3>0)"] {
+            let unsupported = XlsxEditorCommand::SetCell { sheet_name: "S".into(), row: 1, column: 1, revision: address.worksheet.revision.clone(), value: formula.into() };
+            assert!(xlsx_set_cell_command_emit(&snapshot, &unsupported, None, "stdio.xlsx").is_err());
+        }
+    }
+}
+
+#[test]
+fn sequence_edit_replaces_scalar_and_resizes_owned_extent_atomically() {
+    use protocol::ColdMutation;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+    let source: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/🌊️automatic-spill.json")).unwrap();
+    let apply = |snapshot: &mut XlsxSnapshot, mutations: &[XlsxMutation]| {
+        let mut inverse = Vec::new();
+        for mutation in mutations {
+            inverse.push(<XlsxMutation as ColdMutation<XlsxSnapshot>>::inverse(mutation, snapshot).unwrap());
+            assert!(apply_xlsx_mutation(snapshot, mutation).messages().is_empty());
+        }
+        inverse
+    };
+    for case in source["replacement"].as_array().unwrap() {
+        let mut cells = Vec::new();
+        if case["id"] == "scalar-anchor" { cells.push(XlsxCell { row: 1, col: 1, value: XlsxCellValue::Number(42.0) }); }
+        if case["blocked"].as_bool().unwrap_or(false) { cells.push(XlsxCell { row: 3, col: 2, value: XlsxCellValue::Number(99.0) }); }
+        let mut snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "S".into(), cells }], shared_strings: vec![] });
+        if case["id"] != "scalar-anchor" {
+            let vacancy = cell_address::xlsx_cell_vacancy_address(&snapshot, "S", 1, 1).unwrap();
+            let initial = XlsxEditorCommand::SetCell { sheet_name: "S".into(), row: 1, column: 1, revision: vacancy.worksheet.revision, value: "=SEQUENCE(2,2)".into() };
+            let emit = xlsx_set_cell_command_emit(&snapshot, &initial, None, "stdio.xlsx").unwrap();
+            apply(&mut snapshot, &emit.artifact_mutations);
+        }
+        let before = snapshot.clone();
+        let address = cell_address::xlsx_cell_address(&snapshot, "S", 1, 1).unwrap();
+        let command = XlsxEditorCommand::SetCell { sheet_name: "S".into(), row: 1, column: 1, revision: address.revision, value: "=SEQUENCE(3,2)".into() };
+        let result = xlsx_set_cell_command_emit(&snapshot, &command, None, "stdio.xlsx");
+        if case["expected"] == "refused" { assert!(result.is_err()); assert_eq!(snapshot, before); continue; }
+        let emitted = result.unwrap();
+        assert!(emitted.artifact_mutations.iter().any(|mutation| matches!(mutation, XlsxMutation::CreateArrayFormula(create) if (create.last_row, create.last_col) == (3, 2))));
+        let inverses = apply(&mut snapshot, &emitted.artifact_mutations);
+        let book = snapshot.project_workbook().unwrap();
+        assert!(book.sheets[0].cells.iter().any(|cell| cell.row == 3 && cell.col == 2 && cell.value == XlsxCellValue::Number(6.0)));
+        for group in inverses.into_iter().rev() { for inverse in group { assert!(apply_xlsx_mutation(&mut snapshot, &inverse).messages().is_empty()); } }
+        assert_eq!(snapshot, before);
+    }
+}
+
+#[test]
+fn dynamic_spill_metadata_and_reference_survive_xlsx_round_trip() {
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::{export::serializers::encode_xlsx, import::deserializers::decode_xlsx};
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+    use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::xlsx_draft_array_ranges;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/🌊️automatic-spill.json")).unwrap();
+    let fixture = &fixture["roundTrip"];
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "S".into(), cells: vec![] }], shared_strings: vec![] });
+    let enter = |snapshot: &mut XlsxSnapshot, row, column, value: &str| {
+        let revision = xlsx_cell_address(snapshot, "S", row, column).map(|address| address.revision)
+            .or_else(|_| xlsx_cell_vacancy_address(snapshot, "S", row, column).map(|vacancy| vacancy.worksheet.revision)).unwrap();
+        let command = XlsxEditorCommand::SetCell { sheet_name: "S".into(), row, column, revision, value: value.into() };
+        let emit = xlsx_set_cell_command_emit(snapshot, &command, None, "stdio.xlsx").unwrap();
+        for mutation in &emit.artifact_mutations { assert!(apply_xlsx_mutation(snapshot, mutation).messages().is_empty()); }
+    };
+    enter(&mut snapshot, 1, 0, &fixture["initialRows"].to_string());
+    enter(&mut snapshot, 2, 1, fixture["anchor"].as_str().unwrap());
+    let mut reopened = decode_xlsx(&encode_xlsx(&snapshot).unwrap()).unwrap();
+    assert!(reopened.xml_part(fixture["metadataPart"].as_str().unwrap()).is_some());
+    let workbook = reopened.project_workbook().unwrap();
+    let groups = xlsx_draft_array_ranges(&reopened, &workbook).unwrap();
+    assert_eq!(groups.len(), 1);
+    assert!(groups[0].dynamic);
+    enter(&mut reopened, 1, 5, fixture["reference"].as_str().unwrap());
+    let verify = |snapshot: &XlsxSnapshot, expected_rows: u32, result: f64| {
+        let workbook = snapshot.project_workbook().unwrap();
+        let groups = xlsx_draft_array_ranges(snapshot, &workbook).unwrap();
+        assert_eq!(groups.len(), 1);
+        assert!(groups[0].dynamic && groups[0].last_row == expected_rows + 1);
+        let expected = XlsxCellValue::Formula {
+            expr: fixture["storedReference"].as_str().unwrap().into(),
+            cached: Some(Box::new(XlsxCellValue::Number(result))),
+        };
+        assert!(workbook.sheets[0].cells.iter().any(|cell| cell.row == 1 && cell.col == 5 && cell.value == expected));
+        assert!(!workbook.sheets[0].cells.iter().any(|cell| cell.row > expected_rows + 1 && (1..=3).contains(&cell.col) && cell.value != XlsxCellValue::Empty));
+    };
+    let mut reopened = decode_xlsx(&encode_xlsx(&reopened).unwrap()).unwrap();
+    verify(&reopened, fixture["initialRows"].as_u64().unwrap() as u32, fixture["result"].as_f64().unwrap());
+    for edit in fixture["resize"].as_array().unwrap() {
+        enter(&mut reopened, 1, 0, &edit["rows"].to_string());
+        reopened = decode_xlsx(&encode_xlsx(&reopened).unwrap()).unwrap();
+        verify(&reopened, edit["rows"].as_u64().unwrap() as u32, edit["result"].as_f64().unwrap());
+    }
 }

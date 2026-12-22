@@ -58,6 +58,8 @@
       "physicalReceipt",
       "allocation"
     ],
+    "effectCause": ["type", "child", "producerRefusal", "workRefusal", "receiving"],
+    "nestedReceiving": ["primary", "quoteRefusal", "allocationRefusal", "workRefusal", "workOverrun", "retirementFailure", "allocationFailure", "nativeAllocation", "receiptRefusal", "receiptCompletion", "progress"],
     "nativeAllocation": [
       "primary",
       "admission",

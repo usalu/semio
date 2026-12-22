@@ -1,0 +1,1 @@
+{"definitions":{"Protocol":{"const":{"flag":"--compiler-placement=repository","prefix":"--compiler-placement="}},"Placement":{"enum":["registered","repository"]}}}

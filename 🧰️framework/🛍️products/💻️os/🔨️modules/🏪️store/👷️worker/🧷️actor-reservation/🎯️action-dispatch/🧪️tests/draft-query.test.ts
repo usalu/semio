@@ -1,0 +1,77 @@
+import { expect, test } from "bun:test";
+import { ReservationActionDispatch } from "../🟦️.ts";
+import { ReservationTurnEffects } from "../../📤️turn-effects/🟦️.ts";
+
+const owner = { spaceId: "space", documentId: "book", clientInstanceId: "client", verifiedSurfaceId: "surface", activationGeneration: "2", surfaceKey: "sheet", surfaceRevision: 3 };
+const request = { kind: "browser-actor-document-query" as const, owner, sequence: 1, capability: "xlsx.formula-preview.v1", payload: "{}" };
+
+function setup() {
+  const child = {};
+  const scheduled: unknown[] = [];
+  const events: unknown[][] = [];
+  let release: (() => void) | undefined;
+  let delay = false;
+  let entered: (() => void) | undefined;
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  const session = {
+    pendingUiPatch: null, viewRefresh: null, child, closed: false,
+    lease: { fields: () => ({ scope: { spaceId: "space", documentId: "book" }, surface: { surfaceId: "surface" } }) },
+    renderedSurfaceRevisions: new Map([["sheet", 3]]), generation: 2n,
+    documentBinding: {}, documentBackboneReady: true,
+    artifact: { artifactBootstrap: null, artifactRebootstrapRequired: false, requiredTailFrontier: null },
+    coldApplied: {}, coldTransfer: null, localEffectTail: Promise.resolve(), localEffectFailure: null,
+  };
+  const hub = {
+    session, backbone: { assertDocumentOwnerCurrent() {} }, links: { schedule(value: unknown) { scheduled.push(value); } },
+    lanes: {
+      async enqueueTurn<T>(work: () => Promise<T>) { return work(); },
+      async invokePoll(_child: unknown, input: unknown[]) {
+        events.push(input);
+        entered?.();
+        if (delay) await new Promise<void>(resolve => { release = resolve; });
+        return { status: { tag: "idle" }, effects: [
+          { tag: "link-resolve", val: "retained-effect" },
+          { tag: "respond", val: { req: (1n << 63n) | 1n, outcome: { tag: "ok", val: new TextEncoder().encode("6") } } },
+        ] };
+      },
+    },
+  } as unknown as ConstructorParameters<typeof ReservationActionDispatch>[0];
+  const effects = new ReservationTurnEffects(hub);
+  Object.assign(hub, { patches: { async reconcileUiPatches(raw: never, _child: unknown, current: () => void, _mode: unknown, _reply: unknown, _observe: unknown, respond: (effect: never) => boolean) {
+    current();
+    await effects.routeTurnEffects(raw, "ordinary", undefined, false, respond);
+    return { moreWork: false, mutations: 0 };
+  } } });
+  return { dispatch: new ReservationActionDispatch(hub), session, events, scheduled, started, defer: () => { delay = true; }, release: () => release?.() };
+}
+
+test("document query uses the mounted instance and routes other effects", async () => {
+  const state = setup();
+  expect(await state.dispatch.queryDocument(request, new AbortController().signal)).toBe("6");
+  expect(state.scheduled).toEqual(["retained-effect"]);
+  expect(state.events).toHaveLength(1);
+  expect(state.events[0]).toEqual([{ tag: "request", val: { req: (1n << 63n) | 1n, params: { origin: { tag: "plugin-instance", val: 0 }, capability: request.capability, payload: Array.from(new TextEncoder().encode(request.payload)) } } }]);
+});
+
+test("document query rejects foreign and stale painted owners", async () => {
+  for (const change of [{ spaceId: "other" }, { documentId: "other" }, { verifiedSurfaceId: "other" }, { activationGeneration: "3" }, { surfaceKey: "other" }, { surfaceRevision: 2 }]) {
+    const state = setup();
+    await expect(state.dispatch.queryDocument({ ...request, owner: { ...owner, ...change } }, new AbortController().signal)).rejects.toThrow("document-query-owner-mismatch");
+    expect(state.events).toHaveLength(0);
+  }
+});
+
+test("cancellation drains an issued response and suppresses delivery", async () => {
+  const state = setup();
+  state.defer();
+  const abort = new AbortController();
+  const pending = state.dispatch.queryDocument(request, abort.signal);
+  await state.started;
+  abort.abort();
+  state.release();
+  expect(await pending).toBeUndefined();
+  expect(state.scheduled).toEqual(["retained-effect"]);
+  const before = setup();
+  expect(await before.dispatch.queryDocument(request, abort.signal)).toBeUndefined();
+  expect(before.events).toHaveLength(0);
+});

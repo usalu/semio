@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "name": "matching",
+      "body": "canvas",
+      "authoredBody": "canvas",
+      "produced": "a",
+      "current": "a",
+      "allowed": true,
+      "trusted": true
+    },
+    {
+      "name": "other-body",
+      "body": "canvas",
+      "authoredBody": "other",
+      "produced": "a",
+      "current": "a",
+      "allowed": true,
+      "trusted": false
+    },
+    {
+      "name": "other-pin",
+      "body": "canvas",
+      "authoredBody": "canvas",
+      "produced": "a",
+      "current": "b",
+      "allowed": true,
+      "trusted": false
+    },
+    {
+      "name": "no-produced-pin",
+      "body": "canvas",
+      "authoredBody": "canvas",
+      "produced": null,
+      "current": "a",
+      "allowed": true,
+      "trusted": false
+    },
+    {
+      "name": "revoked",
+      "body": "canvas",
+      "authoredBody": "canvas",
+      "produced": "a",
+      "current": "a",
+      "allowed": false,
+      "trusted": false
+    },
+    {
+      "name": "no-authored-claim",
+      "body": "canvas",
+      "authoredBody": null,
+      "produced": "a",
+      "current": "a",
+      "allowed": true,
+      "trusted": false
+    }
+  ]
+}

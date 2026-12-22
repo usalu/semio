@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Spreadsheet unit conversions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "units",
+    "prefixes"
+  ],
+  "properties": {
+    "units": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 255,
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9/^_]{0,15}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dimension",
+          "scale",
+          "prefixPower"
+        ],
+        "properties": {
+          "dimension": {
+            "enum": [
+              "area",
+              "energy",
+              "force",
+              "information",
+              "length",
+              "magnetic-flux-density",
+              "mass",
+              "power",
+              "pressure",
+              "speed",
+              "temperature",
+              "time",
+              "volume"
+            ]
+          },
+          "scale": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "prefixPower": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "origin": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "prefixes": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 40,
+      "propertyNames": {
+        "pattern": "^[A-Za-z]{1,2}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scale",
+          "binary"
+        ],
+        "properties": {
+          "scale": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "binary": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

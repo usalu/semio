@@ -1,5 +1,5 @@
 use super::*;
-use flow_extension_sdk::{build_manifest_json, evaluate_json, FlowExtensionCommand};
+use flow_extension_sdk::{build_manifest_json, evaluate_json};
 
 fn sample_dict() -> Dictionary {
     Dictionary::with_schema("dictionary").insert("number", Value::Dictionary(number_dictionary(3.0))).insert("text", Value::Dictionary(text_dictionary("hi".into())))
@@ -59,7 +59,7 @@ async fn manifest_lists_dictionary_operators() {
         &neural_engine::ColdOwner::new(module_registry()),
         vec!["onStartup".into()],
         vec![],
-        vec![FlowExtensionCommand { id: "dictionary.showHelp".into(), title: "Dictionary: Show Help".into() }],
+        vec![],
         vec![],
     );
     assert!(json.contains("dictionary.get"));

@@ -13,8 +13,30 @@ use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
 #[allow(unused_imports)]
 use std::collections::BTreeMap;
 use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::testkit::framed;
-use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::export_ifc2x3;
-use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::import_ifc2x3;
+use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::testkit::curtain_openings;
+use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::{export_ifc2x3, export_ifc4};
+use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::{import_ifc2x3, import_ifc4};
+
+#[test]
+fn authored_openings_of_curtain_walls_survive_the_round_trip() {
+    let model = curtain_openings();
+    for ifc4 in [false, true] {
+        let (bytes, _) = if ifc4 { export_ifc4(&model) } else { export_ifc2x3(&model) }.expect("the model exports");
+        let (back, _) = if ifc4 { import_ifc4(&bytes) } else { import_ifc2x3(&bytes) }.expect("the file imports");
+        assert_eq!(back.curtain_walls, model.curtain_walls);
+        assert_eq!(back.curtain_panel_overrides, model.curtain_panel_overrides);
+        for id in ["curtain-void", "curtain-window", "curtain-door"] {
+            let actual = back.openings.get(id).expect("the authored opening returns");
+            let expected = &model.openings[id];
+            assert_eq!(actual.host, expected.host);
+            assert!((actual.offset - expected.offset).abs() < 1e-8);
+            assert_eq!(actual.kind, expected.kind);
+            assert_eq!(actual.flip_hand, expected.flip_hand);
+            assert_eq!(actual.flip_facing, expected.flip_facing);
+            assert_eq!(actual.sill_override, expected.sill_override);
+        }
+    }
+}
 
 #[test]
 fn a_curtain_wall_with_its_type_and_overrides_survives_the_round_trip_exactly() {

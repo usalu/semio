@@ -17,7 +17,7 @@ impl RejectedCompletion{pub fn new(original:semio_plugin::ArtifactToolCompletion
 pub struct Cursor{original:ManuallyDrop<Option<Source>>,phase:u8,faulted:bool}
 fn unsupported()->ValueError{ValueError::literal(ValueRefusalKind::UnsupportedOwner,"Draw completion retains an original opaque payload without an exact retirement facet")}
 pub fn demand(value: &Value) -> Result<RetirementDemand, ValueError> {
-    if matches!(value,Value::Genesis(..)){return semio_framework_value::retirement::controlled::controlled_retirement_birth_demand(value);}
+    if matches!(value,Value::Genesis(..)|Value::ArchiveMedia(..)){return semio_framework_value::retirement::controlled::controlled_retirement_birth_demand(value);}
     if !supported(value) { return Err(unsupported()); }
     let capacity_bytes = size_of::<ControlledRetirement<DrawingCompletionPayload>>();
     Ok(RetirementDemand {
@@ -29,7 +29,7 @@ pub fn demand(value: &Value) -> Result<RetirementDemand, ValueError> {
 }
 pub fn admit(value:&mut Option<Value>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn ErasedSnapshotRetirement>,RetainedCloneProgress)>>{
  let Some(original)=value.as_ref()else{return semio_framework_value::RetainedWorkOutcome{result:Ok(None),work:0};};
- if matches!(original,Value::Genesis(..)){
+ if matches!(original,Value::Genesis(..)|Value::ArchiveMedia(..)){
     let turn=admit_typed_controlled_retirement(value,effect);
     return semio_framework_value::RetainedWorkOutcome{work:turn.work,result:turn.result.map(|owner|owner.map(|(owner,progress)|(owner as Box<dyn ErasedSnapshotRetirement>,progress)))};
  }
@@ -41,7 +41,7 @@ pub fn admit(value:&mut Option<Value>,effect:&mut semio_framework_value::Retaine
  semio_framework_value::RetainedWorkOutcome{work:turn.work,result:turn.result.map(|owner|owner.map(|(owner,progress)|(owner as Box<dyn ErasedSnapshotRetirement>,progress)))}
 }
 fn supported(value:&Value)->bool{
- let ephemeral=match value{Value::Emit(_,ephemeral)|Value::Download(_,ephemeral)=>ephemeral,Value::Genesis(..)=>return false};if !ephemeral.presence.is_empty()||!ephemeral.transient.is_empty(){return false;}
+ let ephemeral=match value{Value::Emit(_,ephemeral)|Value::Download(_,ephemeral)=>ephemeral,Value::Genesis(..)|Value::ArchiveMedia(..)=>return false};if !ephemeral.presence.is_empty()||!ephemeral.transient.is_empty(){return false;}
  match value{Value::Emit(Ok(emit),_)=>emit.config_mutations.is_empty()&&emit.draft_mutations.is_empty()&&emit.extension_invocations.is_empty()&&emit.events.is_empty()&&emit.child_emits.is_empty()&&emit.owned_child_emits.is_empty()&&emit.child_preparations.is_empty()&&emit.tasks.is_empty()&&emit.effects.len()<=1024&&emit.effects.iter().all(CompletionEffect::supported),_=>true}
 }
 impl RetireOwned for DrawingCompletionPayload {
@@ -52,7 +52,7 @@ impl RetireOwned for DrawingCompletionPayload {
             Value::Emit(Ok(emit), ephemeral) => Source::Emit(emit, ephemeral),
             Value::Download(Ok(download), ephemeral) => Source::Download(Some(download), ephemeral),
             Value::Emit(Err(fault), ephemeral) | Value::Download(Err(fault), ephemeral) => Source::Fault(Some(fault), ephemeral),
-            Value::Genesis(..) => unreachable!("typed genesis uses generic bounded retirement"),
+            Value::Genesis(..) | Value::ArchiveMedia(..) => unreachable!("typed genesis and archive media use generic bounded retirement"),
         };
         Cursor { original: ManuallyDrop::new(Some(original)), phase: 0, faulted: false }
     }

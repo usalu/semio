@@ -1,0 +1,38 @@
+[
+  {
+    "name": "a stable published directory is observed under its shared lease",
+    "during": "nothing",
+    "failure": null,
+    "visits": 1
+  },
+  {
+    "name": "a failed observation keeps its own failure",
+    "during": "throw",
+    "failure": "observation failed",
+    "visits": 1
+  },
+  {
+    "name": "a directory replaced during the observation is refused",
+    "during": "replace",
+    "failure": "Published Cargo artifact ancestry changed",
+    "visits": 1
+  },
+  {
+    "name": "a lost backing is refused after the observation",
+    "during": "lose",
+    "failure": "backing lost",
+    "visits": 1
+  },
+  {
+    "name": "a failed observation over a lost backing reports both",
+    "during": "lose-and-throw",
+    "failure": "Receipt observation and backing recheck failed",
+    "visits": 1
+  },
+  {
+    "name": "a linked mode directory is never lent",
+    "during": "link",
+    "failure": "Native storage symlink escapes enforcing boundary",
+    "visits": 0
+  }
+]

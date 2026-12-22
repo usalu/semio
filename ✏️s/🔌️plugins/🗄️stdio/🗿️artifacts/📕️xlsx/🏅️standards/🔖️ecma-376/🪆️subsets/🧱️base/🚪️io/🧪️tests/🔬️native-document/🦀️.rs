@@ -153,7 +153,7 @@ fn implicit_worksheet_coordinates_edit_and_undo_without_moving_siblings() {
     let fixture = &fixtures["implicitCoordinates"];
     let sheet = fixture["sheet"].as_str().unwrap();
     let expected: Vec<(u32, u32, f64)> = serde_json::from_value(fixture["cells"].clone()).unwrap();
-    let seed = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: sheet.into(), cells: vec![] }], shared_strings: vec![] });
+    let seed = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: sheet.into(), cells: vec![] }], shared_strings: vec![] });
     let mut package = decode_opc(&encode_xlsx(&seed).unwrap()).unwrap();
     let part = &seed.worksheet_part_paths()[0];
     let content_type = package.content_types.resolve(part).unwrap().to_owned();

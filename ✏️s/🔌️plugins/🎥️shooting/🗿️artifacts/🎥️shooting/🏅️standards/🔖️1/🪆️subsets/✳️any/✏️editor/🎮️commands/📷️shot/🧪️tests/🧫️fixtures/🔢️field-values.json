@@ -43,12 +43,36 @@
     "fillOpacity": 0.6,
     "visibleLines": true,
     "hiddenLines": true,
+    "outlineLines": true,
     "visibleColor": "#243",
     "hiddenColor": "#abc",
+    "outlineColor": "#0b7",
     "visibleWidth": 2.25,
     "hiddenWidth": 0.5,
+    "outlineWidth": 3.5,
     "lineEasing": 3,
     "mergeLines": true
+  },
+  "drawingCases": [
+    { "field": "outlineLines", "value": "true", "accepted": true },
+    { "field": "outlineLines", "value": "yes", "accepted": false },
+    { "field": "outlineColor", "value": "#0B7", "accepted": true },
+    { "field": "outlineColor", "value": "#102030", "accepted": true },
+    { "field": "outlineColor", "value": "#GGG", "accepted": false },
+    { "field": "outlineColor", "value": "black", "accepted": false },
+    { "field": "outlineWidth", "value": "0.5", "accepted": true },
+    { "field": "outlineWidth", "value": "64", "accepted": true },
+    { "field": "outlineWidth", "value": "0", "accepted": false },
+    { "field": "outlineWidth", "value": "65", "accepted": false },
+    { "field": "visibleWidth", "value": "0", "accepted": false },
+    { "field": "visibleWidth", "value": "65", "accepted": false },
+    { "field": "hiddenWidth", "value": "0", "accepted": false },
+    { "field": "hiddenWidth", "value": "65", "accepted": false }
+  ],
+  "invalidNotice": {
+    "code": "shooting.shot.value-invalid",
+    "en": "\"{value}\" is not a valid value for this shot setting.",
+    "de": "„{value}“ ist kein gültiger Wert für diese Aufnahme-Einstellung."
   },
   "camera": {
     "projection": "orthographic",

@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {offloadCrateTypesOfV1,offloadEmitKindsV1,offloadTargetOfV1} from "../📐️policy/🟦️.ts";
 
 const CODEGEN:ReadonlySet<string>=new Set(["opt-level","lto","codegen-units","debuginfo","target-cpu","target-feature"]);
 const OFF:ReadonlySet<string>=new Set(["no","off","false","n"]);
@@ -38,3 +39,22 @@ export const unitPeakKeyV1=(crate:string,profile:string|readonly string[]):strin
 
 /** 🎚️ The rustc arguments that one resolved Cargo profile (the settings of the profile policy: opt-level, debug, codegen units and lto, where `false` passes no lto flag) puts on a compile for `target`, so a caller that knows the profile but no command line (the component pass) gets the very key of {@link unitProfileKeyV1}. */
 export const unitProfileArgumentsV1=(settings:Readonly<{optLevel:string;debug:number;codegenUnits:number;lto:string|false;target:string}>):readonly string[]=>Object.freeze(["-C","opt-level="+settings.optLevel,"-C","debuginfo="+String(settings.debug),"-C","codegen-units="+String(settings.codegenUnits),...settings.lto===false?[]:["-C","lto="+settings.lto],"--target",settings.target]);
+
+/** ⏱️ The distinct native primary executable cost, separate from a same-name library. */
+export function unitNativeFinalCostKeyV1(crate:string,args:readonly string[],primary:boolean):string|undefined{
+ const types=offloadCrateTypesOfV1(args),target=offloadTargetOfV1(args),emit=offloadEmitKindsV1(args);
+ if(!primary||args.includes("--test")||target?.startsWith("wasm")||(types.length>0&&!types.includes("bin"))||!emit.includes("link"))return undefined;
+ return `native-bin_${unitPeakKeyV1(crate,args)}`;
+}
+
+/** 🌐️ The deadline cost of a native final executed by a worker, separate from local command time. */
+export function unitNativeRemoteCostKeyV1(crate:string,args:readonly string[],primary:boolean):string|undefined{
+ const key=unitNativeFinalCostKeyV1(crate,args,primary);return key===undefined?undefined:`remote-${key}`;
+}
+
+/** ⏱️ Learns only an uncached, consistent full worker phase. */
+export function remoteWorkerDurationV1(phases:Readonly<{workerMilliseconds:number;fetchMilliseconds:number;executeMilliseconds:number;uploadMilliseconds:number}>|undefined,cached:boolean):number|undefined{
+ if(cached||phases===undefined)return undefined;
+ const {workerMilliseconds,fetchMilliseconds,executeMilliseconds,uploadMilliseconds}=phases,values=[workerMilliseconds,fetchMilliseconds,executeMilliseconds,uploadMilliseconds];
+ return values.every(value=>Number.isFinite(value)&&value>=0)&&workerMilliseconds>0&&workerMilliseconds>=fetchMilliseconds+executeMilliseconds+uploadMilliseconds?workerMilliseconds:undefined;
+}

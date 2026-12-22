@@ -21,3 +21,8 @@ Archived and verified 6,555 SHA-256-named witness files each from wnDQoBy and wY
 ## Settled wTMUWQR
 
 Archived and verified 6,555 SHA-256-named witnesses totaling 68,870,465 logical bytes and three logs totaling 47,780,049 bytes. No open descriptors or named leases were observed before each operation. Archives and indexes are under 🗑️generated. Witness removal changed measured free bytes from 7,111,852,032 to 7,200,960,512 amid concurrent activity. Receipts and other generations were preserved.
+
+
+## Settled codec generations on December 21
+
+The active Layout prototype was approaching the compiler backing reserve. I archived the old closed `wQjW167` and `w7Fs1wN` generation logs and content witnesses after checking their cancellation transcripts, removed lane identities, live lease registry and descriptor tables. The archive is on the independent repository filesystem. All 13,141 members and 240,621,475 logical bytes were round-trip SHA-256 verified before the individual unchanged sources were unlinked. Reported backing headroom grew from 2,694,582,272 to 2,974,388,224 bytes in `20261221T020548756Z-53361-cpqy51`. The current `w1y8B2I` compiler, product receipts and shared unit cache remained outside the archive.

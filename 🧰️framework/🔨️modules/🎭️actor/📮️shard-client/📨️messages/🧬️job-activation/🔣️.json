@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Job activation admission",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "kind",
+      "messageGeneration",
+      "actorGeneration",
+      "replaceBeforeLock",
+      "allowed"
+    ],
+    "properties": {
+      "kind": {
+        "enum": [
+          "startJob",
+          "stepJob",
+          "cancelJob"
+        ]
+      },
+      "messageGeneration": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "actorGeneration": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "replaceBeforeLock": {
+        "type": "boolean"
+      },
+      "allowed": {
+        "type": "boolean"
+      }
+    }
+  }
+}

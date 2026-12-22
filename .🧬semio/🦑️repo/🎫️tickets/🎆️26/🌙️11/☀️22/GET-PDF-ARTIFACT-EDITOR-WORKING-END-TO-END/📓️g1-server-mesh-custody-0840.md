@@ -1,0 +1,7 @@
+# g1-server mesh and cache custody, 21 December 08:40 UTC
+
+The documented mesh ping and status succeed on g1-server (runs `20261221T083959387Z-82332-46y13i` and `20261221T084035632Z-84707-zrhk4g`), establishing the mesh gate is reachable, not that the separately authenticated cache or scheduler transport works. Status reported stale health telemetry, sync disabled, and a pending rebaseline; these may reflect intentional maintenance and do not establish cache server state.
+
+The documented read-only `repo fleet mesh call g1-server log --json` succeeded (run `20261221T084152355Z-89874-zb0so2`). Its authored bounded log selection covers replica service and worker-status logs and selected worktree and sidecar files; it does not explicitly include a dedicated cache or scheduler service log. Response metadata showed the replica service log recently updated, while the build-agent log and worker-status log were older. These are not a cache health probe.
+
+The closed mesh verb schema has no cache- or scheduler-specific recovery verb. `restart-ready` is a mutation: its authored owner terminates the agent process tree and relies on the replica supervisor to start a new one. `restart-replica`, `sync-on`, and similar verbs likewise change remote service or sync state. No mutation was invoked, and absent the cache host owner, its actual endpoint state, and an authorized recovery contract, no safe targeted cache restart is established. `repo remote-cache serve` describes starting a server, which is not an authenticated mesh recovery or proof of its existing custody.

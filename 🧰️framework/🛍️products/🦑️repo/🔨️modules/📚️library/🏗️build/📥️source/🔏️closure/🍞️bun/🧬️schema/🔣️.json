@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bounded captured resolver diagnostic",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "sequence",
+    "operation",
+    "phase",
+    "identity"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10024
+    },
+    "operation": {
+      "enum": [
+        "resolve",
+        "manifest",
+        "stat",
+        "activation",
+        "load"
+      ]
+    },
+    "phase": {
+      "enum": [
+        "before",
+        "after",
+        "available",
+        "unavailable"
+      ]
+    },
+    "identity": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    }
+  },
+  "definitions": {
+    "policy": {
+      "const": {
+        "environment": "SEMIO_GRAPH_RESOLVER_PROBE",
+        "enabled": "1",
+        "maximumEvents": 24,
+        "identityHex": 12,
+        "prefix": "[graph-resolver] ",
+        "skipEnvironment": "SEMIO_GRAPH_RESOLVER_PROBE_SKIP",
+        "maximumSkip": 10000
+      }
+    }
+  }
+}

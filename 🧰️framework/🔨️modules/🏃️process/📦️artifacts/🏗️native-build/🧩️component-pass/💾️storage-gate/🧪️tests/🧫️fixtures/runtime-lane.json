@@ -1,8 +1,169 @@
 [
-  {"name":"lane only","lane":"lane","home":"home","host":8,"need":4,"mounts":[{"device":"lane","available":3},{"device":"home","available":8}],"stage":false,"device":"lane"},
-  {"name":"other mount constrained","lane":"lane","home":"home","host":8,"need":4,"mounts":[{"device":"lane","available":3},{"device":"other","available":3}],"stage":false,"device":null},
-  {"name":"host constrained","lane":"lane","home":"home","host":3,"need":4,"mounts":[{"device":"lane","available":3}],"stage":false,"device":null},
-  {"name":"home is lane","lane":"home","home":"home","host":8,"need":4,"mounts":[{"device":"home","available":3}],"stage":false,"device":null},
-  {"name":"stage active","lane":"lane","home":"home","host":8,"need":4,"mounts":[{"device":"lane","available":3}],"stage":true,"device":null},
-  {"name":"completed stage or job","lane":"lane","home":"home","host":8,"need":4,"mounts":[{"device":"lane","available":3}],"stage":false,"effects":true,"device":null}
+  {
+    "name": "lane only",
+    "lane": "lane",
+    "home": "home",
+    "host": 8,
+    "need": 4,
+    "mounts": [
+      {
+        "device": "lane",
+        "available": 3
+      },
+      {
+        "device": "home",
+        "available": 8
+      }
+    ],
+    "stage": false,
+    "device": "lane"
+  },
+  {
+    "name": "other mount constrained",
+    "lane": "lane",
+    "home": "home",
+    "host": 8,
+    "need": 4,
+    "mounts": [
+      {
+        "device": "lane",
+        "available": 3
+      },
+      {
+        "device": "other",
+        "available": 3
+      }
+    ],
+    "stage": false,
+    "device": null
+  },
+  {
+    "name": "host constrained",
+    "lane": "lane",
+    "home": "home",
+    "host": 3,
+    "need": 4,
+    "mounts": [
+      {
+        "device": "lane",
+        "available": 3
+      }
+    ],
+    "stage": false,
+    "device": null
+  },
+  {
+    "name": "home is lane",
+    "lane": "home",
+    "home": "home",
+    "host": 8,
+    "need": 4,
+    "mounts": [
+      {
+        "device": "home",
+        "available": 3
+      }
+    ],
+    "stage": false,
+    "device": null
+  },
+  {
+    "name": "stage active",
+    "lane": "lane",
+    "home": "home",
+    "host": 8,
+    "need": 4,
+    "mounts": [
+      {
+        "device": "lane",
+        "available": 3
+      }
+    ],
+    "stage": true,
+    "device": null
+  },
+  {
+    "name": "completed stage or job",
+    "lane": "lane",
+    "home": "home",
+    "host": 8,
+    "need": 4,
+    "mounts": [
+      {
+        "device": "lane",
+        "available": 3
+      }
+    ],
+    "stage": false,
+    "effects": true,
+    "device": null
+  },
+  {
+    "name": "lane on backing with independent host",
+    "lane": "image",
+    "home": "image",
+    "hostDevice": "host",
+    "host": 8,
+    "need": 4,
+    "mounts": [
+      {
+        "device": "image",
+        "available": 3
+      }
+    ],
+    "stage": false,
+    "device": "image"
+  },
+  {
+    "name": "lane on host is not attributable",
+    "lane": "image",
+    "home": "image",
+    "hostDevice": "image",
+    "host": 8,
+    "need": 4,
+    "mounts": [
+      {
+        "device": "image",
+        "available": 3
+      }
+    ],
+    "stage": false,
+    "device": null
+  },
+  {
+    "name": "same device with active stage",
+    "lane": "image",
+    "home": "image",
+    "hostDevice": "host",
+    "host": 8,
+    "need": 4,
+    "mounts": [
+      {
+        "device": "image",
+        "available": 3
+      }
+    ],
+    "stage": true,
+    "device": null
+  },
+  {
+    "name": "same device with constrained other mount",
+    "lane": "image",
+    "home": "image",
+    "hostDevice": "host",
+    "host": 8,
+    "need": 4,
+    "mounts": [
+      {
+        "device": "image",
+        "available": 3
+      },
+      {
+        "device": "other",
+        "available": 3
+      }
+    ],
+    "stage": false,
+    "device": null
+  }
 ]

@@ -13,13 +13,13 @@ export function requireBoundedWorkspaceBindingPathsV1(workspace:string,overlay:s
 }
 
 /** 🔗️ Refuses dependency links that resolve a workspace package outside the copied source overlay. */
-export function requirePinnedWorkspaceBindingsV1(workspace:string,overlay:string):void{
- const live=realpathSync(workspace),held=realpathSync(overlay);let checked=0;
+export function requirePinnedWorkspaceBindingsV1(workspace:string,overlay:string,externalRoot?:string):void{
+ const live=realpathSync(workspace),held=realpathSync(overlay),external=externalRoot===undefined?undefined:realpathSync(externalRoot);let checked=0;
  const inside=(root:string,path:string):string|undefined=>{const part=relative(root,path);return part!==""&&!part.startsWith(".."+sep)&&part!==".."&&!isAbsolute(part)?part:undefined;};
  const check=(from:string,to:string):void=>{
   if(++checked>schema.definitions.Policy.const.maximumBindings)throw refuseDevV1("invalid","cut.bounded-workspace-dependency-inventory-required");
   const source=realpathSync(from),part=inside(live,source);
-  if(part===undefined||["node_modules",".cache"].includes(part.split(sep)[0]!))return;
+  if(part===undefined||["node_modules",".cache"].includes(part.split(sep)[0]!)){if(external!==undefined&&(!existsSync(to)||inside(external,realpathSync(to))===undefined))throw refuseDevV1("failed","cut.external-dependency-escapes-owned-materialization");return;}
   const expected=join(held,part);
   if(!existsSync(expected)||!existsSync(to))throw refuseDevV1("failed","cut.captured-workspace-package-is-missing",{part:String(part)});
   const expectedReal=realpathSync(expected),actual=realpathSync(to);

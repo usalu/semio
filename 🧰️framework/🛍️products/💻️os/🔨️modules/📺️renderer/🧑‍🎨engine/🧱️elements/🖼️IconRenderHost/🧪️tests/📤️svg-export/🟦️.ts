@@ -108,9 +108,9 @@ describe("📚️ SVG drawing layers", () => {
       const rect = clip.querySelector("rect")!;
       const fill = [...clip.querySelectorAll("path")].find((path) => path.getAttribute("style")?.includes("fill:rgb("))!;
       const line = document.createElementNS(svg.namespaceURI, "path");
-      const stroke = new Color(drawing.visibleColor ?? fixture.material.stroke).getStyle();
+      const stroke = new Color(drawing.outlineLines ? drawing.outlineColor : drawing.visibleColor ?? fixture.material.stroke).getStyle();
       line.setAttribute("d", paths.join("") + (radius && drawing.mergeLines ? "Z" : ""));
-      line.setAttribute("style", `fill:none;stroke:${stroke};stroke-width:${drawing.visibleWidth ?? 1};stroke-linecap:round`);
+      line.setAttribute("style", `fill:none;stroke:${stroke};stroke-width:${drawing.outlineLines ? drawing.outlineWidth : drawing.visibleWidth ?? 1};stroke-linecap:round`);
       clip.replaceChildren();
       const group = (id: string, child: Element) => {
         const layer = document.createElementNS(svg.namespaceURI, "g");
@@ -123,7 +123,8 @@ describe("📚️ SVG drawing layers", () => {
       if (drawing.background !== false) group("background", rect);
       if (drawing.fillColor) fill.setAttribute("style", `fill:${new Color(drawing.fillColor).getStyle()}`);
       if (drawing.fill !== false) group("fills", fill);
-      if (drawing.visibleLines !== false) group("visible-lines", line);
+      if (drawing.outlineLines) group("outline-lines", line);
+      else if (drawing.visibleLines !== false) group("visible-lines", line);
       expect([...clip.children].map((layer) => layer.id), sample.name).toEqual(sample.groups);
       if (sample.stroke) {
         expect(stroke).toBe(sample.stroke);
@@ -162,7 +163,7 @@ describe("🖋️ React layered SVG output", () => {
           assetUrl: "fixture.glb", camera: { ...fixture.camera, projection: "perspective", zoom: 1 }, lights: fixture.lighting,
           width: fixture.width, height: fixture.height, format: "svg", background: sample.background ?? fixture.background, drawing: sample.drawing,
         };
-        await paintIconDrawing(renderer.domElement as SVGSVGElement, scene, camera, request, () => edges, fixture.material.stroke);
+        await paintIconDrawing(renderer.domElement as SVGSVGElement, scene, camera, request, fixture.material.stroke);
         const svg = renderer.domElement;
         expect([...svg.children].map((layer) => layer.id), sample.name).toEqual(sample.groups);
         if (sample.backgroundOpacity) {
@@ -171,10 +172,10 @@ describe("🖋️ React layered SVG output", () => {
           const offset = (32 * fixture.width + 48) * 4;
           pixels.subarray(offset, offset + 4).forEach((channel, axis) => expect(Math.abs(channel - sample.center[axis]), sample.name).toBeLessThanOrEqual(1));
         }
-        const lines = svg.querySelector("#visible-lines");
+        const lines = svg.querySelector(sample.drawing.outlineLines ? "#outline-lines" : "#visible-lines");
         if (sample.stroke) {
           expect(new Color(lines?.getAttribute("stroke") ?? "").getStyle()).toBe(sample.stroke);
-          expect(Number(lines?.getAttribute("stroke-width"))).toBe(sample.drawing.visibleWidth ?? 1);
+          expect(Number(lines?.getAttribute("stroke-width"))).toBe(sample.drawing.outlineLines ? sample.drawing.outlineWidth : sample.drawing.visibleWidth ?? 1);
           const path = [...(lines?.querySelectorAll("path") ?? [])].map((path) => path.getAttribute("d")).join("");
           expect((path.match(/M/g) ?? []).length, sample.name).toBe(sample.moveCount);
           expect((path.match(/Q/g) ?? []).length, sample.name).toBe(sample.roundedCount);

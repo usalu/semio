@@ -338,7 +338,7 @@
             "checkMegabytes": {"description": "🔎️ The reservation a standalone tooling freshness check starts from before its machine has measured one: a check that finds nothing to promote holds under 100 MB, the reservation is taught larger by the stored peaks of the checks that promoted nothing and is upgraded to `publicationMegabytes` only when a promotion is due.", "type": "integer", "minimum": 1},
             "publicationMegabytes": {"description": "🎟️ The reservation a standalone tooling publication starts from before its machine has measured one: the peak footprint of the streaming promotion of the door and the kernels (about 940 MB measured, 624 MB without reading unchanged snapshot texts) plus a margin, rounded; the reservation is taught larger by the stored peaks of the machine and never smaller than this.", "type": "integer", "minimum": 1},
             "publication": {
-              "description": "📐️ How a standalone tooling publication is sized and how it degrades instead of waiting for ever. Size: the learned peak of the newest `windowSamples` completed publications of the machine plus a bounded margin (`marginBasisPoints` of the peak, at most `marginMaximumMegabytes`; a run the memory guard had to stop teaches its footprint as a lower bound without any margin, so a stop never compounds), never above `capBasisPoints` of the physical memory of the machine (28 % is 4587 MB on a 16 GB mini, which fits beside its 3276 MB floor; `boundMegabytes` caps it further) and never below `segmentMegabytes`; `publicationMegabytes` stays the first size before the machine learned one, capped the same way. Degrade: an explicit publication that did not get its size within `degradeAfterMilliseconds` asks for `segmentMegabytes` instead and publishes segmented (one entry at a time, the read generation released after each entry); a phased one (a check that finds a promotion due) grows in the fair queue and a machine that otherwise idles grows it partially to what is free, which is segmented too when it stays under the size; one that got nothing within `deferAfterMilliseconds` ends with the typed refusal `SEMIO_PUBLICATION_DEFERRED`, so the start runs on the snapshot it has (a command that needs the new code stops with the refusal) and the background promoter asks again.",
+              "description": "📐️ How a standalone tooling publication is sized and how it degrades instead of waiting for ever. An exact-current command requires a new capture and admits the publication before selecting its read sessions; ordinary commands may first use a phased freshness check. Size: the learned peak of the newest `windowSamples` completed publications of the machine plus a bounded margin (`marginBasisPoints` of the peak, at most `marginMaximumMegabytes`; a run the memory guard had to stop teaches its footprint as a lower bound without any margin, so a stop never compounds), never above `capBasisPoints` of the physical memory of the machine (28 % is 4587 MB on a 16 GB mini, which fits beside its 3276 MB floor; `boundMegabytes` caps it further) and never below `segmentMegabytes`; `publicationMegabytes` stays the first size before the machine learned one, capped the same way. Degrade: an explicit publication that did not get its size within `degradeAfterMilliseconds` asks for `segmentMegabytes` instead and publishes segmented (one entry at a time, the read generation released after each entry); a phased one (a check that finds a promotion due) grows in the fair queue and a machine that otherwise idles grows it partially to what is free, which is segmented too when it stays under the size; one that got nothing within `deferAfterMilliseconds` ends with the typed refusal `SEMIO_PUBLICATION_DEFERRED`, so the start runs on the snapshot it has (a command that needs the new code stops with the refusal) and the background promoter asks again.",
               "type": "object",
               "additionalProperties": false,
               "required": ["capBasisPoints", "marginBasisPoints", "marginMaximumMegabytes", "windowSamples", "boundMegabytes", "segmentMegabytes", "segmentFloorMegabytes", "degradeAfterMilliseconds", "deferAfterMilliseconds", "progressWindowMilliseconds", "progressSpareMegabytes", "deferMaximumMilliseconds"],
@@ -574,6 +574,7 @@
         "groupRefresh",
         "current",
         "currentRefused",
+        "currentExactSource",
         "currentAdopting",
         "stageFallback",
         "groupUnserved",
@@ -755,6 +756,9 @@
           "$ref": "#/definitions/Text"
         },
         "current": {
+          "$ref": "#/definitions/Text"
+        },
+        "currentExactSource": {
           "$ref": "#/definitions/Text"
         },
         "currentRefused": {

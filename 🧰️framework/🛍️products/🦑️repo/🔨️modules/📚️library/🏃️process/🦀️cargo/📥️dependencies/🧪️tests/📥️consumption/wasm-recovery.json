@@ -1,1 +1,27 @@
-[{"kind":"grows","attempts":2,"recoveries":1},{"kind":"capped","attempts":1,"recoveries":0},{"kind":"unknown","attempts":1,"recoveries":0},{"kind":"foreign","attempts":1,"recoveries":0},{"kind":"cleanup","attempts":1,"recoveries":0}]
+[
+  {
+    "kind": "full",
+    "attempts": 2,
+    "reliefs": 1
+  },
+  {
+    "kind": "no-relief",
+    "attempts": 1,
+    "reliefs": 1
+  },
+  {
+    "kind": "foreign",
+    "attempts": 1,
+    "reliefs": 0
+  },
+  {
+    "kind": "cancel",
+    "attempts": 1,
+    "reliefs": 0
+  },
+  {
+    "kind": "cleanup",
+    "attempts": 1,
+    "reliefs": 0
+  }
+]

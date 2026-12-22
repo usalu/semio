@@ -1,0 +1,38 @@
+[
+  {
+    "status": 0,
+    "threads": "2",
+    "peak": 123456,
+    "expected": {
+      "threadsUsed": "2",
+      "peakRssBytes": 123456
+    }
+  },
+  {
+    "status": 1,
+    "threads": "1",
+    "peak": 8192,
+    "expected": {
+      "threadsUsed": "1",
+      "peakRssBytes": 8192
+    }
+  },
+  {
+    "status": 75,
+    "threads": "4",
+    "peak": 2048,
+    "expected": {}
+  },
+  {
+    "status": 0,
+    "threads": null,
+    "peak": 0,
+    "expected": {}
+  },
+  {
+    "status": 1,
+    "threads": null,
+    "peak": null,
+    "expected": {}
+  }
+]

@@ -598,3 +598,16 @@ semio_plugin::derive_artifact_facets!(
     analyzer: Process3dAnalyzer,
     composer: Process3dComposer,
 );
+
+#[cfg(test)]
+mod gltf_format_tests {
+    #[test]
+    fn process_glb_export_uses_the_schema_owned_format() {
+        let source:serde_json::Value=serde_json::from_str(semio_s_artifact_stdio_gltf_formats::ARTIFACT_DEFINITION_SCHEMA).unwrap();
+        let binary=source["representations"].as_array().unwrap().iter().find(|row|row["extensions"].as_array().is_some_and(|values|values.iter().any(|value|value.as_str()==Some(".glb")))).unwrap();
+        let actual=super::process_export_format("glb").unwrap();
+        assert_eq!(actual.kind_id,binary["id"].as_str().unwrap());
+        assert_eq!(actual.extensions,serde_json::from_value::<Vec<String>>(binary["extensions"].clone()).unwrap());
+        assert_eq!(actual.mimes,serde_json::from_value::<Vec<String>>(binary["mimes"].clone()).unwrap());
+    }
+}

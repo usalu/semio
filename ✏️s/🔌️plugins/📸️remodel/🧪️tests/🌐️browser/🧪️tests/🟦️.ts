@@ -23,7 +23,7 @@ import { packGlb } from "../../../../../../🧰️framework/🔨️modules/🧊�
 import { inspectRemodelOpenedV1 } from "../🧭️journey/🟦️.ts";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json";
 import scenarios from "../🧫️fixtures/🔣️.json";
@@ -183,7 +183,7 @@ test("identity requires a visible populated body owned by the editor and a real 
 test("opened journey refuses mismatched documents and leaves all scenarios incomplete", async () => {
   const attrs = { "data-surface-app-id": "s.remodel.remodeling@1/*#editor", "data-surface-role": "editor", "data-surface-session-instance-id": "1", "data-surface-window-id": "model", "data-surface-window-kind-id": "model", "data-surface-space-id": "space", "data-surface-document-id": "wrong" };
   let clicks = 0;
-  const ui = { canvas: async () => null, observe: async (selector: string) => selector.includes("[data-ui-node-key]") ? [{ text: "content", visible: true, attributes: {} }] : [{ text: "content", visible: true, attributes: attrs }], click: async () => { clicks++; }, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) };
+  const ui = { canvas: async () => null, census: async () => ({ count: 1, rendered: 1, digest: "d" }), observe: async (selector: string) => selector.includes("[data-ui-node-key]") ? [{ text: "content", visible: true, attributes: {} }] : [{ text: "content", visible: true, attributes: attrs }], click: async () => { clicks++; }, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) };
   const rows = await inspectRemodelOpenedV1({ spaceId: "space", documentId: "expected", locale: "en", signal: new AbortController().signal, a: ui, b: ui }, process.cwd());
   expect(rows).toHaveLength(15);
   expect(rows.find(row => row.id === "identity")?.status).toBe("failed");
@@ -194,7 +194,7 @@ test("opened journey refuses mismatched documents and leaves all scenarios incom
 test("only rendered content in a bound surface can pass identity", async () => {
   const attrs = { "data-surface-app-id": "s.remodel.remodeling@1/*#editor", "data-surface-role": "editor", "data-surface-session-instance-id": "1", "data-surface-window-id": "model", "data-surface-window-kind-id": "model", "data-surface-space-id": "space", "data-surface-document-id": "doc" };
   let clicks = 0;
-  const port = (populated: boolean) => ({ canvas: async () => null, observe: async (selector: string) => selector.includes("[data-ui-node-key]:not") && (!selector.includes("[data-surface-window-id=") || populated) ? [{ text: "content", visible: true, attributes: {} }] : selector === "[data-surface-app-id][data-surface-window-id]" ? [{ text: "", visible: true, attributes: attrs }] : [], click: async () => { clicks++; }, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) });
+  const port = (populated: boolean) => ({ canvas: async () => null, census: async () => ({ count: 65, rendered: populated ? 1 : 0, digest: "d" }), observe: async (selector: string) => selector === "[data-surface-app-id][data-surface-window-id]" ? [{ text: "", visible: true, attributes: attrs }] : [], click: async () => { clicks++; }, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) });
   const ui = port(true);
   const rows = await inspectRemodelOpenedV1({ spaceId: "space", documentId: "doc", locale: "en", signal: new AbortController().signal, a: ui, b: ui }, process.cwd());
   expect(rows).toHaveLength(15);
@@ -286,4 +286,115 @@ test("corrupt import requires refusal and unchanged shared document", () => {
       expect(corruptImportObservedV1(row.alert, row.sameArchive, row.before, row.after, row.peer)).toBe(row.pass);
     }
   } finally { db.close(); }
+});
+
+test("reconstruction waits preserve same-run identity, deadline and cancellation", async () => {
+  const { REMODEL_FINALIZATION_WAIT_MS, REMODEL_RECONSTRUCTION_WAIT_MS, waitRemodelRunV1 } = await import("../🧭️journey/⏱️wait/🟦️.ts");
+  expect(REMODEL_FINALIZATION_WAIT_MS).toBe(600_000);
+  expect(REMODEL_RECONSTRUCTION_WAIT_MS).toBe(900_000);
+  const { default: cases } = await import("../🧫️fixtures/⏱️run-wait.json");
+  const { default: schema } = await import("../🧬️schema/⏱️run-wait.json");
+  expect(new Ajv().validate(schema, cases)).toBe(true);
+  const db = new DatabaseSync(":memory:");
+  try {
+    const oracle = db.prepare("SELECT min(CAST(json_extract(value, '$.at') AS INTEGER)) AS at FROM json_each(?1) WHERE json_extract(value, '$.run')=1 AND json_extract(value, '$.status')='finalized' AND CAST(json_extract(value, '$.at') AS INTEGER)<=?2");
+    for (const row of cases) {
+      let now = 0;
+      const answer = await waitRemodelRunV1({ observe: async () => row.samples.filter(item => item.at <= now).at(-1)!, matches: item => item.run === 1 && item.status === "finalized", signal: new AbortController().signal, timeoutMs: row.timeoutMs, now: () => now, sleep: async ms => { now += ms; } });
+      const expected = oracle.get(JSON.stringify(row.samples), row.timeoutMs) as { at: number | null };
+      expect(answer.matched).toBe(row.matched);
+      expect(answer.matched).toBe(expected.at !== null);
+      expect(answer.elapsedMs).toBe(row.expectedMs);
+      expect(answer.elapsedMs).toBe(expected.at ?? row.timeoutMs);
+    }
+    const controller = new AbortController(), reason = Error("cancelled"); controller.abort(reason);
+    await expect(waitRemodelRunV1({ observe: async () => null, matches: () => false, signal: controller.signal, timeoutMs: 2000, now: () => 0, sleep: async () => {} })).rejects.toBe(reason);
+    const pending = new AbortController(), interrupted = Error("interrupted");
+    const wait = waitRemodelRunV1({ observe: async () => null, matches: () => false, signal: pending.signal, timeoutMs: 2000 });
+    queueMicrotask(() => pending.abort(interrupted));
+    await expect(wait).rejects.toBe(interrupted);
+    let lateNow = 0;
+    const late = await waitRemodelRunV1({ observe: async () => { lateNow = 2001; return true; }, matches: value => value, signal: new AbortController().signal, timeoutMs: 2000, now: () => lateNow });
+    expect(late.matched).toBe(false);
+  } finally { db.close(); }
+});
+
+test("run status lines are classified by their localized state label", async () => {
+  const { REMODEL_RUN_STATE_V1 } = await import("../🧭️journey/⏱️wait/🟦️.ts");
+  const { default: cases } = await import("../🧫️fixtures/🚦️run-states.json");
+  const { default: schema } = await import("../🧬️schema/🚦️run-states.json");
+  expect(new Ajv().validate(schema, cases)).toBe(true);
+  const { default: labels } = await import("../../../../../../🧰️framework/🔨️modules/⏯️tool-run/🏷️actions-labels/🦀️.rs?raw");
+  for (const row of cases) {
+    expect(labels).toContain('"' + row.status.split(" · ")[0] + '"');
+    expect(Object.entries(REMODEL_RUN_STATE_V1).filter(([, pattern]) => pattern.test(row.status)).map(([state]) => state)).toEqual(row.states);
+  }
+});
+
+test("an open panel tab is never pressed again", async () => {
+  const { openTabV1 } = await import("../🧭️journey/🟦️.ts");
+  const clicked: string[] = [];
+  const port = (attributes: Record<string, string> | null) => ({ observe: async () => attributes === null ? [] : [{ text: "", visible: true, attributes }], click: async (selector: string) => { clicked.push(selector); } }) as unknown as Parameters<typeof openTabV1>[0];
+  expect(await openTabV1(port({ "aria-selected": "true" }), "selected")).toBe(true);
+  expect(await openTabV1(port({ "aria-pressed": "true" }), "pressed")).toBe(true);
+  expect(await openTabV1(port({ "aria-pressed": "false" }), "folded")).toBe(true);
+  expect(await openTabV1(port(null), "absent")).toBe(false);
+  expect(clicked).toEqual(["folded"]);
+});
+
+test("windows and viewer pass only when all four conditions are observed", async () => {
+  const { inspectRemodelViewerV1, inspectRemodelWindowsV1 } = await import("../🧭️journey/🟦️.ts");
+  const { default: cases } = await import("../🧫️fixtures/👁️viewer.json");
+  const { default: schema } = await import("../🧬️schema/👁️viewer.json");
+  const { default: archives } = await import("../🧫️fixtures/🗄️archive.json");
+  expect(new Ajv().validate(schema, cases)).toBe(true);
+  const archive = Uint8Array.from(archives[0]!.left), other = Uint8Array.from(archives[1]!.right);
+  expect(() => archiveWitnessV1("a.semio-archive", other, null)).not.toThrow();
+  const decode = (selector: string) => selector.replace(/\\([0-9a-f]+) /gu, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)));
+  const db = new DatabaseSync(":memory:");
+  vi.useFakeTimers();
+  try {
+    const oracle = db.prepare("SELECT CASE WHEN min(json_extract(?1,'$.independent'), json_extract(?1,'$.bound'), json_extract(?1,'$.rendered'), json_extract(?1,'$.archivesEqual'))=0 OR json_extract(?1,'$.reload')='forgets' THEN 'failed' WHEN json_extract(?1,'$.reload')='keeps' THEN 'passed' ELSE 'unexecuted' END AS status");
+    for (const row of cases) {
+      const initial = (measure: string) => measure.endsWith("frame-index") ? "0" : measure.endsWith("report-table") ? "frames" : "true";
+      const values = new Map<string, string>(), windows = new Map<string, string[]>();
+      let mode = "model", reloads = 0;
+      const kinds: Record<string, string> = { model: "remodeling-main", capture: "remodeling-frames", analyze: "remodeling-report" };
+      const surface = (role: string, window: string) => ({ text: "", visible: true, attributes: { "data-surface-app-id": "s.remodel.remodeling@1/*#" + role, "data-surface-role": role, "data-surface-session-instance-id": "1", "data-surface-window-id": window, "data-surface-window-kind-id": kinds[mode]!, "data-surface-space-id": "space", "data-surface-document-id": "doc" } });
+      const control = (selector: string) => /\[id="([^"/]+)\/([^"]+)"\]/u.exec(decode(selector));
+      const change = (selector: string, value: string) => { const [, window, measure] = control(selector)!; for (const id of row.independent ? [window!] : windows.get(mode)!) values.set(id + "/" + measure, value); };
+      let chosen = "";
+      const port = (role: "editor" | "viewer") => ({
+        canvas: async () => null,
+        census: async () => ({ count: 70, rendered: row.rendered ? 70 : 0, digest: "d" }),
+        observe: async (selector: string) => {
+          if (selector === "[data-surface-app-id][data-surface-window-id]") return role === "viewer" && !row.bound ? [] : [surface(role, "w")];
+          if (selector.includes("canvas:visible") || selector.includes(".measures.unfold")) return [];
+          const found = control(selector);
+          if (selector.endsWith('[role="slider"]')) return [{ text: "", visible: true, attributes: { "aria-valuenow": "0", "aria-valuemax": "2", "aria-disabled": null } }];
+          if (found) return [{ text: "", visible: true, attributes: { "data-published-value": values.get(found[1] + "/" + found[2]) ?? initial(found[2]!) } }];
+          if (selector.includes("data-surface-window-kind-id")) return (windows.get(mode) ?? [mode + "-1"]).slice(0, selector.includes("data-active") ? 1 : 2).map(id => surface("editor", id));
+          return [{ text: "", visible: true, attributes: {} }];
+        },
+        click: async (selector: string) => { if (control(selector)) chosen = selector; else if (selector.startsWith('[role="option"]')) change(chosen, "gcps"); },
+        press: async (selector: string, key: string) => {
+          const nav = /modes\.(\w+)"/u.exec(selector)?.[1];
+          if (nav) { mode = nav; if (key.endsWith("+N")) windows.set(mode, [mode + "-1", mode + "-2"]); }
+          else if (key === "Space") change(selector, "false");
+          else if (key === "ArrowRight") change(selector.replace(' [role="slider"]', ""), "1");
+        },
+        chooseFiles: async () => {},
+        download: async () => ({ name: "a.semio-archive", mime: null, bytes: role === "viewer" && !row.archivesEqual ? other : archive }),
+      });
+      const reload = async (actor: "a" | "b") => { expect(actor).toBe("a"); reloads++; if (row.reload === "throws") throw Error("unreachable hub"); if (row.reload === "forgets") values.clear(); };
+      const context = { spaceId: "space", documentId: "doc", locale: "en" as const, signal: new AbortController().signal, a: port("editor"), b: port("viewer"), ...(row.reload === "absent" ? {} : { reload }) };
+      const run = (async () => inspectRemodelViewerV1(context, await inspectRemodelWindowsV1(context)))();
+      await vi.runAllTimersAsync();
+      const [check] = await run;
+      expect(check!.status, row.name).toBe(row.expected);
+      expect(check!.status, row.name).toBe((oracle.get(JSON.stringify(row)) as { status: string }).status);
+      expect(check!.evidence.length).toBeGreaterThan(0);
+      expect(reloads).toBeLessThanOrEqual(1);
+    }
+  } finally { vi.useRealTimers(); db.close(); }
 });

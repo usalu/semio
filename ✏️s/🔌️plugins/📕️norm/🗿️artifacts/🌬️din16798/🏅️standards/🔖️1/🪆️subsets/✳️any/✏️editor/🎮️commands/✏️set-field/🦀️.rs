@@ -16,6 +16,12 @@ pub struct SetField {
 
 //#region 🔖️Handler
 pub fn handle(payload: &SetField, doc: &ArtifactView<'_, Din16798Snapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Din16798Mutation, NoConfigMutation>, Fault> {
-    semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_din16798_mutations::resolve_edit(document, edit))
+    let (path, value) = match payload.path.as_str() {
+        crate::airflow_evidence_draft::PRESSURE_DRAFT => ("envelopePressureTest", crate::airflow_evidence_draft::parse_pressure(&payload.value_json).unwrap_or_default()),
+        crate::airflow_evidence_draft::WIND_DRAFT => ("siteWind", crate::airflow_evidence_draft::parse_wind(&payload.value_json).unwrap_or_default()),
+        crate::steady_pressure_draft::DRAFT_PATH => ("steadyPressure", crate::steady_pressure_draft::parse(&payload.value_json).unwrap_or_default()),
+        path => (path, payload.value_json.clone()),
+    };
+    semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, path, &value, |document, edit| semio_s_artifact_norm_din16798_mutations::resolve_edit(document, edit))
 }
 //#endregion 🔖️Handler

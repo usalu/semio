@@ -27,6 +27,32 @@
     },
     {
       "drawing": {
+        "outlineLines": true,
+        "outlineColor": "#1a2",
+        "outlineWidth": 3.5
+      },
+      "accept": true
+    },
+    {
+      "drawing": {
+        "outlineColor": "red"
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "outlineWidth": 0
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
+        "outlineWidth": 65
+      },
+      "accept": false
+    },
+    {
+      "drawing": {
         "visibleColor": "red"
       },
       "accept": false

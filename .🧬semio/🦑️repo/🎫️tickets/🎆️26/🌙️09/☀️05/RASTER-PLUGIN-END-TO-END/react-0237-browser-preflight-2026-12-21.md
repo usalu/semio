@@ -1,0 +1,5 @@
+# 0237 Chromium Workflow Preflight
+
+At inspection the canonical process was in bootstrap lease recovery and both watchers awaited the managed listener. The first browser-sensitive gate is shell ready/error (180 s), then visible composite and navigator canvases (30 s). Failure emits canvas-timeout DOM state. English Example is seated conditionally and must become visible in 30 s; later example registry and four editor/viewer canvas palette checks are strict. No actual current selector failure was observed. Diagnose from stage/state/page-error logs and the generated failure screenshot before modifying assertions.
+
+Even with trace flags unset, the harness subclasses Worker to add message diagnostics and filters Vite HMR update/full-reload/prune websocket messages. Thus the browser can remain on an older served module after an edit; bind its acceptance to served receipt and cut, and restart on source changes. Optional archive, drive, transport and layer-target trace flags rewrite served source. No browser or build was started by this audit.

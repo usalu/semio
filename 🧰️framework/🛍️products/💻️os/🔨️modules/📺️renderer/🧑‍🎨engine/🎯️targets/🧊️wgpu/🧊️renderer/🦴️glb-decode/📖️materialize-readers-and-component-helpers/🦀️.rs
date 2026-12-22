@@ -5,6 +5,12 @@ use super::*;
 //#region 📡️RendererAssetAuthority
 impl GlbMaterializeCursor {
     pub(super) fn validate_bin_spans(&self) -> Result<(), &'static str> {
+        if let Some(index) = self.schema.brep_view {
+            let view = self.schema.views[usize::from(index)].as_ref().ok_or("GLB BRep source lost its bufferView")?;
+            if (view.byte_offset as usize).checked_add(view.byte_length as usize).is_none_or(|end| end > self.bin_bytes) {
+                return Err("GLB BRep bufferView exceeded the BIN payload");
+            }
+        }
         for accessor in self.schema.accessors[..usize::from(self.schema.accessor_len)].iter().flatten() {
             let view = self.schema.views.get(usize::from(accessor.view)).and_then(Option::as_ref).ok_or("GLB materializer lost an accessor view")?;
             let end = (view.byte_offset as usize).checked_add(view.byte_length as usize).ok_or("GLB bufferView BIN span overflowed")?;
@@ -75,10 +81,12 @@ impl GlbMaterializeCursor {
             });
         }
         let textures = std::mem::take(&mut self.textures);
-        World3dMeshAppearance::new(primitives, textures).map_err(|(_primitives, textures)| {
+        let mut appearance = World3dMeshAppearance::new(primitives, textures).map_err(|(_primitives, textures)| {
             self.textures = textures;
             "GLB material appearance exceeded fixed owner credits"
-        })
+        })?;
+        appearance.retain_projected_curve_source(std::mem::take(&mut self.projection_source));
+        Ok(appearance)
     }
 
     pub(super) fn read_vec(&self, owner: &RendererAssetFetchOwner, pages: &RendererAssetPageIndex, accessor: u16, item: u32, components: usize) -> Result<[f32; 4], &'static str> {
@@ -137,17 +145,29 @@ impl GlbMaterializeCursor {
             (6, 2) => triangle + 2,
             _ => return Err("GLB materializer reached an unsupported primitive mode"),
         };
-        let result = if let Some(accessor) = primitive.indices {
+        self.read_source_index(owner, pages, primitive, source, vertex_count)
+    }
+
+    pub(super) fn read_source_index(&self, owner: &RendererAssetFetchOwner, pages: &RendererAssetPageIndex, primitive: &GlbPrimitiveSchema, source: u32, vertex_count: u32) -> Result<u32, &'static str> {
+        let index = if let Some(accessor) = primitive.indices {
             let accessor = self.schema.accessor(accessor)?;
-            let value = self.read_component(owner, pages, accessor, source, 0)?;
-            if value < 0.0 || value > u32::MAX as f32 || value.fract() != 0.0 {
-                return Err("GLB index value was not an admitted integer");
+            if source >= accessor.count {
+                return Err("GLB index read exceeded its accessor");
             }
-            value as u32
+            let view = self.schema.views.get(usize::from(accessor.view)).and_then(Option::as_ref).ok_or("GLB index read lost its bufferView")?;
+            let stride = if view.byte_stride == 0 { glb_component_bytes(accessor.component)? } else { usize::from(view.byte_stride) };
+            let address = (source as usize).checked_mul(stride).and_then(|offset| offset.checked_add(accessor.byte_offset as usize))
+                .and_then(|offset| offset.checked_add(view.byte_offset as usize)).and_then(|offset| offset.checked_add(self.bin_start)).ok_or("GLB index address overflowed")?;
+            match accessor.component {
+                5121 => u32::from(pages.read::<1>(owner, address)?[0]),
+                5123 => u32::from(u16::from_le_bytes(pages.read::<2>(owner, address)?)),
+                5125 => u32::from_le_bytes(pages.read::<4>(owner, address)?),
+                _ => return Err("GLB index used an unsupported component"),
+            }
         } else {
             source
         };
-        (result < vertex_count).then_some(result).ok_or("GLB index exceeded POSITION count")
+        (index < vertex_count).then_some(index).ok_or("GLB index exceeded POSITION count")
     }
 
     pub(super) fn instance(&self) -> Result<GlbInstanceOutput, &'static str> {
@@ -200,6 +220,16 @@ impl GlbMaterializeCursor {
         if self.texture_submission.take().is_some(){self.texture_worker=None;return Ok(false)}
         if let Some(worker)=self.texture_worker.as_ref(){let Ok(mut output)=worker.try_lock()else{return Ok(false)};let Some(image)=output.take()else{return Ok(false)};self.decoded_texture=image.map(|image|DecodedReferenceImage{width:image.width,height:image.height,pixels:image.pixels,source_digest:self.texture_digest});drop(output);self.texture_worker=None;return Ok(false)}
         if let Some(image)=self.decoded_texture.as_mut(){if !image.pixels.is_empty(){image.pixels.truncate(image.pixels.len().saturating_sub(4096));return Ok(false)}self.decoded_texture=None;return Ok(false)}
+        if let Some(outline) = self.outline.as_mut() {
+            if outline.close_step() {
+                self.outline = None;
+            }
+            return Ok(false);
+        }
+        if !self.projection_source.is_empty() {
+            self.projection_source.truncate(self.projection_source.len().saturating_sub(4096));
+            return Ok(false);
+        }
         if !self.texture_bytes.is_empty(){self.texture_bytes.truncate(self.texture_bytes.len().saturating_sub(4096));return Ok(false)}
         if let Some(appearance)=self.appearance.as_mut(){if !appearance.close_step(){return Ok(false)}self.appearance=None;return Ok(false)}
         if self.textures.pop().is_some(){return Ok(false)}

@@ -4,6 +4,12 @@ import {ADMISSION_BOUNDS_V1,retryWhenTempfailV1,TempfailOutputV1} from "../../..
  * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs */
 export const PARENT_MEMORY_EXIT_V1=75;
 
+/** 📊️ Keeps process measurements out of a compiler attempt that never passed admission. */
+export function compilerAttemptMeasurementsV1(status:number,threadsUsed:string|undefined,peakRssBytes:number|undefined):Readonly<{threadsUsed?:string;peakRssBytes?:number}>{
+ if(status===PARENT_MEMORY_EXIT_V1)return {};
+ return {...threadsUsed===undefined?{}:{threadsUsed},...peakRssBytes!==undefined&&peakRssBytes>0?{peakRssBytes}:{}};
+}
+
 /** ⏱️ Records only the elapsed time of a successful local compiler attempt. */
 export async function trackLocalAttemptV1<T extends Readonly<{status:number}>>(attempt:()=>Promise<T>,now:()=>number,record:(milliseconds:number)=>void):Promise<T>{
  const began=now(),result=await attempt();if(result.status===0)record(now()-began);return result;

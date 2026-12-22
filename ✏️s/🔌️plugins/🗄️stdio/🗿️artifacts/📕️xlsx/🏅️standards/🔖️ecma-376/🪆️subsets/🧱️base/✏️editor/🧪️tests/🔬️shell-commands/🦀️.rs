@@ -386,7 +386,7 @@ async fn run_large_workbook_archive(shared_strings: bool) {
         }
         text
     };
-    let snapshot = build_minimal_xlsx(XlsxWorkbook {
+    let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![XlsxSheet { name: "Capacity".into(), cells: (0..rows * columns).map(|index| XlsxCell {
             row: first + index / columns,
             col: index % columns,

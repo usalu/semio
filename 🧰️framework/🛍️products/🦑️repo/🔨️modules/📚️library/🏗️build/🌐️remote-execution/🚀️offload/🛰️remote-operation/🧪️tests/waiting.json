@@ -59,6 +59,26 @@
    "queued": false,
    "en": null,
    "de": null
+  },
+  {
+   "name": "a pinned worker whose queue time ran out is momentary like a full one",
+   "declines": [
+    "queue",
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m11), 3 with headroom, 0 eligible; g1-m11 refused by memory: 100 of 512 MB)"
+   ],
+   "queued": true,
+   "en": null,
+   "de": null
+  },
+  {
+   "name": "a queue timeout beside a permanent refusal after acceptance fails at once",
+   "declines": [
+    "queue",
+    "No compatible worker can accept this action (16 workers, 14 compatible (pinned to g1-m10), 3 with headroom, 0 eligible; g1-m10 refused by not-ready)"
+   ],
+   "queued": false,
+   "en": null,
+   "de": null
   }
  ]
 }

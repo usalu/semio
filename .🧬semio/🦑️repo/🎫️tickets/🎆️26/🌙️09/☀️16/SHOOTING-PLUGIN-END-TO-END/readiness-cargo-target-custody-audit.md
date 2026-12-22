@@ -1,0 +1,9 @@
+# Readiness Cargo target custody
+
+The missing file for recipe `408b01151d4465fc756dd99cb8467682` in lane `pd3daab` is the canonical `layout.destination` marker, `lane.ledger`. It binds the physical target directory to its own shared compiler build directory. The recipe's physical `.cargo-store.json` exists and binds the target to the lane build root. It does not contain the shared-build destination.
+
+The recipe holds a 160,514,121-byte WGPU Wasm component, its dependency file, and Cargo timing data. The authored `unproducedTargetV1` exception in `📤️retention/🟦️.ts:140–147` checks exact bookkeeping-only layouts and refuses this directory. The liveness or absence of its original owner would not establish provenance for produced bytes. The sibling `t-ce555540/lane.ledger` binds that sibling's physical path, so it cannot substitute for this recipe.
+
+The retention path publishes read-only evidence copies named by the digest of the original binding and destination records. I checked the exact binding key `7e5cacfa738e783863f2678fcd26a169` and both canonical destination keys `87c591c9afb6a293d406d8818c9a0236` for prototype and `966e53d4243a596d6e70a89640316cbe` for release under the compiler store's authored shared provenance destinations. None exists. The lane's own unit-provenance directory is empty. The code only registers a destination for an exact new recipe that has no compiler output, or verifies a previously published marker. No supported command or authenticated copy was found to restore the missing marker for this populated recipe.
+
+A retention or garbage-collection operation therefore reaches the same unresolved-custody guard. An original compiler-volume backup containing this exact marker would supply evidence for a separate, owner-coordinated recovery. The audited files, compiler lanes, and running workloads were left intact.

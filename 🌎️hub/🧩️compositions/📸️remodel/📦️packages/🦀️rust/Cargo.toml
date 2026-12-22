@@ -20,16 +20,7 @@ semio-s-artifact-remodel-remodeling = { workspace = true }
 semio-s-artifact-remodel-remodeling-editor = { workspace = true }
 semio-s-artifact-remodel-remodeling-schema = { workspace = true }
 semio-s-artifact-remodel-remodeling-viewer = { workspace = true }
-semio-s-artifact-stdio-gltf = { workspace = true }
-semio-s-artifact-stdio-jpg = { workspace = true }
-semio-s-artifact-stdio-json = { workspace = true }
-semio-s-artifact-stdio-las = { workspace = true }
-semio-s-artifact-stdio-mp4 = { workspace = true }
-semio-s-artifact-stdio-obj = { workspace = true }
-semio-s-artifact-stdio-ply = { workspace = true }
-semio-s-artifact-stdio-png = { workspace = true }
 
-semio-s-artifact-stdio-stl = { workspace = true }
 # 🧮️ 26/08/12/DISSOLVE-KERNELS-AND-MODULES-INTO-EVENT-SOURCED-ARTIFACTS wave M3d moved
 # `algebra`/`optimize`/`lie`/`signal`/`spatial` wholesale into this crate's own artifact schema as
 # `crate::algebra`/`crate::optimize`/`crate::lie`/`crate::signal`/`crate::spatial`. Wave FIXALG (same

@@ -32,7 +32,11 @@ async fn checked_snapshot_media_export_matches_complete_materialized_record() {
             let mut cancelled = false;
             let mut terminal = false;
             for turn in 0..OriginalFixtureCaller::maximum_turns() {
-                if cut == Some(turn) { app.0.cancel_media_export(&handle).await.expect("cancel original snapshot export"); cancelled = true; }
+                if cut == Some(turn) {
+                    app.0.cancel_media_export(&handle).await.expect("cancel original snapshot export");
+                    assert!(app.0.cancel_media_export(&handle).await.is_err(), "cancelled handle no longer owns a live export");
+                    cancelled = true; terminal = true; break;
+                }
                 match poll_fixture_media_export(&mut app.0, &handle, app.1.cx()).await.expect("snapshot export poll") {
                     ArtifactMediaExportPoll::Running { applied_progress, .. } => { assert!(applied_progress >= progress); progress = applied_progress; }
                     ArtifactMediaExportPoll::Cancelled => { assert!(cancelled); terminal = true; break; }

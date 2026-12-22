@@ -1,0 +1,7 @@
+# p92e181 restart hold
+
+At 2026-12-20 20:59:40 UTC, the lane metadata under the funded compiler substrate reported holdUntilMs 1797802119882, corresponding to 2026-12-20 21:28:39.882 UTC. This is a sampled deadline, not a promise: the owner can extend the hold or another authorized acquisition can change it. The coordinator observed the lane as claimed:false, held:true.
+
+No dedicated exact-owner early release or retirement override was found. holdLaneV1 creates or extends the restart hold; extendGuardedLaneRestartHoldV1 can extend an exact unexpired idle hold, not release it. Normal matching lane acquisition holds the lane claim, and enterLaneV1 rewrites its metadata without holdUntilMs while creating a live build marker. That is a genuine warm build transition, not an idle retirement API; prune before entry refuses the hold and after entry the lane is live.
+
+TypeScript claimLaneCollectionV1, pruneLaneUnitsV1 and native remove_idle_lane_if refuse live or unexpired held lanes and recheck under their own claims. Once the observed hold expires a normal collector may consider the lane, but eligibility, ownership, retention, space and current claims must be freshly checked; expiry does not itself retire it or authorize deleting its enclosing funded substrate. Source-cut and products-image custody are separate and must remain held or revalidated by their own owners. No lane, lease, image, process or hold was modified.

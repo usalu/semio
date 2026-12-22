@@ -222,7 +222,7 @@ export function faultRefusalDetailV1(code: string, message: string | undefined):
 export function inputRefusalTextV1(action: string, outcome: Extract<InputOutcomeV1, { kind: "refused" }>, provenance: InputProvenanceV1): string {
   const where = provenance.windowId === null ? "" : ` window=${provenance.windowId}`;
   const cause = provenance.causedBy === null ? "" : ` causedBy=#${provenance.causedBy}`;
-  const detail = outcome.detail === undefined ? "" : ` — ${outcome.detail}`;
+  const detail = outcome.detail === undefined ? "" : ` — ${faultRefusalDetailV1(outcome.detail, outcome.diagnostic?.code === outcome.detail ? outcome.diagnostic.message : undefined)}`;
   return `input #${outcome.inputSeq} ${action} refused: ${outcome.reason} (${provenance.origin}${where}${cause})${detail}`;
 }
 

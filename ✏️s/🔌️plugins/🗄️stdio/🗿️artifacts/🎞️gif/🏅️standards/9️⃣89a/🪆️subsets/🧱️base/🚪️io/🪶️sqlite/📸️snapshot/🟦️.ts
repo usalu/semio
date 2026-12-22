@@ -4,7 +4,7 @@ import sql from "./🗄️.sql" with {type:"text"};
 import type { GifDisposal,GifPlainText,GifSnapshot } from "../../../🧬️schema/📸️snapshot/🟦️.ts";
 import { ArtifactSqliteProjection,artifactSqliteCheckpoint,artifactSqliteTables,artifactSqliteDocument,artifactSqliteDocumentReference,artifactSqliteBoolean,artifactSqliteOrderedRows,artifactSqliteText,type ArtifactSqliteOptions } from "@semio-tech/framework/io/sqlite-snapshot/artifact";
 import type { SqliteDatabase,SqliteRow } from "@semio-tech/framework/io/sqlite-snapshot";
-import { gifInteger,gifFlag,gifUnsigned,gifEntities,gifSingletons,gifGroups,gifWritePalette,gifReadPalette,gifReadPixels } from "../../../../../../🪶️sqlite/🟦️.ts";
+import { gifInteger,gifFlag,gifUnsigned,gifEntities,gifSingletons,gifGroups,gifWritePalette,gifReadPalette,gifReadPixels } from "../../../../../../../🚪️io/🪶️sqlite/🟦️.ts";
 export const GIF89_SQLITE_SCHEMA:string=sql;
 const disposalClasses=["unspecified","do_not_dispose","restore_to_background","restore_to_previous"]as const;
 const disposalValues:readonly GifDisposal[]=["unspecified","doNotDispose","restoreToBackground","restoreToPrevious"];

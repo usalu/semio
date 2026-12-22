@@ -90,7 +90,7 @@ impl WorldManifestCursor {
             0 => {
                 let Some(record) = document.nodes.get_index(self.search) else { return Ok(WorldManifestStep::Pending) };
                 if record.id == self.surface_id {
-                    if record.key != self.surface || !matches!(&record.component, ui_contract::Component::Surface(props) if matches!((self.lane.kind(), props.kind), (ui_scene::SceneResourceKind::World3d, ui_contract::SurfaceKind::World3d) | (ui_scene::SceneResourceKind::Canvas2d, ui_contract::SurfaceKind::Canvas2d))) { return Err(WorldResourceScanFault::Identity); }
+                    if record.key != self.surface || !matches!(&record.component, ui_contract::Component::Surface(props) if matches!((self.lane.kind(), props.kind), (ui_scene::SceneResourceKind::World3d, ui_contract::SurfaceKind::World3d) | (ui_scene::SceneResourceKind::Canvas2d, ui_contract::SurfaceKind::Canvas2d) | (ui_scene::SceneResourceKind::IconRender, ui_contract::SurfaceKind::IconRender))) { return Err(WorldResourceScanFault::Identity); }
                     self.surface_index = self.search; self.child = 0; self.phase = 1;
                 } else { self.search += 1; }
             }

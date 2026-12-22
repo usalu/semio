@@ -1,5 +1,6 @@
 [
   "hub: two different users sign in through the shell's hub form",
+  "hub: both signed-in sessions verify published sourcing extensions",
   "hub: user1 creates and shares a space; user2 opens it, both see the studio",
   "hub: user1 creates a sourcing curation document and user2 opens the same one",
   "hub: both browsers execute the sourcing module from the trusted generation",

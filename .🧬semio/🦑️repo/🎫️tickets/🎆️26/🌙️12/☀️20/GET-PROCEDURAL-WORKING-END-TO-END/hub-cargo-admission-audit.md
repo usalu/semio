@@ -1,0 +1,5 @@
+# Hub Cargo Admission Audit
+
+Run `20261221T030650185Z-26846-1xry11` remained queued for machine capacity at inspection. Its recorded invocation already uses `cargo test -j 1 --locked --no-fail-fast` against the Hub manifest and selected Procedural tests; reducing Cargo job count cannot reduce its width further.
+
+`🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json` restricts the reduced fleet-offload booking to `check`, `build`, and `clippy`, not `test`; it also declares the measured orchestration floor and per-unit policy. The native gate in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs` can reshape a request on a policy-declared unreachable result, rather than authorizing an arbitrary smaller grant during contention. No exact, safely admitted lower-grant test route preserving the selected locked test run was established. Wait for capacity; disabling the gate would bypass its safety contract. No runs or processes were changed.

@@ -30343,6 +30343,10 @@
           "inclusion": "tracked"
         },
         {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.lock",
+          "inclusion": "tracked"
+        },
+        {
           "path": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.lock",
           "inclusion": "tracked"
         }
@@ -31516,6 +31520,10 @@
               "manifestPath": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🖼️wire-turn/🟦️.ts"
             },
+            "@semio-tech/framework-actor/wire-turn/diagnostic": {
+              "manifestPath": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/package.json",
+              "entryPath": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🖼️wire-turn/⚠️diagnostic/🟦️.ts"
+            },
             "@semio-tech/framework-actor/wire-turn/more-work-drive": {
               "manifestPath": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🖼️wire-turn/🚚️more-work-drive/🟦️.ts"
@@ -31531,6 +31539,10 @@
             "@semio-tech/framework-canvas-ts/renderer-work": {
               "manifestPath": "🧰️framework/🔨️modules/🖼️canvas/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🧵️renderer-work/🟦️.ts"
+            },
+            "@semio-tech/framework-diagnostic-ts/controlled": {
+              "manifestPath": "🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/package.json",
+              "entryPath": "🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/🎛️controlled/🟦️.ts"
             },
             "@semio-tech/framework-kernel/descriptor-admission": {
               "manifestPath": "🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/package.json",
@@ -31572,6 +31584,10 @@
               "manifestPath": "🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/📡️channel/🟦️.ts"
             },
+            "@semio-tech/framework-pack-json-ts/members": {
+              "manifestPath": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🟦️typescript/package.json",
+              "entryPath": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🟦️typescript/🧩️members/🟦️.ts"
+            },
             "@semio-tech/framework-plugin/receipt": {
               "manifestPath": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/package.json",
               "entryPath": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/📥️receipt/🟦️.ts"
@@ -31600,6 +31616,14 @@
               "manifestPath": "🧰️framework/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/📦️packages/🟦️typescript/🎭️actor/📮️shard-client/📜️wire/🟦️.ts"
             },
+            "@semio-tech/framework/actor/wire-turn": {
+              "manifestPath": "🧰️framework/📦️packages/🟦️typescript/package.json",
+              "entryPath": "🧰️framework/📦️packages/🟦️typescript/🎭️actor/🖼️wire-turn/🟦️.ts"
+            },
+            "@semio-tech/framework/actor/wire-turn/diagnostic": {
+              "manifestPath": "🧰️framework/📦️packages/🟦️typescript/package.json",
+              "entryPath": "🧰️framework/📦️packages/🟦️typescript/🎭️actor/🖼️wire-turn/⚠️diagnostic/🟦️.ts"
+            },
             "@semio-tech/framework/app-channel": {
               "manifestPath": "🧰️framework/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/📦️packages/🟦️typescript/🧾️app-channel/🟦️.ts"
@@ -31620,6 +31644,10 @@
               "manifestPath": "🧰️framework/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/📦️packages/🟦️typescript/🛰️backbone/🪪️config-lane/🟦️.ts"
             },
+            "@semio-tech/framework/browser-bundle/patch-handoff": {
+              "manifestPath": "🧰️framework/📦️packages/🟦️typescript/package.json",
+              "entryPath": "🧰️framework/📦️packages/🟦️typescript/🌐️browser-bundle/🩹️patch-handoff/🟦️.ts"
+            },
             "@semio-tech/framework/config/mutations": {
               "manifestPath": "🧰️framework/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/📦️packages/🟦️typescript/🎚️config/🧬️schema/🧬️mutations/🟦️.ts"
@@ -31627,6 +31655,10 @@
             "@semio-tech/framework/packs": {
               "manifestPath": "🧰️framework/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/📦️packages/🟦️typescript/🎁️packs/🟦️.ts"
+            },
+            "@semio-tech/framework/value/decode": {
+              "manifestPath": "🧰️framework/📦️packages/🟦️typescript/package.json",
+              "entryPath": "🧰️framework/📦️packages/🟦️typescript/🌱️value/🛬️decode/🟦️.ts"
             },
             "@semio-tech/framework/wire-contracts": {
               "manifestPath": "🧰️framework/📦️packages/🟦️typescript/package.json",
@@ -31672,6 +31704,10 @@
               "manifestPath": "🧰️framework/🔨️modules/🖱️ui/package.json",
               "entryPath": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔌️Ports/📡️interactive-jobs/🟦️.ts"
             },
+            "@semio-tech/value-ts/decode": {
+              "manifestPath": "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/package.json",
+              "entryPath": "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🛬️decode/🟦️.ts"
+            },
             "@semio-tech/value-ts/resident": {
               "manifestPath": "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/package.json",
               "entryPath": "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/💾️resident/🟦️.ts"
@@ -31679,12 +31715,16 @@
           },
           "sourceModulePaths": [
             "🧰️framework/📦️packages/🟦️typescript/⏳️async/🪃️continuation/🟦️.ts",
+            "🧰️framework/📦️packages/🟦️typescript/🌐️browser-bundle/🩹️patch-handoff/🟦️.ts",
+            "🧰️framework/📦️packages/🟦️typescript/🌱️value/🛬️decode/🟦️.ts",
             "🧰️framework/📦️packages/🟦️typescript/🎁️packs/🟦️.ts",
             "🧰️framework/📦️packages/🟦️typescript/🎚️config/🧬️schema/🧬️mutations/🟦️.ts",
             "🧰️framework/📦️packages/🟦️typescript/🎭️actor/📃️page/🟦️.ts",
             "🧰️framework/📦️packages/🟦️typescript/🎭️actor/📮️shard-client/📜️wire/🟦️.ts",
             "🧰️framework/📦️packages/🟦️typescript/🎭️actor/📮️shard-client/🟦️.ts",
             "🧰️framework/📦️packages/🟦️typescript/🎭️actor/📮️shard-client/🩹️ui-patch/🟦️.ts",
+            "🧰️framework/📦️packages/🟦️typescript/🎭️actor/🖼️wire-turn/⚠️diagnostic/🟦️.ts",
+            "🧰️framework/📦️packages/🟦️typescript/🎭️actor/🖼️wire-turn/🟦️.ts",
             "🧰️framework/📦️packages/🟦️typescript/🛰️backbone/🔗️binding/🟦️.ts",
             "🧰️framework/📦️packages/🟦️typescript/🛰️backbone/🟦️.ts",
             "🧰️framework/📦️packages/🟦️typescript/🛰️backbone/🪪️config-lane/🟦️.ts",
@@ -31713,7 +31753,10 @@
             "🧰️framework/🔨️modules/⏳️async/🪃️continuation/🟦️.ts",
             "🧰️framework/🔨️modules/⚠️diagnostic/🎛️controlled/🟦️.ts",
             "🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/🎛️controlled/🟦️.ts",
+            "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts",
             "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts",
+            "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🟦️.ts",
+            "🧰️framework/🔨️modules/🌐️browser-bundle/🔍️document-query/🟦️.ts",
             "🧰️framework/🔨️modules/🌐️browser-bundle/🩹️patch-handoff/🟦️.ts",
             "🧰️framework/🔨️modules/🌐️browser-bundle/🪟️view-context/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/⚠️refusal/🔁️codec/🟦️.ts",
@@ -31729,18 +31772,19 @@
             "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/📝️text/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🔢️ieee754/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🗂️ordered/🔢️numeric/🟦️.ts",
+            "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🛬️decode/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🧬️retained-clone/🌐️wire/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🧬️schema/🌳️intrinsic/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🧬️schema/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/🔢️ieee754/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/🗂️ordered/🔢️numeric/🟦️.ts",
+            "🧰️framework/🔨️modules/🌱️value/🛬️decode/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🌐️wire/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/🧬️schema/🌳️intrinsic/🔣️.json",
             "🧰️framework/🔨️modules/🌱️value/🧬️schema/🌳️intrinsic/🟦️.ts",
             "🧰️framework/🔨️modules/🌱️value/🧬️schema/🔣️.json",
             "🧰️framework/🔨️modules/🌱️value/🧬️schema/🟦️.ts",
             "🧰️framework/🔨️modules/🎁️packs/🟦️.ts",
-            "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/📦️packages/🟦️typescript/🟦️.ts",
             "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🟦️.ts",
             "🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🟦️typescript/🧩️members/🟦️.ts",
             "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧩️members/🟦️.ts",
@@ -31828,6 +31872,7 @@
             "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/📜️wire/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🩹️ui-patch/🟦️.ts",
+            "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🖼️wire-turn/⚠️diagnostic/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🖼️wire-turn/🚚️more-work-drive/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🖼️wire-turn/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🚪️lifetime/🟦️.ts",
@@ -31843,6 +31888,7 @@
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/💾️resident-bootstrap/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📜️wire/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📤️segmented-download/🟦️.ts",
+            "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📥️original-media/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📥️ui-acknowledgement/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📨️messages/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts",
@@ -31857,8 +31903,14 @@
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🫀️liveness/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/⏱️timers/🟦️.ts",
+            "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/⚠️diagnostic/🟦️.ts",
+            "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📥️claimed-download/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/retired.ts",
             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts",
+            "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts",
+            "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/✅️witness-ack/🟦️.ts",
+            "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/✅️witness-ack/🧬️schema/🔣️.json",
+            "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/🛑️abandon/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🚚️more-work-drive/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🟦️.ts",
@@ -31890,6 +31942,9 @@
             "🧰️framework/🔨️modules/📡️replication/👕️peer-overlay/🟦️.ts",
             "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/📡️transport/🟦️.ts",
             "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/🟦️.ts",
+            "🧰️framework/🔨️modules/📡️replication/📡️wire/🧬️original/📖️read.ts",
+            "🧰️framework/🔨️modules/📡️replication/📡️wire/🧬️original/📥️upload.ts",
+            "🧰️framework/🔨️modules/📡️replication/📡️wire/🧬️original/🔤️json.ts",
             "🧰️framework/🔨️modules/📡️replication/📦️packages/🟦️typescript/🟦️.ts",
             "🧰️framework/🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts",
             "🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/👥️presence/🟦️.ts",
@@ -32043,13 +32098,13 @@
             "🧰️framework/🔨️modules/🛰️backbone/🛣️path/🟦️.ts",
             "🧰️framework/🔨️modules/🛰️backbone/🟦️.ts",
             "🧰️framework/🔨️modules/🛰️backbone/🧭️opening-relay/🟦️.ts",
+            "🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/📥️signed-original-media/🟦️.ts",
             "🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts",
             "🧰️framework/🔨️modules/🛰️backbone/🪟️desktop-window/🟦️.ts",
             "🧰️framework/🔨️modules/🛰️backbone/🪪️config-lane/🟦️.ts",
             "🧰️framework/🔨️modules/🧩️action-argument-resolution/🟦️.ts",
             "🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts",
             "🧰️framework/🔨️modules/🧬️schema/✅️validator/🟦️.ts",
-            "🧰️framework/🔨️modules/🧬️schema/📄️source/🔗️closure/🟦️.ts",
             "🧰️framework/🔨️modules/🧬️schema/📦️packages/🟦️typescript/🗿️artifact-reference/🟦️.ts",
             "🧰️framework/🔨️modules/🧬️schema/📦️packages/🟦️typescript/🟦️.ts",
             "🧰️framework/🔨️modules/🧬️schema/📦️packages/🟦️typescript/🧾️record/🟦️.ts",
@@ -32105,6 +32160,8 @@
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/📮️receipts/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🟦️.ts",
+            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🥽️delivery.ts",
+            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🧬️inline-data/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📨️receive/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🔌️boot-and-plugins/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️icon-svg-preview/🟦️.ts",
@@ -32125,6 +32182,7 @@
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/📞️extension-and-request-actors/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🧰️module-instance-ids/🟦️.ts",
+            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/attributed-document-effect.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts",
@@ -32156,7 +32214,11 @@
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📃️UiDocumentStore/📥️intake/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts",
+            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts",
+            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts",
+            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🪝️wire-codec/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔗️AgentBridge/🛰️offer/🟦️.ts",
+            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🎞️avi-mjpeg/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📥️runtime/🟦️.ts",
@@ -32179,12 +32241,16 @@
         "📋️project.json",
         "🧰️framework/📦️packages/🟦️typescript/package.json",
         "🧰️framework/📦️packages/🟦️typescript/⏳️async/🪃️continuation/🟦️.ts",
+        "🧰️framework/📦️packages/🟦️typescript/🌐️browser-bundle/🩹️patch-handoff/🟦️.ts",
+        "🧰️framework/📦️packages/🟦️typescript/🌱️value/🛬️decode/🟦️.ts",
         "🧰️framework/📦️packages/🟦️typescript/🎁️packs/🟦️.ts",
         "🧰️framework/📦️packages/🟦️typescript/🎚️config/🧬️schema/🧬️mutations/🟦️.ts",
         "🧰️framework/📦️packages/🟦️typescript/🎭️actor/📃️page/🟦️.ts",
         "🧰️framework/📦️packages/🟦️typescript/🎭️actor/📮️shard-client/📜️wire/🟦️.ts",
         "🧰️framework/📦️packages/🟦️typescript/🎭️actor/📮️shard-client/🟦️.ts",
         "🧰️framework/📦️packages/🟦️typescript/🎭️actor/📮️shard-client/🩹️ui-patch/🟦️.ts",
+        "🧰️framework/📦️packages/🟦️typescript/🎭️actor/🖼️wire-turn/⚠️diagnostic/🟦️.ts",
+        "🧰️framework/📦️packages/🟦️typescript/🎭️actor/🖼️wire-turn/🟦️.ts",
         "🧰️framework/📦️packages/🟦️typescript/🛰️backbone/🔗️binding/🟦️.ts",
         "🧰️framework/📦️packages/🟦️typescript/🛰️backbone/🟦️.ts",
         "🧰️framework/📦️packages/🟦️typescript/🛰️backbone/🪪️config-lane/🟦️.ts",
@@ -32213,7 +32279,10 @@
         "🧰️framework/🔨️modules/⏳️async/🪃️continuation/🟦️.ts",
         "🧰️framework/🔨️modules/⚠️diagnostic/🎛️controlled/🟦️.ts",
         "🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🟦️typescript/🎛️controlled/🟦️.ts",
+        "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts",
         "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts",
+        "🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🟦️.ts",
+        "🧰️framework/🔨️modules/🌐️browser-bundle/🔍️document-query/🟦️.ts",
         "🧰️framework/🔨️modules/🌐️browser-bundle/🩹️patch-handoff/🟦️.ts",
         "🧰️framework/🔨️modules/🌐️browser-bundle/🪟️view-context/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/⚠️refusal/🔁️codec/🟦️.ts",
@@ -32229,18 +32298,19 @@
         "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/📝️text/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🔢️ieee754/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🗂️ordered/🔢️numeric/🟦️.ts",
+        "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🛬️decode/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🧬️retained-clone/🌐️wire/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🧬️schema/🌳️intrinsic/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/📦️packages/🟦️typescript/🧬️schema/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/🔢️ieee754/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/🗂️ordered/🔢️numeric/🟦️.ts",
+        "🧰️framework/🔨️modules/🌱️value/🛬️decode/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🌐️wire/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/🧬️schema/🌳️intrinsic/🔣️.json",
         "🧰️framework/🔨️modules/🌱️value/🧬️schema/🌳️intrinsic/🟦️.ts",
         "🧰️framework/🔨️modules/🌱️value/🧬️schema/🔣️.json",
         "🧰️framework/🔨️modules/🌱️value/🧬️schema/🟦️.ts",
         "🧰️framework/🔨️modules/🎁️packs/🟦️.ts",
-        "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/📦️packages/🟦️typescript/🟦️.ts",
         "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🟦️.ts",
         "🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🟦️typescript/🧩️members/🟦️.ts",
         "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧩️members/🟦️.ts",
@@ -32330,6 +32400,7 @@
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/📜️wire/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🩹️ui-patch/🟦️.ts",
+        "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🖼️wire-turn/⚠️diagnostic/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🖼️wire-turn/🚚️more-work-drive/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🖼️wire-turn/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🚪️lifetime/🟦️.ts",
@@ -32346,6 +32417,7 @@
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/💾️resident-bootstrap/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📜️wire/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📤️segmented-download/🟦️.ts",
+        "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📥️original-media/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📥️ui-acknowledgement/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📨️messages/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts",
@@ -32360,8 +32432,14 @@
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🫀️liveness/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/⏱️timers/🟦️.ts",
+        "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/⚠️diagnostic/🟦️.ts",
+        "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📥️claimed-download/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/retired.ts",
         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts",
+        "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts",
+        "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/✅️witness-ack/🟦️.ts",
+        "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/✅️witness-ack/🧬️schema/🔣️.json",
+        "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📬️typed-operation/🛑️abandon/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🚚️more-work-drive/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🟦️.ts",
@@ -32394,6 +32472,9 @@
         "🧰️framework/🔨️modules/📡️replication/👕️peer-overlay/🟦️.ts",
         "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/📡️transport/🟦️.ts",
         "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/🟦️.ts",
+        "🧰️framework/🔨️modules/📡️replication/📡️wire/🧬️original/📖️read.ts",
+        "🧰️framework/🔨️modules/📡️replication/📡️wire/🧬️original/📥️upload.ts",
+        "🧰️framework/🔨️modules/📡️replication/📡️wire/🧬️original/🔤️json.ts",
         "🧰️framework/🔨️modules/📡️replication/📦️packages/🟦️typescript/package.json",
         "🧰️framework/🔨️modules/📡️replication/📦️packages/🟦️typescript/🟦️.ts",
         "🧰️framework/🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts",
@@ -32549,13 +32630,13 @@
         "🧰️framework/🔨️modules/🛰️backbone/🛣️path/🟦️.ts",
         "🧰️framework/🔨️modules/🛰️backbone/🟦️.ts",
         "🧰️framework/🔨️modules/🛰️backbone/🧭️opening-relay/🟦️.ts",
+        "🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/📥️signed-original-media/🟦️.ts",
         "🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts",
         "🧰️framework/🔨️modules/🛰️backbone/🪟️desktop-window/🟦️.ts",
         "🧰️framework/🔨️modules/🛰️backbone/🪪️config-lane/🟦️.ts",
         "🧰️framework/🔨️modules/🧩️action-argument-resolution/🟦️.ts",
         "🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts",
         "🧰️framework/🔨️modules/🧬️schema/✅️validator/🟦️.ts",
-        "🧰️framework/🔨️modules/🧬️schema/📄️source/🔗️closure/🟦️.ts",
         "🧰️framework/🔨️modules/🧬️schema/📦️packages/🟦️typescript/🗿️artifact-reference/🟦️.ts",
         "🧰️framework/🔨️modules/🧬️schema/📦️packages/🟦️typescript/🟦️.ts",
         "🧰️framework/🔨️modules/🧬️schema/📦️packages/🟦️typescript/🧾️record/🟦️.ts",
@@ -32621,6 +32702,8 @@
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/📮️receipts/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🟦️.ts",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🥽️delivery.ts",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🧬️inline-data/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📨️receive/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🔌️boot-and-plugins/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️icon-svg-preview/🟦️.ts",
@@ -32645,6 +32728,7 @@
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/📞️extension-and-request-actors/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🧰️module-instance-ids/🟦️.ts",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/attributed-document-effect.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts",
@@ -32697,7 +32781,11 @@
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📃️UiDocumentStore/📥️intake/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🪝️wire-codec/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔗️AgentBridge/🛰️offer/🟦️.ts",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🎞️avi-mjpeg/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧬️schema/🔣️.json",

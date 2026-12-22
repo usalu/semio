@@ -6,10 +6,10 @@ import {browserLaunchOptionsV1} from "../../../../../../../🧰️framework/🛍
 import sharp from "sharp";
 
 const root = findWorkspaceRoot();
-const built = await Bun.build({entrypoints:[join(import.meta.dir, "drawing-browser-entry.ts")],target:"browser",define:{"process.env.NODE_ENV":JSON.stringify("production")}});
+const built = await Bun.build({entrypoints:[join(import.meta.dir, "drawing-browser-entry.ts")],target:"browser",external:["pdfjs-dist/build/pdf.worker.min.mjs?url"],define:{"process.env.NODE_ENV":JSON.stringify("production")}});
 if (!built.success) throw new AggregateError(built.logs, "Build browser render port");
 const bundle = await built.outputs[0].text();
-const mesh = Bun.file(join(root, "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🎨️representation/🧱️bases/⬛️plain-shape/🧊️base.glb"));
+const mesh = Bun.file(process.argv[2] ?? join(root, "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🎨️representation/🧱️bases/⬛️plain-shape/🧊️base.glb"));
 const model = Buffer.from(await mesh.arrayBuffer());
 const jsonLength = model.readUInt32LE(12);
 const gltf = JSON.parse(model.subarray(20, 20 + jsonLength).toString());

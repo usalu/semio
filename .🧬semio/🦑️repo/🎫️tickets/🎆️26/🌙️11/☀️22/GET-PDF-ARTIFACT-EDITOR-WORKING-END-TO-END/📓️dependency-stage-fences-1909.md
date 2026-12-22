@@ -1,0 +1,7 @@
+# Dependency Stage And Publication Fences
+
+Run 20261221T190647402Z-1934-zg59d9 advanced from the coordinator's approximately 2,898 sample to dependencies:store-stage:4044 in the Library state log, without a new failure in that tail. In bootstrap/📦️dependencies/💾️storage/🟦️.ts:670–689 this is a bounded count of semantic checks, entries and input chunk attempts, not a percent-complete or file count. Staging verifies bytes and SHA-256, creates fresh roots under descriptor custody, writes and syncs inputs, then immediately replays the physical roster, identity and content checks under dependencies:store-input-replay.
+
+The subsequent existing route at lines 1219–1241 verifies staged frozen locks, admits each generation, rechecks source/store custody, attempts only verified reuse or fleet acquisition, and otherwise invokes the bounded Bun installer. Before a live Source binding is changed it validates installed paths, exports, borrowed providers and singleton ownership, then writes and reads back canonical ready receipts and performs a full source/receipt fence. Binding publication preserves and validates the previous endpoint and has a final ready and source fence before generation receipt and pointer publication. Installer failures emit the existing scoped stall, frozen-lock, patch, cache-link, or incomplete-sync diagnostics as applicable. These are upcoming checks, not observed failures.
+
+This observation did not acquire a store lease or start work.

@@ -28,6 +28,31 @@
       "schedulers": [],
       "rows": [[10,1,143360],[11,10,102400],[12,11,51200],[13,12,2048],[14,13,256000]],
       "expectedKiB": 555008
+    },
+    {
+      "name": "private charges replace peak RSS independently for each process",
+      "processKiB": 2626128,
+      "schedulers": [13],
+      "rows": [[10,1,2626128],[11,10,102400],[12,11,51200],[13,12,2048],[14,13,3584000],[15,14,153600],[20,1,4608000]],
+      "footprints": [[10,710100],[11,53248],[13,1024],[14,2097152],[15,122880],[20,1024]],
+      "expectedKiB": 938452
+    },
+    {
+      "name": "a complete census and no footprint measurements keep the conservative RSS",
+      "processKiB": 143360,
+      "schedulers": [],
+      "rows": [[10,1,131072],[11,10,65536]],
+      "footprints": [],
+      "expectedKiB": 208896
+    },
+    {
+      "name": "held Surface cut and strict final fit a real host grant",
+      "processKiB": 2626128,
+      "schedulers": [13],
+      "rows": [[10,1,2626128],[11,10,458752],[13,11,20480],[14,13,1048576]],
+      "footprints": [[10,710100],[11,131072],[13,20480],[14,1048576]],
+      "expectedKiB": 861652,
+      "strictFinal": { "grantMiB": 4096, "predictedMiB": 3072, "fits": true }
     }
   ]
 }

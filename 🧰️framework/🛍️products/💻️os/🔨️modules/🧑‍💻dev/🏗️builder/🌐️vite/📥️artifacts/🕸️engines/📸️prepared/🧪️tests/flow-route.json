@@ -1,0 +1,9 @@
+{
+  "selection": {"variant": "flow", "renderer": "react", "profile": "prototype", "sourceCut": true},
+  "engines": ["surface", "editor", "graph", "flow-browser"],
+  "evaluator": {
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+    "package": "semio-os-flow-component",
+    "producer": "browser-module"
+  }
+}

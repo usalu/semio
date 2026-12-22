@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "McpBuildRequest": {
+      "const": [
+        "dev",
+        "mcp",
+        "build",
+        "os"
+      ]
+    },
+    "McpModelBuildProtocol": {
+      "const": {
+        "prefix": [
+          "dev",
+          "mcp",
+          "build",
+          "os",
+          "--model"
+        ],
+        "sourceDigestFlag": "--source-digest"
+      }
+    },
+    "McpModelBuildRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pluginId"
+      ],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

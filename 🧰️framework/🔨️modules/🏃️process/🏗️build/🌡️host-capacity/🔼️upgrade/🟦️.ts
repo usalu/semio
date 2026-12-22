@@ -6,7 +6,7 @@ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../🔒
 import {beginAdmissionWaitV1} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {settleGraphPlanDecisionV1,evaluatePaidGraphHostCapacityV1,hostCapacityRefusalV1,hostGrowthReachMegabytesV1,describeHostBlockersV1,describeHostReasonV1,evaluateHostCapacityV1,hostBlockersV1,formatHostCapacityV1,hostWaitDeadlineMillisecondsV1,isHostCapacityV1,requireHostCapacityV1,settleHostGrowthV1,type HostCapacityPolicyV1,type HostGrantV1,type HostGrowthSettleV1,type HostReasonV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
 import {hostCapacityDirectoryV1,hostUpgradePathV1,readHostCapacityPlanV1,readLiveHostCapacityPlanV1} from "../🎫️gate/🟦️.ts";
-import type {HostLedgerPrimitivesV1,HostScheduleV1} from "../🎫️gate/📋️contract/🟦️.ts";
+import type {HostCapacityWaitV1,HostLedgerPrimitivesV1,HostScheduleV1} from "../🎫️gate/📋️contract/🟦️.ts";
 import {realHostScheduleV1} from "../🎫️gate/⏱️schedule/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {requireHostGrantV1} from "../🧗️ladder/🟦️.ts";
@@ -68,7 +68,7 @@ export function adoptUpgradedHostPlanV1(environment:Record<string,string|undefin
 /** 🔌️ What the holder of a grant hands to the upgrade: the ledger primitives of the gate plus the readers of its ledger, the queue file name and the host sample, by value so this module imports nothing of the gate's internals. */
 export type HostUpgradeLedgerV1=HostLedgerPrimitivesV1&Readonly<{readGrants:(directory:string,now:number,policy:HostCapacityPolicyV1)=>HostGrantV1[];readWaiters:(directory:string,now:number,policy:HostCapacityPolicyV1)=>HostWaiterV1[];queuePath:(directory:string,arrivedAtMs:number,id:string)=>string;sample:()=>Promise<HostSampleV1>}>;
 /** 🧳️ Everything the holder knows when it upgrades its grant. */
-export type HostUpgradeContextV1=Readonly<{ledger:HostUpgradeLedgerV1;directory:string;policy:HostCapacityPolicyV1;request:HostRequestV1;control:ResourceLeaseControl;state:()=>HostGrantV1;publish:(next:HostGrantV1)=>void;requested:()=>boolean;stopped:()=>boolean;now:()=>number;pid:number;language:"en"|"de";write:(line:string)=>void;session?:Readonly<{address:string;weight:number}>;rebuildAskedAtMs?:number}>;
+export type HostUpgradeContextV1=Readonly<{ledger:HostUpgradeLedgerV1;directory:string;policy:HostCapacityPolicyV1;request:HostRequestV1;control:ResourceLeaseControl;state:()=>HostGrantV1;publish:(next:HostGrantV1)=>void;requested:()=>boolean;stopped:()=>boolean;now:()=>number;pid:number;language:"en"|"de";write:(line:string)=>void;session?:Readonly<{address:string;weight:number}>;rebuildAskedAtMs?:number;onWait?:(facts:HostCapacityWaitV1)=>void}>;
 
 /** 🌿️ What the holder of a grant admitted with fewer jobs than it asked for hands to one grow attempt: the upgrade context without the asker, the full request it may grow into and the time hysteresis it carries between attempts. */
 export type HostGrowContextV1=Omit<HostUpgradeContextV1,"request"|"control"|"requested"|"stopped"|"session">&Readonly<{full:HostRequestV1;settled:()=>HostGrowthSettleV1|undefined;settle:(next:HostGrowthSettleV1|undefined)=>void}>;
@@ -118,7 +118,7 @@ export async function upgradeHostGrantV1(context:HostUpgradeContextV1):Promise<"
    const host=await context.ledger.sample();
    if(!hostSampleFreshV1(host.atMs,now()))throw Error("Host capacity sample is stale; grant growth refused. / Host-Kapazitätsmessung veraltet; Wachstum abgelehnt.");
    try{utimesSync(waiterPath,new Date(),new Date());}catch{}
-   let progressAt:number|undefined;
+   let progressAt:number|undefined,waitFacts:HostCapacityWaitV1|undefined;
    if(takeLock(directory,now(),policy,pid)){
     try{
      const at=now(),grants=ledger.readGrants(directory,at,policy),waiters=ledger.readWaiters(directory,at,policy);
@@ -146,12 +146,14 @@ export async function upgradeHostGrantV1(context:HostUpgradeContextV1):Promise<"
       lastProgress=at;
       const position=evaluation.decisions.findIndex(row=>row.id===request.id),before=evaluation.decisions.slice(0,position),spare=evaluation.headroomMegabytes-before.reduce((sum,row)=>sum+row.reservedMegabytes,0);
       const target=Math.min(asked.fixedMegabytes+asked.minimumJobs*request.perJobMegabytes,Math.max(0,host.totalMegabytes-evaluation.floorMegabytes));
+      if(context.onWait)waitFacts={reason:mine.reason as HostCapacityWaitV1["reason"],waitedSeconds:Math.round((at-started)/1000),active:grants.filter(row=>row.id!==request.id).length,queued:position,spareMegabytes:spare,floorMegabytes:evaluation.floorMegabytes,minimumMegabytes:asked.minimumMegabytes??target};
       write(formatHostCapacityV1(language,target===state.reservedMegabytes?"rebooking":"upgrading",{operation:request.operation,seconds:Math.round((at-started)/1000),from:state.reservedMegabytes,to:target,reason:describeHostReasonV1(language,mine.reason as Exclude<HostReasonV1,"fits"|"reduced"|"override"|"shrunk"|"lent"|"backfilled">),spare,floor:evaluation.floorMegabytes,running:grants.filter(row=>row.id!==request.id).length,ahead:position,behind:describeHostBlockersV1(language,hostBlockersV1(policy,grants,waiters,evaluation,request.id,at))})+hostUpgradeDeadlineNoteV1(language,policy,request,grants,waiters,evaluation,at-started,at));
       progressAt=at;
      }
     }finally{ledger.releaseLock(directory,pid);}
    }
    if(done)return "upgraded";
+    if(waitFacts!==undefined&&!control.signal.aborted)try{context.onWait?.(waitFacts);}catch{}
    if(progressAt!==undefined){await control.publish({resource:protocol.resource,mode:"shared",elapsedMs:progressAt-started});checkResourceLeaseControl(control);await control.yieldContinuation();}
    const budget=checkResourceLeaseControl(control);
    try{await ledger.delay(Math.max(1,Math.min(policy.wait.pollMilliseconds*(1-policy.wait.jitterBasisPoints/10000+Math.random()*2*policy.wait.jitterBasisPoints/10000),budget??Infinity)),control.signal);}catch(error){throw control.signal.aborted?control.signal.reason:error;}

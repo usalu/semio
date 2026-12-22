@@ -3,7 +3,7 @@
 
 use super::assembly;
 use super::policy::POLICY;
-use super::{facts, parallel};
+use super::{Error, facts, parallel};
 use semio_framework_hash::sha256_hex;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeSet;
@@ -12,10 +12,28 @@ use std::path::Path;
 
 /// 💾️ Writes a file through a sibling temporary and a rename.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_atomic_if(path, bytes, || true).map(|_| ())
+}
+
+fn write_atomic_if(path: &Path, bytes: &[u8], publish: impl FnOnce() -> bool) -> io::Result<bool> {
     if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
     let temporary = path.with_extension(format!("{}.{}.tmp", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos())));
     std::fs::write(&temporary, bytes)?;
-    std::fs::rename(&temporary, path).inspect_err(|_| { let _ = std::fs::remove_file(&temporary); })
+    if !publish() {
+        let _ = std::fs::remove_file(&temporary);
+        return Ok(false);
+    }
+    std::fs::rename(&temporary, path).inspect_err(|_| { let _ = std::fs::remove_file(&temporary); })?;
+    Ok(true)
+}
+
+fn checkpoint(cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), Error> {
+    if cancelled() { Err(Error::Cancelled) } else { Ok(()) }
+}
+
+pub(super) fn write_pointer(directory: &Path, bytes: &[u8], cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), Error> {
+    checkpoint(cancelled)?;
+    if write_atomic_if(&directory.join(POINTER), bytes, || !cancelled())? { Ok(()) } else { Err(Error::Cancelled) }
 }
 
 /// 🗜️ Encodes bytes as a valid brotli stream made only of uncompressed meta-blocks.
@@ -79,16 +97,20 @@ fn owner_leaf(owner: &Owner) -> io::Result<(Value, Leaf)> {
 }
 
 /// 🏗️ Builds every document of the generation in parallel; the manifest says cold with generation 0 until `advance` places it.
-pub fn build(sealing: &Sealing, threads: usize) -> io::Result<Built> {
-    let rows = parallel::map(&sealing.owners, threads, &|| false, &|owner| owner_leaf(owner)).unwrap_or_default();
+pub fn build(sealing: &Sealing, threads: usize, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Built, Error> {
+    checkpoint(cancelled)?;
+    let rows = parallel::map(&sealing.owners, threads, cancelled, &|owner| owner_leaf(owner)).ok_or(Error::Cancelled)?;
     let mut leaves = Vec::with_capacity(rows.len() + 2);
     let mut owners = Map::new();
     for (owner, row) in sealing.owners.iter().zip(rows) {
+        checkpoint(cancelled)?;
         let (row, leaf) = row?;
         owners.insert(owner.name.clone(), row);
         leaves.push(leaf);
     }
+    checkpoint(cancelled)?;
     let (global, global_leaf) = fragment(&sealing.global)?;
+    checkpoint(cancelled)?;
     let facts: Vec<(&str, &[(String, String)])> = sealing.owners.iter().map(|owner| (owner.name.as_str(), owner.facts.as_slice())).collect();
     let (fact_index, index_leaf) = leaf(INDEXES, "generation-index", ".facts.br", stored_brotli(&facts::encode(&facts)));
     leaves.extend([global_leaf, index_leaf]);
@@ -97,15 +119,17 @@ pub fn build(sealing: &Sealing, threads: usize) -> io::Result<Built> {
         "membership": sealing.membership, "frontier": null, "factIndex": fact_index, "global": global, "owners": owners,
         "built": {"kind": "cold", "base": null, "dirty": []}, "catalogueUnavailable": sealing.unavailable,
     });
+    checkpoint(cancelled)?;
     if let Some(source) = &sealing.registry_source {
         let fragments: Vec<&str> = sealing.owners.iter().map(|owner| manifest["owners"][owner.name.as_str()]["fragment"].as_str().unwrap_or_default()).collect();
         let members: Vec<assembly::Member<'_>> = sealing.owners.iter().zip(&fragments).map(|(owner, fragment)| assembly::Member { name: &owner.name, fragment, project: &owner.project, edges: &owner.edges }).collect();
         let global_edges = sealing.global["edges"].as_array().cloned().unwrap_or_default();
-        if let Some(assembled) = assembly::assemble(&members, &global_edges, &sealing.unavailable, &sealing.identity, source, serde_json::to_vec(&manifest)?.len()) {
+        if let Some(assembled) = assembly::assemble(&members, &global_edges, &sealing.unavailable, &sealing.identity, source, serde_json::to_vec(&manifest).map_err(io::Error::from)?.len()) {
             manifest["assembly"] = assembled.receipt;
             leaves.push(assembled.leaf);
         }
     }
+    checkpoint(cancelled)?;
     Ok(Built { leaves, manifest })
 }
 
@@ -261,20 +285,23 @@ pub fn invalidate(directory: &Path, reason: &str) -> io::Result<Option<u64>> {
 }
 
 /// 🔏️ Seals the generation into a plain directory, or reports the current one when nothing changed.
-pub fn seal(directory: &Path, sealing: &Sealing) -> io::Result<Sealed> {
-    let mut built = build(sealing, parallel::default_threads())?;
+pub fn seal(directory: &Path, sealing: &Sealing, threads: usize, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Sealed, Error> {
+    let mut built = build(sealing, threads, cancelled)?;
     let current = read_current(directory);
     let tombstone = if current.is_none() { read_pointer(directory) } else { None };
+    checkpoint(cancelled)?;
     if let Some((generation, manifest)) = advance(&mut built.manifest, current.as_ref().map(|(pointer, held)| (pointer, held)), tombstone.as_ref()) {
         return Ok(Sealed { generation, manifest, unchanged: true, manifest_document: current.map(|(_, held)| held).unwrap_or(Value::Null) });
     }
     for leaf in &built.leaves {
+        checkpoint(cancelled)?;
         let path = directory.join(leaf.directory).join(&leaf.name);
         if !path.exists() { write_atomic(&path, &leaf.bytes)?; }
     }
     let (digest, bytes) = manifest_bytes(&built.manifest)?;
+    checkpoint(cancelled)?;
     write_atomic(&directory.join(MANIFESTS).join(format!("{digest}.json")), &bytes)?;
-    write_atomic(&directory.join(POINTER), &pointer_bytes(&built.manifest, &digest)?)?;
+    write_pointer(directory, &pointer_bytes(&built.manifest, &digest)?, cancelled)?;
     retire(directory, Some(&digest), 0, &|sub, name| { let _ = std::fs::remove_file(directory.join(sub).join(name)); })?;
     Ok(Sealed { generation: built.manifest["generation"].as_u64().unwrap_or(0), manifest: digest, unchanged: false, manifest_document: built.manifest })
 }

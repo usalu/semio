@@ -17,18 +17,21 @@
           "boot-components": 2048,
           "model-passes": 1536,
           "playground-engines": 1024,
-          "renderer-engines": 1024
+          "renderer-engine": 3072
         },
-        "stages": ["catalog", "session", "generated", "browser-support", "boot-components", "model-passes", "playground-engines", "renderer-engines"]
+        "stages": ["catalog", "session", "generated", "browser-support", "boot-components", "model-passes", "playground-engines", "renderer-engine"]
       }
     },
     "Request": {
       "type": "object",
       "additionalProperties": false,
       "required": ["version", "stage", "workspace"],
+      "if": { "properties": { "stage": { "const": "renderer-engine" } }, "required": ["stage"] },
+      "then": { "properties": { "variant": {}, "profile": {}, "deferPuzzle": {}, "engine": {} }, "required": ["variant", "profile", "deferPuzzle", "engine"] },
+      "else": { "not": { "properties": { "engine": {} }, "required": ["engine"] } },
       "properties": {
         "version": { "const": 1 },
-        "stage": { "enum": ["catalog", "session", "generated", "browser-support", "boot-components", "model-passes", "playground-engines", "renderer-engines"] },
+        "stage": { "enum": ["catalog", "session", "generated", "browser-support", "boot-components", "model-passes", "playground-engines", "renderer-engine"] },
         "workspace": { "type": "string", "minLength": 1 },
         "variant": { "type": "string", "minLength": 1 },
         "scan": { "enum": ["react", "all"] },
@@ -38,7 +41,10 @@
         "strategy": { "enum": ["grouped", "per-component"] },
         "freshLane": { "type": "boolean" },
         "deferPuzzle": { "type": "boolean" },
+        "engine": { "type": "string", "minLength": 1 },
         "emitterPin": { "type": "object" },
+        "sourceSnapshotDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "sourceCut": { "type": "object", "additionalProperties": false, "required": ["root", "sha256"], "properties": { "root": { "type": "string", "minLength": 1 }, "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" } } },
         "generated": {
           "type": "array",
           "items": { "type": "array", "items": { "type": "string" } }
@@ -63,7 +69,7 @@
       "required": ["version", "stage"],
       "properties": {
         "version": { "const": 1 },
-        "stage": { "enum": ["catalog", "session", "generated", "browser-support", "boot-components", "model-passes", "playground-engines", "renderer-engines"] },
+        "stage": { "enum": ["catalog", "session", "generated", "browser-support", "boot-components", "model-passes", "playground-engines", "renderer-engine"] },
         "root": { "type": "string", "minLength": 1 },
         "refreshed": { "type": "boolean" },
         "restaged": { "type": "boolean" },

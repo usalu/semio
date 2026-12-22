@@ -6,6 +6,9 @@ REFUSAL = re.compile(r"^No compatible worker can accept this action \(\d+ worker
 def queued(declines, waiting):
     seen = []
     for text in declines:
+        if text == "queue":
+            seen.append(("momentary", "excluded"))
+            continue
         found = REFUSAL.match(text)
         if not found:
             return False

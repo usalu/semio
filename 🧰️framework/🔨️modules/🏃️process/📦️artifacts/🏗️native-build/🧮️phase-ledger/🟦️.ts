@@ -148,12 +148,12 @@ export function readUnitEventsV1(unitCacheRoot:string):readonly UnitEventRowV1[]
  return rows;
 }
 
-/** ♻️ Counts the units one lane served from a cache since the tally was created, read incrementally from the end of the lane's event log: restores from this machine (`hit`, `script-hit`) and from the fleet (`remote-hit`). A partial last line waits for its newline; a log that shrank restarts from its beginning. */
-export function createUnitReuseTallyV1(unitCacheRoot:string,lane:string):Readonly<{read:()=>Readonly<{local:number;fleet:number}>}>{
+/** ♻️ Counts cache restores of registered attempts in one lane, reading incrementally and replaying the retained tail after the log shrinks. */
+export function createUnitReuseTallyV1(unitCacheRoot:string,lane:string):Readonly<{register:(attempt:string)=>void;read:()=>Readonly<{local:number;fleet:number}>}>{
  const file=join(unitCacheRoot,PHASE_LEDGER_POLICY_V1.eventsDirectory,lane+".jsonl");
- let offset=0,pending="",local=0,fleet=0;
+ let offset=0,pending="",local=0,fleet=0;const attempts=new Set<string>();
  try{offset=statSync(file).size;}catch{}
- return Object.freeze({read:()=>{
+ return Object.freeze({register:(attempt:string)=>{attempts.add(attempt);},read:()=>{
   try{
    const size=statSync(file).size;
    if(size<offset){offset=0;pending="";}
@@ -161,7 +161,7 @@ export function createUnitReuseTallyV1(unitCacheRoot:string,lane:string):Readonl
     const descriptor=openSync(file,"r");
     try{const buffer=Buffer.allocUnsafe(Math.min(size-offset,1<<24)),bytes=readSync(descriptor,buffer,0,buffer.length,offset);offset+=bytes;pending+=buffer.toString("utf8",0,bytes);}finally{closeSync(descriptor);}
     const lines=pending.split("\n");pending=lines.pop()!;
-    for(const line of lines){if(!line)continue;try{const kind=JSON.parse(line).kind;if(kind==="hit"||kind==="script-hit")local++;else if(kind==="remote-hit")fleet++;}catch{}}
+    for(const line of lines){if(!line)continue;try{const row=JSON.parse(line);if(!attempts.has(row.attempt))continue;const kind=row.kind;if(kind==="hit"||kind==="script-hit")local++;else if(kind==="remote-hit")fleet++;}catch{}}
    }
   }catch{}
   return{local,fleet};

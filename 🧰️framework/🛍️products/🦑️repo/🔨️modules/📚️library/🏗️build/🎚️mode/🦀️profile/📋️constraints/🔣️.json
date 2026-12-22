@@ -68,6 +68,14 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-async",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-async-timer",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-hash",
           "optLevel": "3"
         },
@@ -76,11 +84,31 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-io-failure-owner",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-job-clock",
           "optLevel": "3"
         },
         {
           "package": "semio-framework-job-context",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-ledger",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-step",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-failure",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-decode",
           "optLevel": "3"
         },
         {
@@ -100,11 +128,43 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-job-return",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-job-return-budget",
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-job-return-escrow-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-kernel",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-pack-json-output-receiving",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-replication-command-ingress",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-replication-history",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-trace",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-allocation-return",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-source",
           "optLevel": "3"
         },
         {
@@ -116,11 +176,75 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-value-control-reply",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-factory",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding-loan",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-encoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-number",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-list",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-receiving",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-value-retirement",
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-value-retirement-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-frontier",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-shared-issuance",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-value-source-turn",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-os-mcp-compiled-components",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-os-mcp-plugin-runtime",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-actor-input",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-actor-input-wire",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-guest-contract",
           "optLevel": "3"
         },
         {
@@ -136,7 +260,19 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-plugin-host-post-turn-relay",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-plugin-host-wake",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-wake-driver",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-wake-root",
           "optLevel": "3"
         },
         {
@@ -986,6 +1122,14 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-async",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-async-timer",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-hash",
           "optLevel": "3"
         },
@@ -994,11 +1138,31 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-io-failure-owner",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-job-clock",
           "optLevel": "3"
         },
         {
           "package": "semio-framework-job-context",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-ledger",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-step",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-failure",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-decode",
           "optLevel": "3"
         },
         {
@@ -1018,11 +1182,43 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-job-return",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-job-return-budget",
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-job-return-escrow-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-kernel",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-pack-json-output-receiving",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-replication-command-ingress",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-replication-history",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-trace",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-allocation-return",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-source",
           "optLevel": "3"
         },
         {
@@ -1034,11 +1230,67 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-value-control-reply",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-factory",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding-loan",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-encoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-number",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-list",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-receiving",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-value-retirement",
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-value-retirement-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-frontier",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-shared-issuance",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-value-source-turn",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-actor-input",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-actor-input-wire",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-guest-contract",
           "optLevel": "3"
         },
         {
@@ -1055,6 +1307,14 @@
         },
         {
           "package": "semio-plugin-host-wake",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-wake-driver",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-wake-root",
           "optLevel": "3"
         },
         {
@@ -1888,6 +2148,14 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-async",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-async-timer",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-hash",
           "optLevel": "3"
         },
@@ -1896,11 +2164,31 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-io-failure-owner",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-job-clock",
           "optLevel": "3"
         },
         {
           "package": "semio-framework-job-context",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-ledger",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-step",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-failure",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-decode",
           "optLevel": "3"
         },
         {
@@ -1920,11 +2208,43 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-job-return",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-job-return-budget",
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-job-return-escrow-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-kernel",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-pack-json-output-receiving",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-replication-command-ingress",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-replication-history",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-trace",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-allocation-return",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-source",
           "optLevel": "3"
         },
         {
@@ -1936,11 +2256,75 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-value-control-reply",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-factory",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding-loan",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-encoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-number",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-list",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-receiving",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-value-retirement",
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-value-retirement-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-frontier",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-shared-issuance",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-value-source-turn",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-os-mcp-compiled-components",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-os-mcp-plugin-runtime",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-actor-input",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-actor-input-wire",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-guest-contract",
           "optLevel": "3"
         },
         {
@@ -1956,7 +2340,19 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-plugin-host-post-turn-relay",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-plugin-host-wake",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-wake-driver",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-wake-root",
           "optLevel": "3"
         },
         {
@@ -2866,6 +3262,14 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-async",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-async-timer",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-hash",
           "optLevel": "3"
         },
@@ -2874,11 +3278,31 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-io-failure-owner",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-job-clock",
           "optLevel": "3"
         },
         {
           "package": "semio-framework-job-context",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-ledger",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-context-step",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-failure",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-job-native-decode",
           "optLevel": "3"
         },
         {
@@ -2898,11 +3322,43 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-job-return",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-job-return-budget",
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-job-return-escrow-publication",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-kernel",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-pack-json-output-receiving",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-replication-command-ingress",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-replication-history",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-trace",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-allocation-return",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-clone-source",
           "optLevel": "3"
         },
         {
@@ -2914,11 +3370,75 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-value-control-reply",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-factory",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-decoding-loan",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-encoding",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-native-number",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-paged-list",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-receiving",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-value-retirement",
           "optLevel": "3"
         },
         {
+          "package": "semio-framework-value-retirement-contract",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-retirement-frontier",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-framework-value-shared-issuance",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-framework-value-source-turn",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-os-mcp-compiled-components",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-os-mcp-plugin-runtime",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-actor-input",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-actor-input-wire",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-guest-contract",
           "optLevel": "3"
         },
         {
@@ -2934,7 +3454,19 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-plugin-host-post-turn-relay",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-plugin-host-wake",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-wake-driver",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-wake-root",
           "optLevel": "3"
         },
         {

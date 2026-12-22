@@ -1,0 +1,1 @@
+{"definitions":{"Protocol":{"const":{"marker":".semio-artifact.json","pinOwnerPrefix":"published-execution:","maximumMarkerBytes":1048576,"maximumFiles":4096,"maximumNameLength":200,"maximumCandidates":4096}},"Digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}}}

@@ -1,0 +1,106 @@
+{
+  "cases": [
+    {
+      "id": "criteria-aggregates",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 2,
+            "A2": "x",
+            "A3": 4,
+            "A5": 0,
+            "B1": 3,
+            "B2": 5,
+            "B3": -8,
+            "B4": -6,
+            "B5": 0,
+            "C1": "Oats",
+            "C2": "Olive",
+            "C3": "Oats",
+            "C5": "oats",
+            "E1": "good",
+            "E2": "=NA()",
+            "F1": "=1/0",
+            "H1": "=COUNTIF(A1:A5,0)",
+            "H2": "=COUNTIF(A1:A5,\"\")",
+            "H3": "=COUNTIF(C1:C5,\"O*\")",
+            "H4": "=COUNTIFS(A1:A5,\">0\",C1:C5,\"oats\")",
+            "H5": "=COUNTIFS(A1:A5,\"\",C1:C5,\"\")",
+            "H6": "=COUNTIFS(A1:A5,\">0\",B1:B4,\">0\")",
+            "H7": "=SUMIF(A1:A5,\">0\",B1:B5)",
+            "H8": "=SUMIF(A1:A5,\">0\",B1)",
+            "H9": "=SUMIF(A1:A5,\">0\")",
+            "H10": "=SUMIF(C1:C5,\"~*\",B1:B5)",
+            "H11": "=SUMIFS(B1:B5,A1:A5,\">=0\",C1:C5,\"oats\")",
+            "H12": "=SUMIFS(B1:B5,A1:A5,\">99\")",
+            "H13": "=AVERAGEIF(C1:C5,\"oats\",A1:A5)",
+            "H14": "=AVERAGEIF(A1:A5,\">99\")",
+            "H15": "=AVERAGEIFS(B1:B5,A1:A5,\">0\",C1:C5,\"oats\")",
+            "H16": "=MAXIFS(B1:B5,A1:A5,\">0\")",
+            "H17": "=MINIFS(B1:B5,A1:A5,\">0\")",
+            "H18": "=MAXIFS(B1:B5,C1:C5,\"none\")",
+            "H19": "=MINIFS(B1:B5,C1:C5,\"none\")",
+            "H20": "=MAXIFS(B1:B5,C2:C5,\"oats\")",
+            "H21": "=SUMPRODUCT(A1:A5,B1:B5)",
+            "H22": "=SUMPRODUCT({1,2;3,4},{4,3;2,1})",
+            "H23": "=SUMPRODUCT({1,2},{1;2})",
+            "H24": "=SUMPRODUCT({2,\"x\",3})",
+            "H25": "=SUMPRODUCT((A1:A3>0)*B1:B3)",
+            "H26": "=COUNTIF(A:A,\"\")",
+            "H27": "=COUNTIFS(A:A,\"\",B:B,\"\")",
+            "H28": "=SUMIF(A:A,\">0\",B:B)",
+            "H29": "=SUMIFS(B:B,A:A,\">0\",C:C,\"Oats\")",
+            "H30": "=SUMIFS(B1:B5,E1:E5,\"good\")",
+            "H31": "=SUMIFS(B1:B5,E1:E5,\"#N/A\")",
+            "H32": "=SUMIF(E1:E5,\"good\",F1:F5)"
+          }
+        }
+      ],
+      "expected": {
+        "S!H1": 1,
+        "S!H2": 1,
+        "S!H3": 4,
+        "S!H4": 2,
+        "S!H5": 1,
+        "S!H6": {
+          "error": "#VALUE!"
+        },
+        "S!H7": -5,
+        "S!H8": -5,
+        "S!H9": 6,
+        "S!H10": 0,
+        "S!H11": -5,
+        "S!H12": 0,
+        "S!H13": 2,
+        "S!H14": {
+          "error": "#DIV/0!"
+        },
+        "S!H15": -2.5,
+        "S!H16": 3,
+        "S!H17": -8,
+        "S!H18": 0,
+        "S!H19": 0,
+        "S!H20": {
+          "error": "#VALUE!"
+        },
+        "S!H21": -26,
+        "S!H22": 20,
+        "S!H23": {
+          "error": "#VALUE!"
+        },
+        "S!H24": 5,
+        "S!H25": 0,
+        "S!H26": 1048572,
+        "S!H27": 1048571,
+        "S!H28": -5,
+        "S!H29": -5,
+        "S!H30": 3,
+        "S!H31": 5,
+        "S!H32": {
+          "error": "#DIV/0!"
+        }
+      }
+    }
+  ]
+}

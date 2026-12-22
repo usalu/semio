@@ -1,4 +1,4 @@
-import { usesLeanCargoComponentProfileV1 } from "../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
+import { usesLeanCargoComponentProfileV1, usesLocalCargoComponentProfileV1 } from "../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
 import {bindHostPlatformJobArgumentsV1} from "../../🏗️build/🎯️host-platform/🟦️.ts";
 import { canonicalArchitectureEnvironment, type CanonicalExecutionEnvironment } from "./🌿️environment/🟦️.ts";
 export { canonicalArchitectureEnvironment, type CanonicalExecutionEnvironment } from "./🌿️environment/🟦️.ts";
@@ -96,11 +96,17 @@ export function componentPassPlanV1(repoRoot: string, pluginIds: ReadonlySet<str
       const selected=assignments.filter(row=>row.mode===mode&&row.lean===lean&&resolve(repoRoot,row.workspace)===workspace.manifest);
       const assigned=new Set(selected.flatMap(row=>[...row.members]));
       const parts=selected.map(row=>group.filter(name=>row.members.includes(name))).concat([group.filter(name=>!assigned.has(name))]);
-      return parts.flatMap((part,index)=>part.length?[{
-        id: (lean ? `${id}-lean` : id)+(selected.length?`-g${index}`:""), manifest: workspace.manifest,
-        packages: part.map(name => ({ name, manifest: workspace.manifests[name]! })),
-        target: "wasm32-wasip2", profile,
-      }]:[]);
+      return parts.flatMap((part,index)=>{
+        const base=(lean ? `${id}-lean` : id)+(selected.length?`-g${index}`:"");
+        const ordinary=part.filter(name=>!usesLocalCargoComponentProfileV1(mode,name));
+        const local=part.filter(name=>usesLocalCargoComponentProfileV1(mode,name));
+        const groups=[ordinary,...local.map(name=>[name])];
+        return groups.flatMap((names,split)=>names.length?[{
+          id:base+(split?`-local-${split}`:""), manifest:workspace.manifest,
+          packages:names.map(name=>({name,manifest:workspace.manifests[name]!})),
+          target:"wasm32-wasip2",profile,
+        }]:[]);
+      });
     });
   });
   return admitNativeBuildPlanV1({ version: 1, passes });

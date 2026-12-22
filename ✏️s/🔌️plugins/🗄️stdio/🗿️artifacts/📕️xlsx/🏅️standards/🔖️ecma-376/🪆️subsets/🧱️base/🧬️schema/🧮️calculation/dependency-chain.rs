@@ -10,12 +10,15 @@ enum Rule {
     Value(Expr),
     Argument(Vec<Option<Expr>>),
     Condition(Vec<Option<Expr>>),
-    Recover(Expr),
+    Recover { fallback: Expr, only_na: bool },
+    Choice(Vec<Option<Expr>>),
 }
 
 /// 🪜 One pending preparation of an expression's formula dependencies.
 enum Step {
     Prepare(Expr),
+    All(Expr),
+    Dynamic(Expr),
     Arguments(Vec<Option<Expr>>),
     Gate(Expr, Rule),
 }
@@ -27,12 +30,6 @@ struct FormulaFrame<'a> {
     steps: Vec<Step>,
     queue: Vec<Position>,
 }
-
-const DEPENDENCY_FUNCTIONS: &[&str] = &[
-    "ISBLANK", "ISNUMBER", "ISTEXT", "ISNONTEXT", "ISLOGICAL", "ISERROR", "ISERR", "ISNA", "SUM", "SUMPRODUCT", "PRODUCT", "AVERAGE", "LARGE", "SMALL", "MEDIAN", "MIN", "MAX",
-    "COUNT", "COUNTA", "COUNTBLANK", "COUNTIF", "COUNTIFS", "SUMIF", "AVERAGEIF", "SUMIFS", "AVERAGEIFS", "IF", "IFERROR", "AND", "OR", "NOT", "ABS", "ROUND", "LEN", "UPPER", "LOWER",
-    "CONCAT", "CONCATENATE",
-];
 
 impl<'a> Calc<'a> {
     /// 🧮 Claims a chain of formula cells before unwinding through the existing evaluator.
@@ -70,7 +67,7 @@ impl<'a> Calc<'a> {
         let (sheet, row, col) = key;
         let XlsxCellValue::Formula { expr, cached } = self.cells[sheet].get(&(row, col)).copied()? else { return None; };
         if expr.trim().is_empty() { return None; }
-        let expression = parse_formula(expr);
+        let expression = self.spend(1 + expr.len().div_ceil(32)).ok().and_then(|_| parse_formula(expr));
         let steps = expression.iter().cloned().map(Step::Prepare).collect();
         Some(FormulaFrame { key, expression, cached: cached.as_deref(), steps, queue: Vec::new() })
     }
@@ -102,6 +99,7 @@ impl<'a> Calc<'a> {
         let mut positions = Vec::new();
         for sheet in area.first_sheet..=area.last_sheet {
             for ((row, col), value) in Self::area_entries(&self.cells[sheet], area.rows, area.cols) {
+                if self.spend(1).is_err() { return Vec::new(); }
                 if matches!(value, XlsxCellValue::Formula { .. }) { positions.push((sheet, row, col)); }
             }
         }
@@ -116,8 +114,10 @@ impl<'a> Calc<'a> {
             Expr::Name(_) => true,
             Expr::Neg(inner) | Expr::Percent(inner) => self.depends(home, inner),
             Expr::Binary(_, left, right) | Expr::Compare(_, left, right) => self.depends(home, left) || self.depends(home, right),
-            Expr::Call(_, arguments) => arguments.iter().flatten().any(|argument| self.depends(home, argument)),
-            Expr::Num(_) | Expr::Str(_) | Expr::Bool(_) | Expr::Error(_) => false,
+            Expr::Call(name, _) if matches!(name.as_str(), "OFFSET" | "INDIRECT" | "ANCHORARRAY") => true,
+            Expr::Call(name, arguments) => arguments.iter().enumerate().any(|(index, argument)| argument.as_ref().is_some_and(|expr| !super::is_eta_reducer(name, index, expr) && self.depends(home, expr))),
+            Expr::Invoke(callee, arguments) => self.depends(home, callee) || arguments.iter().flatten().any(|argument| self.depends(home, argument)),
+            Expr::Num(_) | Expr::Str(_) | Expr::Bool(_) | Expr::Error(_) | Expr::Omitted | Expr::Array { .. } => false,
         }
     }
 
@@ -125,12 +125,20 @@ impl<'a> Calc<'a> {
         match rule {
             Rule::Number(next) => self.scalar(home, gate).and_then(|value| value.number()).ok().map(|_| Step::Prepare(next.clone())),
             Rule::Value(next) => self.scalar(home, gate).ok().map(|_| Step::Prepare(next.clone())),
+            Rule::Argument(rest) if matches!(gate, Expr::Array { .. }) => Some(Step::Arguments(rest.clone())),
             Rule::Argument(rest) => self.operand(home, gate).ok().map(|_| Step::Arguments(rest.clone())),
             Rule::Condition(arguments) => {
                 let truth = self.scalar(home, gate).and_then(|value| value.boolean()).ok()?;
                 arguments.get(if truth { 1 } else { 2 }).cloned().flatten().map(Step::Prepare)
             }
-            Rule::Recover(next) => matches!(self.scalar(home, gate), Err(Fail::Excel(_))).then(|| Step::Prepare(next.clone())),
+            Rule::Recover { fallback, only_na } => match self.scalar(home, gate) {
+                Err(Fail::Excel(error)) if !only_na || error == "#N/A" => Some(Step::Prepare(fallback.clone())),
+                _ => None,
+            },
+            Rule::Choice(arguments) => {
+                let position = super::choice_index(self.scalar(home, gate).ok()?, arguments.len()).ok()?;
+                arguments.get(position).cloned().flatten().map(Step::Prepare)
+            }
         }
     }
 }
@@ -144,6 +152,12 @@ impl<'a> FormulaFrame<'a> {
             }
             match self.steps.pop()? {
                 Step::Prepare(expression) => self.prepare(calc, home, expression),
+                Step::All(expression) => self.prepare_all(calc, home, expression),
+                Step::Dynamic(expression) => {
+                    calc.origin.borrow_mut().push((self.key.1, self.key.2));
+                    self.queue.extend(calc.formula_positions(home, &expression));
+                    calc.origin.borrow_mut().pop();
+                }
                 Step::Arguments(mut arguments) => {
                     if arguments.is_empty() { continue; }
                     let argument = arguments.remove(0);
@@ -157,6 +171,25 @@ impl<'a> FormulaFrame<'a> {
                 }
                 Step::Gate(gate, rule) => self.steps.extend(calc.admits(home, &gate, &rule)),
             }
+        }
+    }
+
+    fn prepare_dynamic(&mut self, name: String, arguments: Vec<Option<Expr>>) {
+        let start = usize::from(name == "OFFSET");
+        self.steps.push(Step::Dynamic(Expr::Call(name, arguments.clone())));
+        self.steps.extend(arguments.into_iter().skip(start).flatten().map(Step::All));
+    }
+
+    fn prepare_all(&mut self, calc: &Calc<'a>, home: usize, expression: Expr) {
+        match expression {
+            Expr::Cell(cell) => self.queue.extend(calc.cell_position(home, &cell)),
+            Expr::Range(..) | Expr::SheetSpan { .. } => self.queue.extend(calc.formula_positions(home, &expression)),
+            Expr::Neg(inner) | Expr::Percent(inner) => self.steps.push(Step::All(*inner)),
+            Expr::Binary(_, left, right) | Expr::Compare(_, left, right) => { self.steps.push(Step::All(*left)); self.steps.push(Step::All(*right)); }
+            Expr::Call(name, arguments) if matches!(name.as_str(), "OFFSET" | "INDIRECT" | "ANCHORARRAY") => self.prepare_dynamic(name, arguments),
+            Expr::Call(name, arguments) => self.steps.extend(arguments.into_iter().enumerate().filter_map(|(index, argument)| argument.filter(|expr| !super::is_eta_reducer(&name, index, expr))).map(Step::All)),
+            Expr::Invoke(callee, arguments) => { self.steps.push(Step::All(*callee)); self.steps.extend(arguments.into_iter().flatten().map(Step::All)); }
+            _ => {}
         }
     }
 
@@ -176,18 +209,37 @@ impl<'a> FormulaFrame<'a> {
                 if calc.depends(home, &right) { self.steps.push(Step::Gate((*left).clone(), Rule::Value(*right))); }
                 self.steps.push(Step::Prepare(*left));
             }
-            Expr::Call(name, arguments) if DEPENDENCY_FUNCTIONS.contains(&name.as_str()) => match (name.as_str(), arguments.first()) {
+            Expr::Invoke(callee, arguments) => {
+                self.steps.extend(arguments.into_iter().flatten().map(Step::All));
+                self.steps.push(Step::All(*callee));
+            }
+            Expr::Call(name, arguments) if matches!(name.as_str(), "OFFSET" | "INDIRECT" | "ANCHORARRAY") => self.prepare_dynamic(name, arguments),
+            Expr::Call(name, arguments) if matches!(name.as_str(), "LET" | "LAMBDA") => {
+                self.steps.extend(arguments.into_iter().flatten().map(Step::All));
+            }
+            Expr::Call(name, mut arguments) if super::eta_reducer_position(&name).is_some() => {
+                if let Some(position) = super::eta_reducer_position(&name) && arguments.get(position).and_then(Option::as_ref).is_some_and(|expr| super::is_eta_reducer(&name, position, expr)) { arguments[position] = None; }
+                self.steps.push(Step::Arguments(arguments));
+            }
+            Expr::Call(name, arguments) if super::functions::function(&name).is_some_and(|entry| entry.dependencies) => match (name.as_str(), arguments.first()) {
                 ("IF", Some(Some(condition))) if (2..=3).contains(&arguments.len()) => {
                     self.steps.push(Step::Gate(condition.clone(), Rule::Condition(arguments.clone())));
                     self.steps.push(Step::Prepare(condition.clone()));
                 }
-                ("IFERROR", Some(Some(first))) if arguments.len() == 2 => {
-                    if let Some(Some(second)) = arguments.get(1) { self.steps.push(Step::Gate(first.clone(), Rule::Recover(second.clone()))); }
+                ("IFERROR" | "IFNA", Some(Some(first))) if arguments.len() == 2 => {
+                    if let Some(Some(fallback)) = arguments.get(1) {
+                        self.steps.push(Step::Gate(first.clone(), Rule::Recover { fallback: fallback.clone(), only_na: name == "IFNA" }));
+                    }
                     self.steps.push(Step::Prepare(first.clone()));
                 }
-                ("IF" | "IFERROR", _) => {}
+                ("CHOOSE", Some(Some(selector))) if (2..=255).contains(&arguments.len()) => {
+                    self.steps.push(Step::Gate(selector.clone(), Rule::Choice(arguments.clone())));
+                    self.steps.push(Step::Prepare(selector.clone()));
+                }
+                ("IF" | "IFERROR" | "IFNA" | "CHOOSE", _) => {}
                 _ => self.steps.push(Step::Arguments(arguments)),
             },
+            Expr::Call(_, arguments) => self.steps.extend(arguments.into_iter().flatten().map(Step::Prepare)),
             _ => {}
         }
     }

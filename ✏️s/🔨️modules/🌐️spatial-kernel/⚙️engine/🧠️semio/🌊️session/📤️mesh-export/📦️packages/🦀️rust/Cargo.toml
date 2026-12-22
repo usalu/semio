@@ -20,3 +20,14 @@ semio-framework-3d-brep-engine = { path = "../../../../../../../../../🧰️fra
 semio-framework-value = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-3d-brep-tessellation = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust" }
 semio-framework-mesh-engine = { path = "../../../../../../../../../🧰️framework/🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust" }
+
+semio-framework-3d-brep-engine-session-cursors = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧵️session-cursors/📦️packages/🦀️rust" }
+semio-framework-3d-brep-curve = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust" }
+
+semio-framework-3d-brep-representation = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
+serde_json.workspace = true
+parry3d = "0.17"
+gltf = "1.4"

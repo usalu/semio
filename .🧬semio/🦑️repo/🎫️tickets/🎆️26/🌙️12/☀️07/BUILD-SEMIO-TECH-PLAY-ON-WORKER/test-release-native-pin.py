@@ -3,6 +3,8 @@ import hashlib
 import importlib.util
 import json
 import os
+import plistlib
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -72,6 +74,21 @@ class FrontendPinTest(unittest.TestCase):
         self.assertTrue(any("SEMIO_RELEASE_FRONTEND_ID" not in row["EnvironmentVariables"] for row in previous))
         self.assertEqual(command["EnvironmentVariables"]["SEMIO_FLEET_FETCH"], "off")
         self.assertEqual(command["EnvironmentVariables"]["SEMIO_SOURCE_SNAPSHOT_REUSE"], "last")
+
+    def test_unrelated_or_active_service_is_never_replaced(self):
+        path = self.home / "Library/LaunchAgents" / (agent.COMMAND_LABEL + ".plist")
+        path.parent.mkdir(parents=True)
+        desired = {"Label": agent.COMMAND_LABEL, "ProgramArguments": ["wanted"]}
+        previous = {"Label": agent.COMMAND_LABEL, "ProgramArguments": ["previous"]}
+        unrelated = {"Label": agent.COMMAND_LABEL, "ProgramArguments": ["unrelated"]}
+        running = subprocess.CompletedProcess([], 0, stdout="\tstate = running\n", stderr="")
+        with patch.object(agent.subprocess, "run", return_value=running) as run:
+            for installed, allowed in ((unrelated, (previous,)), (previous, (previous,))):
+                path.write_bytes(plistlib.dumps(installed))
+                with self.assertRaises(ValueError):
+                    agent.install_job(self.home, desired, allowed)
+                self.assertEqual(plistlib.loads(path.read_bytes()), installed)
+            self.assertTrue(all(call.args[0][1] == "print" for call in run.call_args_list))
 
     def test_real_installed_pair_is_verified_without_mutation(self):
         identity = "f367b29d342feb4d565f3855c61ea664d539d2525fa0bf3cbd57bf859e48d8d2"

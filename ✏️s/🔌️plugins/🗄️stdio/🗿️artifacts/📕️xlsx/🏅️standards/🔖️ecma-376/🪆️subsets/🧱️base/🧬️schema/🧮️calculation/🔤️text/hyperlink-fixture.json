@@ -1,0 +1,45 @@
+{
+  "oracle": "LibreOffice XLSX cached result",
+  "cases": [
+    {
+      "formula": "HYPERLINK(\"https://example.com\")",
+      "kind": "text",
+      "expected": "https://example.com"
+    },
+    {
+      "formula": "HYPERLINK(\"https://example.com\",\"Link\")",
+      "kind": "text",
+      "expected": "Link"
+    },
+    {
+      "formula": "HYPERLINK(\"https://example.com\",42)",
+      "kind": "number",
+      "expected": 42.0
+    },
+    {
+      "formula": "HYPERLINK(\"https://example.com\",\"\")",
+      "kind": "text",
+      "expected": ""
+    },
+    {
+      "formula": "HYPERLINK(\"https://example.com\",1/0)",
+      "kind": "error",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "HYPERLINK(1/0,\"x\")",
+      "kind": "error",
+      "expected": "#DIV/0!"
+    },
+    {
+      "formula": "HYPERLINK(42)",
+      "kind": "text",
+      "expected": "42"
+    },
+    {
+      "formula": "HYPERLINK(\"https://example.com\",)",
+      "kind": "number",
+      "expected": 0.0
+    }
+  ]
+}

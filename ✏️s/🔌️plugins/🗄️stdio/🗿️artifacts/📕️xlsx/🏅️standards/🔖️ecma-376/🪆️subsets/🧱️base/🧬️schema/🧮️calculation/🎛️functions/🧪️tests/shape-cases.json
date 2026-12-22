@@ -1,0 +1,142 @@
+[
+  {
+    "formula": "_xlfn.SEQUENCE(2,3,7,-2)",
+    "oracleFormula": "SEQUENCE(2,3,7,-2)",
+    "result": [
+      [
+        7,
+        5,
+        3
+      ],
+      [
+        1,
+        -1,
+        -3
+      ]
+    ]
+  },
+  {
+    "formula": "_xlfn.SEQUENCE(3)",
+    "oracleFormula": "SEQUENCE(3)",
+    "result": [
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ]
+    ]
+  },
+  {
+    "formula": "TRANSPOSE(A1:B3)",
+    "oracleFormula": "TRANSPOSE({1,2;3,4;5,6})",
+    "result": [
+      [
+        1,
+        3,
+        5
+      ],
+      [
+        2,
+        4,
+        6
+      ]
+    ]
+  },
+  {
+    "formula": "TRANSPOSE(_xlfn.SEQUENCE(2,3))",
+    "oracleFormula": "TRANSPOSE(SEQUENCE(2,3))",
+    "result": [
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        6
+      ]
+    ]
+  },
+  {
+    "formula": "_xlfn.TAKE(A1:B3,-2)",
+    "oracleFormula": "TAKE({1,2;3,4;5,6},-2)",
+    "result": [
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        6
+      ]
+    ]
+  },
+  {
+    "formula": "_xlfn.TAKE(A1:B3,,1)",
+    "oracleFormula": "TAKE({1,2;3,4;5,6},,1)",
+    "result": [
+      [
+        1
+      ],
+      [
+        3
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "formula": "_xlfn.DROP(A1:B3,1,-1)",
+    "oracleFormula": "DROP({1,2;3,4;5,6},1,-1)",
+    "result": [
+      [
+        3
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "formula": "_xlfn.HSTACK(A1:B2,A3)",
+    "oracleFormula": "HSTACK({1,2;3,4},5)",
+    "result": [
+      [
+        1,
+        2,
+        5
+      ],
+      [
+        3,
+        4,
+        "#N/A"
+      ]
+    ]
+  },
+  {
+    "formula": "_xlfn.VSTACK(A1:B2,A3)",
+    "oracleFormula": "VSTACK({1,2;3,4},5)",
+    "result": [
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        "#N/A"
+      ]
+    ]
+  }
+]

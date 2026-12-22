@@ -1,0 +1,74 @@
+[
+  {
+    "formula": "ACOT(2)",
+    "result": 0.4636476090008061
+  },
+  {
+    "formula": "ACOT(-2)",
+    "result": 2.677945044588987
+  },
+  {
+    "formula": "ACOT(0)",
+    "result": 1.5707963267948966
+  },
+  {
+    "formula": "ACOTH(6)",
+    "result": 0.16823611831060645
+  },
+  {
+    "formula": "ACOTH(-2)",
+    "result": -0.5493061443340549
+  },
+  {
+    "formula": "ACOTH(1)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "ISO.CEILING(4.3)",
+    "result": 5
+  },
+  {
+    "formula": "ISO.CEILING(-4.3,-2)",
+    "result": -4
+  },
+  {
+    "formula": "ISO.CEILING(10,0)",
+    "result": 0
+  },
+  {
+    "formula": "MROUND(10,3)",
+    "result": 9
+  },
+  {
+    "formula": "MROUND(-10,-3)",
+    "result": -9
+  },
+  {
+    "formula": "MROUND(5,2)",
+    "result": 6
+  },
+  {
+    "formula": "MROUND(0,-2)",
+    "result": 0
+  },
+  {
+    "formula": "MROUND(5,-2)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "MULTINOMIAL(2,3,4)",
+    "result": 1260
+  },
+  {
+    "formula": "MULTINOMIAL({1,3;2,1})",
+    "result": 420
+  },
+  {
+    "formula": "MULTINOMIAL(0,0)",
+    "result": 1
+  },
+  {
+    "formula": "MULTINOMIAL(1,-2)",
+    "result": "#NUM!"
+  }
+]

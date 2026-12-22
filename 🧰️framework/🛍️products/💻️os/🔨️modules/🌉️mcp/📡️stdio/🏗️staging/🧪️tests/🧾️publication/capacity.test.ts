@@ -5,7 +5,7 @@ import ts from "typescript";
 import { readFileSync } from "node:fs";
 import { PassThrough } from "node:stream";
 import { serveWarmMcpGateway } from "../../../🚪️gateway/🟦️.ts";
-import { createMcpServingCapacityV1 } from "../../../🎟️capacity/serving.ts";
+import { createMcpServingCapacityV1, withMcpPreparationCapacityV1 } from "../../../🎟️capacity/serving.ts";
 import { InitializeResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { mcpStagingTargetV1 } from "../../../../📦️binary/🎯️staging/🟦️.ts";
 import { evaluateGeneratedSourceV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
@@ -28,7 +28,7 @@ test("a cancelled startup keeps its reheated grant until its claimed child settl
  const actual = evaluateGeneratedSourceV1(compile(source), "servePublishedMcpStdioV1", {
   awaitMcpServiceCapacityV1: async () => {},
   mcpStagingTargetV1,
-  createMcpServingCapacityV1,
+  createMcpServingCapacityV1, withMcpPreparationCapacityV1,
   withAdmittedPublishedCargoExecutableV1: async (...args: [string, string, string, string, unknown, unknown, (artifact: {path:string}) => Promise<void>]) => args[6]({path:"fixture-executable"}),
   withMcpComponentEnvironmentV1: noModels,
   readBuildMode: (mode: string) => mode,
@@ -51,9 +51,9 @@ test("a cancelled startup keeps its reheated grant until its claimed child settl
     "SELECT COUNT(*) AS served FROM json_each(?1) WHERE value = 'serve'"
    ).get(JSON.stringify(entries));
    expect([preparedWithoutClient, startingNative, events].map(count)).toEqual(
-    sql.query("SELECT sum(1 - active) OVER (ORDER BY phase) AS served FROM (SELECT 0 AS phase, 0 AS active UNION ALL SELECT 1, 1 UNION ALL SELECT 2, 0)").all()
+    sql.query("SELECT 1 + sum(1 - active) OVER (ORDER BY phase) AS served FROM (SELECT 0 AS phase, 0 AS active UNION ALL SELECT 1, 1 UNION ALL SELECT 2, 0)").all()
    );
-   events.splice(0, 2);
+   events.splice(0, 4);
    const queued = new AbortController();
    await launch.command(queued.signal);
    queued.abort();

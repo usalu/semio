@@ -286,10 +286,11 @@ fn component_close_retires_its_creating_frame_before_external_progress_and_readm
     let close_owner = OS_HOST_SOURCE().split("pub fn advance_component_surface_close(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {").nth(1).expect("the component-close owner");
     let admission = &close_owner[..close_owner.find("let Some(owner)").expect("the active exact close owner")];
     assert!(admission.contains("self.presenter.has_pending_presentation()"), "an already prepared packet remains a hard close-admission fence");
-    assert!(
-        admission.contains("component_surface_close_pending() && self.frame_build.has_live_session()") && admission.contains("retire_for_component_surface_close_step"),
-        "the frame that created the bridge is retired one bounded unit before external ownership detaches the surface"
-    );
+    let pending = admission.find("if component_surface_close_pending()").expect("the pending bridge gate");
+    let terminal = admission.find("!self.frame_build.original_event_terminal_is_empty()").expect("the full frame retirement witness");
+    let retire = admission.find("retire_for_component_surface_close_step").expect("one bounded frame retirement unit");
+    let claim = admission.find("take_component_surface_close_request()").expect("external surface ownership");
+    assert!(pending < terminal && terminal < retire && retire < claim, "the host drains the creating frame and its retained markers before claiming the surface");
 
     let frame_job = semio_renderer_wgpu_test_support::repo_text("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧵️frame-job/🦀️.rs");
     let transient = frame_job.split("pub fn retire_for_component_surface_close_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{").nth(1).expect("the reusable frame handoff");

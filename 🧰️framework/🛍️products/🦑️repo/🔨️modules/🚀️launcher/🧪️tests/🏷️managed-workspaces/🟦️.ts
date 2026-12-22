@@ -26,6 +26,18 @@ test("a detached managed store is classified only for a generation of the declar
  expect(classification({kind:"detached",authority:false,readiness:true,contentObserved:false})).toBe(false);
 });
 
+test("a namespace of another machine state is recognized only with proof that this checkout published it",()=>{
+ const ajv=new Ajv({strict:true}),rowShape=ajv.compile(schema.$defs.ForeignStateCase),shape=ajv.compile(source.$defs.SourceOwnerReady),corpus=read("📦️workspaces/🧫️fixtures/🏘️foreign-state.json"),layout="/b/d/m/j",generation="a".repeat(64),prefix=generation.slice(0,protocol.generationPrefixUnits),root="/workspace";
+ for(const row of corpus){expect(rowShape(row),row.id).toBe(true);
+  const store=row.mutation==="layout"?"/state/elsewhere":"/state"+layout,target=store+"/"+prefix+"/"+protocol.rootEndpoint,shared="/state/b/d/m/"+consumer.directory+"/"+consumer.neutralRoot+"/"+protocol.rootEndpoint;
+  const binding={sourceDirectory:row.mutation.startsWith("neutral")?shared:row.mutation==="foreign-binding"?"/other/node_modules":root+"/"+protocol.rootEndpoint,targetDirectory:target};
+  const claim:any={version:source.$defs.SourceOwnerReady.properties.version.const,purpose:source.$defs.SourceOwnerReady.properties.purpose.const,scope:protocol.rootScope,generation:row.mutation==="generation"?"e".repeat(64):generation,ownerRelationSha256:"b".repeat(64),groupSha256:"c".repeat(64),recipeSha256:"d".repeat(64),members:[],bindings:[binding],ownerReferences:[],singletons:[],...(row.mutation==="unknown-field"?{authority:true}:{})};
+  const record=row.mutation==="neutral"?root:row.mutation==="neutral-foreign-claim"?root+"/other":undefined;
+  const receipt=row.mutation!=="missing-receipt"&&shape(claim)&&claim.generation.startsWith(prefix),owned=binding.sourceDirectory===root+"/"+protocol.rootEndpoint||(binding.sourceDirectory===shared&&record===root);
+  expect(Boolean(store.endsWith(layout)&&receipt&&owned),row.id).toBe(row.accepted);
+ }
+});
+
 test("namespace image admission depends on the mount field and unambiguous JSON",()=>{
  const cases=read("📦️workspaces/🧫️fixtures/metadata.json");
  const mounted=read(schema.$defs.Protocol.const.managed.nativeSchema,repository).definitions.ImageProtocol.const.mountDirectory;

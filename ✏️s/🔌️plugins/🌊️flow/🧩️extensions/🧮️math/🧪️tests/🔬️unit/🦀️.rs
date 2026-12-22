@@ -1,5 +1,5 @@
 use super::*;
-use flow_extension_sdk::{build_manifest_json, evaluate_json, FlowExtensionCommand, FlowExtensionSetting};
+use flow_extension_sdk::{build_manifest_json, evaluate_json, FlowExtensionSetting};
 
 #[semio_framework_async_macros::async_test]
 async fn add_sums_number_dictionaries() {
@@ -55,7 +55,7 @@ async fn manifest_lists_math_operators_and_schemas() {
         &neural_engine::ColdOwner::new(module_registry()),
         vec!["onStartup".into()],
         vec![],
-        vec![FlowExtensionCommand { id: "math.showHelp".into(), title: "Math: Show Help".into() }],
+        vec![],
         vec![FlowExtensionSetting { id: "math.defaultPrecision".into(), setting_type: "number".into(), default: flow_extension_sdk::integer_setting_default(1), description: "Decimal places for number preview".into() }],
     );
     assert!(json.contains("flow.extension"));

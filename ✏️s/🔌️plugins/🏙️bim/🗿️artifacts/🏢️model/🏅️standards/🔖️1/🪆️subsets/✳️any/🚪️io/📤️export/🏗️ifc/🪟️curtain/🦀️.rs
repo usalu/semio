@@ -77,6 +77,12 @@ pub fn emit(x: &mut Export<'_>) {
             rows.push((OVERRIDES_ROW, label(&semio_framework_pack_json::to_json_string(&overrides))));
         }
         x.links.authoring.push((wall, rows));
+        semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::walls::emit_curtain_openings(x, id, placement);
+    }
+    for (id, row) in &model.openings {
+        if model.curtain_walls.contains_key(&row.host) && !x.links.elements.contains_key(&row.host) {
+            x.skip("opening", id, "its curtain host was not written");
+        }
     }
 }
 

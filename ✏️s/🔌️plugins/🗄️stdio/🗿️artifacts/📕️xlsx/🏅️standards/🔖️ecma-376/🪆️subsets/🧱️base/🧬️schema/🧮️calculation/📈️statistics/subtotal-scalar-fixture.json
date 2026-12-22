@@ -1,0 +1,1 @@
+{"oracle":"LibreOffice XLSX cached results","cases":[{"formula":"SUBTOTAL(9,2,3)","expected":5},{"formula":"SUBTOTAL(109,2,3)","expected":5},{"formula":"SUBTOTAL(1,2,4)","expected":3},{"formula":"SUBTOTAL(9,{2,3})","expected":5}]}

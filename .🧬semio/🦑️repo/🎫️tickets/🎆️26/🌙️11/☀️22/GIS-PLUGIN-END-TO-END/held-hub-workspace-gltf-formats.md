@@ -1,0 +1,11 @@
+# Held Hub Workspace glTF Formats
+
+At 16:51, the normal signed route `20261220T162636035Z-78356-gai3nf` failed in `cargo fetch --locked --manifest-path 🌎️hub/📦️packages/🦀️rust/Cargo.toml`. Cargo resolved the entire 366-member Hub workspace even though the retained runtime selected GIS and Stdio. The missing path was `semio-s-artifact-stdio-gltf-formats`, required by Process3D IO via the Hub demonstrator component. The triplet is retained in the signed child log at lines 478–493.
+
+The independent whole-workspace manifest audit traversed optional, build, target and dev path edges conservatively. On the exact held `9aaf28194e64` cut it found one missing manifest among 4,387 inspected manifests and 86,690 path declarations. It found exactly the Process3D-to-formats edge from the real Cargo failure. The first current live pass found zero missing paths or mismatched package names among 4,389 manifests and 86,695 path declarations. The durable captures are `20261220T165351358Z-68633-v245vy` for the held source and `20261220T165351370Z-68634-tyxege` for live. The independent audit does not stand in for Cargo lock resolution.
+
+The resumed live replica contains the actual schema-derived formats package for .gltf and .glb. Process3D calls that crate directly, and the glTF root declares it as the source of its public composition. The Hub lock now lists the formats package and both direct edges. The lock check found no dangling Hub references in `20261220T165447340Z-70926-ijg60m`.
+
+The exact GIS2D catalog producer independently selected GIS and Stdio under the same Hub workspace in `20261220T165353526Z-68769-7y8ur5`. The coordinator therefore canceled its still-queued generated stage before the compiler started. The signed and standalone routes require a fresh exact cut containing the real package. No browser endpoint was offered on the old cut.
+
+The latest native Rust retry separately confirmed that unit growth is now charged to its 1,039 MB in-process stage grant, with the old outer service grant still live independently. See `20261220T165030551Z-43220-5urcmk`. It encountered a second macro definition of the previously repaired shared-root projection later in the retained dependency graph. That failure has its own source owner.

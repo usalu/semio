@@ -1,0 +1,82 @@
+[
+  {
+    "formula": "DATEDIF(DATE(2001,6,1),DATE(2002,8,15),\"Y\")",
+    "result": 1
+  },
+  {
+    "formula": "DATEDIF(DATE(2001,6,1),DATE(2002,8,15),\"M\")",
+    "result": 14
+  },
+  {
+    "formula": "DATEDIF(DATE(2001,6,1),DATE(2002,8,15),\"D\")",
+    "result": 440
+  },
+  {
+    "formula": "DATEDIF(DATE(2001,6,1),DATE(2002,8,15),\"YD\")",
+    "result": 75
+  },
+  {
+    "formula": "DATEDIF(DATE(2001,6,1),DATE(2002,8,15),\"YM\")",
+    "result": 2
+  },
+  {
+    "formula": "DATEDIF(DATE(2001,6,1),DATE(2002,8,15),\"MD\")",
+    "result": 14
+  },
+  {
+    "formula": "DATEDIF(DATE(2021,11,30),DATE(2024,2,1),\"YD\")",
+    "result": 63
+  },
+  {
+    "formula": "DATEDIF(DATE(2024,1,31),DATE(2024,2,1),\"MD\")",
+    "result": 1
+  },
+  {
+    "formula": "DATEDIF(45002,45001,\"D\")",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "DAYS360(DATE(2011,1,1),DATE(2011,12,31))",
+    "result": 360
+  },
+  {
+    "formula": "DAYS360(DATE(2011,12,31),DATE(2011,1,1),TRUE)",
+    "result": -359
+  },
+  {
+    "formula": "DAYS360(DATE(2011,1,30),DATE(2011,2,1),FALSE)",
+    "result": 1
+  },
+  {
+    "formula": "DAYS360(DATE(2021,2,28),DATE(2021,3,31),TRUE)",
+    "result": 32
+  },
+  {
+    "formula": "YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),1)",
+    "result": 0.5765027322404371
+  },
+  {
+    "formula": "YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),2)",
+    "result": 0.5861111111111111
+  },
+  {
+    "formula": "YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),3)",
+    "result": 0.5780821917808219
+  },
+  {
+    "formula": "YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),4)",
+    "result": 0.5805555555555556
+  },
+  {
+    "formula": "YEARFRAC(DATE(2019,7,1),DATE(2021,7,1),1)",
+    "result": 2.0009124087591244
+  },
+  {
+    "formula": "YEARFRAC(DATE(2020,1,1),DATE(2019,1,1),3)",
+    "result": 1
+  },
+  {
+    "formula": "YEARFRAC(45001,45002,5)",
+    "result": "#NUM!"
+  }
+]

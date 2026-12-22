@@ -1,0 +1,67 @@
+[
+  {
+    "id": "sequence",
+    "formula": "SEQUENCE(2,2)",
+    "row": 1,
+    "col": 3,
+    "result": "ready",
+    "rows": 2,
+    "cols": 2,
+    "values": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "filter",
+    "formula": "FILTER(A1:B3,A1:A3>2)",
+    "row": 1,
+    "col": 3,
+    "result": "ready",
+    "rows": 2,
+    "cols": 2,
+    "values": [
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "id": "occupied",
+    "formula": "SEQUENCE(2,2)",
+    "row": 1,
+    "col": 3,
+    "occupied": {
+      "row": 2,
+      "col": 4
+    },
+    "result": "blocked",
+    "blockedRow": 2,
+    "blockedCol": 4
+  },
+  {
+    "id": "edge",
+    "formula": "SEQUENCE(2,2)",
+    "row": 1048576,
+    "col": 16383,
+    "result": "blocked"
+  },
+  {
+    "id": "scalar",
+    "formula": "1+2",
+    "row": 1,
+    "col": 3,
+    "result": "not-array"
+  },
+  {
+    "id": "empty",
+    "formula": "SEQUENCE(0)",
+    "row": 1,
+    "col": 3,
+    "result": "error",
+    "error": "#CALC!"
+  }
+]

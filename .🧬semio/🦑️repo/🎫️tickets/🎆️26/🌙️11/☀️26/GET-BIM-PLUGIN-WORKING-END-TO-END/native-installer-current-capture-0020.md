@@ -1,0 +1,9 @@
+# Native installer current-source capture
+
+The native installer refused four times before reaching the build. Its current-command start decision reused an exact receipt based on source content, even when the receipt preceded the invocation. The final gate requires each exact door and kernel receipt to be captured at or after the invocation start. The actual door receipt was captured at 00:05:17 UTC. New kernel receipts and the 00:12, 00:15, 00:16 and 00:18 refusals established the mismatch. The message's references to held files and unresolved holes describe other possible failures of the same gate.
+
+The trampoline now uses the current command's environment and start timestamp for its initial decision for the door and each kernel, consistent with the final gate. The fixture reproduced the original refusal for a byte-identical old exact receipt before the fix (`20261221T001843754Z-32771-203kgx`). All five shared-generation tests then passed with 44 assertions (`20261221T001907819Z-33019-t9m72e`). A SQLite comparison of the sampled values agreed for old, fresh and boundary receipts (`20261221T001942493Z-33408-5ce8kb`). The related schema now recognizes the existing localized `currentExactSource` diagnostic.
+
+The canonical installer after the change promoted the door for the current invocation, entered its real build, and began reading 224 implementation source files (`20261221T001929480Z-33269-9ufw54`). It encountered the browser's subsequent native mount association refusal. At that validation point the target listed zero mount entries, and statistics came from the backing volume. Native Stdio test execution is pending the recovered mount and updated repo CLI.
+
+The bounded-wait and closed-policy schema suite passed eight tests with 110 assertions after the schema correction (`20261221T002007212Z-33769-nqn3tt`).

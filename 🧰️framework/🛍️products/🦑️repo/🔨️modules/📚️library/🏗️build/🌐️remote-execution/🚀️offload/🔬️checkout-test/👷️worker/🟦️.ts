@@ -13,6 +13,7 @@ import {testFileUnmetTextV1} from "../../../../🔬️test-file/🟦️.ts";
 import {writeLauncherRefusalV1} from "../../../🛰️agent/🩹️launcher-refusal/🟦️.ts";
 import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {awaitCheckoutRevisionV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
+import {checkoutWaitReporterV1} from "../🧭️replica/🕰️wait/🟦️.ts";
 import {REMOTE_OPERATION_PROPERTY_V1,remoteOperationIsRequestV1,type RemoteOperationRequestV1} from "../../🛰️remote-operation/📐️policy/🟦️.ts";
 import type {RemoteOperationsV1} from "../../🛰️remote-operation/👷️worker/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -26,7 +27,8 @@ export type RetainedRustWorkerScheduleV1=Readonly<{worker:string;submitter:strin
 export type CheckoutTestBeginV1=Readonly<{kind:"run";argv:readonly string[];env:Readonly<Record<string,string>>;cwd:string;nonce:string;origin:string;answer?:Streams;prepareSnapshot?:boolean;retainedRust?:Readonly<{stdin:Uint8Array;snapshotDescriptor:number}>;finish(streams:Streams):Promise<Streams>;dispose():void;onSpawn?:(pid:number)=>void;onOutput?:(chunk:Buffer)=>void;onEnd?:(how:"ended"|"cancelled"|"timeout")=>Promise<void>|void}>|Readonly<{kind:"refuse";reason:"not-ready"|"replica-behind"|"input-differs";message:string}>|Readonly<{kind:"fail";code:number;message:string}>;
 
 /** 👷️ The checkout test capability of a worker: the platform properties it offers and the decision about one request. Without this a worker refuses every checkout test action. */
-export type RemoteExecutionCheckoutTestsV1=Readonly<{properties:readonly RemoteExecutionPropertyV1[];refreshProperties?(signal:AbortSignal):Promise<void>;begin(request:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>):Promise<CheckoutTestBeginV1>;beginRetainedRust?(bytes:Uint8Array,schedule:RetainedRustWorkerScheduleV1,signal:AbortSignal):Promise<CheckoutTestBeginV1>}>;
+import type {RemoteStateNotePortV1} from "../../🛰️remote-operation/🚦️states/🟦️.ts";
+export type RemoteExecutionCheckoutTestsV1=Readonly<{properties:readonly RemoteExecutionPropertyV1[];refreshProperties?(signal:AbortSignal):Promise<void>;begin(request:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>,note?:RemoteStateNotePortV1):Promise<CheckoutTestBeginV1>;beginRetainedRust?(bytes:Uint8Array,schedule:RetainedRustWorkerScheduleV1,signal:AbortSignal):Promise<CheckoutTestBeginV1>}>;
 
 /** 🔏️ Brings the sealed implementation of this machine to the live tree of its replica before a request runs (the sealed snapshot is per machine and promoted only by a landing, so a worker would run the tool of its last promotion, hours behind the tests it is asked to judge): `ready` when the tree is promoted, else the reason. */
 export type CheckoutTestImplementationPortV1=(cut:string,signal:AbortSignal)=>Promise<Readonly<{ready:boolean;detail:string}>>;
@@ -49,19 +51,19 @@ export function checkoutTestFaultV1(input:Readonly<{origin:string;cut:CheckoutTe
 }
 
 /** 🏗️ Builds the capability from its seams (`argv` replaces the command line for tests): the replica view of this machine (readiness, applied cut, file digests), the `repo` binary that runs the file, the checkout and the environment the file runs in. A request is run only on a Ready machine whose replica holds the requester's cut and its copy of the file; the file runs in this machine's own checkout, under the tool and the hermetic sandbox of its suite (`repo test-file`, with the offload mode `never` so a file never goes on from here). */
-export function createCheckoutTestsV1(input:Readonly<{root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;argv?:(repo:string,file:string)=>readonly string[];overlay?:CheckoutTestOverlayPortV1;implementation?:CheckoutTestImplementationPortV1;refused?:(message:string)=>void;operations?:RemoteOperationsV1;processReadyUntil?:number|(()=>number|undefined);refreshProperties?:(signal:AbortSignal)=>Promise<void>;needs?:(need:Readonly<{file:string;managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>,signal:AbortSignal)=>Promise<TestFileNeedsOutcomeV1>;waitMilliseconds?:number;pollMilliseconds?:number;scratch?:string;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteExecutionCheckoutTestsV1{
+export function createCheckoutTestsV1(input:Readonly<{root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;argv?:(repo:string,file:string)=>readonly string[];overlay?:CheckoutTestOverlayPortV1;implementation?:CheckoutTestImplementationPortV1;refused?:(message:string)=>void;operations?:RemoteOperationsV1;processReadyUntil?:number|(()=>number|undefined);refreshProperties?:(signal:AbortSignal)=>Promise<void>;needs?:(need:Readonly<{file:string;managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>,signal:AbortSignal)=>Promise<TestFileNeedsOutcomeV1>;waitMilliseconds?:number;waitNote?:(line:string)=>void;pollMilliseconds?:number;scratch?:string;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteExecutionCheckoutTestsV1{
  const policy=CHECKOUT_TEST_POLICY_V1,verdictVariable=testFilePolicy.result.variable,fail=(detail:string):CheckoutTestBeginV1=>({kind:"fail",code:3,message:checkoutTestBothV1("refusal.shape",{detail})});
  return Object.freeze({
   get properties(){const capabilities=input.operations?.capabilities??[],until=typeof input.processReadyUntil==="function"?input.processReadyUntil():input.processReadyUntil;return Object.freeze([{name:policy.property.format,value:policy.property.formatValue},...capabilities.map(value=>({name:REMOTE_OPERATION_PROPERTY_V1,value})),...until!==undefined&&capabilities.includes(processReadinessSchema.policy.capability)?[{name:processReadinessSchema.policy.expiryProperty,value:String(until)}]:[]]);},
   ...input.refreshProperties===undefined?{}:{refreshProperties:input.refreshProperties},
-  async begin(bytes:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>):Promise<CheckoutTestBeginV1>{
+  async begin(bytes:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>,note?:RemoteStateNotePortV1):Promise<CheckoutTestBeginV1>{
    if(bytes.length===0||bytes.length>policy.limits.maximumRequestBytes)return fail("size");
    let value:unknown;
    try{value=JSON.parse(new TextDecoder().decode(bytes));}catch{return fail("json");}
    const sealed=input.implementation===undefined?undefined:await input.implementation(JSON.stringify(await input.replica.cut(signal))??"none",signal);
    if(sealed!==undefined&&!sealed.ready){try{input.refused?.(sealed.detail);}catch{}}
    if(sealed!==undefined&&!sealed.ready)return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.implementation",{detail:sealed.detail})};
-   if(remoteOperationIsRequestV1(value))return input.operations===undefined?fail("operations"):input.operations.begin(value as RemoteOperationRequestV1,signal,inputs);
+   if(remoteOperationIsRequestV1(value))return input.operations===undefined?fail("operations"):input.operations.begin(value as RemoteOperationRequestV1,signal,inputs,note);
    const problem=checkoutTestProblemV1("Request",value);
    if(problem!==undefined)return fail(problem.slice(0,120));
    const request=value as CheckoutTestRequestV1;
@@ -71,7 +73,7 @@ export function createCheckoutTestsV1(input:Readonly<{root:string;replica:Checko
    const ready=await input.replica.ready(signal);
    if(!ready.ready)return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.not-ready",{detail:ready.detail})};
    if(overlay!==undefined&&(input.overlay===undefined||inputs===undefined))return fail("overlay");
-   const held=await awaitCheckoutRevisionV1({replica:input.replica,need:request.cut,file:request.file,fileSha256:request.fileSha256,...overlay===undefined?{}:{bases:overlay.entries.map(row=>({file:row.path,sha256:row.base}))},signal,...input.waitMilliseconds===undefined?{}:{waitMilliseconds:input.waitMilliseconds},...input.pollMilliseconds===undefined?{}:{pollMilliseconds:input.pollMilliseconds},...input.now?{now:input.now}:{},...input.sleep?{sleep:input.sleep}:{}});
+   const held=await awaitCheckoutRevisionV1({replica:input.replica,need:request.cut,file:request.file,fileSha256:request.fileSha256,...overlay===undefined?{}:{bases:overlay.entries.map(row=>({file:row.path,sha256:row.base}))},signal,...input.waitMilliseconds===undefined?{}:{waitMilliseconds:input.waitMilliseconds},...input.pollMilliseconds===undefined?{}:{pollMilliseconds:input.pollMilliseconds},...input.now?{now:input.now}:{},...input.sleep?{sleep:input.sleep}:{},onWait:checkoutWaitReporterV1(input.waitNote??(line=>{process.stderr.write(line+"\n");}),input.now)});
    if(!held.held)return held.reason==="file"?{kind:"refuse",reason:"input-differs",message:checkoutTestBothV1(overlay===undefined?"refusal.file":"refusal.base",overlay===undefined?{file:held.detail}:{detail:held.detail})}:{kind:"refuse",reason:"replica-behind",message:checkoutTestBothV1("refusal.behind",{detail:held.detail})};
    if(request.needs!==undefined){
     const outcome=await (input.needs??((need,abort)=>ensureTestFileNeedsV1(need,machineTestFileNeedsPortsV1({root:input.root,repo:input.repo,environment:input.environment}),abort)))({file:request.file,...request.needs},signal);

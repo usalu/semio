@@ -15,6 +15,7 @@ _spec.loader.exec_module(c)
 def check(key, root, verbose):
     problems, seen, plain = [], 0, 0
     schemas = c.load_schemas(root)
+    clearing = c.sentinels(root)
     for meta in c.meta_files(root):
         consts, uses = c.parse_meta(open(meta, encoding="utf-8").read())
         for name, paths in uses.items():
@@ -28,13 +29,16 @@ def check(key, root, verbose):
                     if verbose:
                         print(f"[{key}] note: {path} ({name}) has no schema enum")
                     continue
-                bad = [t for t in tokens if t not in enum["enum"]]
-                missing = [e for e in enum["enum"] if e not in tokens]
+                stand_in = clearing.get(c.field_of(path)) if None in enum["enum"] else None
+                members = [m for m in enum["enum"] if m is not None]
+                expected = ([stand_in] if stand_in else []) + members
+                bad = [t for t in tokens if t not in expected]
+                missing = [e for e in (enum["enum"] if not stand_in else expected) if e not in tokens]
                 if bad or missing:
                     problems.append(f"[{key}] {path} ({name}): tokens not in the enum {bad}; enum members without choice {missing}")
-                elif tokens != enum["enum"]:
-                    problems.append(f"[{key}] {path} ({name}): choice order differs from the enum {enum['enum']}")
-                elif c.expected_rows(enum, rows)[0] != rows:
+                elif tokens != expected:
+                    problems.append(f"[{key}] {path} ({name}): choice order differs from the enum {expected}")
+                elif c.expected_rows(enum, rows, stand_in)[0] != rows:
                     problems.append(f"[{key}] {path} ({name}): labels differ from the schema options (run 🐍️generate.py)")
     return problems, seen, plain
 

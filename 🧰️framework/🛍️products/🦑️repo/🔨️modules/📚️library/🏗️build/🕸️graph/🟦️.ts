@@ -13,3 +13,4 @@ export {requireBuildGraphExternalInputsV1,pendingOwnerRootsV1,vanishedOwnerRoots
 export {resolveBuildTargetV1,resolveBuildInputsV1} from "./🎯️resolve/🟦️.ts";
 export {readSliceInventoryV1,inventoryWholeV1,sliceClosureV1,sliceProjectSetV1,sliceReachableV1,type SliceInventoryV1,type SliceReadV1,type SliceRequestV1,type SlicePortsV1,type SliceOwnerV1,type SliceFeedV1,type SliceProgressV1} from "./🧭️slice-inventory/🟦️.ts";
 export {nodeSlicePortsV1} from "./🧭️slice-inventory/🔌️node/🟦️.ts";
+export {flushClosureGraphsV1,closureCollectionsV1,closureEntryCountsV1,layerVerdictCountsV1} from "./📥️inference/🧭️script-inputs/🟨️.mjs";

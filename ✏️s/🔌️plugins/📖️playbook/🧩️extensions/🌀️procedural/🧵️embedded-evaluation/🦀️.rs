@@ -33,7 +33,7 @@ pub(super) struct PreviewCache {
     pub rows: Vec<(String, Option<String>)>,
     pub meshes: Vec<String>,
     pub instances: Vec<String>,
-    handles: Vec<(String, String)>,
+    pub(super) handles: Vec<(String, String)>,
 }
 
 pub(super) struct EmbeddedFlowWork {
@@ -232,6 +232,10 @@ pub(super) fn render_cached_preview(owner: &mut ModuleGeometryOwner, payload: &M
     body = ui_admit(body.try_child(bind_control(button(ui_label(labels.run_flow.as_str())?), "embedded-flow.run", labels.run_flow.as_str(), &child, ACTION_EVALUATE_FLOW, value_map([("payloadJsonChunks", ui_admit(UiValue::try_text_chunks(&key, 65_536))?), ("bodyKey", value_text(body_key)?)])?, Trigger::Activate)?))?;
     let child = ModuleRenderPayload { controller_id: MODULE_APP_ID.into(), interactive: busy, ..payload.clone() };
     body = ui_admit(body.try_child(bind_control(button(ui_label(labels.cancel_flow.as_str())?), "embedded-flow.cancel", labels.cancel_flow.as_str(), &child, "cancelTypedOperation", value_map([])?, Trigger::Activate)?))?;
+    if body_key != BODY_FLOW_PREVIEW {
+        let child = ModuleRenderPayload { controller_id: MODULE_APP_ID.into(), interactive: !busy && cache.is_some_and(|cache| glb_preview::select(owner.preview_phase, &owner.active_preview_key, &cache.key, &cache.handles).is_some()), ..payload.clone() };
+        body = ui_admit(body.try_child(bind_control(button(ui_label(labels.export_preview_glb.as_str())?), "embedded-flow.export-glb", labels.export_preview_glb.as_str(), &child, ACTION_EXPORT_PREVIEW_GLB, value_map([])?, Trigger::Activate)?))?;
+    }
     let status = match owner.preview_phase { 1 => labels.evaluating_flow.as_str(), 2 => labels.tessellating_flow.as_str(), 3 => labels.flow_ready.as_str(), 4 => labels.flow_stopped.as_str(), _ => labels.run_flow_hint.as_str() };
     let status = if busy { format!("{status} ({})", owner.preview_units) } else { status.to_owned() };
     if busy {

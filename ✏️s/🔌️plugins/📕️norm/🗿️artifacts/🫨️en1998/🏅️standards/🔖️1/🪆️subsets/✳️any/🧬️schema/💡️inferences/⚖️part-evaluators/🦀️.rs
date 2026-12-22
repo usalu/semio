@@ -133,6 +133,8 @@ pub(super) fn push_referential_integrity(report: &mut CheckReport, document: &En
     push_duplicate_ids(report, annex, "assessments", &document.assessments.iter().map(|a| a.id.clone()).collect::<Vec<_>>(), &|id| format!("assessments[id={id}].id"));
     push_duplicate_ids(report, annex, "silos", &document.silos.iter().map(|s| s.id.clone()).collect::<Vec<_>>(), &|id| format!("silos[id={id}].id"));
     push_duplicate_ids(report, annex, "tanks", &document.tanks.iter().map(|t| t.id.clone()).collect::<Vec<_>>(), &|id| format!("tanks[id={id}].id"));
+    push_duplicate_ids(report, annex, "tankShellAssessments", &document.tank_shell_assessments.iter().map(|a| a.id.clone()).collect::<Vec<_>>(), &|id| format!("tankShellAssessments[id={id}].id"));
+    for assessment in &document.tank_shell_assessments { if !document.tanks.iter().any(|tank| tank.id == assessment.tank_id) { push_dangling_reference(report, annex, "tankShellAssessments", &assessment.id, "tankId", "tanks", document.tanks.iter().map(|tank| tank.id.clone()).collect()); } }
     push_duplicate_ids(report, annex, "foundations", &document.foundations.iter().map(|f| f.id.clone()).collect::<Vec<_>>(), &|id| format!("foundations[id={id}].id"));
     push_duplicate_ids(report, annex, "retainingWalls", &document.retaining_walls.iter().map(|w| w.id.clone()).collect::<Vec<_>>(), &|id| format!("retainingWalls[id={id}].id"));
     push_duplicate_ids(report, annex, "towers", &document.towers.iter().map(|t| t.id.clone()).collect::<Vec<_>>(), &|id| format!("towers[id={id}].id"));
@@ -342,8 +344,42 @@ pub(super) fn evaluate_assessments(report: &mut CheckReport, document: &En1998Sn
         report.push(c.build());
         check_chord_rotation(report, annex, a);
         check_cyclic_shear(report, annex, a);
+        check_frp_shear(report, document, annex, a);
         check_analysis_method(report, annex, document, a);
         check_n2_performance(report, annex, document, a, gamma_i, a_g, s, tb, tc, td);
+    }
+}
+
+/// 🛢️ Reports documented steel shell sections and their independently aggregated failure modes.
+fn check_tank_shell_assessments(report: &mut CheckReport, document: &En1998Snapshot, tank: &semio_s_artifact_norm_en1998_model::En1998Tank, annex: AnnexChoice) {
+    use semio_s_artifact_norm_en1998_schema::tank_shell_coverage::Verdict;
+    use semio_s_plugin_norm_compliance::CheckStatus;
+    let status = |value| match value { Verdict::Pass => CheckStatus::Pass, Verdict::Fail => CheckStatus::Fail, Verdict::Unverified => CheckStatus::UnverifiedBasis };
+    for assessment in document.tank_shell_assessments.iter().filter(|row| row.tank_id == tank.id) {
+        let evaluated = semio_s_artifact_norm_en1998_schema::tank_shell_model::assess(tank, assessment);
+        let mut section_ids = std::collections::BTreeSet::new();
+        let unique = document.tanks.iter().filter(|row| row.id == tank.id).count() == 1 && document.tank_shell_assessments.iter().filter(|row| row.id == assessment.id).count() == 1 && assessment.sections.iter().all(|row| !row.id.trim().is_empty() && section_ids.insert(&row.id));
+        let gate = |value| if unique { value } else { Verdict::Unverified };
+        let path = id_sel("tankShellAssessments", &assessment.id);
+        for (suffix, clause, en, de, value, governing) in [
+            ("elastic", "A.10.2", "Steel shell elastic buckling coverage", "Abdeckung elastisches Schalenbeulen", evaluated.elastic, evaluated.governing_assessed_elastic.as_deref()),
+            ("plastic", "A.10.3", "Steel shell elastic-plastic coverage", "Abdeckung elastisch-plastisches Schalenversagen", evaluated.plastic, evaluated.governing_assessed_plastic.as_deref()),
+        ] {
+            let detail = format!("Roster complete: {}; governing assessed section: {}. Source: {}.", evaluated.complete && unique, governing.unwrap_or("—"), assessment.roster_source);
+            let detail_de = format!("Schnittliste vollständig: {}; maßgebender bewerteter Schnitt: {}. Quelle: {}.", evaluated.complete && unique, governing.unwrap_or("—"), assessment.roster_source);
+            report.push(CheckResult::assess(format!("en1998.4.{}.shell.{}.{suffix}", tank.id, assessment.id), "EN 1998-4", ClauseId::new("EN 1998-4", "4", clause), SubjectRef::new(&assessment.id, &path, lc(&assessment.id, &assessment.id)), lc(en, de)).annex(annex).status(status(gate(value))).explanation(lc(&detail, &detail_de)).build());
+        }
+        if !unique { continue; }
+        for row in &evaluated.sections {
+            for (suffix, clause, en, de, verdict, demand, limit) in [
+                ("elastic", "A.10.2", "Elastic buckling at section", "Elastisches Beulen am Schnitt", row.elastic, row.elastic_demand_pa, row.elastic_limit_pa),
+                ("plastic", "A.10.3", "Elastic-plastic collapse at section", "Elastisch-plastisches Versagen am Schnitt", row.plastic, row.plastic_demand_pa, row.plastic_limit_pa),
+            ] {
+                let detail = format!("Demand: {demand:.3} Pa; limit: {} Pa.", limit.map(|value| format!("{value:.3}")).unwrap_or_else(|| "—".into()));
+                let detail_de = format!("Beanspruchung: {demand:.3} Pa; Grenze: {} Pa.", limit.map(|value| format!("{value:.3}")).unwrap_or_else(|| "—".into()));
+                report.push(CheckResult::assess(format!("en1998.4.{}.shell.{}.{}.{}", tank.id, assessment.id, row.id, suffix), "EN 1998-4", ClauseId::new("EN 1998-4", "4", clause), SubjectRef::new(&assessment.id, &path, lc(&row.id, &row.id)), lc(en, de)).annex(annex).status(status(gate(verdict))).explanation(lc(&detail, &detail_de)).build());
+            }
+        }
     }
 }
 
@@ -395,6 +431,7 @@ pub(super) fn evaluate_silos_tanks(report: &mut CheckReport, document: &En1998Sn
         }
         report.push(c.build());
         check_tank_hydrodynamics(report, annex, tank, s_e_i, s_e_c, t_c);
+        check_tank_shell_assessments(report, document, tank, annex);
     }
 }
 

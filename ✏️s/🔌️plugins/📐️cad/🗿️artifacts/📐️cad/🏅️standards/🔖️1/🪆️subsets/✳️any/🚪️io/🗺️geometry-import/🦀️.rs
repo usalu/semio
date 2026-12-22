@@ -334,7 +334,7 @@ mod spatial_topology_tests {
 
     #[test]
     fn nonbundled_topology_builds_geometry_and_bundled_topology_keeps_anchors() {
-        let value = semio_framework_pack_json::from_json_str(include_str!("../🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(include_str!("../🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let snapshot = value.get("breps").unwrap().as_array().unwrap()[0].get("snapshot").unwrap().clone();
         let topology = semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot::from_value(snapshot).unwrap();
         let geometry = pane_geometry(None, Some(&topology));

@@ -13,6 +13,8 @@ export type BrowserRendererWorkerHandle = OriginalBrowserFrameNative & {
   enqueueBatch(eventsJson: string, generation: bigint): void;
   assetDecodeStep(operation:bigint,generation:bigint,epoch:bigint,items:number,copy:number,capacity:number,release:number,depth:number,fuel:bigint,deadline:bigint):number;
   pollAssetRequest(): string;
+  inlineAssetSourceLength(): number;
+  inlineAssetSourcePage(offset: number, length: number): Uint8Array;
   assetResponseCurrent(): boolean;
   beginReferenceImage(width: number, height: number, digest: string): number;
   pushReferenceImageRows(offset: number, pixels: Uint8Array): boolean;

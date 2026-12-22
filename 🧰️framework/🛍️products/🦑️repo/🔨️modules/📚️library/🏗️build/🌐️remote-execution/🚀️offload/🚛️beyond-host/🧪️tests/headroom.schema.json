@@ -1,0 +1,30 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "brokerWait",
+      "physicalEnough",
+      "expected"
+    ],
+    "properties": {
+      "brokerWait": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "physicalEnough": {
+        "type": "boolean"
+      },
+      "expected": {
+        "enum": [
+          0,
+          600000
+        ]
+      }
+    }
+  }
+}

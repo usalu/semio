@@ -42,6 +42,74 @@ fn apply_sequence(snapshot: &XlsxSnapshot, mutations: &[XlsxMutation]) -> Option
     Some(next)
 }
 
+/// 📏️ Admits a snapshot for bounded, synchronous array gesture planning.
+pub fn xlsx_bounded_array_edit(snapshot: &XlsxSnapshot) -> bool {
+    if snapshot.xml_parts.len() > 64 || snapshot.opc.parts.len() > 64 || snapshot.opc.relationships.owner_count() > 64 { return false; }
+    if snapshot.opc.parts.iter().any(|part| part.path.len() > 512 || part.bytes.len() > 131072) { return false; }
+    let mut bytes = snapshot.opc.parts.iter().fold(snapshot.schema.len().saturating_add(snapshot.opc.comment.len()), |total, part| total.saturating_add(part.path.len()).saturating_add(part.content_type.len()).saturating_add(part.bytes.len()));
+    let content_types = &snapshot.opc.content_types;
+    if content_types.defaults.len().saturating_add(content_types.overrides.len()) > 128 { return false; }
+    for (name, value) in content_types.defaults.iter().chain(&content_types.overrides) { bytes = bytes.saturating_add(name.len()).saturating_add(value.len()); }
+    let mut relationships = 0usize;
+    for (owner, entries) in snapshot.opc.relationships.groups() {
+        bytes = bytes.saturating_add(owner.len());
+        relationships = relationships.saturating_add(entries.len());
+        for entry in entries { bytes = bytes.saturating_add(entry.id.len()).saturating_add(entry.rel_type.len()).saturating_add(entry.target.len()); }
+    }
+    if bytes > 131072 || relationships > 128 { return false; }
+    let mut remaining = 2048usize;
+    let mut stack = Vec::new();
+    for part in &snapshot.xml_parts {
+        bytes = bytes.saturating_add(part.path.len()).saturating_add(part.content_type.len());
+        if part.document.doctype.is_some() { return false; }
+        if let Some(declaration) = &part.document.declaration { bytes = bytes.saturating_add(declaration.version.len()).saturating_add(declaration.encoding.as_ref().map_or(0, String::len)); }
+        if let Some(root) = part.document.root.as_ref() { stack.push((root, 0usize)); }
+        stack.extend(part.document.prolog.iter().chain(&part.document.epilog).map(|node| (node, 0usize)));
+    }
+    if bytes > 131072 { return false; }
+    while let Some((node, depth)) = stack.pop() {
+        if depth > 64 { return false; }
+        let Some(next) = remaining.checked_sub(1) else { return false; };
+        remaining = next;
+        match node {
+            XmlNode::Element { name, attrs, children } => {
+                if name.len() > 512 || attrs.len() > 64 || children.len() > remaining || attrs.iter().any(|attr| attr.name.len() > 512 || attr.value.len() > 4096) { return false; }
+                bytes = attrs.iter().fold(bytes.saturating_add(name.len()), |total, attr| total.saturating_add(attr.name.len()).saturating_add(attr.value.len()));
+                if bytes > 131072 { return false; }
+                if name.rsplit(':').next() == Some("mergeCells") { return false; }
+                stack.extend(children.iter().map(|child| (child, depth + 1)));
+            }
+            XmlNode::Text { text } | XmlNode::CData { text } if text.len() <= 4096 => { bytes = bytes.saturating_add(text.len()); if bytes > 131072 { return false; } },
+            _ => return false,
+        }
+    }
+    true
+}
+
+fn resized_spill(snapshot: &XlsxSnapshot, workbook: &XlsxWorkbook, names: &[xlsx_model::inferences::workbook::XlsxDefinedName], group: &XlsxArrayFormulaRange) -> Option<(XlsxSnapshot, Vec<XlsxMutation>, u32, u32)> {
+    use semio_s_artifact_stdio_xlsx_base_calculation::{plan_existing_spill, XlsxSpillPlan};
+    if !group.dynamic || !xlsx_bounded_array_edit(snapshot) { return None; }
+    let old_cells = u64::from(group.last_row - group.first_row + 1) * u64::from(group.last_col - group.first_col + 1);
+    if old_cells > 64 { return None; }
+    let sheet = workbook.sheets.iter().find(|sheet| sheet.name == group.sheet)?;
+    let owner = sheet.cells.iter().find(|cell| cell.row == group.first_row && cell.col == group.first_col)?;
+    let XlsxCellValue::Formula { expr, .. } = &owner.value else { return None };
+    let XlsxSpillPlan::Ready { rows, cols, values } = plan_existing_spill(workbook, names, group, expr) else { return None };
+    let (last_row, last_col) = (group.first_row + rows - 1, group.first_col + cols - 1);
+    if values.len() > 64 || (last_row, last_col) == (group.last_row, group.last_col) { return None; }
+    let worksheet = cell_address::xlsx_worksheet_address(snapshot, &group.sheet).ok()?;
+    let cells = (group.first_row..=group.last_row).flat_map(|row| (group.first_col..=group.last_col).map(move |column| replace_array_cells::ArrayCellValue { row, column, value: XlsxCellValue::Empty })).collect();
+    let remove = XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { worksheet, first_row: group.first_row, first_col: group.first_col, last_row: group.last_row, last_col: group.last_col, cells, restore: None });
+    let mut next = apply_to(snapshot, &remove)?;
+    let worksheet = cell_address::xlsx_worksheet_address(&next, &group.sheet).ok()?;
+    let create = create_array_formula::CreateArrayFormula { worksheet, first_row: group.first_row, first_col: group.first_col, last_row, last_col, dynamic: true, formula: expr.clone() };
+    xlsx_apply_array_creation_into(&mut next, &create).ok()?;
+    let address = cell_address::xlsx_cell_address(&next, &group.sheet, group.first_row, group.first_col).ok()?;
+    let refresh = XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address, formula: None, cache: Some(values), restore: None });
+    apply_checked(&mut next, &refresh)?;
+    Some((next, vec![remove, XlsxMutation::CreateArrayFormula(create), refresh], last_row, last_col))
+}
+
 fn recalculated_from(snapshot: &XlsxSnapshot, mut next: XlsxSnapshot) -> Option<Vec<XlsxMutation>> {
     let mut follow_ups = Vec::new();
     let before = snapshot.project_workbook().ok()?;
@@ -53,8 +121,18 @@ fn recalculated_from(snapshot: &XlsxSnapshot, mut next: XlsxSnapshot) -> Option<
     let names = project_defined_names(&next).ok()?;
     let affected = affected_array_formula_evaluations(&before, &workbook, &old_names, &names, &groups);
     let mut refreshed = Vec::new();
+    let mut resized = None;
     for (index, cache) in affected {
         let group = &groups[index];
+        if cache.is_none() && groups.len() == 1 {
+            if let Some((staged, mutations, last_row, last_col)) = resized_spill(&next, &workbook, &names, group) {
+                next = staged;
+                follow_ups.extend(mutations);
+                refreshed.push(index);
+                resized = Some((index, last_row, last_col));
+                continue;
+            }
+        }
         let evaluated = cache.is_some();
         let address = cell_address::xlsx_cell_address(&next, &group.sheet, group.first_row, group.first_col).ok()?;
         let mut mutation = XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula {
@@ -72,6 +150,12 @@ fn recalculated_from(snapshot: &XlsxSnapshot, mut next: XlsxSnapshot) -> Option<
             }
         };
         if changed { follow_ups.push(mutation); }
+    }
+    if let Some((index, last_row, last_col)) = resized {
+        let group = &mut groups[index];
+        group.last_row = last_row;
+        group.last_col = last_col;
+        group.unchanged = false;
     }
     if !follow_ups.is_empty() {
         workbook = next.project_workbook().ok()?;
@@ -99,20 +183,32 @@ fn recalculated_from(snapshot: &XlsxSnapshot, mut next: XlsxSnapshot) -> Option<
 }
 
 fn mark_existing_array_ranges(before: &[XlsxArrayFormulaRange], after: &mut [XlsxArrayFormulaRange]) {
-    fn key(group: &XlsxArrayFormulaRange) -> (&str, u32, u32, u32, u32) {
-        (group.sheet.as_str(), group.first_row, group.first_col, group.last_row, group.last_col)
+    fn key(group: &XlsxArrayFormulaRange) -> (&str, u32, u32, u32, u32, bool) {
+        (group.sheet.as_str(), group.first_row, group.first_col, group.last_row, group.last_col, group.dynamic)
     }
     let previous: std::collections::BTreeSet<_> = before.iter().map(key).collect();
     for group in after { group.unchanged = previous.contains(&key(group)); }
 }
 
+/// 🌊 Projects existing array rectangles for a draft evaluated against this unchanged snapshot.
+pub fn xlsx_draft_array_ranges(snapshot: &XlsxSnapshot, workbook: &XlsxWorkbook) -> Option<Vec<XlsxArrayFormulaRange>> {
+    let mut ranges = array_ranges(snapshot, workbook)?;
+    for range in &mut ranges { range.unchanged = true; }
+    Some(ranges)
+}
+
 fn array_ranges(snapshot: &XlsxSnapshot, workbook: &XlsxWorkbook) -> Option<Vec<XlsxArrayFormulaRange>> {
     let mut result = Vec::new();
+    let mut dynamic_indices = std::collections::BTreeMap::new();
     for sheet in &workbook.sheets {
         let Some(cell) = sheet.cells.first() else { continue };
         let root = xlsx_worksheet_root_for_cell(snapshot, &sheet.name, cell.row, cell.col).ok()?;
         for group in array_formula_groups(root).ok()? {
-            result.push(XlsxArrayFormulaRange { sheet: sheet.name.clone(), first_row: group.first_row, first_col: group.first_col, last_row: group.last_row, last_col: group.last_col, unchanged: false });
+            let (anchor, _) = cell_address::scoped_node_at_path(root, &group.anchor_path).ok()?;
+            let XmlNode::Element { attrs, .. } = anchor else { return None };
+            let metadata = attrs.iter().find(|attr| attr.name == "cm").and_then(|attr| attr.value.parse::<usize>().ok());
+            let dynamic = metadata.is_some_and(|index| *dynamic_indices.entry(index).or_insert_with(|| canonical_edit::dynamic_array_metadata::dynamic_cell_index(snapshot, index).unwrap_or(false)));
+            result.push(XlsxArrayFormulaRange { sheet: sheet.name.clone(), first_row: group.first_row, first_col: group.first_col, last_row: group.last_row, last_col: group.last_col, unchanged: false, dynamic });
         }
     }
     Some(result)

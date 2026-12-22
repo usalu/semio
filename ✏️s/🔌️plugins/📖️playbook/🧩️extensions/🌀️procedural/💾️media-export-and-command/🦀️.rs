@@ -75,6 +75,8 @@ pub(super) fn imported_geometry_handles(owner: &mut ModuleGeometryOwner, params:
 pub enum Command {
     #[dsl(key = "evaluate-embedded-flow")]
     EvaluateEmbeddedFlow { payload_json: String, body_key: String },
+    #[dsl(key = "export-preview-glb")]
+    ExportPreviewGlb,
     #[dsl(key = "export-solid")]
     ExportSolid { format: String },
     #[dsl(key = "import-solid")]

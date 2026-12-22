@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "tail": [
+        "--source-cut"
+      ],
+      "valid": true
+    },
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "tail": [
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": true
+    },
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "tail": [
+        "--serve-existing",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": true
+    },
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "tail": [
+        "--published-emitter",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": true
+    },
+    {
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "tail": [
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": false
+    },
+    {
+      "renderer": "react",
+      "profile": "release",
+      "tail": [
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": false
+    },
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "tail": [
+        "--serve-existing",
+        "--source-cut"
+      ],
+      "valid": false
+    },
+    {
+      "renderer": "react",
+      "profile": "prototype",
+      "tail": [
+        "--fresh-lane",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": false
+    }
+  ]
+}

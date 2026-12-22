@@ -3,16 +3,9 @@
  "crate": "semio-framework-repo-dashboard-daemon-laws",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261219T0000",
- "origin": "g1-m03",
- "atMs": 1797678337765,
- "digest": "a03edd7e3ac66aa2",
- "firstError": {
-  "code": "E0599",
-  "target": "lib:semio_framework_repo_dashboard_daemon_laws",
-  "message": "no associated function or constant named `restore` found for struct `SessionLog` in the current scope",
-  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🏛️laws/../🔬️unit/🦀️.rs",
-  "line": 234
- }
+ "status": "ok",
+ "revision": "tree-20261221T1200",
+ "origin": "g1-m16",
+ "atMs": 1797872047259,
+ "digest": ""
 }

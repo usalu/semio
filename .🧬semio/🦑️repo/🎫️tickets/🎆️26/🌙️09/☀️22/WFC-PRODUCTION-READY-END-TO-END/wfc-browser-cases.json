@@ -49,7 +49,23 @@
         }
       ],
       "previewWindow": "wfc-bitmap-output",
-      "projection": "canvas"
+      "projection": "canvas",
+      "examples": {
+        "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "ids": [
+          "flowers-24",
+          "rooms-16"
+        ]
+      },
+      "history": {
+        "form": {
+          "action": "resize-input",
+          "args": {
+            "width": "13",
+            "height": "11"
+          }
+        }
+      }
     },
     {
       "variant": "grid2d",
@@ -90,7 +106,23 @@
         }
       ],
       "previewWindow": "wfc-grid2d-preview",
-      "projection": "canvas"
+      "projection": "canvas",
+      "examples": {
+        "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "ids": [
+          "terrain",
+          "pipes"
+        ]
+      },
+      "history": {
+        "form": {
+          "action": "resize-grid",
+          "args": {
+            "width": "13",
+            "height": "11"
+          }
+        }
+      }
     },
     {
       "variant": "wfc2d",
@@ -130,7 +162,28 @@
         }
       ],
       "previewWindow": "wfc-2d-preview",
-      "projection": "canvas"
+      "projection": "canvas",
+      "examples": {
+        "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "ids": [
+          "hex-ring",
+          "terrain-ring",
+          "two-room-corridor",
+          "wall-roof-facade-strip"
+        ]
+      },
+      "history": {
+        "form": {
+          "action": "create-slot",
+          "args": {
+            "id": "history-probe",
+            "x": "0",
+            "y": "0",
+            "width": "3",
+            "height": "3"
+          }
+        }
+      }
     },
     {
       "variant": "grid3d",
@@ -187,7 +240,24 @@
         }
       ],
       "previewWindow": "wfc-grid3d-preview",
-      "projection": "grid3d"
+      "projection": "grid3d",
+      "examples": {
+        "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "ids": [
+          "blocks",
+          "pipes-3d"
+        ]
+      },
+      "history": {
+        "form": {
+          "action": "resizeGrid",
+          "args": {
+            "width": "5",
+            "height": "5",
+            "depth": "5"
+          }
+        }
+      }
     },
     {
       "variant": "wfc3d",
@@ -227,7 +297,27 @@
         }
       ],
       "previewWindow": "wfc-3d-preview",
-      "projection": "wfc3d"
+      "projection": "wfc3d",
+      "examples": {
+        "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "ids": [
+          "tower-stack",
+          "two-room-corridor",
+          "wall-roof-facade-strip"
+        ]
+      },
+      "history": {
+        "form": {
+          "action": "create-slot",
+          "args": {
+            "id": "history-probe",
+            "x": "0",
+            "y": "0",
+            "width": "3",
+            "height": "3"
+          }
+        }
+      }
     }
   ],
   "controlCoverage": {
@@ -235,5 +325,13 @@
     "abort": "observed-active-aborted",
     "terminalRace": "coverage-gap"
   },
-  "setupTimeoutMs": 900000
+  "setupTimeoutMs": 900000,
+  "acceptance": {
+    "steps": [
+      106,
+      101,
+      107,
+      102
+    ]
+  }
 }

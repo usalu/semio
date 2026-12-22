@@ -137,18 +137,14 @@ impl<'ctx> ActionsCtx<'ctx> {
         Ok(())
     }
 
-    /// 📚️ Announces the RESOLVED example to a freshly mounted instance — the wgpu twin of React's
-    /// per-instance boot-example effect (`🏛️ShellHost/🟦️.tsx`), which runs for EVERY new session
-    /// instance: the boot one (from `settle_boot`, AFTER `push_contributions` armed the guest's
-    /// flow-extension registry and before the first `refresh_ui`) and every successor of a role switch.
+    /// 📚️ Announces the resolved startup example after contributions and before the first render.
     /// `setActiveExample` is dispatched exactly as `handle_control_command`'s `shell.example.*` arm
     /// does for a click, so the guest opens the document the navbar picker shows and journals it.
     ///
     /// 🩸️ The boot used to announce only an example a `?example=` query named: without the query the
     /// picker showed the dialect's first example while the guest still held its empty genesis document —
     /// an empty board and a History with no row where React boots on "Set Active Example"
-    /// (ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING, live fault F11). Before that a role switch
-    /// journalled nothing (ticket 26/09/17/WGPU-RENDERER-REACT-PARITY, packet W10b).
+    /// (ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING, live fault F11).
     /// `sync_session_chrome` has already run `resolve_boot_example_id` for the instance's dialect (a
     /// query id the dialect does not author falls back, never a boot failure), so the id announced here
     /// is exactly the one the navbar picker shows.

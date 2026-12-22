@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"id":"public-id","url":"/mesh/🧊️base.glb","output":"/mesh/🌱️metabolism/🧱️bases/⬛️plain-shape/🧊️base.glb","valid":true},
+    {"id":"already-delivered","url":"/mesh/🌱️metabolism/🧱️bases/⬛️plain-shape/🧊️base.glb","output":"/mesh/🌱️metabolism/🧱️bases/⬛️plain-shape/🧊️base.glb","valid":true},
+    {"id":"unregistered-path","url":"/mesh/🌱️metabolism/🧱️bases/⬛️plain-shape/unknown.glb","output":null,"valid":false},
+    {"id":"traversal","url":"/mesh/../🧊️base.glb","output":null,"valid":false},
+    {"id":"encoded-traversal","url":"/mesh/%2e%2e/🧊️base.glb","output":null,"valid":false},
+    {"id":"query-alias","url":"/mesh/🧊️base.glb?copy=1","output":null,"valid":false},
+    {"id":"external-owner","url":"https://example.test/asset.glb","output":"https://example.test/asset.glb","valid":true}
+  ]
+}

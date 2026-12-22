@@ -63,3 +63,51 @@ async fn set_active_example_loads_hexagonal_cut_concrete_forest_left() {
     let asset = loaded.assets.first().expect("forest asset");
     assert_eq!(asset.url, "/mesh/🧊️hexagonal-cut-concrete-forest-left.glb");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn abandoned_terminal_archive_retires_only_its_original_slot_under_a_funded_turn() {
+    use semio_plugin::{artifact_app_laws, PluginApp};
+    let law: serde_json::Value = serde_json::from_str(include_str!("archive-abandon.json")).unwrap();
+    let operation = law["operation"].as_u64().unwrap();
+    let other = law["other"].as_u64().unwrap();
+    let mut app = shooting_app().await;
+    let previous = app.snapshot().expect("original snapshot");
+    let archive = PluginApp::document_archive(&*app.0).await.expect("original archive");
+    artifact_app_laws::admit_document_archive_load(&mut *app.0, operation, archive.clone(), app.1.cx()).expect("archive admission");
+    PluginApp::cancel_document_archive_load(&mut *app.0, operation).expect("cancel exact archive");
+    let mut terminal = false;
+    for _ in 0..1_000_000 {
+        let status = PluginApp::poll_document_archive_load(&mut *app.0, operation, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("archive status");
+        if status.state == protocol::DocumentArchiveLoadState::Cancelled { terminal = true; break; }
+        crate::editor::shooting::unit_tests::context::maintain(&mut app, 4_096);
+        std::thread::yield_now();
+    }
+    assert!(terminal);
+    artifact_app_laws::admit_document_archive_load(&mut *app.0, other, archive, app.1.cx()).expect("other archive admission");
+    let progress = app.1.cx().retained_progress();
+    assert_eq!(app.0.ladder_ctx().retire_terminal_document_archive_load(other, app.1.cx()).expect("pending archive"), law["pendingRetired"].as_bool().unwrap());
+    assert_eq!(app.0.ladder_ctx().retire_terminal_document_archive_load(other + 1, app.1.cx()).expect("absent archive"), law["absentRetired"].as_bool().unwrap());
+    assert_eq!(app.1.cx().retained_progress(), progress);
+    assert!(app.0.ingest.document_archive_loads.get(other).is_some());
+    let denied = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 0, ..app.1.cx().retained_grant() };
+    assert!(!app.1.cx().with_retained_loan(denied, |same| PluginApp::retire_abandoned_document_archive_load(&mut *app.0, operation, same)).expect("unfunded turn"));
+    assert!(app.0.ingest.document_archive_loads.get(operation).is_some());
+    let mut done = false;
+    for _ in 0..128 {
+        if PluginApp::retire_abandoned_document_archive_load(&mut *app.0, operation, app.1.cx()).expect("bounded terminal retirement") { done = true; break; }
+    }
+    assert!(done);
+    assert!(app.0.ingest.document_archive_loads.get(operation).is_none());
+    assert!(app.0.ingest.document_archive_loads.get(other).is_some());
+    assert_eq!(app.snapshot().expect("live snapshot"), previous);
+    PluginApp::cancel_document_archive_load(&mut *app.0, other).expect("cancel other archive");
+    for _ in 0..1_000_000 {
+        let status = PluginApp::poll_document_archive_load(&mut *app.0, other, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("other archive status");
+        if status.state == protocol::DocumentArchiveLoadState::Cancelled { terminal = true; break; }
+        terminal = false;
+        crate::editor::shooting::unit_tests::context::maintain(&mut app, 4_096);
+        std::thread::yield_now();
+    }
+    assert!(terminal);
+    PluginApp::acknowledge_document_archive_load(&mut *app.0, other).expect("other archive acknowledgement");
+}

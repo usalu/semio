@@ -212,6 +212,22 @@
         ],
         "actions": [
           {
+            "id": "exportPreviewGlb",
+            "label": {
+              "native": { "en": "Export Preview GLB", "de": "Vorschau als GLB exportieren" },
+              "reuse": { "en": "Export Preview GLB", "de": "Vorschau als GLB exportieren" }
+            },
+            "kind": "view",
+            "iconId": "eye",
+            "args": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": { "reads": ["config:{self}"], "external": false, "destructive": false, "reversible": false },
+              "policy": { "scopes": ["artifacts.read", "shell.observe"], "approval": "never" },
+              "execution": { "preview": "none", "undo": { "kind": "none" }, "idempotency": "none", "expectedRevision": false, "cancellable": true, "class": "interactive", "interactiveJob": "migrated" }
+            }
+          },
+          {
             "id": "evaluateEmbeddedFlow",
             "label": {
               "native": {

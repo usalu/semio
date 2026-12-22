@@ -1,4 +1,4 @@
-/** 🎞️ Chunked file import and the `requestMediaFrames` WebCodecs / `<video>` tiered decode pipeline.
+/** 🎞️ Chunked file import and the `requestMediaFrames` MJPEG / WebCodecs / `<video>` tiered decode pipeline.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHelpers}, which re-exports every public name below so import specifiers stay unchanged.
  */
@@ -11,7 +11,8 @@ import { encodePackValue } from "@semio-tech/framework/packs";
 import { hopTrace } from "@semio-tech/framework-trace";
 import { type ContinuationCancel, type ContinuationScheduler, hostContinuations } from "@semio-tech/framework/async/continuation";
 import { importChunkArguments, importPayloadChunks } from "@semio-tech/framework";
-import { requestFileOpen } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { requestFileSelectionV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { probeAviMjpeg, runAviMjpegFrames } from "./🎞️avi-mjpeg/🟦️.ts";
 import { type EffectDispatchOne } from "../🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 
 //#region ShellHelpers
@@ -520,7 +521,7 @@ export type MediaFramesRunV1 = { readonly signal: AbortSignal; readonly frame: (
 /** ⏹️ A run nothing cancels — a decode driven directly (tests, a tier on its own). */
 const MEDIA_FRAMES_UNCANCELLABLE_RUN_V1: MediaFramesRunV1 = { signal: new AbortController().signal, frame: () => {} };
 
-/** 🎞️ D5 `RequestMediaFrames` fields the two decode tiers need, decoupled from the raw `Effect`
+/** 🎞️ D5 `RequestMediaFrames` fields the decode tiers need, decoupled from the raw `Effect`
  * union member shape so orchestration functions above take a plain, easily-constructed-in-tests object. */
 export type RequestMediaFramesArgs = {
   readonly frameAction: string;
@@ -548,13 +549,14 @@ function bytesToDataUrl(bytes: Uint8Array, mime: string): string {
 
 /** 🎞️ D5 source: the video a `RequestMediaFrames` decodes — its `payload` data URL already in hand (a drop zone; named
  * `video`), else the one file the native picker returns; `null` when the person picks nothing. */
-export async function requestMediaFramesSourceV1(accept: string, payload: string | undefined): Promise<{ readonly bytes: Uint8Array; readonly name: string } | null> {
+export type MediaFramesSource = { readonly name: string } & ({ readonly bytes: Uint8Array } | { readonly blob: Blob });
+export async function requestMediaFramesSourceV1(accept: string, payload: string | undefined): Promise<MediaFramesSource | null> {
   if (payload) return { bytes: bytesFromDataUrl(payload), name: "video" };
-  const opened = await requestFileOpen(accept || "video/*", "dataUrl", false);
-  return opened.length === 0 ? null : { bytes: bytesFromDataUrl(opened[0]!.contents), name: opened[0]!.name };
+  const opened = await requestFileSelectionV1(accept || "video/*", false);
+  return opened.length === 0 ? null : { blob: opened[0]!, name: opened[0]!.name };
 }
 
-/** 🎞️ D5 as one cancellable task: tries Tier 1 when WebCodecs is available and the demux finds a usable AVC track, otherwise
+/** 🎞️ D5 as one cancellable task: handles AVI/MJPEG directly, then tries Tier 1 when WebCodecs is available and the demux finds a usable AVC track, otherwise
  * Tier 2's `<video>` seek-and-capture, reporting each dispatched frame to `progress`; on total failure (can't demux AND Tier 2
  * also throws, e.g. a corrupt file) dispatches `fallbackAction` once with the raw original bytes as a data URL. `signal` stops it
  * before the next frame: `"cancelled"`, no done or fallback dispatch, and — when a frame already reached the guest and the app
@@ -562,36 +564,58 @@ export async function requestMediaFramesSourceV1(accept: string, payload: string
  * drops its source and reloads afterwards, so its platform decoder ends with the task instead of with garbage collection. */
 export async function runMediaFramesV1(
   effect: RequestMediaFramesArgs,
-  source: { readonly bytes: Uint8Array; readonly name: string },
+  source: MediaFramesSource,
   dispatchOne: EffectDispatchOne,
   app: Pick<AppDefinition, "actions">,
   signal: AbortSignal,
   progress?: (completed: number, total: number) => void,
   createVideoElement: () => HTMLVideoElement = () => document.createElement("video"),
 ): Promise<"done" | "cancelled"> {
-  const { bytes, name } = source;
-  let delivered = 0;
+  const { name } = source;
+  const blob = "blob" in source ? source.blob : new Blob([new Uint8Array(source.bytes)], { type: "video/mp4" });
+  let ownedBytes = "bytes" in source ? source.bytes : undefined;
+  const bytes = async () => ownedBytes ??= new Uint8Array(await blob.arrayBuffer());
+  let submitted = false;
+  const dispatch: EffectDispatchOne = (action, args) => {
+    submitted = true;
+    return dispatchOne(action, args);
+  };
   const run: MediaFramesRunV1 = {
     signal,
-    frame: (completed, total) => {
-      delivered = completed;
-      progress?.(completed, total);
-    },
+    frame: (completed, total) => progress?.(completed, total),
+  };
+  const abortPartial = async () => {
+    if (submitted && app.actions.some((action) => action.id === IMPORT_ABORT_ACTION_ID)) await dispatchOne(IMPORT_ABORT_ACTION_ID, {});
   };
   const cancelled = async (): Promise<"cancelled"> => {
-    if (delivered > 0 && app.actions.some((action) => action.id === IMPORT_ABORT_ACTION_ID)) await dispatchOne(IMPORT_ABORT_ACTION_ID, {});
+    await abortPartial();
     return "cancelled";
   };
+  let avi;
+  try { avi = await probeAviMjpeg(blob, signal); }
+  catch (error) { if (signal.aborted) return cancelled(); throw error; }
+  if (avi) {
+    try {
+      await runAviMjpegFrames(avi, effect, name, dispatch, run);
+      return "done";
+    } catch (error) {
+      if (signal.aborted) return cancelled();
+      if (submitted) {
+        await abortPartial();
+        throw error;
+      }
+    }
+  }
   try {
     signal.throwIfAborted();
-    if (webCodecsAvailable() && (await runTier1VideoFrames(bytes, effect, name, dispatchOne, run))) return "done";
-    const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "video/mp4" }));
+    if (webCodecsAvailable() && (await runTier1VideoFrames(await bytes(), effect, name, dispatch, run))) return "done";
+    const url = URL.createObjectURL(blob);
     const video = createVideoElement();
     video.muted = true;
     video.playsInline = true;
     video.src = url;
     try {
-      await runTier2VideoFrames(video, effect, name, dispatchOne, run);
+      await runTier2VideoFrames(video, effect, name, dispatch, run);
     } finally {
       video.removeAttribute("src");
       video.load();
@@ -600,8 +624,12 @@ export async function runMediaFramesV1(
     return "done";
   } catch (error) {
     if (signal.aborted) return cancelled();
+    if (submitted) {
+      await abortPartial();
+      throw error;
+    }
     console.error("[os-shell] requestMediaFrames: decode failed, falling back to raw bytes", error);
-    await dispatchOne(effect.fallbackAction, { payload: bytesToDataUrl(bytes, "video/mp4"), name, ...effect.args });
+    await dispatchOne(effect.fallbackAction, { payload: bytesToDataUrl(await bytes(), "video/mp4"), name, ...effect.args });
     return "done";
   }
 }

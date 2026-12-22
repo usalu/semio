@@ -275,10 +275,13 @@ impl ArtifactEditor for CadPlayApp {
         Some(cad_io())
     }
 
-    /// 🎞️ `geometry:in` (WORKFLOWS-END-TO-END-TYPED-PORTS port recipe): accepts incoming mesh/brep
+    /// 🎞️ The in-place media importer: `geometry:in` (WORKFLOWS-END-TO-END-TYPED-PORTS port recipe) accepts incoming mesh/brep
     /// geometry from any upstream 3D producer and inserts it as one `insert-element` on the Shape pane's composed model
-    /// child, through the same brep kernel every other import path shares (design §20.15). Falls through to the default
-    /// `document:in` importer for any other port.
+    /// child, through the same brep kernel every other import path shares (design §20.15); `artifact:in` replaces the document
+    /// from its pack. Every other port answers [`MediaError::NotImplemented`]. `spatial:in` is deliberately not served here: its
+    /// typed modelspace archive is declared by [`ArtifactEditor::original_archive_media_type`] and produced by
+    /// [`ArtifactEditor::begin_original_archive_media`], which the framework selects before this function is reached (the picked
+    /// import job and the natural-file media route, both ending in the spatial archive producer), because the document's children must arrive as one archive.
     fn import_media(port: &str, media: &Media, doc: &ArtifactView<'_, CadSnapshot>) -> Result<Emit<CadMutation, CadConfigMutation, Self::DraftMutation>, MediaError> {
         if port != "geometry:in" {
             if port != "artifact:in" {

@@ -299,5 +299,22 @@ pub mod testing {
     pub use crate::editor_and_interaction_scope::{cad_interaction_scope, CAD_WORLD_BODY_KEYS};
     pub use crate::media_export_job::CadMediaWork;
     pub use crate::retained_command_tools::{CAD_PICKER_STEP_WORK, cad_child_edit_fault, CadRetainedCommandJobFactory, CAD_CHILD_EDIT_AUTHORITY_REFUSED, CAD_CHILD_EDIT_CHILD_STALE, CAD_CHILD_EDIT_PANE_UNCOMPOSED, CAD_RETAINED_CHILD_EDIT_TOOL_IDS, CAD_CONFIG_STORE_MAXIMUM_BYTES, CAD_RETAINED_COMMAND_SCHEMA, CAD_RETAINED_PUBLICATION_CONTRACTS, CAD_RETAINED_RAW_BYTES, CAD_RETAINED_TOOL_IDS};
+
+    /// 🗺️ The bytes the bundled forest document's own spatial export writes into a file: its whole model space, or only its first modelled object when `selected`, exactly what `saveInPlay` and `saveSelected` download.
+    pub fn cad_forest_spatial_export_bytes(selected: bool) -> Result<Vec<u8>, semio_plugin::Fault> {
+        let document = crate::forest_play_scene();
+        let children = semio_plugin::ChildContentView::default();
+        let mut view = crate::CadPlayView::of(&document, &children, crate::CadPlayRuntime::default(), crate::CadInteractionSnapshot::default());
+        let (mode, pane) = if selected {
+            let pane = crate::CadPaneId::all().into_iter().find(|pane| view.panes.pane(*pane).objects.iter().any(|object| !object.primitives.is_empty())).ok_or_else(|| semio_plugin::Fault::from("the forest document has no modelled object"))?;
+            let id = view.panes.pane(pane).objects.iter().find(|object| !object.primitives.is_empty()).map(|object| object.id.clone()).ok_or_else(|| semio_plugin::Fault::from("the forest document has no modelled object"))?;
+            view.interaction.ids.push(id);
+            ("selected", Some(pane))
+        } else {
+            ("modelspace", None)
+        };
+        let export = semio_s_artifact_cad_cad_kit::export_spatial_json(&view, &children, mode, pane)?;
+        Ok(semio_framework_pack_json::to_json_string(&export).into_bytes())
+    }
 }
 //#endregion 🪢️TaxonomyMounts

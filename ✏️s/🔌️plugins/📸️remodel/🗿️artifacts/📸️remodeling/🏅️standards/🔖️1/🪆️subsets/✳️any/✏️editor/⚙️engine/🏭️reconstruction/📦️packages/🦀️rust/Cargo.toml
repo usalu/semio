@@ -28,6 +28,7 @@ semio-s-artifact-remodel-remodeling-images = { workspace = true }
 semio-s-artifact-remodel-remodeling-mesh = { workspace = true }
 semio-s-artifact-remodel-remodeling-mesh-atlas = { workspace = true }
 semio-s-artifact-remodel-remodeling-mesh-repair = { workspace = true }
+semio-s-artifact-remodel-remodeling-motion = { workspace = true }
 semio-s-artifact-remodel-remodeling-optimize = { workspace = true }
 semio-s-artifact-remodel-remodeling-sfm = { workspace = true }
 semio-s-artifact-remodel-remodeling-sfm-geometry = { workspace = true }

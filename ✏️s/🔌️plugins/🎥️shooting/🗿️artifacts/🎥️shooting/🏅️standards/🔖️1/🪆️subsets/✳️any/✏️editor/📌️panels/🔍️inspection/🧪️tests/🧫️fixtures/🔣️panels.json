@@ -61,10 +61,13 @@
     "fillOpacity",
     "visibleLines",
     "hiddenLines",
+    "outlineLines",
     "visibleColor",
     "hiddenColor",
+    "outlineColor",
     "visibleWidth",
     "hiddenWidth",
+    "outlineWidth",
     "lineEasing",
     "mergeLines"
   ],
@@ -103,6 +106,17 @@
       ]
     },
     "hiddenWidth": {
+      "allow": [
+        0.1,
+        3,
+        64
+      ],
+      "refuse": [
+        0,
+        65
+      ]
+    },
+    "outlineWidth": {
       "allow": [
         0.1,
         3,

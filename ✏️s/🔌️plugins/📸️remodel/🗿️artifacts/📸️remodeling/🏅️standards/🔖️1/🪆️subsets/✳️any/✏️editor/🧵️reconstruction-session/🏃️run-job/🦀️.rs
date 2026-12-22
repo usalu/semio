@@ -29,9 +29,8 @@ struct RunRemnant {
     pub(super) owed: VecDeque<Owed>,
 }
 
-/// ⏯️ The reconstruction `runJob`. One unit of fuel is one decision that produced visible evidence; engine
-/// slices without evidence are transitions bounded only by the deadline. A rebuilt job whose checkpoint
-/// matches its inputs replays silently to the checkpoint's decision count.
+/// ⏯️ The reconstruction `runJob`. Each bounded pipeline advance spends one Work unit, including
+/// silent preparation and checkpoint replay. A rebuilt job replays silently to the checkpoint's decision count.
 pub struct ReconstructionRunJob {
     pub(super) identity: ToolRunIdentity,
     pub(super) writer: ToolRunTickWriter,
@@ -44,6 +43,8 @@ pub struct ReconstructionRunJob {
     frames_total: u64,
     frames_decided: u64,
     pub(super) gcp_count: usize,
+    /// 🛤️ The base document's tracks, which a motion run replaces only when its result differs.
+    pub(super) base_tracks: Vec<MotionTrackSummary>,
     pub(super) decisions: u64,
     replay_to: u64,
     ops_emitted: u32,
@@ -74,6 +75,7 @@ impl ReconstructionRunJob {
         }
         let frames_total = scene.streams.iter().map(|stream| stream.frames.len() as u64).sum();
         let gcp_count = scene.gcps.len();
+        let base_tracks = scene.results.tracks.clone();
         Self {
             identity,
             writer,
@@ -86,6 +88,7 @@ impl ReconstructionRunJob {
             frames_total,
             frames_decided: 0,
             gcp_count,
+            base_tracks,
             decisions: 0,
             replay_to: resume.map_or(0, |checkpoint| checkpoint.decisions),
             ops_emitted: 0,
@@ -139,13 +142,11 @@ impl ReconstructionRunJob {
         Ok(())
     }
 
-    /// 🎯️ Completes one decision: consumes one unit of fuel once live, and owes a checkpoint every
-    /// `CHECKPOINT_DECISIONS` decisions.
-    fn decide(&mut self, cx: &mut StepContext<'_>) {
+    /// 🎯️ Completes one visible decision and owes a checkpoint every `CHECKPOINT_DECISIONS` decisions.
+    fn decide(&mut self) {
         let was_live = self.live();
         self.decisions += 1;
         if was_live {
-            cx.consume_fuel(1);
             if self.decisions - self.checkpoint_at >= CHECKPOINT_DECISIONS {
                 self.checkpoint_at = self.decisions;
                 self.owed.push_back(Owed::Checkpoint);
@@ -244,6 +245,8 @@ impl ReconstructionRunJob {
                     }
                 }
                 EngineObservation::MeshExtracted { vertices, triangles } => self.step(ReconstructionRunReason::MeshExtracted, &[vertices as u64, triangles as u64]),
+                EngineObservation::MotionFrameTracked { frame, tracks } => self.step(ReconstructionRunReason::MotionFrameTracked, &[frame as u64, tracks as u64]),
+                EngineObservation::MotionTracksClassified { tracks, moving } => self.step(ReconstructionRunReason::MotionTracksClassified, &[tracks as u64, moving as u64]),
             }
         }
         self.observations = observations;
@@ -414,7 +417,7 @@ impl ReconstructionRunJob {
         let total = engine.dense_positions().len().min(RECONSTRUCTION_DENSE_TRACE_MAX);
         if cursor >= total {
             self.stage = ReconstructionRunStage::Products;
-            self.phase = RunPhase::Products(Box::new(ProductPreparation::new(self.gcp_count)));
+            self.phase = RunPhase::Products(Box::new(ProductPreparation::new(self.gcp_count, std::mem::take(&mut self.base_tracks))));
             return Ok(false);
         }
         let end = (cursor + RECONSTRUCTION_DENSE_TRACE_BATCH).min(total);
@@ -534,8 +537,9 @@ impl ReconstructionRunJob {
                 return JobOutcomeBorrow::admit_yield(cx).map_err(semio_framework_job::OriginalTurnFailure::from);
             }
             advanced = true;
+            cx.consume_fuel(1);
             match self.advance() {
-                Ok(true) => self.decide(cx),
+                Ok(true) => self.decide(),
                 Ok(false) => {}
                 Err(_) => {
                     self.phase = RunPhase::Settled;

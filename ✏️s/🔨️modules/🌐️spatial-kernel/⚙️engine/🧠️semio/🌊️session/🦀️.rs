@@ -42,7 +42,7 @@ use semio_s_spatial_kernel_semio_invoke::{arg_handle, arg_handles, invoke_args, 
 mod session_core;
 use session_core::{controlled, ownership_advance, ownership_busy, ownership_progress, record_shell, settled_poll, settled_step, shell_bytes, spend_event, SessionRetirement, SessionState, ShellAllocator, ShellArc};
 pub use session_core::{mesh_payload_bytes, GeometryOperations, Session, SessionCapture};
-pub use semio_s_spatial_kernel_semio_mesh_export::NativeMeshExport;
+pub use semio_s_spatial_kernel_semio_mesh_export::{CertifiedBrepPayload, NativeGlbExport, NativeMeshExport};
 
 /// 📤️ Exports tessellated shapes as one GLB mesh.
 pub fn export_glb_via_tessellation(kernel: &Brep, shapes: &[GeometryHandle], deflection: f64) -> Result<Vec<u8>, BrepModuleError> {

@@ -37,6 +37,8 @@ fn funded(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_
 impl RetainedRecordReceiving{
  /// ⛽️ Maximum Work for one original Record receiving action.
  pub const fn action_work_ceiling()->u64{ACTION_WORK_CEILING}
+ /// 📍️ Monotone original source bytes read, including Document verification and replay.
+ pub fn diagnostic_position(&self)->usize{self.cursor.diagnostic_position(self.position)}
  /// 🎟️ A cold Body header moves original custody without copying its owned payload.
  pub fn birth_demand()->RetirementDemand{RetirementDemand{depth:1,..Default::default()}}
  /// 🪪️ Retains source identity and immutable authored metadata without creating owned copies.

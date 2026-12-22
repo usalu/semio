@@ -1,0 +1,11 @@
+# WASI admitted reserve shortfall
+
+Run `wkYezs9`, lane `paf6910`, stopped with `NativeBuildReserveShortfallV1` at 2020 MiB free versus the 2048 MiB reserve. A subsequent statvfs measured 1.831 GiB free on the compiler image device 16777251; the checkout host device 16777230 had 19.189 GiB. The compiler image receipt under `/Users/ueli/.l/3f08/x/p-16c1dec9/image.json` records a 12,348,030,976-byte filesystem and 12,349,079,552-byte maximum physical size. Host free space and image headroom are distinct constraints.
+
+The active-child watchdog in `🧩️component-pass/🟦️.ts:1166–1174` confirms shortfall against fresh mount and host measurements before stopping the owned child. `withEnospcReliefV1` deliberately rethrows this typed reserve shortfall instead of generic ENOSPC retry. A runtime recovery may be attributed to the lane only when its device is the sole constraint and no stage or replay effects have started; the terminal message alone does not establish those conditions.
+
+Read-only managed plan: `repo cache gc --area=cargo-unit-hashes --store=/Users/ueli/.l/3f08/x/p-16c1dec9/m/u --reclaim=1GiB --dry-run` returned zero eligible hashes and zero lanes; `paf6910` and `qf3ff80` were in use or compiler-locked. The lane owner `PooledLaneV1.recoverStorage` excludes its current lane and may evict only idle same-filesystem lanes, then rechecks the requested free bytes. No targeted supported safe reclaim or warm rebooking was proven at the observation. No storage mutation or compiler was run in this audit.
+
+## Unit-cache and CAS ownership
+
+The ledger declares `unit-cache` as nested under rust, directory `u`, with `managed.owner: cargo` (`💾️storage/🧾️ledger/🔣️policy.json:636`). General ledger collection therefore defers that area to Cargo; the native unit-hash collector is the supported owner already queried above. The unit-cache store resolves ordinary compiled objects via `casObjectPathV1(casRootV1(), ...)`, not under the lane root; its default host-wide CAS is `~/.cache/semio/cas`, with a `SEMIO_CAS_ROOT` override (`🏗️build/🗄️cas/📍️root/🟦️.ts`). No evidence establishes such an override for the attempt. `repo cache cas gc --unreferenced` is a supported host-CAS plan but cannot be assumed to increase compiler-image free space. No other supported targeted CAS collector inside this image was identified; no collection was run.

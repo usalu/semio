@@ -1,0 +1,42 @@
+[
+  {
+    "name": "witnessed alternative",
+    "digest": 7,
+    "accepted": true,
+    "waive": null,
+    "old": false,
+    "eligible": true
+  },
+  {
+    "name": "unwitnessed alternative",
+    "digest": 7,
+    "accepted": false,
+    "waive": null,
+    "old": false,
+    "eligible": false
+  },
+  {
+    "name": "invalid compatibility waiver",
+    "digest": 7,
+    "accepted": true,
+    "waive": "incompatible",
+    "old": false,
+    "eligible": false
+  },
+  {
+    "name": "matching contract with invalid waiver",
+    "digest": 9,
+    "accepted": false,
+    "waive": "incompatible",
+    "old": false,
+    "eligible": true
+  },
+  {
+    "name": "other declared waiver",
+    "digest": 9,
+    "accepted": false,
+    "waive": "tooOld",
+    "old": true,
+    "eligible": true
+  }
+]

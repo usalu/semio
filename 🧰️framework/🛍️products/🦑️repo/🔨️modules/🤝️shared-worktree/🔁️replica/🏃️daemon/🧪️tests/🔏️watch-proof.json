@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "macOS live",
+      "backend": "fsevents",
+      "probed": true,
+      "live": true,
+      "verified": true
+    },
+    {
+      "name": "Linux live",
+      "backend": "inotify",
+      "probed": true,
+      "live": true,
+      "verified": true
+    },
+    {
+      "name": "Windows live",
+      "backend": "windows",
+      "probed": true,
+      "live": true,
+      "verified": true
+    },
+    {
+      "name": "polling live",
+      "backend": "poll",
+      "probed": true,
+      "live": true,
+      "verified": false
+    },
+    {
+      "name": "unknown backend",
+      "backend": "future",
+      "probed": true,
+      "live": true,
+      "verified": false
+    },
+    {
+      "name": "absent watcher",
+      "backend": null,
+      "probed": true,
+      "live": true,
+      "verified": false
+    },
+    {
+      "name": "unprobed native",
+      "backend": "fsevents",
+      "probed": false,
+      "live": true,
+      "verified": false
+    },
+    {
+      "name": "probe dead",
+      "backend": "fsevents",
+      "probed": true,
+      "live": false,
+      "verified": false
+    }
+  ]
+}

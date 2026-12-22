@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"name": "live-full", "retiredSlots": [], "reclaimedSlot": null},
+    {"name": "confirmed-retirement", "retiredSlots": [11, 23], "reclaimedSlot": 11},
+    {"name": "retirement-at-capacity-edge", "retiredSlots": [255], "reclaimedSlot": 255}
+  ]
+}

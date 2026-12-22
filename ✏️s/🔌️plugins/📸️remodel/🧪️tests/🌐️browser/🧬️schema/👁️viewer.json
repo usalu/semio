@@ -1,0 +1,50 @@
+{
+  "type": "array",
+  "minItems": 8,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "independent",
+      "bound",
+      "rendered",
+      "archivesEqual",
+      "reload",
+      "expected"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "independent": {
+        "type": "boolean"
+      },
+      "bound": {
+        "type": "boolean"
+      },
+      "rendered": {
+        "type": "boolean"
+      },
+      "archivesEqual": {
+        "type": "boolean"
+      },
+      "reload": {
+        "enum": [
+          "keeps",
+          "forgets",
+          "absent",
+          "throws"
+        ]
+      },
+      "expected": {
+        "enum": [
+          "passed",
+          "failed",
+          "unexecuted"
+        ]
+      }
+    }
+  }
+}

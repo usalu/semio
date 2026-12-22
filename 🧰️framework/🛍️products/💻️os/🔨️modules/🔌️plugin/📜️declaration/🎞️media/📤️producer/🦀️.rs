@@ -8,6 +8,16 @@ impl ArtifactOutputChunks {
     /// 📏️ Quotes one original vector header and bounded output bookkeeping without copying its payload.
     pub fn original_push_demands()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Vec<u8>>()+5*size_of::<usize>()+size_of::<bool>(),depth:1,..Default::default()}}
 
+    /// 🧮️ Quotes the current receiving page as well as the original vector transfer.
+    pub fn next_original_push_demands(&self)->Option<RetirementDemand>{
+        let state=self.inner.state.try_lock().ok()?;
+        let backing=if state.chunks.can_push(){state.chunks.tail_page_bytes()}else{0};
+        let mut demand=Self::original_push_demands();
+        demand.copy_bytes=demand.copy_bytes.checked_add(backing)?;
+        demand.capacity_bytes=backing;
+        Some(demand)
+    }
+
     /// 🫴️ Publishes one original allocation only while the actual caller funds both receiving authorities.
     pub fn push_original(&self,source:&mut Option<Vec<u8>>,credit:Option<&ArtifactMediaExportCredit>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         cx.original_source_parent()?;

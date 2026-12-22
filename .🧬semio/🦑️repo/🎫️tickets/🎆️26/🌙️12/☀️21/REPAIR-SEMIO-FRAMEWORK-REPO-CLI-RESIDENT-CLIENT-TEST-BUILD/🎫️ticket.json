@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Repo Cli Resident Client Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-repo-cli-resident-client` (Cargo.toml) no longer compiles its tests check at revision tree-20261221T1200: E0061 this function takes 4 arguments but 3 arguments were supplied (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/../../🧪️tests/🩺️status-native/🦀️.rs:33). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-fleet-tls -p semio-framework-repo-fleet-identity -p semio-framework-repo-remote-execution-status -p semio-framework-repo-fleet-output -p semio-framework-repo-fleet-readiness -p semio-framework-repo-capacity-command -p semio-framework-repo-disk-admission -p semio-repo-build-profile -p semio-framework-repo-sealed-status -p semio-framework-repo-consent-door -p semio-framework-repo-cli-resident-client -p semio-framework-repo-resident-drain -p semio-framework-repo-claim-command -p semio-framework-repo-build-reporting -p semio-framework-repo-bench-comparison -p semio-framework-repo-source-materialization -p semio-framework-repo-command-build -p semio-framework-repo-source-inventory -p semio-framework-repo-cli-leases-command -p semio-framework-repo-test-file-plan -p semio-framework-repo-test-file-contract -p semio-framework-repo-typecheck-command -p semio-framework-repo-typecheck-observations -p semio-framework-repo-typecheck-planner`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-21 17:33:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "`semio-framework-repo-cli-resident-client` (Cargo.toml) no longer compiles its tests check at revision tree-20261221T1200: E0061 this function takes 4 arguments but 3 arguments were supplied (🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/../../🧪️tests/🩺️status-native/🦀️.rs:33). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-fleet-tls -p semio-framework-repo-fleet-identity -p semio-framework-repo-remote-execution-status -p semio-framework-repo-fleet-output -p semio-framework-repo-fleet-readiness -p semio-framework-repo-capacity-command -p semio-framework-repo-disk-admission -p semio-repo-build-profile -p semio-framework-repo-sealed-status -p semio-framework-repo-consent-door -p semio-framework-repo-cli-resident-client -p semio-framework-repo-resident-drain -p semio-framework-repo-claim-command -p semio-framework-repo-build-reporting -p semio-framework-repo-bench-comparison -p semio-framework-repo-source-materialization -p semio-framework-repo-command-build -p semio-framework-repo-source-inventory -p semio-framework-repo-cli-leases-command -p semio-framework-repo-test-file-plan -p semio-framework-repo-test-file-contract -p semio-framework-repo-typecheck-command -p semio-framework-repo-typecheck-observations -p semio-framework-repo-typecheck-planner`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

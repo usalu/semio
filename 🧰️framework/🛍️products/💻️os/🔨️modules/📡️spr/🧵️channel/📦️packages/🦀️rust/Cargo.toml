@@ -26,9 +26,9 @@ testkit = []
 
 [dependencies]
 semio-framework-hash = { workspace = true }
+semio-os-channel-projection = { path = "../../📸️projection/📦️packages/🦀️rust" }
 semio-os-channel-archive = { path = "../../📦️archive/📦️packages/🦀️rust" }
 semio-os-channel-archive-ingress = { path = "../../📦️archive/🛬️ingress/📦️packages/🦀️rust" }
-semio-os-channel-projection = { path = "../../📸️projection/📦️packages/🦀️rust" }
 semio-framework-value-persistent = { path = "../../../../../../../🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }

@@ -1,0 +1,285 @@
+[
+ {
+  "id": "a run without declared crates holds the held lanes of its own owner and nothing else",
+  "run": {
+   "owner": "s1|a1"
+  },
+  "lanes": [
+   {
+    "id": "p000001",
+    "claimed": false,
+    "lastUsedMs": 10,
+    "crateKey": "hub",
+    "bytes": 3900,
+    "owner": "s1|a1",
+    "held": true
+   },
+   {
+    "id": "p000002",
+    "claimed": false,
+    "lastUsedMs": 20,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": false
+   },
+   {
+    "id": "p000003",
+    "claimed": false,
+    "lastUsedMs": 30,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s2|a1",
+    "held": true
+   },
+   {
+    "id": "p000004",
+    "claimed": false,
+    "lastUsedMs": 40,
+    "crateKey": "hub",
+    "bytes": 60,
+    "held": true
+   }
+  ],
+  "expect": [
+   "p000001"
+  ]
+ },
+ {
+  "id": "a run that declares its crates holds the idle lanes of exactly that crate set, held or not, oldest first",
+  "run": {
+   "owner": "s1|a1",
+   "crateKey": "hub"
+  },
+  "lanes": [
+   {
+    "id": "p000002",
+    "claimed": false,
+    "lastUsedMs": 20,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": false
+   },
+   {
+    "id": "p000001",
+    "claimed": false,
+    "lastUsedMs": 10,
+    "crateKey": "hub",
+    "bytes": 3900,
+    "owner": "s1|a1",
+    "held": true
+   },
+   {
+    "id": "p000003",
+    "claimed": false,
+    "lastUsedMs": 30,
+    "crateKey": "other",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": true
+   },
+   {
+    "id": "p000004",
+    "claimed": false,
+    "lastUsedMs": 40,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s2|a1",
+    "held": false
+   }
+  ],
+  "expect": [
+   "p000001",
+   "p000002"
+  ]
+ },
+ {
+  "id": "a claimed lane and a product lane are never chosen",
+  "run": {
+   "owner": "s1|a1",
+   "crateKey": "hub"
+  },
+  "lanes": [
+   {
+    "id": "p000001",
+    "claimed": true,
+    "lastUsedMs": 10,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": false
+   },
+   {
+    "id": "q000002",
+    "claimed": false,
+    "lastUsedMs": 20,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": false,
+    "product": true
+   }
+  ],
+  "expect": []
+ },
+ {
+  "id": "a declared workspace excludes the lanes of another workspace",
+  "run": {
+   "owner": "s1|a1",
+   "workspace": "w1",
+   "crateKey": "hub"
+  },
+  "lanes": [
+   {
+    "id": "p000001",
+    "claimed": false,
+    "lastUsedMs": 10,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "workspace": "w1",
+    "held": false
+   },
+   {
+    "id": "p000002",
+    "claimed": false,
+    "lastUsedMs": 20,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "workspace": "w2",
+    "held": false
+   }
+  ],
+  "expect": [
+   "p000001"
+  ]
+ },
+ {
+  "id": "a held lane of a superseded origin is not renewed",
+  "run": {
+   "owner": "s1|a1",
+   "origin": "o2"
+  },
+  "lanes": [
+   {
+    "id": "p000001",
+    "claimed": false,
+    "lastUsedMs": 10,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": true,
+    "origin": "o1"
+   },
+   {
+    "id": "p000002",
+    "claimed": false,
+    "lastUsedMs": 20,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": true,
+    "origin": "o2"
+   }
+  ],
+  "expect": [
+   "p000002"
+  ]
+ },
+ {
+  "id": "a held lane of the same origin is renewed",
+  "run": {
+   "owner": "s1|a1",
+   "origin": "o1"
+  },
+  "lanes": [
+   {
+    "id": "p000001",
+    "claimed": false,
+    "lastUsedMs": 10,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": true,
+    "origin": "o1"
+   }
+  ],
+  "expect": [
+   "p000001"
+  ]
+ },
+ {
+  "id": "a run without origin holds only the lanes without origin",
+  "run": {
+   "owner": "s1|a1"
+  },
+  "lanes": [
+   {
+    "id": "p000001",
+    "claimed": false,
+    "lastUsedMs": 10,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": true,
+    "origin": "o1"
+   },
+   {
+    "id": "p000002",
+    "claimed": false,
+    "lastUsedMs": 20,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": true
+   }
+  ],
+  "expect": [
+   "p000002"
+  ]
+ },
+ {
+  "id": "a run that declares its crates and its origin holds only the lanes of that origin",
+  "run": {
+   "owner": "s1|a1",
+   "crateKey": "hub",
+   "origin": "o1"
+  },
+  "lanes": [
+   {
+    "id": "p000001",
+    "claimed": false,
+    "lastUsedMs": 10,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": false,
+    "origin": "o1"
+   },
+   {
+    "id": "p000002",
+    "claimed": false,
+    "lastUsedMs": 20,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": false,
+    "origin": "o2"
+   },
+   {
+    "id": "p000003",
+    "claimed": false,
+    "lastUsedMs": 30,
+    "crateKey": "hub",
+    "bytes": 60,
+    "owner": "s1|a1",
+    "held": false
+   }
+  ],
+  "expect": [
+   "p000001"
+  ]
+ }
+]

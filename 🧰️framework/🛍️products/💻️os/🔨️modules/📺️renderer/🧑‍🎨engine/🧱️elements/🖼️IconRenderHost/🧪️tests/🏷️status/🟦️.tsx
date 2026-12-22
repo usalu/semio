@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import Ajv2020 from "ajv/dist/2020.js";
-import { cleanup, render, waitFor } from "@semio-tech/ui-react/test";
+import { cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
 import { configureHostPorts, uiI18n, type IconRenderRequest } from "@semio-tech/ui-react";
 import { afterEach, expect, it } from "vitest";
 import { IconRenderHost } from "../../🟦️.tsx";
@@ -75,5 +75,37 @@ it("replaces a pending preview and paints the SVG background only once", async (
   } finally {
     cleanup();
     restore();
+  }
+});
+
+it("reports completed rendering stages and cancels the exact preview", async () => {
+  for (const [locale, cancel, cancelled] of [
+    ["en", "Cancel", "Rendering cancelled."],
+    ["de", "Abbrechen", "Rendern abgebrochen."],
+  ] as const) {
+    await uiI18n.changeLanguage(locale);
+    let running: AbortSignal | undefined;
+    let report: ((completed: number, total: number) => void) | undefined;
+    const restore = configureHostPorts({ iconRender: {
+      render: (...args: unknown[]) => {
+        running = args[1] as AbortSignal;
+        report = args[2] as typeof report;
+        report?.(2, 4);
+        return new Promise(() => {});
+      },
+    } });
+    try {
+      const request = { assetUrl: "mesh://status", camera: { position: [0,-5,0], target: [0,0,0], zoom: 1 }, width: 256, height: 128, format: "svg" };
+      const view = render(<IconRenderHost node={{ type: "componentScene", surfaceId: "progress-test", controllerId: "progress-test", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />);
+      await waitFor(() => expect(view.container.querySelector("progress")).not.toBeNull());
+      const progress = view.container.querySelector("progress")!;
+      expect(progress.getAttribute("value")).toBe("2");
+      expect(progress.getAttribute("max")).toBe("4");
+      fireEvent.click(view.getByRole("button", { name: cancel }));
+      expect(running?.aborted).toBe(true);
+      report?.(3, 4);
+      expect(view.getByText(cancelled)).toBeTruthy();
+      expect(view.container.querySelector("progress")).toBeNull();
+    } finally { cleanup(); restore(); }
   }
 });

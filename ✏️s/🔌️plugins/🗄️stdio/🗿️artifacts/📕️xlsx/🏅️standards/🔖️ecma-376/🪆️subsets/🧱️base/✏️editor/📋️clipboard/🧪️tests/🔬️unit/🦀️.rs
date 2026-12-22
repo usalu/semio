@@ -81,7 +81,7 @@ fn native_clipboard_distinguishes_error_values_from_the_same_literal_text() {
     let error = fixture["error"].as_str().unwrap();
     let error_value = XlsxCellValue::Error(error.into());
     let literal = XlsxCellValue::InlineString(error.into());
-    let snapshot = build_minimal_xlsx(XlsxWorkbook {
+    let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![
             XlsxSheet { name: "Source".into(), cells: vec![cell(1, 0, error_value.clone()), cell(2, 0, literal.clone())] },
             XlsxSheet { name: "Target".into(), cells: vec![cell(1, 0, literal.clone()), cell(2, 0, error_value.clone())] },
@@ -668,7 +668,7 @@ async fn worksheet_navigation_selects_the_existing_sheet_and_falls_back_when_sta
         let expected: Vec<_> = index.iter().map(|(id, _)| id.as_str()).collect();
         assert_eq!(actual, expected);
         if !index.is_empty() {
-            let workbook = XlsxWorkbook { sheets: index.iter().map(|(_, name)| XlsxSheet { name: name.clone(), cells: Vec::new() }).collect(), shared_strings: Vec::new() };
+            let workbook = XlsxWorkbook { date_1904: false, sheets: index.iter().map(|(_, name)| XlsxSheet { name: name.clone(), cells: Vec::new() }).collect(), shared_strings: Vec::new() };
             let snapshot = build_minimal_xlsx(workbook);
             let bytes = encode_xlsx(&snapshot).unwrap();
             let reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();

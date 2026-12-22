@@ -1,0 +1,7 @@
+# Readiness dependency sync attribution
+
+At inspection `.cache/f/ready/running.json` named stage `dependencies`, pid 84166, supervisor 28086 and start 1797891350265. `lease.json` and `ready-beat.json` identified the same live readiness supervisor 28086. Its `dependencies.log` showed increasing preservation-ownership progress. Thus that physical sync was launched by readiness, not shown to be a separate user sync.
+
+`dependencies.previous.log` identified run 20261221T221324083Z-75317-ewp826 and an exit-code-zero completion. `ready-timings.json` contained no dependency row for that recent run; its latest dependency entry had an earlier start 1797879969513 and exit 1, while later entries were native failures, most recently start 1797889395630, exit 1. Earlier dependency successes do exist in timings. `state.json` showed empty stages and a native failure, stage digest e7f87a80894d, with current fault no compatible green generation (07dabe96).
+
+These files establish the current stage owner and a successful recent process not reflected in the sampled timings. They do not establish whether the readiness supervisor later records that result, whether source-stage inputs changed, or whether invalidation/receipt handling is defective. Compare the exact stage input digest and supervisor exit receipt before and after the current attempt to distinguish those cases. No process or configuration was changed.

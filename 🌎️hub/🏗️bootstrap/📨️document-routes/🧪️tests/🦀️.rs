@@ -15,3 +15,8 @@ async fn duplicate_creation_observes_the_original_reservation_retirement() {
     drop(reservation);
     assert_eq!(await_artifact_creation_http_admission_v1(pending).await, Some(2));
 }
+
+#[test]
+fn admin_route_reexports_the_owned_handler() {
+    assert_eq!(crate::admin::admin_overview as *const (), semio_hub_admin_routes::admin_overview as *const ());
+}

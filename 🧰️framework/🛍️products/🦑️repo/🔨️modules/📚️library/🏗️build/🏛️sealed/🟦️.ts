@@ -327,10 +327,10 @@ export function sealedTreeDriftV1(workspace:string,tree:SealedTreeV1,policy:Seal
 export interface SealedDriftSessionV1{readonly stats:Map<string,ReturnType<typeof facts>>;readonly hashes:Map<string,readonly[string,string]>;readonly listings:Map<string,string|undefined>}
 /** 🧠️ Opens an empty drift session. */
 export const sealedDriftSessionV1=():SealedDriftSessionV1=>({stats:new Map(),hashes:new Map(),listings:new Map()});
-/** 🔏️ Reuses only a witnessed exact capture whose original tree still matches the live source. */
-export function sealedExactSourceV1(workspace:string,receipt:SealedReceiptV1|undefined,policy:SealedPolicyV1,environment:Readonly<Record<string,string|undefined>>,startedAtMs?:number,session?:SealedDriftSessionV1):boolean{
+/** 🔏️ Reuses a witnessed exact capture whose tree still matches the live source in content, whatever its capture time: an earlier capture of unchanged source is as exact as one taken by the running command, and any drift still refuses.
+ * @see ./🧪️tests/exact-source.json */
+export function sealedExactSourceV1(workspace:string,receipt:SealedReceiptV1|undefined,policy:SealedPolicyV1,environment:Readonly<Record<string,string|undefined>>,session?:SealedDriftSessionV1):boolean{
  return receipt?.exactSource===true&&receipt.tree!==null&&receipt.capturedAtMs!==undefined
-  &&(startedAtMs===undefined||receipt.capturedAtMs>=startedAtMs)
   &&sealedTreeDriftV1(workspace,receipt.tree,policy,environment,session).fresh;
 }
 /** 📸️ What a capture remembers beyond the bytes of its files: the directories it passed, the listings it read, the absences it found and the packages it found unresolved. */

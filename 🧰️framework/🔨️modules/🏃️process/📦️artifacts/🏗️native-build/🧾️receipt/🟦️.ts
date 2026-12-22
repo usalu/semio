@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { cargoResolverLockPathV1 } from "../🎯️recipe/🔒️resolver-lock/📋️argument/🟦️.ts";
@@ -89,9 +90,27 @@ export function cargoProvenancePathV1(path: string, roots: CargoProvenanceRootsV
   return path.split(sep).join("/");
 }
 
+/** 🪞️ Maps an issued closed Cargo mirror alias to the same physical authored file. */
+export function closedCargoWorkspaceSourceV1(path: string, repository: string): string | null {
+  if (!insideV1(repository, path)) return null;
+  const root = resolve(repository), original = relative(root, resolve(path)).split(sep).join("/"), match = /^\.cache\/w\/([a-f0-9]{10})\/([^/]+)(?:\/(.+))?$/u.exec(original);
+  if (match) try {
+    const mirror = join(root, ".cache", "w", match[1]!), link = join(mirror, match[2]!), authored = join(root, match[2]!, ...(match[3]?.split("/") ?? []));
+    const marker = JSON.parse(readFileSync(join(mirror, ".semio-mirror.json"), "utf8"));
+    if (marker.schema === "semio.cargo.closed-workspace-mirror/v1" && marker.root === root && realpathSync(mirror) === mirror && lstatSync(link).isSymbolicLink() && realpathSync(path) === realpathSync(authored)) return relative(root, authored).split(sep).join("/");
+  } catch {}
+  return null;
+}
+
 /** 📂️ A repository-relative `/` path outside build and Cargo home, otherwise `null`. */
 export function cargoProvenanceSourceV1(path: string, roots: CargoProvenanceRootsV1): string | null {
-  return insideV1(roots.repository, path) && !insideV1(roots.build, path) && !insideV1(roots.cargoHome, path) ? relative(resolve(roots.repository), resolve(path)).split(sep).join("/") : null;
+  if (!insideV1(roots.repository, path) || insideV1(roots.build, path) || insideV1(roots.cargoHome, path)) return null;
+  const mirrored = closedCargoWorkspaceSourceV1(path, roots.repository);
+  if (mirrored !== null) {
+    const authored = join(roots.repository, mirrored);
+    if (!insideV1(roots.build, authored) && !insideV1(roots.cargoHome, authored)) return mirrored;
+  }
+  return relative(resolve(roots.repository), resolve(path)).split(sep).join("/");
 }
 
 /** 🗂️ Orders rows by their joined UTF-8 bytes and hashes the exact ordered JSON array. */

@@ -1,12 +1,13 @@
 /** 🧵️ The armed Worker task, ingress acknowledgement and attribution ceiling tests. */
 import { readFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { expect, it } from "vitest";
 import { SUSTAINED_TURN_OVERRUN_TURNS, WORKER_STEP_BUDGET_MS } from "@semio-tech/framework-renderer-wgpu/turn-budget";
 import { FrameTurnScheduler, WorkerTurnTaskQueue } from "@semio-tech/framework-renderer-wgpu/frame-turn-scheduler";
 import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
 import { readFrameWorkerDirectory } from "../../📨️browser-frame-transport/📖️frame-worker-source/🟦️.ts";
-import { BROWSER_WORKER_RS, FRAME_JOB_RS, FRAME_TURN_FIXTURE, FRAME_WORKER_TS, RENDERER_RS } from "../🧰️step-budget-fixtures/🟦️.ts";
+import { BROWSER_WORKER_RS, COMPONENT_CLOSE_TURN_FIXTURE, ENGINE_ROOT, FRAME_JOB_RS, FRAME_TURN_FIXTURE, FRAME_WORKER_TS, RENDERER_RS } from "../🧰️step-budget-fixtures/🟦️.ts";
 
 /** 📥 Registers the armed Worker task, ingress before frame callback and Worker ceiling attribution tests. */
 export function registerWorkerTaskAndIngressTests(): void {
@@ -29,7 +30,6 @@ export function registerWorkerTaskAndIngressTests(): void {
     expect(continuationSource).toContain("host.frame_build.has_live_session()");
     expect(continuationSource).not.toContain("next_deadline");
     expect(continuationSource).not.toContain("hub_status_pending");
-    expect(browserWorkerSource).toContain("request_frame:continue_frame,");
     expect(browserWorkerSource).toContain("next_deadline_delay_ms:host.scheduler.next_deadline()");
     expect(turnSource).toContain("nextDeadlineDelayMs: result.nextDeadlineDelayMs");
     const rendererSource = readModuleTreeSource(RENDERER_RS);
@@ -80,6 +80,54 @@ export function registerWorkerTaskAndIngressTests(): void {
     const runnableTextPhases = fixture.textIngressTurns.filter((turn) => turn.committed || turn.retiring).map((turn) => turn.phase);
     expect(fixture.textIngressTurns.map((turn) => turn.continueFrame)).toEqual(fixture.textIngressTurns.map((turn) => turn.committed || turn.retiring));
     expect(runnableTextPhases).toEqual(fixture.expected.runnableTextPhases);
+  });
+  it("requests browser-paced turns until the component surface close is acknowledged", () => {
+    const { browserScheduling } = JSON.parse(readFileSync(COMPONENT_CLOSE_TURN_FIXTURE, "utf8")) as {
+      browserScheduling: { runnableFrame: boolean; closePending: boolean; closeOccupied: boolean; continueFrame: boolean; requestFrame: boolean }[];
+    };
+    const source = readFileSync(BROWSER_WORKER_RS, "utf8").replace(/\s+/gu, "");
+    const output = source.slice(source.indexOf("letoutput=BrowserTickOutput{"), source.indexOf("self.original_output=Some(OriginalBrowserOutput::new(output))"));
+    expect(output).toContain(",continue_frame,");
+    const request = output.match(/request_frame:continue_frame\|\|semio_renderer_wgpu_host_winit::os_host::component_surface_close_(pending|occupied)\(\),/u);
+    expect(request).not.toBeNull();
+    const oracle = new DatabaseSync(":memory:");
+    const referenceSchedule = oracle.prepare("SELECT $runnable AS continueFrame, max($runnable, $close) AS requestFrame");
+    const browserCallbacks: (() => void)[] = [];
+    const workerCallbacks: (() => void)[] = [];
+    const observed: { continueFrame: boolean; requestFrame: boolean }[] = [];
+    const remaining = [...browserScheduling];
+    const scheduler = new FrameTurnScheduler(
+      (callback) => workerCallbacks.push(callback),
+      () => {
+        const turn = remaining.shift()!;
+        const continueFrame = turn.runnableFrame;
+        const requestFrame = continueFrame || (request?.[1] === "occupied" ? turn.closeOccupied : turn.closePending);
+        observed.push({ continueFrame, requestFrame });
+        if (requestFrame && browserCallbacks.length === 0) browserCallbacks.push(() => scheduler.request());
+        return continueFrame;
+      },
+      () => true,
+    );
+    try {
+      scheduler.request();
+      for (const turn of browserScheduling) {
+        if (workerCallbacks.length === 0) browserCallbacks.shift()?.();
+        const step = workerCallbacks.shift();
+        expect(step).toBeDefined();
+        step?.();
+        const reference = referenceSchedule.get({ $runnable: Number(turn.runnableFrame), $close: Number(turn.closeOccupied) }) as { continueFrame: number; requestFrame: number };
+        expect(observed.at(-1)).toEqual({ continueFrame: Boolean(reference.continueFrame), requestFrame: Boolean(reference.requestFrame) });
+        expect(observed.at(-1)).toEqual({ continueFrame: turn.continueFrame, requestFrame: turn.requestFrame });
+        if (!turn.continueFrame) expect(workerCallbacks).toHaveLength(0);
+      }
+      expect(remaining).toEqual([]);
+      expect(browserCallbacks).toEqual([]);
+      const host = readFileSync(join(ENGINE_ROOT, "🎯️targets/🧊️wgpu/🪟️winit-app/🎞️frame-generation-and-os-host/🦀️.rs"), "utf8").replace(/\s+/gu, "");
+      expect(host).toContain("component_close:crate::os_host::component_surface_close_occupied()");
+      expect(host).toContain("if!crate::os_host::component_surface_close_pending(){letinputs=");
+    } finally {
+      oracle.close();
+    }
   });
   it("acknowledges ingress before the private frame callback and never runs tick in the batch handler", () => {
     const worker = readFrameWorkerDirectory(dirname(FRAME_WORKER_TS));

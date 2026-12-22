@@ -95,3 +95,14 @@ print(json.dumps([["pa","pb"][min(2,math.ceil(r["demandBytes"]/r["laneBytes"])):
   }finally{rmSync(store,{recursive:true,force:true});}
  }
 });
+
+test("unknown host capacity does not turn image pressure into host pressure",async()=>{
+ const base=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),store=mkdtempSync(join(base,"image-host-")),root=join(store,"u");
+ try{
+  for(const id of ["pa","pb"]){enterLaneV1(root,id,undefined,["a"]).release();writeFileSync(join(lanePathsV1(root,id).base,"blob"),Buffer.alloc(10000));}
+  const lines:string[]=[];await collectRustImageV1(store,{native:noNative,dryRun:true,language:"en",demandBytes:1,quotaBytes:0,measure:()=>({volumeBytes:1024**3,freeBytes:0.9*1024**3}),control:()=>({}),write:line=>lines.push(line)});
+  expect(lines.filter(line=>line.includes("would remove idle lane"))).toHaveLength(1);
+  const pressured:string[]=[];await collectRustImageV1(store,{native:noNative,dryRun:true,language:"en",demandBytes:1,quotaBytes:0,measure:()=>({volumeBytes:1024**3,freeBytes:0.9*1024**3}),host:()=>({freeBytes:0,totalBytes:100*1024**3}),control:()=>({}),write:line=>pressured.push(line)});
+  expect(pressured.filter(line=>line.includes("would remove idle lane"))).toHaveLength(2);
+ }finally{rmSync(store,{recursive:true,force:true});}
+});

@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"package":"semio-s-artifact-stdio-semio-mesh-import","default":["dwg"],"dwg":["geometry","read","snapshot"]},{"package":"semio-s-artifact-stdio-semio-mesh-export","default":["dwg","png"],"dwg":["geometry","snapshot","write"]}]}

@@ -1,0 +1,30 @@
+{
+  "providers": [
+    {
+      "ownerRoot": "application",
+      "sourcePath": "application/catalog/publication/🟦️.ts",
+      "consumerRoots": [
+        "application"
+      ]
+    }
+  ],
+  "publication": {
+    "version": 1,
+    "ownerRoot": "application/catalog",
+    "outputRoot": "application/catalog/generated",
+    "contributions": [
+      {
+        "ownerRoot": "application",
+        "packageRoots": [
+          "application/plugins"
+        ]
+      }
+    ]
+  },
+  "variants": [
+    "raster",
+    "stdio-xlsx",
+    "stdio-pdf"
+  ],
+  "foreignOutput": "outside/generated"
+}

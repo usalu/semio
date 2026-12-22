@@ -1,0 +1,10 @@
+{
+  "workspace": "[workspace]\nresolver = \"2\"\nmembers = [\"one\", \"two\"]\n",
+  "one": "[package]\nname = \"one\"\nversion = \"0.1.0\"\n",
+  "two": "[package]\nname = \"two\"\nversion = \"0.1.0\"\n",
+  "changed": "[package]\nname = \"two\"\nversion = \"0.1.0\"\n[dependencies]\nshared = \"1\"\n",
+  "expected": [
+    "one/Cargo.toml",
+    "two/Cargo.toml"
+  ]
+}

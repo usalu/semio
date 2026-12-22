@@ -4956,6 +4956,45 @@
           "info": 0
         }
       }
+    },
+    {
+      "name": "graph image missing names the partitions and the command",
+      "ordered": false,
+      "facts": {
+        "version": 1,
+        "atMs": 1792545600000,
+        "platform": "darwin",
+        "probes": [],
+        "graph": {
+          "pointer": "absent",
+          "generation": null,
+          "manifest": "none",
+          "owners": null,
+          "publishedAgeSeconds": null,
+          "implementationNewerSeconds": null,
+          "missingImages": [
+            "rust",
+            "graph"
+          ]
+        }
+      },
+      "expect": {
+        "findings": [
+          [
+            "graph.image-missing",
+            "error",
+            "graph"
+          ]
+        ],
+        "waits": [],
+        "processes": [],
+        "verdict": "blocked",
+        "counts": {
+          "error": 1,
+          "warn": 0,
+          "info": 0
+        }
+      }
     }
   ]
 }

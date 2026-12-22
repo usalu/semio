@@ -11,7 +11,7 @@ import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../.
 import {requireHeldCargoPreparationV1,requirePendingCargoPreparationBatchV1,requireCompletedCargoPreparationBatchV1,type HeldCargoPreparationV1,type CargoPreparationBatchV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
 import {cargoPreparationInputV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
 import {assertCargoPreparationCutInputsV1,assertCargoPreparationCutObservationsV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts";
-import {bindRetainedPlaygroundPreparationSelectionV1,requireRetainedPlaygroundPreparationOverlayV1,withRetainedSourceCutPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+import {requireRetainedPlaygroundPreparationOverlayV1,withRetainedSourceCutPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {componentSnapshotPlanV1,componentSnapshotFactoryReleasePlanV1,componentSnapshotFactoryRostersV1,type ComponentFactoryRosterV1} from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -107,19 +107,17 @@ export function sealRetainedComponentFactoryClaimV1(value:unknown,invocation:Scr
 /** 🧵️ Lends a factory claim while its exact source snapshot remains held. */
 export async function withRetainedComponentFactoryClaimV1<T>(value:RetainedComponentFactoryClaimV1,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(claim:RetainedComponentFactoryClaimV1)=>Promise<T>):Promise<T>{const scope=claims.get(value);if(!scope||scope.kind!=="factory"||scope.borrowing||typeof body!=="function")throw Error("Sealed retained factory claim required");if(scope.invocation!==invocation)throw Error("Exact retained factory Original required");requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(scope.control,control);scope.borrowing=true;try{return await withExistingCheckoutSnapshotV1(scope.workspace,scope.source.sourceRoot,control.signal,async snapshot=>{if(snapshot.digest!==scope.source.sourceDigest)throw Error("Exact retained component source receipt required");scope.active=true;try{check(scope,invocation,control);const result=await body(value);check(scope,invocation,control);return result;}finally{scope.active=false;}});}finally{scope.borrowing=false;claims.delete(value);}}
 
-/** 🚪️ Drives the factory release preparation and lends its sealed claim within the original overlay. */
+/** 🏭️ Prepares and borrows the exact retained release factory claim. */
 export function withPreparedRetainedComponentFactoryClaimV1<T>(workspace:string,invocation:ScriptInvocation,source:Source,pluginIds:ReadonlySet<string>,body:(claim:RetainedComponentFactoryClaimV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
- const authority=readNativeCallerAuthorityV1(invocation.capabilities),selected=new Set([...pluginIds].sort()),current=Object.freeze({...source});
- if(authority.original.buildMode!=="release"||!sameCallerCheckoutV1(authority.original,workspace)||!selected.size||typeof body!=="function")throw Error("Actual selected release factories required");
- const plan=componentSnapshotFactoryReleasePlanV1(workspace,current.sourceRoot,selected);
- const rows=plan.passes.map(pass=>({manifest:relative(workspace,pass.manifest).split(sep).join("/"),packages:pass.packages.map(row=>row.name)}));
- requireRetainedFactoryBatchV1(workspace,plan,rows);
+ const selected=new Set(pluginIds),current=Object.freeze({...source}),authority=readNativeCallerAuthorityV1(invocation.capabilities);
+ if(authority.original.buildMode!=="release"||!selected.size||typeof body!=="function")throw Error("Actual selected release factories required");
+ const rows=componentSnapshotFactoryReleasePlanV1(workspace,current.sourceRoot,selected).passes.map(pass=>({manifest:relative(workspace,pass.manifest).split(sep).join("/"),packages:pass.packages.map(row=>row.name)}));
  return withRetainedSourceCutPreparationOverlayV1(workspace,invocation,[],current.sourceDigest,async(cut,overlay,control)=>{
-  bindRetainedPlaygroundPreparationSelectionV1(invocation,cut,overlay,control,rows);
   const sealed=await withRepositoryCargoPreparationV1(workspace,overlay.root,invocation,control,scriptInvocationEnvironment(invocation,process.env),async(_environment,phase)=>{
-   const pending=await withPreparedNativeCargoBatchV1(workspace,rows,invocation,repositoryCargoPreparationStorageV1(workspace,authority.codeRoot),phase,(held,batch)=>prepareRetainedComponentFactoryClaimV1(invocation,current,phase.leaseControl,held,batch,selected,{cut,overlay}),{cut,overlay});
+   const pending=await withPreparedNativeCargoBatchV1(workspace,rows,invocation,repositoryCargoPreparationStorageV1(workspace,authority.codeRoot),phase,(held,batch)=>Promise.resolve(prepareRetainedComponentFactoryClaimV1(invocation,current,phase.leaseControl,held,batch,selected,{cut,overlay})),{cut,overlay});
    return sealRetainedComponentFactoryClaimV1(pending,invocation,phase.leaseControl,control);
   });
   return withRetainedComponentFactoryClaimV1(sealed,invocation,control,claim=>body(claim,control));
  });
 }
+

@@ -5,6 +5,10 @@
     { "id": "generated-react", "valid": true, "request": { "version": 1, "stage": "generated", "workspace": "/w", "variant": "bim", "scan": "react", "configured": "/w/catalog" } },
     { "id": "boot-components", "valid": true, "request": { "version": 1, "stage": "boot-components", "workspace": "/w", "variant": "bim", "profile": "prototype", "generated": [["run", "a:generate"]], "freshLane": false, "strategy": "per-component" } },
     { "id": "model-passes", "valid": true, "request": { "version": 1, "stage": "model-passes", "workspace": "/w", "profile": "release", "facet": "browser", "generated": [], "passes": [{ "selected": ["x"], "freshLane": true }] } },
+    { "id": "renderer-engine", "valid": true, "request": { "version": 1, "stage": "renderer-engine", "workspace": "/w", "variant": "remodel", "profile": "prototype", "deferPuzzle": true, "engine": "surface" } },
+    { "id": "renderer-missing-engine", "valid": false, "request": { "version": 1, "stage": "renderer-engine", "workspace": "/w", "variant": "remodel", "profile": "prototype", "deferPuzzle": true } },
+    { "id": "renderer-empty-engine", "valid": false, "request": { "version": 1, "stage": "renderer-engine", "workspace": "/w", "variant": "remodel", "profile": "prototype", "deferPuzzle": true, "engine": "" } },
+    { "id": "engine-on-other-stage", "valid": false, "request": { "version": 1, "stage": "catalog", "workspace": "/w", "engine": "surface" } },
     { "id": "unknown-stage", "valid": false, "request": { "version": 1, "stage": "serve", "workspace": "/w" } },
     { "id": "wrong-version", "valid": false, "request": { "version": 2, "stage": "catalog", "workspace": "/w" } },
     { "id": "empty-workspace", "valid": false, "request": { "version": 1, "stage": "catalog", "workspace": "" } },
@@ -18,6 +22,7 @@
     { "id": "session", "stage": "session", "valid": true, "result": { "version": 1, "stage": "session", "refreshed": false } },
     { "id": "boot", "stage": "boot-components", "valid": true, "result": { "version": 1, "stage": "boot-components", "componentIds": ["a", "b"], "restaged": true } },
     { "id": "generated", "stage": "generated", "valid": true, "result": { "version": 1, "stage": "generated", "generated": [["run", "a:generate"]] } },
+    { "id": "renderer-engine", "stage": "renderer-engine", "valid": true, "result": { "version": 1, "stage": "renderer-engine" } },
     { "id": "other-stage", "stage": "catalog", "valid": false, "result": { "version": 1, "stage": "session", "refreshed": true } },
     { "id": "extra-field", "stage": "catalog", "valid": false, "result": { "version": 1, "stage": "catalog", "root": "/w", "extra": 1 } },
     { "id": "not-an-object", "stage": "catalog", "valid": false, "result": [1] }

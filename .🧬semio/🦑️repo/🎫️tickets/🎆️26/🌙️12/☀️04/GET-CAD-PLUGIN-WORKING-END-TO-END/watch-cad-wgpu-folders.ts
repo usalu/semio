@@ -29,18 +29,29 @@ if (record) {
   }
 }
 
-const manifest = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🥪️shell-tests-docs-2/📦️packages/🦀️rust/Cargo.toml";
-const selectors = cargoProfileSelectorsV1(workspace, resolve(workspace, manifest), "prototype", "test")
-  .filter(selector => !selector.startsWith("profile.prototype.inherits="))
-  .map(selector => selector.replace(/^profile\.prototype\./u, "profile.test."));
+const root = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu";
+const suites = [
+  ["🥪️shell-tests-docs-2", "semio-renderer-wgpu-shell-tests-docs-2", "local_folders_tests::"],
+  ["🪝️shell-window-actions", "semio-renderer-wgpu-shell-window-actions", "cancellation_during_pending_publish_keeps_custody_until_submitted"],
+] as const;
 const output = join(import.meta.dirname, "🗑️generated", "native-wgpu-folders");
 await mkdir(output, { recursive: true });
-cancellation.signal.throwIfAborted();
-child = Bun.spawn(["repo", "cargo", "--store=isolated", "--configuration=prototype", "--", "test", "-j", "1", "--locked", "--manifest-path", manifest,
-  "-p", "semio-renderer-wgpu-shell-tests-docs-2", "--lib", ...selectors.flatMap(selector => ["--config", selector]), "local_folders_tests::", "--", "--test-threads=1"], {
-  cwd: workspace, stdin: "inherit", stdout: "inherit", stderr: "inherit",
-  env: { ...process.env, SEMIO_LANGUAGE: "en", SEMIO_OFFLOAD: "never", SEMIO_FLEET_FETCH: "off", CARGO_BUILD_JOBS: "1", SEMIO_TEST_ARTIFACT_DIR: output },
-});
-const verdict = await child.exited;
+let verdict = 0;
+for (const [directory, packageName, filter] of suites) {
+  cancellation.signal.throwIfAborted();
+  const manifest = join(root, directory, "📦️packages", "🦀️rust", "Cargo.toml");
+  const selectors = cargoProfileSelectorsV1(workspace, resolve(workspace, manifest), "prototype", "test")
+    .filter(selector => !selector.startsWith("profile.prototype.inherits="))
+    .map(selector => selector.replace(/^profile\.prototype\./u, "profile.test."));
+  child = Bun.spawn(["repo", "cargo", "--store=isolated", "--configuration=prototype", "--", "test", "-j", "1", "--locked", "--manifest-path", manifest,
+    "-p", packageName, "--lib", ...selectors.flatMap(selector => ["--config", selector]), filter, "--", "--test-threads=1"], {
+    cwd: workspace, stdin: "inherit", stdout: "inherit", stderr: "inherit",
+    env: { ...process.env, SEMIO_LANGUAGE: "en", SEMIO_OFFLOAD: "never", SEMIO_FLEET_FETCH: "off", CARGO_BUILD_JOBS: "1", SEMIO_TEST_ARTIFACT_DIR: output },
+  });
+  const result = await child.exited;
+  child = undefined;
+  console.log(`WGPU ${filter} exited ${result}`);
+  verdict ||= result;
+}
 console.log(`WGPU folder laws exited ${verdict}`);
 process.exitCode = verdict;

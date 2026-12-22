@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "outcome": "readable",
+      "finding": false
+    },
+    {
+      "outcome": "unreadable",
+      "finding": false
+    },
+    {
+      "outcome": "timed-out",
+      "finding": true
+    },
+    {
+      "outcome": "pending",
+      "finding": false
+    }
+  ]
+}

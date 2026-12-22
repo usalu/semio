@@ -1,0 +1,5 @@
+# VALUE locale-invariant subset
+
+`🔤️text/value-number.rs` accepts numeric and boolean scalars and text with an optional sign, ASCII integer mantissa, optional signed scientific exponent and optional percent suffix. It uses the calculator's existing `parse_number` and finite-result helper, bounds input length and charges scanning work. Empty text yields `#VALUE!`. Separators, currency, dates, non-ASCII forms and other ambiguous or unverified strings return Unsupported because workbook culture is not available; this does not assert that they are invalid Excel input.
+
+`🔤️text/value-number-fixture.json` holds ten results from independently recalculated LibreOffice XLSX caches, covering signed integers, exponents, percents, empty text, numeric and boolean inputs. The LibreOffice profile used by the local oracle was not independently verified as German; locale independence of the admitted ASCII syntax is an explicit design constraint, not a claim of complete cross-locale oracle testing. Decimal and thousands separators are deliberately excluded. No native build was run by this lane; the parent must wire and replay the fixture.

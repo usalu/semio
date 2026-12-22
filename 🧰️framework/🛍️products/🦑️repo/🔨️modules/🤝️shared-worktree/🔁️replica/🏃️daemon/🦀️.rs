@@ -179,7 +179,13 @@ impl Laps {
 }
 
 /// 🚶️ One publish walk in flight: the scan runs in time slices, then the paths are published chunk by chunk, one slice per turn, so edits the watcher reports never wait for the walk.
-struct WalkRun { walker: Walker, paths: Vec<String>, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool }
+struct WalkRun { walker: Walker, paths: Vec<String>, scanned: bool, cursor: usize, spent: u64, published: u64, deleted: u64, held: bool, started: u64, uninterrupted: bool }
+
+fn walk_observation_continues(previous: bool, full: bool, resubscribed: bool, observing: bool) -> bool { previous && !full && !resubscribed && observing }
+
+fn walk_trust_start(started: u64, uninterrupted: bool, held: bool, published: u64, deleted: u64, settled: bool) -> Option<u64> {
+    (uninterrupted && !held && published == 0 && deleted == 0 && settled).then_some(started)
+}
 
 pub fn run(options: &Options, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<Exit, String> {
     let worktree = options.worktree.clone();
@@ -288,14 +294,25 @@ fn far_jump(replica: &mut Replica, now: u64, emit: &mut dyn FnMut(Value)) {
     if jump { replica.jump_wanted = true; emit(notice("jump", "daemon.jump", &[])); }
 }
 
-fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, now: u64, draining: bool, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
+fn walk_follow_ready(draining: bool, open: usize, more: bool, retained: bool, capped: bool, pending: bool, fault: bool) -> bool {
+    !draining && open == 0 && !more && !retained && !capped && !pending && !fault
+}
+
+fn walk_follow_delay(verifying: bool, idle: bool, cost: u64, poll: u64, cap: u64) -> Option<u64> {
+    (verifying && idle).then_some(poll.max(cost.min(cap)))
+}
+
+fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, now: u64, draining: bool, verifying: bool, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
     let (sliced, mut changed) = (Instant::now(), false);
     while now >= *due {
         *due = now + pace("pollMilliseconds");
         let queued = replica.queue.len();
         far_jump(replica, now, emit);
         let room = |bytes: u64| !disk.borrow_mut().check(bytes as f64).short;
+        let started = Instant::now();
         let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(follow_slice_milliseconds(queued, draining))), stop: cancelled, room: &room })?;
+        let idle = verifying && walk_follow_ready(draining, replica.open_queue(), followed.more, followed.kept > 0 || followed.held > 0, !replica.capped.is_empty(), !replica.pending_is_empty(), !replica.read_faults_empty()) && replica.sync_complete();
+        if let Some(delay) = walk_follow_delay(verifying, idle, started.elapsed().as_millis() as u64, pace("pollMilliseconds"), pace("walkFollowIdleMaximumMilliseconds")) { *due = wall_ms().saturating_add(delay); }
         if followed.held > 0 { failures.note("disk-short", now); }
         if followed.applied + followed.dropped + followed.kept > 0 { changed = true; tree.bump(); emit(notice("applied", "daemon.applied", &[("applied", followed.applied.to_string()), ("dropped", followed.dropped.to_string())])); }
         if followed.applied == 0 || followed.held > 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(follow_slice_milliseconds(queued, draining)) || cancelled() { break; }
@@ -360,7 +377,9 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         if now >= clock.retired { clock.retired = now + pace("pollMilliseconds") * 2; let view = retired_view(store_ok, || retired_now(&replica.settings.store, &origin), retired); retirement_latched = false; if view != retired { retired = view; emit(if view == Some(true) { notice("retired", "daemon.retired", &[]) } else { notice("retired", "daemon.unretired", &[]) }); } }
         phase.mark("turn");
         let working = retirement_allows_work(store_ok, synced, retired, retirement_latched);
-        if resumes(was_working, working, now.saturating_sub(last_turn), pace("resumeGapMilliseconds")) {
+        let resumed = resumes(was_working, working, now.saturating_sub(last_turn), pace("resumeGapMilliseconds"));
+        if !working || resumed { if let Some(run) = walk.as_mut() { run.uninterrupted = false; } }
+        if resumed {
             replica.mark_resumed();
             emit(notice("resumed", "daemon.replica-resumed", &[("cause", (if was_working { "gap" } else { "work" }).to_owned())]));
         }
@@ -373,13 +392,13 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         replica.apply_state.limits.stage_workers = if draining { base_workers.max(pace("drainStageWorkers") as usize) } else { base_workers };
         let mut busy = false;
         if store_ok && synced && retired == Some(true) {
-            match follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, cancelled, &mut *emit) {
+            match follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, false, cancelled, &mut *emit) {
                 Ok(changed) => { failures.streak = 0; if changed { dirty = true; busy = true; } }
                 Err(error) => { failures.note(kind_of(&error), now); emit(notice("error", "daemon.error", &[("reason", text_of(&error))])); }
             }
             phase.mark("walk");
             let slice = Instant::now();
-            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false }); clock.walk = u64::MAX; }
+            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
             if let Some(run) = walk.as_mut() {
                 if !run.scanned {
                     if let Some(paths) = replica.walk_step(&mut run.walker, cancelled, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
@@ -407,13 +426,16 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 let queued = touched.len();
                 let watching = duty_due(draining, now, clock.duties);
                 let holding = replica.receive_only && publish_skipped(true, replica.open_queue(), rebasing && !replica.compare_done());
+                if holding { if let Some(run) = walk.as_mut() { run.uninterrupted = false; } }
                 if watching {
                     clock.duties = now;
                     let hints = hints::take(&worktree, now);
                     let seen = watched.watch(replica);
                     laps.mark("watch");
                     for line in watched.probe() { emit(line); }
-                    if watched.take_resubscribed() { replica.mark_resumed(); emit(notice("resumed", "daemon.replica-resumed", &[("cause", "watcher".to_owned())])); }
+                    let resubscribed = watched.take_resubscribed();
+                    if let Some(run) = walk.as_mut() { run.uninterrupted = walk_observation_continues(run.uninterrupted, seen.full, resubscribed, watched.observing()); }
+                    if resubscribed { replica.mark_resumed(); emit(notice("resumed", "daemon.replica-resumed", &[("cause", "watcher".to_owned())])); }
                     fleet.event_source(watched.event_source());
                     dirty |= watched.take_changed();
                     for line in seen.notices { emit(line); }
@@ -460,7 +482,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 if rebasing && walk.is_none() { clock.walk = clock.walk.min(now + walk_every); }
                 let (walk_now, deferred) = walk_yield(now >= clock.walk, touched.len(), walk_deferrals);
                 walk_deferrals = deferred;
-                if walk_now && !holding && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false }); clock.walk = u64::MAX; }
+                if walk_now && !holding && walk.is_none() { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
                 if let Some(run) = walk.as_mut().filter(|_| !holding) {
                     let slice = Instant::now();
                     let pulse_check = || { if let Some(pulse) = pulse { pulse.turn(wall_ms()); } cancelled() };
@@ -483,7 +505,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                         let run = walk.take().unwrap();
                         let cost = run.spent;
                         tiers::record(replica, Tier::Walk, cost as f64, walk_every, pace("walkDutyPercent"));
-                        fleet.walked(wall_ms().saturating_sub(cost));
+                        if let Some(started) = walk_trust_start(run.started, run.uninterrupted, run.held, run.published, run.deleted, watched.observing() && touched.is_empty() && replica.open_queue() == 0 && replica.capped.is_empty() && replica.pending_is_empty() && replica.read_faults_empty() && replica.sync_complete()) { fleet.walked(started); }
                         clock.walk = wall_ms() + walk_every.max(cost * (100 / pace("walkDutyPercent") - 1));
                         dirty |= run.published + run.deleted > 0;
                         if run.published + run.deleted > 0 { tree.bump(); }
@@ -495,7 +517,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 }
                 if let Some((path, done, total)) = replica.check_progress.clone() { phase.mark("pack-check"); phase.progress(done, total); emit(notice("progress", "daemon.pack-check.progress", &[("path", path), ("done", done.to_string()), ("total", total.to_string())])); }
                 laps.mark("walk");
-                if follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, cancelled, &mut *emit)? { dirty = true; busy = true; }
+                if follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, walk.as_ref().is_some_and(|run| run.uninterrupted), cancelled, &mut *emit)? { dirty = true; busy = true; }
                 laps.mark("follow");
                 if watching && now >= clock.git {
                     let spent = Instant::now();

@@ -162,8 +162,7 @@ use semio_framework_repo_fleet_status_readers::host_capacity;
 
 pub use semio_framework_repo_capacity_command as capacity_observation;
 
-#[path = "🪪️session/🦀️.rs"]
-pub mod session;
+pub use semio_framework_repo_cli_session_command as session;
 
 #[path = "../../📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs"]
 mod cache_status;
@@ -179,8 +178,7 @@ use semio_framework_repo_claim_command as claim;
 
 use semio_framework_repo_prelaunch as prelaunch;
 
-#[path = "../../📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/🦀️.rs"]
-pub mod graph_reset;
+pub use semio_framework_repo_cli_graph_reset as graph_reset;
 
 pub use semio_framework_repo_installation as installation;
 

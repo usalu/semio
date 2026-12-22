@@ -1,0 +1,5 @@
+# Component-pass test startup
+
+The focused component-pass test imports the full component driver and the `🎭️stub` private-repository helper at module load. A bounded source-only traversal of literal relative imports found approximately 777 local TS/JS modules; this is a syntactic approximation, not an execution trace. The stub imports private-repository, graph admission and build observation; that chain reaches `🏗️build/📥️inputs/📋️data/📥️load/🟨️.mjs:21`, which top-level awaits a dynamically captured inventory module before any test case executes. It is a possible startup wait, not proven to be the live stall. The superficially similar `await Bun.stdin.text()` in `…/💾️storage/📤️publication/📚️witness/🍎️events/🍞️bun/🟦️.ts` lies inside `String.raw` source text and does not execute on import.
+
+No actual runtime checkpoint identifies the hanging import, so neither a Bun defect nor a specific source fix is established. The focused phase-ledger test already passed independently; the component-pass test remains unverified. The foreground session was not interacted with and no source, process or build was changed.

@@ -10,6 +10,8 @@ import{remoteRunArgumentsV1,runFleetRunCliV1}from"../⌨️command/🟦️.ts";
 import{remoteOperationProblemV1,remoteOperationTableV1,resolveRemoteOperationV1}from"../📐️policy/🟦️.ts";
 import{createRemoteOperationsV1}from"../👷️worker/🟦️.ts";
 
+import { remoteClosureWorkspaceV1 } from "../📌️pins/🧮️closure/🟦️.ts";
+
 const table=remoteOperationTableV1(),cut={"g1-m01":{segment:2,bytes:50}},signal=new AbortController().signal;
 const arguments_={configuration:"release",target:"wasm32-wasip2",packages:"semio-a-component,semio-b-component",workspace:["ws/leaf"]};
 const request=(operation:Record<string,unknown>={})=>({version:1 as const,kind:"operation" as const,nonce:"2".repeat(32),operation:{id:"cargo build",arguments:arguments_,...operation},target:{kind:"worker" as const,name:"g1-m04"},cut,language:"en" as const,budget:{seconds:600,memoryMegabytes:6144}});
@@ -77,4 +79,16 @@ test("fleet build downloads artifacts to the requester output without shipping i
  let wire:any,received:string|undefined;const artifact={path:"wasm32-wasip2/release/a.wasm",sha256:"a".repeat(64),bytes:1},content={} as RemoteExecutionContentV1;
  const own={scratch:root,registry:join(root,"registry"),progress:()=>{},ports:{replica:{origin:"requester",cut:async()=>cut,ready:async()=>({ready:true,detail:"ready"}),digest:()=>"cut"},candidates:async()=>[{origin:"g1-m04"}],fleetWorkers:async()=>({own:"requester",workers:[{origin:"g1-m04",properties:[{name:"OSFamily",value:"linux"},{name:"Arch",value:"amd64"}],concurrency:1,running:0,draining:false}]}),openSession:async()=>({endpoint:"http://fixture.invalid",content,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),lock:async()=>"current" as const,ship:async({spec}:any)=>{wire=JSON.parse((await import("node:fs")).readFileSync(spec.files.values().next().value,"utf8"));return{digest:{hash:"a",size_bytes:1},files:1,bytes:1,uploaded:1,repair:async()=>{},release:async()=>{}}},execute:async()=>({kind:"done" as const,actionResult:{},cached:false,origin:"g1-m04"}),read:async()=>({directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify({version:1,kind:"operation",origin:"g1-m04",operation:"cargo build",status:"done",exitCode:0,seconds:1,tail:{stdout:"",stderr:""},artifacts:[artifact]}))}),fetchArtifacts:async(input:any)=>{received=input.output;return[join(input.output,artifact.path)];}}};
  try{const lines:string[]=[];expect(await runFleetRunCliV1(root,["run","--on=g1-m04","cargo","build","--configuration=release","--target=wasm32-wasip2","--packages=semio-a-component","--output="+output,"ws/leaf"],{SEMIO_LANGUAGE:"en"},line=>lines.push(line),own as never)).toBe(0);expect(received).toBe(output);expect(wire.operation.arguments).not.toHaveProperty("output");}finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("the fleet cargo route accepts the checkout root without treating it as a file operand", () => {
+  const operation = { configuration: "prototype", target: "wasm32-unknown-unknown", packages: "semio-renderer-wgpu-component", workspace: ["."] };
+  const decoded = resolveRemoteOperationV1(table, "cargo build", operation);
+  expect(decoded.ok).toBe(true);
+  if (!decoded.ok) throw Error(decoded.fault.en);
+  expect(decoded.argv.at(-1)).toBe(".");
+  expect(remoteClosureWorkspaceV1("cargo build", operation)).toBe(".");
+  expect(resolveRemoteOperationV1(table, "test-file", { paths: ["."] }).ok).toBe(false);
+  expect(resolveRemoteOperationV1(table, "cargo build", { ...operation, workspace: ["src/.."] }).ok).toBe(false);
 });

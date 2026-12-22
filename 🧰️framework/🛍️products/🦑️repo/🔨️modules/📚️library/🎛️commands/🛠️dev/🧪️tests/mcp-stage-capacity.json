@@ -1,0 +1,22 @@
+[
+  {
+    "name": "separate reservations",
+    "parent": "service-parent",
+    "stage": "native-stage",
+    "expected": {
+      "child": "native-stage",
+      "other": "service-parent",
+      "after": "service-parent"
+    }
+  },
+  {
+    "name": "long grant identifiers",
+    "parent": "root-851-mb",
+    "stage": "stage-1858-mb",
+    "expected": {
+      "child": "stage-1858-mb",
+      "other": "root-851-mb",
+      "after": "root-851-mb"
+    }
+  }
+]

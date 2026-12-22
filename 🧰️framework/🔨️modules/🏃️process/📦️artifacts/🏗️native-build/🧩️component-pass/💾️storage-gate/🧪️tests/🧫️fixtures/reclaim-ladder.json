@@ -1,0 +1,124 @@
+{
+  "ladder": [
+    {
+      "name": "retiring stale runs alone admits",
+      "headroomMiB": 4972,
+      "predictedMiB": 3099,
+      "reserveMiB": 2048,
+      "retiredMiB": 465,
+      "retiredRuns": 1,
+      "grownMiB": 0,
+      "growDetail": "unused",
+      "admitted": true,
+      "grows": 0,
+      "tried": []
+    },
+    {
+      "name": "retiring is not enough, growing admits",
+      "headroomMiB": 4972,
+      "predictedMiB": 3099,
+      "reserveMiB": 2048,
+      "retiredMiB": 0,
+      "retiredRuns": 0,
+      "grownMiB": 4096,
+      "growDetail": "unused",
+      "admitted": true,
+      "grows": 1,
+      "tried": []
+    },
+    {
+      "name": "both fail and the refusal says what was tried",
+      "headroomMiB": 4972,
+      "predictedMiB": 3099,
+      "reserveMiB": 2048,
+      "retiredMiB": 0,
+      "retiredRuns": 0,
+      "grownMiB": 0,
+      "growDetail": "host-short",
+      "admitted": false,
+      "grows": 1,
+      "tried": [
+        "no stale component run was left to retire",
+        "growing the image was refused (host-short)",
+        "kein veralteter Komponentenlauf war mehr zu entfernen",
+        "das Vergrößern des Images wurde abgelehnt (host-short)"
+      ]
+    },
+    {
+      "name": "partial retirement and partial growth still refuse and say both",
+      "headroomMiB": 4000,
+      "predictedMiB": 3099,
+      "reserveMiB": 2048,
+      "retiredMiB": 465,
+      "retiredRuns": 2,
+      "grownMiB": 100,
+      "growDetail": "unused",
+      "admitted": false,
+      "grows": 1,
+      "tried": [
+        "retired 2 stale component run(s) freeing 465 MiB",
+        "grew the image by 100 MiB",
+        "2 veraltete Komponentenläufe entfernt, 465 MiB frei",
+        "das Image um 100 MiB vergrößert"
+      ]
+    },
+    {
+      "name": "already admitted never retires or grows",
+      "headroomMiB": 9000,
+      "predictedMiB": 3099,
+      "reserveMiB": 2048,
+      "retiredMiB": 0,
+      "retiredRuns": 0,
+      "grownMiB": 0,
+      "growDetail": "unused",
+      "admitted": true,
+      "grows": 0,
+      "tried": []
+    }
+  ],
+  "runs": [
+    {
+      "name": "live owner stays whatever its age",
+      "run": "wLive01",
+      "ageMs": 86400000,
+      "state": "live",
+      "action": null
+    },
+    {
+      "name": "current generation stays",
+      "run": "wCurr01",
+      "ageMs": 86400000,
+      "state": "unknown",
+      "action": null,
+      "current": true
+    },
+    {
+      "name": "a run written within the minimum age stays",
+      "run": "wYoung1",
+      "ageMs": 599999,
+      "state": "unknown",
+      "action": null
+    },
+    {
+      "name": "an ownerless run stays because nothing proves it dead",
+      "run": "wNdep0W",
+      "ageMs": 600000,
+      "state": "unknown",
+      "action": null
+    },
+    {
+      "name": "an ended or dead run is trimmed to its report",
+      "run": "wDead01",
+      "ageMs": 700000,
+      "state": "settled",
+      "action": "trim"
+    },
+    {
+      "name": "a name that is no warm run stays",
+      "run": "stages",
+      "ageMs": 86400000,
+      "state": "unknown",
+      "action": null
+    }
+  ]
+}

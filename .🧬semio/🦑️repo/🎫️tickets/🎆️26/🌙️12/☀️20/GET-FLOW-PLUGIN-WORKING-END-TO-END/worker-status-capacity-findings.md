@@ -1,0 +1,13 @@
+# Worker Status Capacity Audit
+
+The capacity report showed four separate `unadmitted-run` grants of 1024 MiB each for PPID-1 worker-status servers 28920, 40213, 54944 and 67211. Their observed memory was 22–25 MiB each. `lsof -U` showed distinct Unix socket descriptors associated with the same status socket pathname for all four; each server had one defunct child (respectively 28944, 40225, 54955 and 67228), and no live child or other connected pathname peer was observed. This is separate capacity accounting for real processes, not proof that their sockets remain reachable.
+
+Two direct registered-tool calls to `workerStatusRequestV1(workerStatusSocketV1(process.env), {op: "identity"})` returned `ECONNREFUSED`; the current endpoint PID therefore could not be established. `launchctl print gui/501/tech.semio.fleet.worker-status` found no loaded service, although the LaunchAgent plist exists. An active worker-status `install` process 69059 under sidecar wrapper 69040 was still running during observation and may race socket ownership.
+
+The existing protocol's `drain` targets the currently named socket, not an individual disconnected process. Its `shutdown` unconditionally removes the common socket pathname after closing its own server. Consequently signalling or draining any of the four could remove a newly bound active endpoint while installation proceeds. No existing identity-checked per-orphan retirement was found, and no socket, process, service or grant was changed. A safe owner must first coordinate installer completion and prove the exact socket inode/endpoint and child obligations at each retirement; no such action is authorized by the current read-only investigation.
+
+## Shutdown reproduction
+
+A focused temporary Bun test used actual private Unix sockets inside the ticket-generated directory: start an old listener, unlink its name, start a successor on the same name, then abort the old listener. The successor stopped accepting because the old shutdown unlinked its path. Removing only the explicit `rmSync` still reproduced the failure: Bun's `server.close()` also unlinks the original pathname. The temporary test and production trial were removed, preserving existing behavior. A stat-before-close guard cannot exclude another process rebinding between the check and close. A separate local experiment confirmed a hard link to a socket can connect on this Darwin host, but that approach changes pathname lifecycle and leaves a stale public entry; it was not adopted.
+
+The coordinator separately verified the active endpoint PID using `LOCAL_PEERPID` and removed the four exact disconnected processes with SIGKILL, avoiding their shutdown code. That operational cleanup is distinct from a general ownership fix.

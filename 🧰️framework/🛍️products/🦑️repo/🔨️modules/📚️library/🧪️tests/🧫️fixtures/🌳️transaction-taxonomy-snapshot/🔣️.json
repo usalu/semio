@@ -30342,6 +30342,10 @@
           "inclusion": "tracked"
         },
         {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.lock",
+          "inclusion": "tracked"
+        },
+        {
           "path": "🧰️framework/🛍️products/💻️os/🧪️testing/🧩️jcoprobe/👽️guest/📦️packages/🦀️rust/Cargo.lock",
           "inclusion": "tracked"
         }

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "length": 0,
+      "chunk": 4096
+    },
+    {
+      "length": 1,
+      "chunk": 1
+    },
+    {
+      "length": 260,
+      "chunk": 7
+    },
+    {
+      "length": 1049216,
+      "chunk": 4096
+    }
+  ],
+  "period": 251
+}

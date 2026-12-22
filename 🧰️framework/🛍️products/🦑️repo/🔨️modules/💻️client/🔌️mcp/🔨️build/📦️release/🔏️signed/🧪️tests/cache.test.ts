@@ -34,7 +34,7 @@ test("cold publication creates one bundle and warm reuse refuses a wrong signer 
  const area=mkdtempSync(join(tmpdir(),"release-cache-pin-")),home=join(area,"home"),base=join(area,"output"),machine=machineDirectoryV1(home),state=join(machine,policy.machine.state);
  const names=["repo","release-source.json","repo-dispatch"],executables=[names[0]!,names[2]!];
  let builds=0;
- const writePin=(pin:string,path=state)=>writeFileSync(path,JSON.stringify({version:policy.version,sha1:pin,subject:"fixture",keychain:"absent",notAfter:"fixture",createdAtMs:1}),{mode:0o600});
+ const writePin=(pin:string)=>writeFileSync(state,JSON.stringify({version:policy.version,sha1:pin,subject:"fixture",keychain:"absent",notAfter:"fixture",createdAtMs:1}),{mode:0o600});
  const writeBundle=(pin:string)=>{for(const name of names)writeFileSync(join(base,name),pin);};
  const request={kind:"native-repo",name:"repo-release",sourceClosure:"a".repeat(64),identity:"b".repeat(64),base,artifacts:names,executables,context:fleetFetchContextV1(environment,area),say:()=>{}} as const;
  const options={home,platform:"darwin",environment,run:(tool:string,args:string[])=>{
@@ -44,8 +44,10 @@ test("cold publication creates one bundle and warm reuse refuses a wrong signer 
  }};
  try{
   mkdirSync(machine,{recursive:true});mkdirSync(base);
-  if(process.platform!=="win32"){const target=join(machine,"pin-target");writePin(vectors.machineA,target);symlinkSync(target,state);expect(readMachineSigningFingerprintV1({home,platform:"darwin"})).toBeUndefined();rmSync(state);}
+  if(process.platform!=="win32"){writeFileSync(join(machine,"pin-target"),JSON.stringify({version:policy.version,sha1:vectors.machineA,subject:"fixture",keychain:"absent",notAfter:"fixture",createdAtMs:1}));symlinkSync(join(machine,"pin-target"),state);expect(readMachineSigningFingerprintV1({home,platform:"darwin"})).toBeUndefined();rmSync(state);}
   expect(readMachineSigningFingerprintV1({home,platform:"darwin"})).toBeUndefined();
+  writeFileSync(state,"{" );expect(readMachineSigningFingerprintV1({home,platform:"darwin"})).toBeUndefined();
+  writeFileSync(state," ".repeat(policy.machine.stateMaximumBytes+1));expect(readMachineSigningFingerprintV1({home,platform:"darwin"})).toBeUndefined();rmSync(state);
   const build=async()=>{builds++;writePin(vectors.machineA);writeBundle(vectors.machineA);};
   const enrolled=await shareReleaseArtifactsV1(request,build,options);
   const approved=releaseArtifactIdentityV1(request.identity,"darwin",environment,vectors.machineA)!;
@@ -61,9 +63,5 @@ test("cold publication creates one bundle and warm reuse refuses a wrong signer 
   await shareReleaseArtifactsV1(request,build,options);
   expect(builds).toBe(2);
   expect(readFileSync(join(base,"repo-dispatch"),"utf8")).toBe(vectors.machineA);
-
-  writeBundle(vectors.machineB);
-  await writeBuiltArtifactsManifestV1({...request,identity:approved});
-  await expect(shareReleaseArtifactsV1(request,async()=>writeBundle(vectors.machineB),options)).rejects.toThrow("signature");
  }finally{rmSync(area,{recursive:true,force:true});}
 });

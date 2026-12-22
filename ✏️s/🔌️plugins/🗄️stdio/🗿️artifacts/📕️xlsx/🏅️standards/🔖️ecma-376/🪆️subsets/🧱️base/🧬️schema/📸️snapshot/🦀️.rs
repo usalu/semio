@@ -74,6 +74,8 @@ pub struct XlsxSheet {
 #[value(rename_all = "camelCase")]
 pub struct XlsxWorkbook {
     #[value(default)]
+    pub date_1904: bool,
+    #[value(default)]
     pub sheets: Vec<XlsxSheet>,
     #[value(default)]
     pub shared_strings: Vec<String>,

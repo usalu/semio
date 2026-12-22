@@ -1,0 +1,1 @@
+[{"argv":["dev","mcp","build","os"],"lazy":true},{"argv":["dev","mcp","build","os","--x"],"lazy":false},{"argv":["dev","mcp","stdio","os"],"lazy":false},{"argv":["dev","mcp","build"],"lazy":false},{"argv":["dev","playground","s","react","prototype"],"lazy":true},{"argv":["dev","playground","s","native","prototype"],"lazy":false}]

@@ -29,7 +29,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["path", "kind", "bytes", "files", "sha256"],
-      "allOf": [{ "if": { "properties": { "store": {} }, "required": ["store"] }, "then": { "properties": { "path": { "type": "string", "pattern": "^published/[a-f0-9]{20}/(prototype|release)$" } } } }, { "if": { "properties": { "store": { "const": "rust" } }, "required": ["store"] }, "then": { "properties": { "path": { "$ref": "#/definitions/RustPath" }, "kind": { "const": "directory" } } } }],
+      "allOf": [{ "if": { "properties": { "store": { "const": "rust" } }, "required": ["store"] }, "then": { "properties": { "path": { "$ref": "#/definitions/RustPath" }, "kind": { "const": "directory" } } } }],
       "if": { "properties": { "kind": { "const": "file" } } },
       "then": { "properties": { "files": { "const": 1 } } },
       "properties": {

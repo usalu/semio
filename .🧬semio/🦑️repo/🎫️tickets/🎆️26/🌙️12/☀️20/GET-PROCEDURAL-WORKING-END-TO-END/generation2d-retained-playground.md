@@ -1,0 +1,7 @@
+# Generation2D Retained Playground
+
+The root PlaygroundRequest schema in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json` omitted generation2d from the source-cut, digest and published-emitter variant lists. It now admits the same React prototype forms as generation3d; the existing wgpu restriction remains. The generic CLI parser and subset validator already handle these forms.
+
+The neutral `🧪️tests/generation2d-cut.json` cases cover bare and exact cuts, strict serve-existing, pinned emitter and refusal of wrong renderer/profile, bare serve-existing and fresh lane. The test validates these with both the actual CLI and independent Ajv. Before the schema change `20261221T040506149Z-64013-lafrtv` failed; after, `20261221T040519462Z-64406-t0bs78` passed 19 assertions.
+
+The ordinary prepared source-cut owner derives the selected and boot closure for the requested variant, seals the held Cargo preparation and verifies boot results before publication. The retained cold successor derives full and boot closures from the catalog, requires unique declared boot directories, retains cut-bound component completions, binds lazy demand, and requires authenticated readiness and a clean terminal. This schema change does not create missing cut-bound browser completion receipts or prove a running journey. The separate renderer prepared policy excludes both 2D and 3D; existing normal renderer publications are still required and were not altered. No Cargo build or browser launch ran.

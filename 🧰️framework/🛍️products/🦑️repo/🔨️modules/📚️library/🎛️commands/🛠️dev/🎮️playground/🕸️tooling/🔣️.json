@@ -1,0 +1,53 @@
+[
+  {
+    "name": "complete",
+    "missingSources": 0,
+    "missingRenderer": [],
+    "deferPuzzle": false,
+    "required": false
+  },
+  {
+    "name": "source engine",
+    "missingSources": 1,
+    "missingRenderer": [],
+    "deferPuzzle": false,
+    "required": true
+  },
+  {
+    "name": "renderer engine",
+    "missingSources": 0,
+    "missingRenderer": [
+      "surface"
+    ],
+    "deferPuzzle": false,
+    "required": true
+  },
+  {
+    "name": "deferred puzzle only",
+    "missingSources": 0,
+    "missingRenderer": [
+      "puzzle"
+    ],
+    "deferPuzzle": true,
+    "required": true
+  },
+  {
+    "name": "puzzle required",
+    "missingSources": 0,
+    "missingRenderer": [
+      "puzzle"
+    ],
+    "deferPuzzle": false,
+    "required": true
+  },
+  {
+    "name": "other and deferred puzzle",
+    "missingSources": 0,
+    "missingRenderer": [
+      "puzzle",
+      "graph"
+    ],
+    "deferPuzzle": true,
+    "required": true
+  }
+]

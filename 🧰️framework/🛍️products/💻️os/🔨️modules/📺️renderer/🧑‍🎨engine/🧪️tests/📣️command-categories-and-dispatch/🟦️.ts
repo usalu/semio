@@ -492,6 +492,21 @@ describe("host effect dispatch (D2 DispatchAction, D3 RequestFileOpen.multiple, 
     expect(await run(true, "before")).toEqual({ outcome: "cancelled", dispatched: [] });
   });
 
+  it("runMediaFramesV1 (D5): a submitted frame failure aborts the stream without retrying the raw file", async () => {
+    mockCanvasCapture();
+    const source = { name: "video", bytes: new Uint8Array([0]) };
+    const args = { frameAction: "frame", doneAction: "done", fallbackAction: "fallback", sampleStride: 1, maxFrames: 2, maxLongEdgePx: 0, fpsHint: 30 };
+    const failure = new Error("frame completion missing");
+    const calls: string[] = [];
+    const dispatch = async (action: string) => {
+      calls.push(action);
+      if (action === "frame") throw failure;
+    };
+    const app = { actions: [{ id: "importAbort" }] } as unknown as Parameters<typeof runMediaFramesV1>[3];
+    await expect(runMediaFramesV1(args, source, dispatch, app, new AbortController().signal, undefined, () => mockVideoElement(1000, 16, 16))).rejects.toBe(failure);
+    expect(calls).toEqual(["frame", "importAbort"]);
+  });
+
   it("runMediaFramesV1 (D5): the `<video>` element lets go of its media after Tier 2, whether it finished or failed", async () => {
     mockCanvasCapture();
     const payload = "data:video/mp4;base64," + btoa("not a real mp4 but bytes exist");

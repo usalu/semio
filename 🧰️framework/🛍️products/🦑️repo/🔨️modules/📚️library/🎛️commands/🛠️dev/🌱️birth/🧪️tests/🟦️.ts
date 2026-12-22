@@ -16,6 +16,7 @@ import cases from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
 import timeTravelCases from "../🧫️fixtures/time-travel.json" with { type: "json" };
 import playgroundCases from "../🧫️fixtures/playground.json" with { type: "json" };
+import nativeRasterCases from "../🧫️fixtures/playground-native-raster.json" with { type: "json" };
 import pinnedPlaygroundCases from "../🧫️fixtures/playground-pinned.json" with { type: "json" };
 import coldPlaygroundCases from "../🧫️fixtures/playground-cold-start.json" with { type: "json" };
 import stagingCases from "../🧫️fixtures/playground-staging.json" with { type: "json" };
@@ -135,12 +136,32 @@ test("graph-free playground admits exact renderer requests and keeps their origi
     const envelope = createScriptProcessEnvelope({ version: 1, owner: "test:dev-playground", maximumElapsedMilliseconds: 10000 }, capabilities, Date.now());
     await withScriptProcessEnvelope(envelope, async original => {
       expect<unknown>(readOwnedBuildInvocationV1(root, original, argv).buildMode).toBe(profile);
-      expect(() => readOwnedBuildInvocationV1(root, original, [...argv.slice(0, 2), "different", ...argv.slice(3)])).toThrow("Undeclared original Repo build selection");
+      expect(() => readOwnedBuildInvocationV1(root, original, [...argv.slice(0, 2), "different", ...argv.slice(3)])).toThrow("build.caller.undeclared-original-repo-build-selection");
     });
   }
   await expect(rootDevPlaygroundFreshCapabilitiesV1(root, playgroundCases[0]!.argv, { SEMIO_BUILD_MODE: "release" })).rejects.toThrow("playground-profile-disagrees-with-the-requested-build");
 }, workBoundV1({ scans: 2 * playgroundCases.filter(row => row.profile && row.argv[3] !== "react").length, reacts: 2 * playgroundCases.filter(row => row.profile && row.argv[3] === "react").length }));
 
+
+test("native authored raster requests retain their exact admission rules", () => {
+  const validate = new Ajv({ strict: true }).compile(schema.$defs.PlaygroundRequest);
+  for (const row of nativeRasterCases) {
+    expect(validate(row.request), JSON.stringify(row.argv)).toBe(row.valid);
+    expect(rootDevPlaygroundRequestV1(row.argv), JSON.stringify(row.argv)).toEqual(row.valid ? row.request : null);
+  }
+});
+
+test("fresh Shooting source-cut authority includes its React generator", async () => {
+  const root = resolve(import.meta.dirname, "../../../../../../../../.."), argv = ["dev", "playground", "shooting", "react", "prototype", "--source-cut"];
+  const capabilities = await rootDevPlaygroundFreshCapabilitiesV1(root, argv, {});
+  expect(capabilities?.launches).toContainEqual(["repo", "run", "@semio-tech/s-dev-composition:generate-stdio-format-claims"]);
+}, workBoundV1({ scans: 1, reacts: 1 }));
+
+test("fresh Shooting React authority includes its generator", async () => {
+  const root = resolve(import.meta.dirname, "../../../../../../../../.."), argv = ["dev", "playground", "shooting", "react", "prototype"];
+  const capabilities = await rootDevPlaygroundFreshCapabilitiesV1(root, argv, {});
+  expect(capabilities?.launches).toContainEqual(["repo", "run", "@semio-tech/s-dev-composition:generate-stdio-format-claims"]);
+}, workBoundV1({ reacts: 1 }));
 
 test("React prototype admits exactly one published emitter selection", () => {
   const validate = new Ajv({ strict: true }).compile(schema.$defs.PlaygroundRequest);
@@ -443,7 +464,20 @@ test("cold playground retains the original runtime through import, closed stores
   const source = readFileSync(new URL("../../🟦️.ts", import.meta.url), "utf8");
   const tree = ts.createSourceFile("dev.ts", source, ts.ScriptTarget.Latest, true);
   const actual: string[] = [];
+  let sourceCutBranches = 0, serveBranches = 0;
   const visit = (node: import("typescript").Node): void => {
+    if (ts.isIfStatement(node) && node.expression.getText(tree) === "request.sourceCut") {
+      sourceCutBranches++;
+      expect(node.elseStatement).toBeUndefined();
+      return;
+    }
+    if (ts.isConditionalExpression(node) && node.condition.getText(tree) === 'request.renderer === "react" && !request.serveExisting') {
+      serveBranches++;
+      expect(node.whenTrue.getText(tree)).toBe("serveRootPlaygroundV1(this.repoRoot, this.invocation, argv)");
+      expect(node.whenFalse.getText(tree)).toBe("withScriptInvocationCapacityReadyV1(this.invocation,()=>serveRootPlaygroundV1(this.repoRoot, this.invocation, argv))");
+      actual.push("serve");
+      return;
+    }
     if (ts.isCallExpression(node)) {
       const name = node.expression.getText(tree);
       if (name === "withRepositoryCompilerRuntimeEntriesV1") {
@@ -476,6 +510,8 @@ test("cold playground retains the original runtime through import, closed stores
   findPlayground(tree);
   expect(playground).toBeDefined();
   visit(playground!);
+  expect(sourceCutBranches).toBe(1);
+  expect(serveBranches).toBe(1);
   const database = new Database(":memory:");
   try {
     const oracle = database.query(`

@@ -1,0 +1,7 @@
+[
+  {"name":"prepared cut", "prepared":true, "snapshot":true, "browser":true, "target":true, "expected":"held"},
+  {"name":"ordinary snapshot", "prepared":false, "snapshot":true, "browser":true, "target":true, "expected":"lane"},
+  {"name":"live workspace", "prepared":false, "snapshot":false, "browser":true, "target":true, "expected":"plain"},
+  {"name":"model facet", "prepared":true, "snapshot":true, "browser":false, "target":true, "expected":"none"},
+  {"name":"no browser target", "prepared":false, "snapshot":true, "browser":true, "target":false, "expected":"none"}
+]

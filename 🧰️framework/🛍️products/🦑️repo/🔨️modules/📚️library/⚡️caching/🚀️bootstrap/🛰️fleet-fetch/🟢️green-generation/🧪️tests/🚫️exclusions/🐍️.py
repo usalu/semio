@@ -7,13 +7,10 @@ ORDER=["none","notGreen","badSignature","tooOld","notAfter","incompatible","noNe
 
 def exclusions(case):
     need=case["need"]
-    waive=set(case.get("waive",[]))
     stale=case.get("installedStale",False)
     installed=case.get("installed")
     installed_at=max([r["at"] for r in case["rows"] if r["binary"]==installed and r["valid"]],default=0) if stale and installed else 0
     def passes(name,row):
-        if name in waive:
-            return True
         return {
             "none":lambda:row["triple"]==case["triple"],
             "notGreen":lambda:row["help"] and row["tool"],

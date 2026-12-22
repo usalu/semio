@@ -114,6 +114,9 @@ fn large_original_queue_funds_one_slot_page_at_a_time() {
         let borrowed=source.as_ref().unwrap().as_ptr();
         expected.push(borrowed);
         let before=cx.retained_progress();
+        let quote=chunks.next_original_push_demands().unwrap();
+        assert_eq!(quote.capacity_bytes,if matches!(index,0|64){page}else{0});
+        assert_eq!(quote.copy_bytes,header+quote.capacity_bytes);
         if matches!(index,0|64) {
             let denied=RetainedCloneGrant{maximum_capacity_bytes:page-1,..stock()};
             assert!(!cx.with_retained_loan(denied,|cx|chunks.push_original(&mut source,Some(&credit),cx)).unwrap());

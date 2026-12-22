@@ -4,6 +4,7 @@
   "operation": "build",
   "owner": "🌎️hub/Cargo.toml",
   "wfcPrototypeComponent": "semio-hub-wfc-component",
+  "shootingPrototypeComponent": "semio-hub-shooting-component",
   "prototypeLeanCad": [
     "semio-s-plugin-cad-aec-building-component",
     "semio-s-plugin-cad-aec-energy-component",
@@ -114,9 +115,7 @@
     "semio-hub-mathematical-component",
     "semio-hub-note-component",
     "semio-hub-reasoning-component",
-    "semio-hub-remodel-component",
     "semio-hub-sequence-component",
-    "semio-hub-shooting-component",
     "semio-hub-stdio-binary-component",
     "semio-hub-stdio-cad-component",
     "semio-hub-stdio-image-component",
@@ -138,5 +137,16 @@
     "debug": 0,
     "codegenUnits": 16,
     "lto": "thin"
-  }
+  },
+  "prototypeLeanFlow": [
+    "semio-s-plugin-flow-bim-component",
+    "semio-s-plugin-flow-list-component",
+    "semio-s-plugin-flow-brep-component",
+    "semio-s-plugin-flow-dictionary-component",
+    "semio-s-plugin-flow-text-component",
+    "semio-s-plugin-flow-primitive-component",
+    "semio-s-plugin-flow-draw-component",
+    "semio-s-plugin-flow-logic-component",
+    "semio-s-plugin-flow-math-component"
+  ]
 }

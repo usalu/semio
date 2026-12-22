@@ -1,0 +1,15 @@
+# Note Model Backend Contingency
+
+The strongest established lower-overhead candidate is the same registered target with the Semio backend selected directly:
+
+```text
+repo --tool=semio run workspace:components --output=stream -- describe note --profile prototype --facet model --snapshot-root /Users/ueli/.l/3f08/c/8c2be282d07d
+```
+
+This keeps the declared prerequisite closure and exact forwarded describe arguments. The ordinary `components` native front plans the same `repo run workspace:components --output=stream -- ...` target after dependency provisioning, but that front's `RegistryRunner` starts its child with no explicit backend argument and inherits its environment. This read-only audit did not establish that placing `--tool=semio` on the outer `components` command always forwards the selection to that nested call. Specifying `--tool=semio` directly on `repo run` removes that ambiguity. Normal environment and capability admission remain required.
+
+The selected backend is part of the issued build caller capabilities and is projected into the child as `SEMIO_BUILD_TOOL`. The in-house `runPlannedSemioTasksV1` executes the verified selected graph, waits on each declared dependency and issues a scoped task environment before `semioLocalExecutorV1` launches its declared command. It does not launch Nx as the project runner. The live Nx result previously reported the selected target plus 16 prerequisite tasks; the current live plan may differ and must be revalidated. Six direct dependencies are declared in `📋️project.json`, including descriptor emitter, native transpiler, browser support and generated composition prerequisites. The component, flow and stdio owner source search found no explicit Nx backend forcing, but this is not runtime proof about every descendant.
+
+Both backends select the same uncached, workspace-mutating `ComponentsScript`, which invokes the genuine `describeComponentsV1` and component build/descriptor publisher. Its managed snapshot path is accepted only with the workspace/original check, snapshot hold and `requireCheckoutSnapshotRootV1` receipt proof; directory existence alone is not proof of admission. The given directory existed at inspection. The normal Cargo lane selection and source checks apply, so reuse of the current held lane or artifacts is possible but not guaranteed. The graph and declared prerequisite stages still run; neither lower total peak nor a completed Semio Note publication has been measured here. No dependency exclusion or receipt override is implied.
+
+Bazel is an authored backend with scoped orchestration and argument forwarding, but its generated action requirements disable remote execution and mark this side-effecting target uncached. It adds Bazel's own process/worker infrastructure, and this audit found no measured reason to expect it to use less memory or a completed exact Note result through it. The source-only case therefore favors the direct Semio target as a contingent retry after the current run terminates, not a simultaneous duplicate. No command was launched and no running task or setting changed.

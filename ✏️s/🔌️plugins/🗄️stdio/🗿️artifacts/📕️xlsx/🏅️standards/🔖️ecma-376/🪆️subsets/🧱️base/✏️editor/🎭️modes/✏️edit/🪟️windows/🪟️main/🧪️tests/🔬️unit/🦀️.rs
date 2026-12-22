@@ -274,7 +274,7 @@ async fn selected_sheet_projection_ignores_unrelated_worksheet_parts() {
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{inferences::workbook::{prepare_selected_worksheet, project_worksheet_index}, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}};
     let fixture: serde_json::Value = serde_json::from_str(SHEET_WINDOWS_FIXTURE).unwrap();
     let sheets = fixture["sheets"].as_array().unwrap().iter().map(|name| XlsxSheet { name: name.as_str().unwrap().into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }).collect();
-    let mut document = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { sheets, shared_strings: vec![fixture["selected"].as_str().unwrap().into()] });
+    let mut document = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets, shared_strings: vec![fixture["selected"].as_str().unwrap().into()] });
     let index = project_worksheet_index(&document).unwrap();
     let selected = prepare_selected_worksheet(&document, &index[1].0).unwrap();
     let cells = selected.project_window(0..1, 0..1).unwrap();

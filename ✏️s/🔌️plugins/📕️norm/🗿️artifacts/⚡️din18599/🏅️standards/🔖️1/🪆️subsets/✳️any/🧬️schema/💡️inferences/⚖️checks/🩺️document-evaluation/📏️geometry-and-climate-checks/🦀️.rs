@@ -51,41 +51,67 @@ pub(super) fn check_heated_volume(doc: &Din18599Snapshot, report: &mut CheckRepo
     }
 }
 
-/// 🌦 Checks the derived climate table handle.
+/// 🌦 Assesses both the active reference-climate basis and its independently derived child handle.
 pub(super) fn check_climate_table(doc: &Din18599Snapshot, report: &mut CheckReport, annex: AnnexChoice) {
-    {
-        let child_id = doc.climate_table.child_id.as_str();
-        let target = &doc.climate_table.target;
-        let derived = semio_s_artifact_norm_din18599_model::din18599_climate_table_child(&doc.climate);
-        let ok = doc.climate_table == derived;
-        let mut b = CheckResult::assess(
-            "din18599.1.climate-composition",
-            "DIN V 18599-10",
-            ClauseId::new("DIN V 18599", "10", "climate"),
-            SubjectRef::new("", "climateTable.childId", copy("Climate table", "Klimatabelle")),
-            copy("Climate table derived from the monthly climate", "Klimatabelle aus dem Monatsklima abgeleitet"),
-        )
-        .annex(annex)
-        .explanation(copy(
-            &format!("Climate table '{child_id}' → {}@{}/{}.", target.dialect.artifact_kind, target.dialect.standard, target.dialect.subset),
-            &format!("Klimatabelle '{child_id}' → {}@{}/{}.", target.dialect.artifact_kind, target.dialect.standard, target.dialect.subset),
-        ));
-        if ok {
-            b = b.utilization(dimensionless(1.0), dimensionless(1.0));
-        } else {
-            b = b
-                .utilization(dimensionless(0.0), dimensionless(1.0))
-                .remedy(Remedy::one_of(
-                    SubjectRef::new("", "climateTable.childId", copy("Climate table id", "Klimatabellen-ID")),
-                    vec![derived.child_id.clone()],
-                    copy(
-                        "Restore the s.stdio.semio@v1/table handle derived from the monthly climate.",
-                        "Den aus dem Monatsklima abgeleiteten s.stdio.semio@v1/table-Handle wiederherstellen.",
-                    ),
-                ));
-        }
-        report.push(b.build());
+    use crate::reference_climate::{classify, ReferenceClimateBasis};
+    let basis = classify(&doc.climate);
+    let assessment = CheckResult::assess(
+        "din18599.10.climate-reference-basis",
+        "DIN V 18599-10:2018-09",
+        ClauseId::new("DIN V 18599-10:2018-09", "10", "7.1, Table E.6"),
+        SubjectRef::new("", "climate", copy("Monthly climate data", "Monatliche Klimadaten")),
+        copy("Potsdam reference climate basis", "Potsdamer Referenzklima"),
+    ).annex(annex);
+    let assessment = match basis {
+        ReferenceClimateBasis::Reference => assessment.status(CheckStatus::Info).explanation(copy(
+            "All twelve outdoor temperatures and horizontal irradiance values match the model's Potsdam reference series.",
+            "Alle zwölf Außenlufttemperaturen und horizontalen Strahlungswerte stimmen mit der Potsdamer Bezugsreihe des Modells überein.",
+        )),
+        ReferenceClimateBasis::Project { temperature_months, irradiance_months } => assessment.status(CheckStatus::UnverifiedBasis).explanation(copy(
+            &format!("The project climate differs from the Potsdam reference in {temperature_months} temperature months and {irradiance_months} irradiance months. The energy comparison uses the entered project climate."),
+            &format!("Das Projektklima weicht in {temperature_months} Temperaturmonaten und {irradiance_months} Strahlungsmonaten von der Potsdamer Bezugsreihe ab. Der Energievergleich verwendet das erfasste Projektklima."),
+        )),
+        ReferenceClimateBasis::Invalid => assessment.status(CheckStatus::UnverifiedBasis).explanation(copy(
+            "Record finite outdoor temperatures at or above absolute zero and finite nonnegative horizontal irradiance for every month.",
+            "Für jeden Monat endliche Außenlufttemperaturen ab dem absoluten Nullpunkt und endliche nichtnegative horizontale Strahlungswerte erfassen.",
+        )),
+    };
+    report.push(assessment.build());
+
+    let child_id = doc.climate_table.child_id.as_str();
+    let target = &doc.climate_table.target;
+    let composition = CheckResult::assess(
+        "din18599.1.climate-composition",
+        "DIN V 18599-10",
+        ClauseId::new("DIN V 18599", "10", "climate"),
+        SubjectRef::new("", "climateTable.childId", copy("Climate table", "Klimatabelle")),
+        copy("Climate table derived from the monthly climate", "Klimatabelle aus dem Monatsklima abgeleitet"),
+    ).annex(annex);
+    if basis == ReferenceClimateBasis::Invalid {
+        report.push(composition.status(CheckStatus::UnverifiedBasis).explanation(copy(
+            "Valid monthly climate data are needed to verify the composed climate table.",
+            "Zur Prüfung der abgeleiteten Klimatabelle werden gültige Monatsklimadaten benötigt.",
+        )).build());
+        return;
     }
+    let derived = semio_s_artifact_norm_din18599_model::din18599_climate_table_child(&doc.climate);
+    let composition = composition.explanation(copy(
+        &format!("Climate table '{child_id}' → {}@{}/{}.", target.dialect.artifact_kind, target.dialect.standard, target.dialect.subset),
+        &format!("Klimatabelle '{child_id}' → {}@{}/{}.", target.dialect.artifact_kind, target.dialect.standard, target.dialect.subset),
+    ));
+    let composition = if doc.climate_table == derived {
+        composition.utilization(dimensionless(1.0), dimensionless(1.0))
+    } else {
+        composition.utilization(dimensionless(0.0), dimensionless(1.0)).remedy(Remedy::one_of(
+            SubjectRef::new("", "climateTable.childId", copy("Climate table id", "Klimatabellen-ID")),
+            vec![derived.child_id],
+            copy(
+                "Restore the s.stdio.semio@v1/table handle derived from the monthly climate.",
+                "Den aus dem Monatsklima abgeleiteten s.stdio.semio@v1/table-Handle wiederherstellen.",
+            ),
+        ))
+    };
+    report.push(composition.build());
 }
 
 /// 📐 Checks the net floor area against the sum of the zone areas.

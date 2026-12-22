@@ -1,0 +1,7 @@
+{
+  "previewOffIds": ["slider", "add", "preview"],
+  "addedWidgets": 14,
+  "duplicatedWidgetId": "slider",
+  "overCapacityIds": 257,
+  "overCapacityFault": "interactive-job.command-unmeasurable"
+}

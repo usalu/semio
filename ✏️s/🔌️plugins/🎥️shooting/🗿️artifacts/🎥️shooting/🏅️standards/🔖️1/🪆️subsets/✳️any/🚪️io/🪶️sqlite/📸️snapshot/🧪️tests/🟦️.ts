@@ -36,7 +36,7 @@ test("Shooting public artifact parser requires native unsigned dimensions and re
 test("Shooting persisted shot domain agrees across mutation and diff JSON facets",async()=>{const cases=[{path:"../../../../🧬️schema/🧬️mutations/📸️create-shot/🧬️schema/🔣️.json",make:(n:number)=>({mutation:"createShot",shot:{...fixture.snapshot.shots[0],width:n,height:n}})},{path:"../../../../🧬️schema/🧬️mutations/📏️change-shot-width/🧬️schema/🔣️.json",make:(n:number)=>({mutation:"changeShotWidth",id:"",newWidth:n})},{path:"../../../../🧬️schema/🧬️mutations/📐️change-shot-height/🧬️schema/🔣️.json",make:(n:number)=>({mutation:"changeShotHeight",id:"",newHeight:n})}];for(const{path,make}of cases){const schema=await Bun.file(new URL(path,import.meta.url)).json();const validate=ajv().compile(schema);expect(validate(make(4294967295))).toBe(true);expect(validate(make(4294967296))).toBe(false)}const diff=await Bun.file(new URL("../../../../🧬️schema/🔺️diff/🔣️.json",import.meta.url)).json();const validator=ajv().addSchema(diff);const validate=validator.compile({$ref:diff.$id+"#/$defs/ShootingShotPatch"});expect(validate({width:4294967295,height:0})).toBe(true);expect(validate({width:4294967296})).toBe(false);expect(validate({height:4294967296})).toBe(false)});
 test("Shooting GraphQL and protobuf facets expose native shot width and literal emblem ownership",async()=>{for(const facet of["../../../../🧬️schema","../../../../🧬️schema/📸️snapshot","../../../../🧬️schema/🔺️diff","../../../../🧬️schema/🧬️mutations"]){const document=parse(await Bun.file(new URL(facet+"/🔗️.graphql",import.meta.url)).text());const shot=document.definitions.find(d=>d.kind===Kind.OBJECT_TYPE_DEFINITION&&d.name.value==="ShootingShot");expect(shot?.kind).toBe(Kind.OBJECT_TYPE_DEFINITION);if(shot?.kind===Kind.OBJECT_TYPE_DEFINITION)for(const key of["width","height"]){const field=shot.fields?.find(f=>f.name.value===key);expect(field?.type.kind).toBe(Kind.NON_NULL_TYPE);if(field?.type.kind===Kind.NON_NULL_TYPE)expect(field.type.type.kind===Kind.NAMED_TYPE&&field.type.type.name.value).toBe("UInt32")}const scene=document.definitions.find(d=>d.kind===Kind.OBJECT_TYPE_DEFINITION&&d.name.value==="ShootingSceneLighting");if(scene?.kind===Kind.OBJECT_TYPE_DEFINITION)expect(scene.fields?.some(f=>f.name.value==="emblemBase64")).toBe(false);const proto=await Bun.file(new URL(facet+"/🛰️.proto",import.meta.url)).text();expect(proto).not.toContain("emblem_base64");expect(proto).toContain("uint32 width");expect(proto).toContain("uint32 height")}});
 test("Shooting drawing controls agree across the native snapshot, mutation, and diff schemas", async () => {
-  const patch = { fillColor: { value: "#A5F" }, hiddenLines: true };
+  const patch = { fillColor: { value: "#A5F" }, hiddenLines: true, outlineLines: true, outlineColor: "#0b7", outlineWidth: 3.5 };
   const mutation = await Bun.file(new URL("../../../../🧬️schema/🧬️mutations/✒️set-shot-drawing/🧬️schema/🔣️.json", import.meta.url)).json();
   const diff = await Bun.file(new URL("../../../../🧬️schema/🔺️diff/🔣️.json", import.meta.url)).json();
   const validator = ajv().addSchema(diff);
@@ -47,11 +47,25 @@ test("Shooting drawing controls agree across the native snapshot, mutation, and 
   expect(validateMutation({ mutation: "setShotDrawing", id: "", patch: { fillColor: { value: null } } })).toBe(true);
   expect(validatePatch({ drawing: patch })).toBe(true);
   expect(validatePatch({ drawing: { fillColor: { value: null } } })).toBe(true);
-  for (const bad of [{ visibleWidth: 0 }, { hiddenWidth: 65 }, { lineEasing: 11 }, { fillOpacity: -0.1 }, { fillColor: { value: "#GGG" } }]) {
+  for (const bad of [{ visibleWidth: 0 }, { hiddenWidth: 65 }, { outlineWidth: 0 }, { outlineWidth: 65 }, { outlineColor: "#GGG" }, { lineEasing: 11 }, { fillOpacity: -0.1 }, { fillColor: { value: "#GGG" } }]) {
     const invalid = { ...patch, ...bad };
     expect(() => artifact.parseShootingDrawingPatch(invalid)).toThrow();
     expect(validateMutation({ mutation: "setShotDrawing", id: "", patch: invalid })).toBe(false);
     expect(validatePatch({ drawing: invalid })).toBe(false);
+  }
+});
+
+test("Shooting drawing input vectors agree between the own parser and AJV", async () => {
+  const vectors = await Bun.file(new URL("../../../../✏️editor/🎮️commands/📷️shot/🧪️tests/🧫️fixtures/🔢️field-values.json", import.meta.url)).json();
+  const validate = ajv().compile({ $ref: artifactSchema.$id + "#/$defs/ShootingDrawingPatch" });
+  const kinds = artifactSchema.$defs.ShootingDrawingPatch.properties as Record<string, { type?: string }>;
+  for (const { field, value, accepted } of vectors.drawingCases as { field: string; value: string; accepted: boolean }[]) {
+    const kind = kinds[field]!.type;
+    const typed = kind === "boolean" && (value === "true" || value === "false") ? value === "true" : kind === "number" ? Number(value) : value;
+    const patch = { [field]: typed };
+    expect(validate(patch), `${field}=${value}`).toBe(accepted);
+    if (accepted) expect(artifact.parseShootingDrawingPatch(patch)).toMatchObject(patch);
+    else expect(() => artifact.parseShootingDrawingPatch(patch)).toThrow();
   }
 });
 
@@ -90,7 +104,7 @@ async function shootingCompleteIndependentOracle(input:Uint8Array,mode:string):P
  const child=Bun.spawn([process.execPath,"-e",script,shootingIndependentFixturePath(new URL("./🧫️fixtures/🔬️independent/🔣️.json",import.meta.url)),mode,"none"],{stdin:input,stdout:"pipe",stderr:"pipe"});
  const[output,diagnostics,status]=await Promise.all([new Response(child.stdout).arrayBuffer(),new Response(child.stderr).text(),child.exited]);if(status!==0)throw Error(diagnostics);console.error(diagnostics);return new Uint8Array(output);
 }
-test("Shooting all 222 independent SQL cells and coherent geometry edit preserve the full owner",async()=>{
+test("Shooting all independent SQL cells and coherent geometry edit preserve the full owner",async()=>{
  const original=snapshot(),expected=snapshot();expected.assets[0]!.origin[0]=binary64(8);
  const edited=await shootingCompleteIndependentOracle(await bytes(original),"edit"),actual=await restore(edited);expect(actual).toEqual(expected);
  await shootingCompleteIndependentOracle(await bytes(actual),"edited");

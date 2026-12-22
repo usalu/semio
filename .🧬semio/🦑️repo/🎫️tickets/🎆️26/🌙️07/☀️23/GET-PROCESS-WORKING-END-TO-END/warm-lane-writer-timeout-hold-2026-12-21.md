@@ -1,0 +1,9 @@
+# Warm lane writer-timeout hold
+
+`🦀️cargo/🗃️unit-cache/🧵️lane/🧱️component/🟦️.ts:49–62` acquires the lane and enters `withLaneRetentionV1`; its body sets `completed=false`, awaits the entire component callback, and in `finally` invokes `holdLaneV1(cacheRoot,lane.paths.id,Date.now())` whenever that callback fails. `withLaneRetentionV1` releases the lane only afterward (`🧵️lane/📤️retention/🟦️.ts:156–164`). Consequently a writer-headroom refusal inside the already entered component callback reaches an existing hold attempt before release. This is a general failed-body hold, not a new special case: it also applies to other failed or cancelled non-fresh lanes; fresh lanes are subsequently removed by the existing fresh-lane cleanup.
+
+`holdLaneV1` (`🧵️lane/🟦️.ts:203–211`) is best effort: it returns false if lane custody/metadata is absent or filesystem writes fail, and the component caller currently ignores the return. The image-headroom wait expiration (`💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts:25–35`) currently throws a formatted plain `Error`, not a distinct typed headroom error. No additional typed-only guard was introduced.
+
+The live component owner and the held cuts `ad0a4581cf26` and `584cc6dac4ae` have the same file SHA-256 `3dc5ea7503d026d361e7319a7e7ae5b95f4a337ce81f57120a582e5e6225cf8a`, including this hold logic (`20261221T025849498Z-67105-z4hwt5`). This proves the source in those locations, not which sealed implementation the running process actually loaded.
+
+Existing restart-hold tests run `20261221T025919484Z-67844-i1jnga`: seven passed and one failed. In `a collector plan cannot remove a lane held after it was measured`, the checks that a held lane remains protected passed; the assertion expecting removal at exact hold expiry returned false. Those tests do not directly exercise this component-owner writer timeout. No source was edited and no production run was started.

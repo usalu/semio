@@ -212,6 +212,7 @@ fn resident_brush_mesh_surface(surface_id: &str) -> World3dState {
     drive_scene_bridge(&mut state, &scene, Rect { x: 0.0, y: 0.0, w: 800.0, h: 600.0 });
     let mesh = publish_oracle_mesh_at_revision(brush_mesh_oracle(), state.session.interaction_revision);
     publish_world3d_asset_mesh_lease(&mut state.session, &mut state.interaction, &mut state.scene, &mut state.assets, URL_MESH_URL, mesh).expect("the decoded GLB publishes under the wire's mesh id");
+    sync_world3d_brush_mesh_feedback(&mut state.assets, Some(r#"{"meshResidency":0}"#));
     state
 }
 
@@ -234,6 +235,34 @@ fn drain_brush_mesh_run(state: &mut World3dState) -> Vec<ActionDescriptor> {
         actions.push(action);
     }
     actions
+}
+
+#[test]
+fn brush_mesh_announcements_require_current_surface_capability() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let _guard = BRUSH_MESH_TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let cases: serde_json::Value = serde_json::from_str(read_static("../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛑️extension-io/🧪️tests/🥽️brush-capability.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        reset_world3d_brush_mesh_registry();
+        let mut state = resident_brush_mesh_surface("capability-test");
+        sync_world3d_brush_mesh_feedback(&mut state.assets, row["interaction"].as_str());
+        let enabled = row["enabled"].as_bool().unwrap();
+        assert_eq!(world3d_brush_mesh_announce_pending(&state.scene, &state.assets), enabled, "{}", row["id"]);
+        assert_eq!(step_world3d_brush_mesh_announce(&mut state.session, &mut state.scene, &mut state.assets).is_some(), enabled, "{}", row["id"]);
+        retire_bridged_surface(&mut state);
+    }
+    reset_world3d_brush_mesh_registry();
+    let mut state = resident_brush_mesh_surface("capability-transition");
+    let first = step_world3d_brush_mesh_announce(&mut state.session, &mut state.scene, &mut state.assets).unwrap();
+    assert_eq!(brush_mesh_number(&first, "page"), Some(0));
+    sync_world3d_brush_mesh_feedback(&mut state.assets, None);
+    assert!(!world3d_brush_mesh_announce_pending(&state.scene, &state.assets));
+    assert!(state.assets.brush_mesh_run.is_none());
+    sync_world3d_brush_mesh_feedback(&mut state.assets, Some(r#"{"meshResidency":0}"#));
+    let restarted = step_world3d_brush_mesh_announce(&mut state.session, &mut state.scene, &mut state.assets).unwrap();
+    assert_eq!(brush_mesh_number(&restarted, "page"), Some(0));
+    retire_bridged_surface(&mut state);
+    reset_world3d_brush_mesh_registry();
 }
 
 /// 🥽️ LAW: a resident mesh emits exactly ONE `registerBrushMesh` per window instance per revision,

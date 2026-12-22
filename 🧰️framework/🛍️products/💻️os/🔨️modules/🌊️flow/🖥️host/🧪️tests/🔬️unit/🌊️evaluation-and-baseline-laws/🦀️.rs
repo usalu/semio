@@ -255,3 +255,9 @@ fn baseline_publication_completes_with_its_exact_quoted_grant() {
     assert!(host.baseline_publication_terminal_is_empty(), "publication must advance with its quoted resources");
     host.retire_cold().unwrap_or_else(|_| panic!("host must retire"));
 }
+
+include!("📡️numeric-law.rs");
+
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn math_oracle_output_reaches_native_canvas_preview() { assert_numeric_preview_transport(); }

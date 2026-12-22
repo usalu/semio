@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:remote-execution-worker-blob-eligibility:v1",
+  "title": "Bounded Remote Worker Blob Eligibility",
+  "definitions": {
+    "policy": {
+      "const": {
+        "maximumEntries": 4096,
+        "maximumMilliseconds": 10000,
+        "directoryBufferEntries": 16,
+        "protectionMilliseconds": 600000
+      }
+    },
+    "counter": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "status",
+    "entries",
+    "shards",
+    "eligibleBlobs",
+    "logicalBytes",
+    "observedAllocatedBytes",
+    "observedAllocationCount"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "absent",
+        "entry-limit",
+        "deadline",
+        "cancelled",
+        "unavailable",
+        "changed",
+        "counter-limit"
+      ]
+    },
+    "entries": {
+      "$ref": "#/definitions/counter"
+    },
+    "shards": {
+      "$ref": "#/definitions/counter"
+    },
+    "eligibleBlobs": {
+      "$ref": "#/definitions/counter"
+    },
+    "logicalBytes": {
+      "$ref": "#/definitions/counter"
+    },
+    "observedAllocatedBytes": {
+      "$ref": "#/definitions/counter"
+    },
+    "observedAllocationCount": {
+      "$ref": "#/definitions/counter"
+    }
+  }
+}

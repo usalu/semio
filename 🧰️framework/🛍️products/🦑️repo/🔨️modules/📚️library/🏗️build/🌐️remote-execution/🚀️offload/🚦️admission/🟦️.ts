@@ -349,11 +349,13 @@ export async function offloadGateV1(input:OffloadGateInputV1):Promise<Readonly<{
  if(input.mode==="never")return{offload:false,queue:false,reason:"never"};
  if(input.mode==="pin")return{offload:true,queue:true,reason:"pin"};
  if(input.fleetRequired)return{offload:true,queue:true,reason:"fleet-required"};
- if(await input.priorityFinal?.())return await input.workerFits(OFFLOAD_POLICY_V1.finals.waitMilliseconds)?{offload:true,queue:true,reason:"final"}:input.beyondHost?.()===true?{offload:true,queue:true,reason:"final-beyond-host"}:{offload:false,queue:false,reason:"final-wait"};
- if(input.expensive()){ 
-  if(await input.workerFits(OFFLOAD_POLICY_V1.finals.waitMilliseconds))return{offload:true,queue:true,reason:"final"};
-  return input.beyondHost?.()===true?{offload:true,queue:true,reason:"final-beyond-host"}:{offload:false,queue:false,reason:"final-wait"};
- }
+ const final=async():Promise<Readonly<{offload:boolean;queue:boolean;reason:OffloadGateReasonV1}>>=>{
+  const fits=await input.workerFits(OFFLOAD_POLICY_V1.finals.waitMilliseconds),beyond=input.beyondHost?.()===true;
+  if(fits)return{offload:true,queue:true,reason:beyond&&await input.broker()==="wait"?"final-beyond-host":"final"};
+  return beyond?{offload:true,queue:true,reason:"final-beyond-host"}:{offload:false,queue:false,reason:"final-wait"};
+ };
+ if(await input.priorityFinal?.())return final();
+ if(input.expensive())return final();
 if((await input.fleetFirst?.())?.place==="remote")return{offload:true,queue:false,reason:"fleet-first"};
  let idle:boolean|undefined;
  const fleet=async():Promise<{fleet:"idle"|"busy"}|Record<string,never>>=>{if(input.fleetIdle===undefined)return{};idle??=await input.fleetIdle();return{fleet:idle?"idle":"busy"};};

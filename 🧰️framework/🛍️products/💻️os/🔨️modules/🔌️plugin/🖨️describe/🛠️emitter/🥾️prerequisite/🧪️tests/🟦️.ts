@@ -180,10 +180,27 @@ test("language-neutral completion cases agree with an independent SQL oracle",as
  }}finally{db.close();}
 });
 
-test("the managed entry point reports only after cache custody settles",async()=>{
+test("the managed entry point holds no cache custody of its own and reports after the publisher settles",async()=>{
  const {reportDescriptorEmitterAttemptV1}=await import("../🟦️.ts"),source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("emitter.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="ensureFreshDescriptorEmitterV1")!,code=ts.transpileModule(node.getText(tree).replace("export function","function"),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,events:string[]=[];
- const bindings={console,process,randomUUID:()=>"issued-attempt",requireIssuedResourceControlInvocationV1:()=>{},readNativeCallerAuthorityV1:()=>({original:{buildMode:"prototype"}}),sameCallerCheckoutV1:()=>true,readDescriptorEmitterIntentV1:()=>({mode:"prototype",platform:"win32"}),descriptorEmitterRequestV1:()=>({}),repositoryCachePartitionRootDataV1:()=>"",reportDescriptorEmitterAttemptV1,withRepositoryCacheStoreV1:async(_w:unknown,_p:unknown,_i:unknown,_c:unknown,body:Function)=>{const result=await body({storage:{},control:{}},{signal:new AbortController().signal});events.push("custody-settled");return result;},readNativeStorageReservationPolicyV1:()=>({leaseDirectory:""}),ensureFreshDescriptorEmitterWithV1:async()=>{events.push("publisher-settled");return "built";}};
+ const bindings={console,process,randomUUID:()=>"issued-attempt",requireIssuedResourceControlInvocationV1:()=>{},readNativeCallerAuthorityV1:()=>({original:{buildMode:"prototype"}}),sameCallerCheckoutV1:()=>true,readDescriptorEmitterIntentV1:()=>({mode:"prototype",platform:"win32"}),descriptorEmitterRequestV1:()=>({}),repositoryCachePartitionRootDataV1:()=>"",reportDescriptorEmitterAttemptV1,machinePathV1:()=>"",requestedCompilerAdmissionControlV1:()=>({}),ensureFreshDescriptorEmitterWithV1:async()=>{events.push("publisher-settled");return "built";}};
  const run=new Function(...Object.keys(bindings),code+";return ensureFreshDescriptorEmitterV1;")(...Object.values(bindings));
  expect(await run("workspace",{}, {},(line:string)=>events.push(JSON.parse(line).stage))).toBe("built");
- expect(events).toEqual(["started","publisher-settled","custody-settled","complete"]);
+ expect(events).toEqual(["started","publisher-settled","complete"]);
+});
+
+test("the prerequisite is ensured without any storage image mapping held, so the rank-2 tool singleton never waits under rank 7",()=>{
+ const live=readLeaseOrderPolicyV1(authored),directory="/w/.cache/b/l/m/data",singleton=descriptorEmitterPrerequisiteResourceV1({mode:"prototype",platform:"darwin"}),mapping="native-storage-mapping:9f12";
+ const held=[{directory,resource:mapping,mode:"shared" as const,atMs:1,task:1}],request={directory,resource:singleton,mode:"exclusive" as const,nonblocking:false};
+ expect(classifyLeaseResourceV1(live,mapping).id).toBe("image-mapping");
+ expect(classifyLeaseResourceV1(live,mapping).rank).toBe(7);
+ expect(classifyLeaseResourceV1(live,singleton).rank).toBe(2);
+ expect(checkLeaseOrderV1(live,held,request)?.kind).toBe("out-of-order");
+ expect(checkLeaseOrderV1(live,[],request)).toBeUndefined();
+ const emitter=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("emitter.ts",emitter,ts.ScriptTarget.Latest,true);
+ const body=(name:string)=>tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text===name)!.getText(tree);
+ expect(body("ensureFreshDescriptorEmitterV1")).not.toContain("withRepositoryCacheStoreV1");
+ expect(body("ensureFreshDescriptorEmitterV1")).not.toContain("withRepositoryCompilerStoreV1");
+ const driver=readFileSync(new URL("../../../../🏗️build/🧩️driver-stages/🟦️.ts",import.meta.url),"utf8"),run=driver.split("async function runRepositoryComponentDriverV1")[1]!;
+ expect(run.indexOf("ensureFreshDescriptorEmitterV1(")).toBeGreaterThan(0);
+ expect(run.indexOf("ensureFreshDescriptorEmitterV1(")).toBeLessThan(run.indexOf('withRepositoryCacheStoreV1(repoRoot,"dependencies"'));
 });

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "id": "filterxml-local",
+      "date1904": false,
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "=FILTERXML(\"<r><a>hello</a></r>\",\"/r/a\")",
+            "A2": "=FILTERXML(\"<r><a>one<b>two</b></a></r>\",\"//a\")",
+            "A3": "=FILTERXML(\"<r><a id=\"\"node42\"\"/></r>\",\"/r/a/@id\")",
+            "A4": "=FILTERXML(\"<r><a>A&amp;B</a></r>\",\"/r/a\")",
+            "A5": "=FILTERXML(\"<r/>\",\"/r/missing\")",
+            "A6": "=FILTERXML(\"<r>\",\"/r\")",
+            "A7": "=FILTERXML(\"<r><r>inner</r></r>\",\"/r//r\")",
+            "A9": "=FILTERXML(\"<r/>\",\"/r//r\")"
+          }
+        }
+      ],
+      "expected": {
+        "S!A1": "hello",
+        "S!A2": "onetwo",
+        "S!A3": "node42",
+        "S!A4": "A&B",
+        "S!A5": {
+          "error": "#VALUE!"
+        },
+        "S!A6": {
+          "error": "#VALUE!"
+        },
+        "S!A7": "inner",
+        "S!A9": {
+          "error": "#VALUE!"
+        }
+      }
+    }
+  ]
+}

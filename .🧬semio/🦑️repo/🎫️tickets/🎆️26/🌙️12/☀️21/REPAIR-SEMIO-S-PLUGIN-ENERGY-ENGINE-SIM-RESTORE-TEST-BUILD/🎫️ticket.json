@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio S Plugin Energy Engine Sim Restore Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-s-plugin-energy-engine-sim-restore` (✏️s/🔌️plugins/🔋️energy/Cargo.toml) no longer compiles its tests check at revision tree-20261221T0000: E0061 this function takes 3 arguments but 2 arguments were supplied (🔨️modules/⚡️simulation/⚙️engine/🧪️sim/♻️restore/🧪️tests/🔬️unit/🦀️.rs:24). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🔋️energy/Cargo.toml --jobs 4 -p semio-s-plugin-energy-engine-curves -p semio-s-plugin-energy-engine-metrics -p semio-s-plugin-energy-engine-site -p semio-s-plugin-energy-engine-sizing -p semio-s-plugin-energy-engine-geometry -p semio-s-plugin-energy-engine-output -p semio-s-plugin-energy-engine-air-exchange -p semio-s-plugin-energy-engine-model -p semio-s-plugin-energy-engine-terminal -p semio-s-plugin-energy-engine-num -p semio-s-plugin-energy-engine-solar-thermal -p semio-s-plugin-energy-engine-hvac-topo -p semio-s-plugin-energy-engine-schedule -p semio-s-plugin-energy-engine-dispatch -p semio-s-plugin-energy-engine-error -p semio-s-plugin-energy-engine-shw -p semio-s-plugin-energy-engine-comfort -p semio-s-plugin-energy-engine-room-air -p semio-s-plugin-energy-engine-precompute -p semio-s-plugin-energy-engine-sim-restore -p semio-s-plugin-energy-engine-sim-wire -p semio-s-plugin-energy-engine-sim -p semio-s-plugin-energy-engine-sim-unit-tests -p semio-s-plugin-energy-engine-sim-retirement`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-21 04:05:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "`semio-s-plugin-energy-engine-sim-restore` (✏️s/🔌️plugins/🔋️energy/Cargo.toml) no longer compiles its tests check at revision tree-20261221T0000: E0061 this function takes 3 arguments but 2 arguments were supplied (🔨️modules/⚡️simulation/⚙️engine/🧪️sim/♻️restore/🧪️tests/🔬️unit/🦀️.rs:24). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/🔋️energy/Cargo.toml --jobs 4 -p semio-s-plugin-energy-engine-curves -p semio-s-plugin-energy-engine-metrics -p semio-s-plugin-energy-engine-site -p semio-s-plugin-energy-engine-sizing -p semio-s-plugin-energy-engine-geometry -p semio-s-plugin-energy-engine-output -p semio-s-plugin-energy-engine-air-exchange -p semio-s-plugin-energy-engine-model -p semio-s-plugin-energy-engine-terminal -p semio-s-plugin-energy-engine-num -p semio-s-plugin-energy-engine-solar-thermal -p semio-s-plugin-energy-engine-hvac-topo -p semio-s-plugin-energy-engine-schedule -p semio-s-plugin-energy-engine-dispatch -p semio-s-plugin-energy-engine-error -p semio-s-plugin-energy-engine-shw -p semio-s-plugin-energy-engine-comfort -p semio-s-plugin-energy-engine-room-air -p semio-s-plugin-energy-engine-precompute -p semio-s-plugin-energy-engine-sim-restore -p semio-s-plugin-energy-engine-sim-wire -p semio-s-plugin-energy-engine-sim -p semio-s-plugin-energy-engine-sim-unit-tests -p semio-s-plugin-energy-engine-sim-retirement`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

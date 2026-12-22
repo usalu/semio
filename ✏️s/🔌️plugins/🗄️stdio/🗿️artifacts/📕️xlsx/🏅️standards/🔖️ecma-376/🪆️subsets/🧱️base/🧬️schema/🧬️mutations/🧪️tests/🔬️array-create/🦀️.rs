@@ -15,7 +15,7 @@ async fn retained_formula_validation_charges_whitespace_before_vacancy() {
     use cell_address::array_groups::ArrayGroupStatus;
     use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
     let base = decode_xlsx(include_bytes!("../../../../🧪️tests/🧫️fixtures/🧮️array-creation/vacant.xlsx")).unwrap();
-    let payload = create_array_formula::CreateArrayFormula { worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), first_row: 2, first_col: 1, last_row: 2, last_col: 1, formula: String::new() };
+    let payload = create_array_formula::CreateArrayFormula { dynamic: false, worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), first_row: 2, first_col: 1, last_row: 2, last_col: 1, formula: String::new() };
     for (formula, valid) in [("", false), ("  ", false), ("\t\n", false), ("\u{2003}\u{a0}", false), ("\u{2003}x ", true), ("\t=1", true), ("\u{200b}", true)] {
         let payload = create_array_formula::CreateArrayFormula { formula: formula.into(), ..payload.clone() };
         let cold = recalculation::xlsx_apply_array_creation(&base, &payload);
@@ -142,7 +142,7 @@ async fn retained_row_selection_matches_cold_creation() {
             let xml = format!("<sheetData xmlns=\"{namespace}\">{rows}</sheetData>");
             let XmlNode::Element { children: replacement, .. } = xml_document_from_text(&xml).unwrap().root.unwrap() else { unreachable!() };
             *target = replacement;
-            let payload = create_array_formula::CreateArrayFormula { worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), first_row: 2, first_col: 1, last_row: 2, last_col: 1, formula: "1+1".into() };
+            let payload = create_array_formula::CreateArrayFormula { dynamic: false, worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), first_row: 2, first_col: 1, last_row: 2, last_col: 1, formula: "1+1".into() };
             let expected = recalculation::xlsx_apply_array_creation(&base, &payload).unwrap();
             if rows == "<row r=\"2\"/>" {
                 let inverse = ColdMutation::inverse(&XlsxMutation::CreateArrayFormula(payload.clone()), &base).unwrap();
@@ -230,7 +230,7 @@ async fn array_creation_matches_independent_group_and_undoes() {
         let mut base = stamp_workbook_namespaces(decode_xlsx(vacant).unwrap(), strict);
         let xml = base.part_text("xl/workbook.xml").unwrap().replace("fullCalcOnLoad=\"1\"", "fullCalcOnLoad=\"0\"");
         base.xml_parts.iter_mut().find(|part| part.path == "xl/workbook.xml").unwrap().document = xml_document_from_text(&xml).unwrap();
-        let payload = create_array_formula::CreateArrayFormula { worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, formula: "A2:A4*3".into() };
+        let payload = create_array_formula::CreateArrayFormula { dynamic: false, worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, formula: "A2:A4*3".into() };
         let operation = XlsxMutation::CreateArrayFormula(payload.clone());
         let inverse = ::semio_os_kernel::ColdMutation::inverse(&operation, &base).unwrap();
         let mut after = base.clone();
@@ -464,7 +464,7 @@ async fn array_creation_inverse_footprint_covers_calculation() {
             assert!(xml.contains("fullCalcOnLoad=\"1\""));
             let xml = xml.replace("fullCalcOnLoad=\"1\"", &format!("fullCalcOnLoad=\"{calculation}\""));
             base.xml_parts.iter_mut().find(|part| part.path == "xl/workbook.xml").unwrap().document = xml_document_from_text(&xml).unwrap();
-            let operation = XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, formula: "A2:A4*3".into() });
+            let operation = XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { dynamic: false, worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, formula: "A2:A4*3".into() });
             let inverse = ColdMutation::inverse(&operation, &base).unwrap();
             assert_eq!(inverse.len(), expected);
             assert!(matches!(inverse.last(), Some(XlsxMutation::SetArrayAnchor(_))));

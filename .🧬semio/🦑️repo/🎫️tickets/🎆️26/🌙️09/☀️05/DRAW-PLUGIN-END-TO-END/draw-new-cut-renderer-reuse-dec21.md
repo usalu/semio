@@ -1,0 +1,7 @@
+# Draw Fresh-Cut Renderer Reuse
+
+The schema-authored React prototype Draw renderer roster includes Surface, Editor and NodeGraph. `buildPreparedRendererEnginesV1` can reuse a published renderer package through `withRetainedRepositoryWasmPackageV1` only for an actually retained source cut, and that reader selects the products root using that exact cut digest. For a fresh cut the renderer build requests a compiler product with `unitCache:false`; the product key includes both source-cut digest and source-root path. Therefore unchanged renderer sources are not by themselves authority to reuse the old cut’s package or product lane. No existing cross-cut evidence-closure promotion or Draw-specific scope override was found.
+
+After the genuine guest source repair, the normal complete new capture is `repo ./📜️script.ts dev playground draw react prototype --source-cut`. A bare flag captures the new source; specifying the old full digest would replay the old guest. The standard owner prepares generated sources and the selected component/renderer closure, validates real source and publication receipts and performs ordinary eligible cache reuse. `--fresh-lane` is rejected alongside `--source-cut`. `SEMIO_OFFLOAD=never` is an existing optional local-only placement setting, not a way to waive capacity or provenance. The published emitter pin can be used only when its existing owner validates it for the newly issued cut.
+
+No estimate of rebuild time or guaranteed cross-cut cache hit is established. No build, source, artifact, process, or storage was changed.

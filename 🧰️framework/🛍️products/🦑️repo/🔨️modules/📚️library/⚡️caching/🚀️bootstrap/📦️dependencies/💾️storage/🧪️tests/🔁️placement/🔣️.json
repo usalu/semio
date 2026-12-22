@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "path": "j/2284918eb79014cc363f/node_modules",
+      "selected": false,
+      "outcome": "2284918eb79014cc363f"
+    },
+    {
+      "path": "j/2284918eb79014cc363f/w/0/node_modules",
+      "selected": false,
+      "outcome": "2284918eb79014cc363f"
+    },
+    {
+      "path": "j/f6e5a16e0151872d160f/w/8/node_modules",
+      "selected": false,
+      "outcome": "f6e5a16e0151872d160f"
+    },
+    {
+      "path": "j\\f6e5a16e0151872d160f\\w\\8\\node_modules",
+      "selected": false,
+      "outcome": "f6e5a16e0151872d160f"
+    },
+    {
+      "path": "j/2284918eb79014cc363f/node_modules",
+      "selected": true,
+      "outcome": null
+    },
+    {
+      "path": "../external/j/2284918eb79014cc363f/node_modules",
+      "selected": false,
+      "outcome": null
+    },
+    {
+      "path": "packages/j/2284918eb79014cc363f/node_modules",
+      "selected": false,
+      "outcome": null
+    },
+    {
+      "path": "j/2284918eb79014cc363f/w/01/node_modules",
+      "selected": false,
+      "outcome": null
+    },
+    {
+      "path": "j/2284918eb79014cc363f/w/../node_modules",
+      "selected": false,
+      "outcome": null
+    },
+    {
+      "path": "j/2284918eb79014cc363f/node_modules/extra",
+      "selected": false,
+      "outcome": null
+    },
+    {
+      "path": "j/2284918eb79014cc363g/node_modules",
+      "selected": false,
+      "outcome": null
+    }
+  ]
+}

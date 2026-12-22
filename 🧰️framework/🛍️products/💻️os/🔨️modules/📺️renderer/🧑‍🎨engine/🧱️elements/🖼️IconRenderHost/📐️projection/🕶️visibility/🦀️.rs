@@ -1,26 +1,29 @@
 //! 📐️ Projected depth planes and bounded line classification for SVG export.
 
-use std::{cmp::Ordering, collections::BTreeMap};
+use std::{cmp::Ordering, collections::{BTreeMap, VecDeque}};
 
 type Point = [f32; 3];
 type Line = [Point; 2];
 
-const DEPTH_TOLERANCE: f64 = 4.0 * f32::EPSILON as f64;
+const DEPTH_TOLERANCE: f64 = 64.0 * f64::EPSILON;
 const PARAMETER_TOLERANCE: f64 = 1e-12;
 const TILE_LEVELS: usize = 6;
 const STEP_TRIANGLES: usize = 32;
+const OUTLINE_OFFSET: f64 = 0.25;
+const OUTLINE_MINIMUM: f64 = 2.0;
+const FAR_DEPTH: f64 = 1.0;
 
 #[derive(Clone, Copy)]
 struct Bounds {
-    min: [f32; 2],
-    max: [f32; 2],
+    min: [f64; 2],
+    max: [f64; 2],
 }
 
 impl Bounds {
-    fn points(points: &[Point]) -> Self {
+    fn points(points: &[[f64; 3]]) -> Self {
         Self {
-            min: [0, 1].map(|axis| points.iter().map(|point| point[axis]).fold(f32::INFINITY, f32::min)),
-            max: [0, 1].map(|axis| points.iter().map(|point| point[axis]).fold(f32::NEG_INFINITY, f32::max)),
+            min: [0, 1].map(|axis| points.iter().map(|point| point[axis]).fold(f64::INFINITY, f64::min)),
+            max: [0, 1].map(|axis| points.iter().map(|point| point[axis]).fold(f64::NEG_INFINITY, f64::max)),
         }
     }
 
@@ -48,9 +51,8 @@ struct Occluder {
 }
 
 impl Occluder {
-    fn new(points: [Point; 3]) -> Option<Self> {
+    fn new(points: [[f64; 3]; 3]) -> Option<Self> {
         let bounds = Bounds::points(&points);
-        let points = points.map(|point| point.map(f64::from));
         let area = cross(points[0], points[1], points[2]);
         (area.is_finite() && area != 0.0).then_some(Self { points, bounds, area })
     }
@@ -99,11 +101,16 @@ pub struct Occluders {
 
 impl Occluders {
     pub fn new(dimensions: (u32, u32)) -> Self {
-        let max = [dimensions.0 as f32 * 0.5, dimensions.1 as f32 * 0.5];
+        let max = [dimensions.0 as f64 * 0.5, dimensions.1 as f64 * 0.5];
         Self { bounds: Bounds { min: max.map(|value| -value), max }, buckets: BTreeMap::new() }
     }
 
     pub fn insert(&mut self, points: [Point; 3]) {
+        self.insert_precise(points.map(|point| point.map(f64::from)));
+    }
+
+    /// 🎯️ Adds an occluding face without reducing projected depth precision.
+    pub fn insert_precise(&mut self, points: [[f64; 3]; 3]) {
         let Some(triangle) = Occluder::new(points) else { return };
         let mut bounds = self.bounds;
         let mut node = 0;
@@ -117,8 +124,13 @@ impl Occluders {
     }
 
     pub fn line(&self, points: Line) -> ProjectedLine {
+        self.line_precise(points.map(|point| point.map(f64::from)))
+    }
+
+    /// 🧭️ Starts a classification using double-precision projected coordinates.
+    pub fn line_precise(&self, points: [[f64; 3]; 2]) -> ProjectedLine {
         ProjectedLine {
-            points: points.map(|point| point.map(f64::from)),
+            points,
             bounds: Bounds::points(&points),
             visit: vec![TileCursor { node: 0, bounds: self.bounds, index: 0 }],
             events: BTreeMap::from([(Parameter(1.0), 0)]),
@@ -151,6 +163,20 @@ impl Occluders {
             }
         }
         line.visit.is_empty()
+    }
+
+    /// 🖍️ Starts splitting a visible span into the parts bordering the background and the rest.
+    pub fn outline(&self, points: Line) -> OutlineScan {
+        let [from, to] = points.map(|point| point.map(f64::from));
+        let delta = [to[0] - from[0], to[1] - from[1]];
+        let length = delta[0].hypot(delta[1]);
+        let sides = if length > 0.0 {
+            let normal = [-delta[1] / length * OUTLINE_OFFSET, delta[0] / length * OUTLINE_OFFSET];
+            [1.0, -1.0].map(|side| self.line_precise([from, to].map(|point| [point[0] + side * normal[0], point[1] + side * normal[1], FAR_DEPTH]))).into_iter().collect()
+        } else {
+            VecDeque::new()
+        };
+        OutlineScan { points, length, sides, events: BTreeMap::new(), covering: 0, open: None, cursor: 0.0, ready: VecDeque::new(), complete: false }
     }
 
     pub fn close_step(&mut self) -> bool {
@@ -244,6 +270,113 @@ impl ProjectedLine {
     pub fn close_step(&mut self) -> bool {
         for _ in 0..STEP_TRIANGLES {
             if self.events.pop_first().is_none() {
+                return true;
+            }
+        }
+        false
+    }
+}
+
+/// 🖍️ Incremental two-sided background test of one visible span.
+pub struct OutlineScan {
+    points: Line,
+    length: f64,
+    sides: VecDeque<ProjectedLine>,
+    events: BTreeMap<Parameter, i64>,
+    covering: i64,
+    open: Option<[f64; 2]>,
+    cursor: f64,
+    ready: VecDeque<([f64; 2], bool)>,
+    complete: bool,
+}
+
+pub enum OutlineStep {
+    Pending,
+    Segment { points: Line, outline: bool },
+    Complete,
+}
+
+impl OutlineScan {
+    pub fn next(&mut self, occluders: &Occluders) -> OutlineStep {
+        if let Some((interval, outline)) = self.ready.pop_front() {
+            let points = interval.map(|t| {
+                std::array::from_fn(|axis| (f64::from(self.points[0][axis]) + t * (f64::from(self.points[1][axis]) - f64::from(self.points[0][axis]))) as f32)
+            });
+            return OutlineStep::Segment { points, outline };
+        }
+        if let Some(side) = self.sides.front_mut() {
+            if occluders.scan_step(side) {
+                for _ in 0..STEP_TRIANGLES {
+                    if side.events.is_empty() {
+                        self.sides.pop_front();
+                        break;
+                    }
+                    if let Some(([start, end], false)) = side.interval_step() {
+                        *self.events.entry(Parameter(start)).or_default() += 1;
+                        *self.events.entry(Parameter(end)).or_default() -= 1;
+                    }
+                }
+            }
+            return OutlineStep::Pending;
+        }
+        for _ in 0..STEP_TRIANGLES {
+            let Some((Parameter(at), delta)) = self.events.pop_first() else { break };
+            let before = self.covering;
+            self.covering += delta;
+            if before == 0 && self.covering > 0 {
+                match self.open {
+                    Some([_, end]) if at - end <= PARAMETER_TOLERANCE => {}
+                    _ => {
+                        self.publish_open();
+                        self.open = Some([at, at]);
+                    }
+                }
+            } else if self.covering == 0 {
+                if let Some(open) = self.open.as_mut() {
+                    open[1] = at;
+                }
+            }
+            if !self.ready.is_empty() {
+                return OutlineStep::Pending;
+            }
+        }
+        if !self.events.is_empty() {
+            return OutlineStep::Pending;
+        }
+        if !self.complete {
+            self.complete = true;
+            self.publish_open();
+            if 1.0 - self.cursor > PARAMETER_TOLERANCE {
+                self.ready.push_back(([self.cursor, 1.0], false));
+            }
+            return OutlineStep::Pending;
+        }
+        OutlineStep::Complete
+    }
+
+    fn publish_open(&mut self) {
+        let Some([start, end]) = self.open.take() else { return };
+        let whole = start <= PARAMETER_TOLERANCE && end >= 1.0 - PARAMETER_TOLERANCE;
+        if !whole && (end - start) * self.length < OUTLINE_MINIMUM {
+            return;
+        }
+        if start - self.cursor > PARAMETER_TOLERANCE {
+            self.ready.push_back(([self.cursor, start], false));
+        }
+        self.ready.push_back(([start, end], true));
+        self.cursor = end;
+    }
+
+    pub fn close_step(&mut self) -> bool {
+        if let Some(side) = self.sides.front_mut() {
+            if side.close_step() {
+                self.sides.pop_front();
+            }
+            return false;
+        }
+        for _ in 0..STEP_TRIANGLES {
+            if self.events.pop_first().is_none() {
+                self.ready.clear();
                 return true;
             }
         }

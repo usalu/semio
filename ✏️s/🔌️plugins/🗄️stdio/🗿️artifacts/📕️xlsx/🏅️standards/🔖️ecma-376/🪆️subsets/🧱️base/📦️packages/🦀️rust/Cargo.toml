@@ -16,6 +16,8 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-stdio-xlsx-base-calculation = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-number-format = { path = "../../🧬️schema/💡️inferences/🔢️number-format/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xlsx-base-reference-work = { path = "../../✏️editor/🧮️reference-work/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xlsx-worksheet-pin = { path = "../../📌️worksheet-pin/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }

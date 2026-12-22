@@ -1,0 +1,21 @@
+{
+  "normal": [
+    "listen",
+    "hold",
+    "capacity",
+    "original:parent",
+    "signal",
+    "bind",
+    "clone",
+    "unlisten",
+    "original:bound",
+    "signal",
+    "bind",
+    "dispatch"
+  ],
+  "cancel": [
+    "listen",
+    "hold",
+    "unlisten"
+  ]
+}

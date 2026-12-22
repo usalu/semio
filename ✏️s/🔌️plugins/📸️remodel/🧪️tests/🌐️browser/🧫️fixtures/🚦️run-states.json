@@ -1,0 +1,122 @@
+[
+  {
+    "locale": "en",
+    "status": "Starting · Features (2/7) run 3",
+    "states": [
+      "started"
+    ]
+  },
+  {
+    "locale": "de",
+    "status": "Wird gestartet · Features (2/7) run 3",
+    "states": [
+      "started"
+    ]
+  },
+  {
+    "locale": "en",
+    "status": "Running · Features (2/7) run 3",
+    "states": [
+      "started",
+      "running",
+      "resumed"
+    ]
+  },
+  {
+    "locale": "de",
+    "status": "Läuft · Features (2/7) run 3",
+    "states": [
+      "started",
+      "running",
+      "resumed"
+    ]
+  },
+  {
+    "locale": "en",
+    "status": "Paused · Features (2/7) run 3",
+    "states": [
+      "paused"
+    ]
+  },
+  {
+    "locale": "de",
+    "status": "Pausiert · Features (2/7) run 3",
+    "states": [
+      "paused"
+    ]
+  },
+  {
+    "locale": "en",
+    "status": "Complete, ready to finalize · Features (2/7) run 3",
+    "states": [
+      "resumed",
+      "complete"
+    ]
+  },
+  {
+    "locale": "de",
+    "status": "Fertig, bereit zum Abschließen · Features (2/7) run 3",
+    "states": [
+      "resumed",
+      "complete"
+    ]
+  },
+  {
+    "locale": "en",
+    "status": "Finalizing · Features (2/7) run 3",
+    "states": []
+  },
+  {
+    "locale": "de",
+    "status": "Wird abgeschlossen · Features (2/7) run 3",
+    "states": []
+  },
+  {
+    "locale": "en",
+    "status": "Finalized · Features (2/7) run 3",
+    "states": [
+      "finalized"
+    ]
+  },
+  {
+    "locale": "de",
+    "status": "Abgeschlossen · Features (2/7) run 3",
+    "states": [
+      "finalized"
+    ]
+  },
+  {
+    "locale": "en",
+    "status": "Aborting · Features (2/7) run 3",
+    "states": []
+  },
+  {
+    "locale": "de",
+    "status": "Wird abgebrochen · Features (2/7) run 3",
+    "states": []
+  },
+  {
+    "locale": "en",
+    "status": "Aborted, nothing was changed · Features (2/7) run 3",
+    "states": [
+      "aborted"
+    ]
+  },
+  {
+    "locale": "de",
+    "status": "Abgebrochen, nichts wurde geändert · Features (2/7) run 3",
+    "states": [
+      "aborted"
+    ]
+  },
+  {
+    "locale": "en",
+    "status": "Failed, nothing was changed · Features (2/7) run 3",
+    "states": []
+  },
+  {
+    "locale": "de",
+    "status": "Fehlgeschlagen, nichts wurde geändert · Features (2/7) run 3",
+    "states": []
+  }
+]

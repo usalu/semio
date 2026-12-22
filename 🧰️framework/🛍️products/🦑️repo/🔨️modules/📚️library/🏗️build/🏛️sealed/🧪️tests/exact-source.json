@@ -4,25 +4,38 @@
     "exact": true,
     "captured": 12,
     "tree": "fresh",
-    "started": 10,
     "valid": true,
     "adopt": true
   },
   {
-    "name": "old capture",
+    "name": "earlier capture of unchanged source",
     "exact": true,
     "captured": 9,
     "tree": "fresh",
-    "started": 10,
     "valid": true,
-    "adopt": false
+    "adopt": true
   },
   {
     "name": "drift",
     "exact": true,
     "captured": 12,
     "tree": "stale",
-    "started": 10,
+    "valid": true,
+    "adopt": false
+  },
+  {
+    "name": "earlier capture with drift",
+    "exact": true,
+    "captured": 9,
+    "tree": "stale",
+    "valid": true,
+    "adopt": false
+  },
+  {
+    "name": "captured file gone",
+    "exact": true,
+    "captured": 12,
+    "tree": "gone",
     "valid": true,
     "adopt": false
   },
@@ -31,7 +44,6 @@
     "exact": true,
     "captured": null,
     "tree": "fresh",
-    "started": 10,
     "valid": false,
     "adopt": false
   },
@@ -40,7 +52,6 @@
     "exact": true,
     "captured": 12,
     "tree": "missing",
-    "started": 10,
     "valid": false,
     "adopt": false
   },
@@ -49,7 +60,6 @@
     "exact": false,
     "captured": 12,
     "tree": "fresh",
-    "started": 10,
     "valid": true,
     "adopt": false
   }

@@ -1,0 +1,5 @@
+# Peer Legacy Audit Status
+
+The initial read-only legacy-directory scan was cancelled by its owner after it became clear that three large peers with 561, 1,076 and 595 directories occupied all three worker slots, delaying every remaining peer, and the per-peer cap would have made two results incomplete anyway. It had completed g1-m01, g1-m02 and g1-m07 without target path candidates; partial scans are not absence evidence. The round-based audit is separately complete for the peers and limits recorded in `📝️peer-lost-audit.md`. Reorder or fairly schedule the legacy scan, report explicit coverage and never interpret unscanned directories as clean. No peer worktree was changed.
+
+A follow-up read-only probe confirmed that the `lost list` operation returns `.lost.json` metadata records with their original paths and hashes (sampled on g1-m18), and the earlier lost-round audit compared those hashes. The first five legacy directories sampled on g1-m21 had no `.lost.json`; the separate batched legacy scan searches the requested original paths in such directories. This is bounded evidence, not proof that every peer or directory has been examined.

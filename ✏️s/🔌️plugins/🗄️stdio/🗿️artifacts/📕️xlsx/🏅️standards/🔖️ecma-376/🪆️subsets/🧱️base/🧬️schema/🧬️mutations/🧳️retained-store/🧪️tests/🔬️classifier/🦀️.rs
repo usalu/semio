@@ -58,7 +58,7 @@ fn native_source_classifies_and_retires_shared_cell_routes() {
     for case in fixture["cases"].as_array().unwrap() {
         let expected = case["route"].as_str().unwrap();
         let shared_strings = case["pool"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().into()).collect();
-        let mut snapshot = build_minimal_xlsx(XlsxWorkbook {
+        let mut snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false,
             sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings,
         });
         let path = snapshot.worksheet_part_paths().into_iter().next().unwrap();

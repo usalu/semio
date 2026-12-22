@@ -64,3 +64,6 @@ fn sqlite_snapshot_codec()->Option<store::os_store::serialization::ArtifactSqlit
 }
 }
 #[cfg(test)] pub use snapshot_codec::*;
+#[cfg(test)]
+#[path="🛬️paged/🦀️.rs"]
+mod paged;

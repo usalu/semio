@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-process-owned-child",
+ "family": "wasm",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261220T1200",
+ "origin": "g1-m02",
+ "atMs": 1797813136612,
+ "digest": "a00a522fd929e1af",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_framework_process_owned_child",
+  "message": "unresolved import `crate::drive_tool`",
+  "file": "🧰️framework/🔨️modules/🏃️process/🪓️termination/capture-text.rs",
+  "line": 3
+ }
+}

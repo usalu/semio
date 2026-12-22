@@ -1,0 +1,5 @@
+# VALUETOTEXT
+
+[Microsoft documentation](https://support.microsoft.com/en-us/excel/functions/valuetotext-function) specifies concise mode 0, strict mode 1, quoted text in strict mode, and error values converted to text. The neutral fixture includes documented scalar examples, literal quote escaping, and typed errors. LibreOffice does not support the modern function in this environment (probe 20261221T050427553Z-52311-lhkgk7); independent equivalent Calc expressions verified eight expected strings (20261221T050513365Z-55539-4l2u26). A standalone harness compiled the actual implementation and checked strict quoting, error handling and invalid mode (20261221T050607307Z-59552-bhopnz); the workbook integration test remains pending. The neutral schema passed 20261221T050619226Z-60463-1s0bu7.
+
+True empty cells remain unresolved, preserving prior caches, pending an Excel oracle; empty text is supported. ARRAYTOTEXT remains outside this scalar seam because a shaped-grid interface retaining typed errors and blanks was not established.

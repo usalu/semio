@@ -105,10 +105,13 @@ message ShootingDrawing {
   double fill_opacity = 4;
   bool visible_lines = 5;
   bool hidden_lines = 6;
+  bool outline_lines = 13;
   string visible_color = 7;
   string hidden_color = 8;
+  string outline_color = 14;
   double visible_width = 9;
   double hidden_width = 10;
+  double outline_width = 15;
   double line_easing = 11;
   bool merge_lines = 12;
 }
@@ -129,10 +132,13 @@ message ShootingDrawingPatch {
   optional double fill_opacity = 4;
   optional bool visible_lines = 5;
   optional bool hidden_lines = 6;
+  optional bool outline_lines = 14;
   optional string visible_color = 7;
   optional string hidden_color = 8;
+  optional string outline_color = 15;
   optional double visible_width = 9;
   optional double hidden_width = 10;
+  optional double outline_width = 16;
   optional double line_easing = 11;
   optional bool merge_lines = 12;
   optional bool restore_absent = 13;

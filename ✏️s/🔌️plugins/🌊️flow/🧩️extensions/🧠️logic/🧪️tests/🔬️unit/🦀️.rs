@@ -1,5 +1,5 @@
 use super::*;
-use flow_extension_sdk::{build_manifest_json, evaluate_json, FlowExtensionCommand};
+use flow_extension_sdk::{build_manifest_json, evaluate_json};
 
 #[semio_framework_async_macros::async_test]
 async fn greater_compares_numbers() {
@@ -15,7 +15,7 @@ async fn greater_compares_numbers() {
 
 #[semio_framework_async_macros::async_test]
 async fn manifest_lists_logic_operators() {
-    let json = build_manifest_json("logic", "Logic", "0.1.0", &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![FlowExtensionCommand { id: "logic.showHelp".into(), title: "Logic: Show Help".into() }], vec![]);
+    let json = build_manifest_json("logic", "Logic", "0.1.0", &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
     assert!(json.contains("logic.greater"));
 }
 

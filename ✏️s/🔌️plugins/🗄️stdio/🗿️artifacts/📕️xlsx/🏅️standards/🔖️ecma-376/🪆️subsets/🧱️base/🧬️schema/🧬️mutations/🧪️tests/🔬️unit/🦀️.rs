@@ -30,7 +30,7 @@ fn viewport_revisions_match_first_physical_cell_addresses() {
     use std::collections::BTreeMap;
 
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧭️cell-address/viewport.json")).unwrap();
-    let workbook = XlsxWorkbook {
+    let workbook = XlsxWorkbook { date_1904: false,
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }],
         shared_strings: serde_json::from_value(fixture["sharedStrings"].clone()).unwrap(),
     };
@@ -221,7 +221,7 @@ async fn shared_string_mutations_apply_and_inverse() {
 
 #[semio_framework_async_macros::async_test]
 async fn removing_unreferenced_shared_string_reindexes_later_references() {
-    let mut snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook {
+    let mut snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(1) }] }],
         shared_strings: vec!["drop".into(), "keep".into()],
     });
@@ -286,7 +286,7 @@ fn assert_absorb_matches_sequential(base: &XlsxSnapshot, d1: &XlsxDiff, d2: &Xls
 /// 🧮️ One worksheet with two cells, `A1` and `B1` — cell edits address EXISTING SpreadsheetML cells.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn two_cell_base() -> XlsxSnapshot {
-    semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook {
+    semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(1.0) }, XlsxCell { row: 1, col: 1, value: XlsxCellValue::Number(2.0) }] }],
         shared_strings: vec![],
     })
@@ -371,7 +371,7 @@ async fn absorb_law() {
 //#region 🔖️CodecRetentionLaw
 #[semio_framework_async_macros::async_test]
 async fn codec_retention_law() {
-    let snap = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook {
+    let snap = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![XlsxSheet {
             name: "Sheet1".into(),
             cells: vec![
@@ -526,9 +526,9 @@ async fn kinds_match_enum_and_catalog() {
         XlsxMutation::SetCalculationProperties(calculation_properties::SetCalculationProperties { part_path: String::new(), node: None, index: None }),
         XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 1, last_col: 0, cells: Vec::new(), restore: None }),
         XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address: address(&fixture(), "Sheet1", 1, 0), formula: None, cache: None, restore: None }),
-        XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 1, last_col: 0, formula: "1".into() }),
+        XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { dynamic: false, worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 1, last_col: 0, formula: "1".into() }),
         XlsxMutation::RestoreSharedFormula(restore_shared_formula::RestoreSharedFormula { set_anchor: None, insert_anchor: None, followers: Vec::new(), members: Vec::new() }),
-        XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 1, last_col: 0, row_index: None, child_index: 0, result_revision: String::new(), formula: None }),
+        XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 1, last_col: 0, row_index: None, child_index: 0, result_revision: String::new(), formula: None, metadata_cell: None, metadata_edit: None }),
     ];
     let from_enum: Vec<&'static str> = samples.iter().map(kind_of).collect();
     assert_eq!(from_enum, KINDS, "KINDS must list every XlsxMutation variant, in declaration order");
@@ -547,7 +547,7 @@ async fn kinds_match_enum_and_catalog() {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn ordered_base() -> XlsxSnapshot {
     let cell = |row, col, value| XlsxCell { row, col, value };
-    semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook {
+    semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![
             XlsxSheet { name: "First".into(), cells: vec![cell(1, 0, XlsxCellValue::Number(1.0)), cell(1, 1, XlsxCellValue::Number(2.0)), cell(1, 2, XlsxCellValue::Number(3.0)), cell(2, 0, XlsxCellValue::Number(4.0)), cell(3, 0, XlsxCellValue::SharedString(2))] },
             XlsxSheet { name: "Middle".into(), cells: vec![cell(1, 0, XlsxCellValue::InlineString("kept".into()))] },
@@ -755,7 +755,7 @@ fn inline_text_preserves_whitespace_in_each_conformance_class() {
         let root = document.root.as_ref().unwrap();
         let text = children_of(children_of(children_of(children_of(root, "sheetData")[0], "row")[0], "c")[0], "is")[0];
         assert_eq!(attribute(children_of(text, "t")[0], "space"), case["space"].as_str(), "{} constructed cell", case["id"]);
-        let constructed = construction::stamp_workbook_namespaces(construction::build_minimal_xlsx(XlsxWorkbook { sheets: vec![sheet], shared_strings: vec![value.into()] }), strict);
+        let constructed = construction::stamp_workbook_namespaces(construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![sheet], shared_strings: vec![value.into()] }), strict);
         let root = constructed.xml_part("xl/sharedStrings.xml").unwrap().document.root.as_ref().unwrap();
         assert_eq!(attribute(children_of(children_of(root, "si")[0], "t")[0], "space"), case["space"].as_str(), "{} constructed shared string", case["id"]);
         let constructed = decode_xlsx(&encode_xlsx(&constructed).unwrap()).unwrap();

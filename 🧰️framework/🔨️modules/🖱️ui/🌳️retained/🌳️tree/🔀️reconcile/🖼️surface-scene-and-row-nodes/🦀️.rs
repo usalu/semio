@@ -2,6 +2,19 @@
 
 use super::*;
 
+/// 🖼️ Moves a verified Icon request into its matching retained scene.
+pub fn handoff_verified_icon_request_digest(node: &mut UiComponentSceneNode, expected_bytes: usize, expected_hash: u64, source: &mut Option<String>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Option<semio_framework_value::retained_clone::RetainedCloneProgress> {
+    let copied = 2 * std::mem::size_of::<String>();
+    if node.component_kind != semio_ui_declaration::ui::SurfaceKind::IconRender || grant.maximum_items < 1 || grant.maximum_copy_bytes < copied || grant.maximum_depth < 1 { return None; }
+    let scene = node.icon_render.as_mut()?;
+    let mut references = scene.lanes.iter().filter(|entry| entry.lane == "request");
+    let reference = references.next()?;
+    if references.next().is_some() || reference.bytes as usize != expected_bytes || reference.hash.len() != 16 || !reference.hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) || u64::from_str_radix(&reference.hash, 16).ok() != Some(expected_hash) || source.as_ref().is_none_or(|value| value.len() != expected_bytes) { return None; }
+    let prior = std::mem::replace(&mut scene.request_json, source.take()?);
+    *source = Some(prior);
+    Some(semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })
+}
+
 // #region reconcile
 //#region 🌳️DocumentTreeReconcile
 /// 🚚️ Moves a reader-verified JSON lane into its exact scene manifest, returning the displaced owner to the caller for paid retirement.
@@ -227,7 +240,13 @@ pub fn surface_scene_node(document: &UiDocumentTree, record: &UiNodeRecord, prop
                 node.board2d = Some(scene);
             }
         }
-        ui_contract::SurfaceKind::IconRender => node.icon_render = ui_scene::decode::<ui_scene::IconRenderScene>(props).ok(),
+        ui_contract::SurfaceKind::IconRender => {
+            if let Ok(mut scene) = ui_scene::decode::<ui_scene::IconRenderScene>(props) {
+                let declared = scene.lanes.clone();
+                merge_scene_lanes(document, record, &mut scene, &declared, |key| (key == ui_scene::ICON_RENDER_REQUEST_LANE_KEY).then_some("request"));
+                node.icon_render = Some(scene);
+            }
+        }
         ui_contract::SurfaceKind::InkCanvas => node.ink_canvas = ui_scene::decode::<ui_scene::InkCanvasScene>(props).ok(),
         ui_contract::SurfaceKind::GraphTimeline => node.graph_timeline = ui_scene::decode::<ui_scene::GraphTimelineScene>(props).ok(),
         ui_contract::SurfaceKind::BlockList => node.block_list = ui_scene::decode::<ui_scene::BlockListScene>(props).ok(),

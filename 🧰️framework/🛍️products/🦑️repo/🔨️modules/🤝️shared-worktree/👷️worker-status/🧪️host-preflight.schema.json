@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "plist",
+      "ready",
+      "allow"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "plist": {
+        "type": "string"
+      },
+      "ready": {
+        "type": "boolean"
+      },
+      "allow": {
+        "type": "boolean"
+      }
+    }
+  }
+}

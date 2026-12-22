@@ -28,6 +28,33 @@ pub struct PipeWaveResponse {
     pub compressive_strain_limit: f64,
 }
 
+/// 🌐️ Peak soil strain and curvature from the Annex B aligned travelling-wave idealization.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GroundWaveDeformation {
+    pub axial_strain: f64,
+    pub curvature_per_m: f64,
+}
+
+/// 🧮️ Applies (B.3) and (B.5) using the apparent propagation speed of each component.
+pub fn travelling_wave_ground_deformation(
+    peak_longitudinal_velocity_m_s: f64,
+    longitudinal_wave_speed_m_s: f64,
+    peak_transverse_acceleration_m_s2: f64,
+    transverse_wave_speed_m_s: f64,
+) -> Option<GroundWaveDeformation> {
+    if ![peak_longitudinal_velocity_m_s, peak_transverse_acceleration_m_s2]
+        .into_iter().all(|value| value.is_finite() && value >= 0.0)
+        || ![longitudinal_wave_speed_m_s, transverse_wave_speed_m_s]
+            .into_iter().all(|value| value.is_finite() && value > 0.0)
+    {
+        return None;
+    }
+    let axial_strain = peak_longitudinal_velocity_m_s / longitudinal_wave_speed_m_s;
+    let curvature_per_m = peak_transverse_acceleration_m_s2 / transverse_wave_speed_m_s / transverse_wave_speed_m_s;
+    (axial_strain.is_finite() && curvature_per_m.is_finite())
+        .then_some(GroundWaveDeformation { axial_strain, curvature_per_m })
+}
+
 /// 🧮 A worst-phase axial-plus-bending envelope for the Annex B perfect-bond approximation.
 pub fn bonded_pipe_wave_response(inputs: PipeWaveInput) -> Option<PipeWaveResponse> {
     let PipeWaveInput {
@@ -37,16 +64,16 @@ pub fn bonded_pipe_wave_response(inputs: PipeWaveInput) -> Option<PipeWaveRespon
         elastic_modulus_pa: modulus, available_bond_shear_pa: available,
     } = inputs;
     let limits = welded_pipe_strain_limits(radius, thickness)?;
-    if ![velocity, a_long, a_trans, available].into_iter().all(|x| x.is_finite() && x >= 0.0)
-        || ![c_long, c_trans, modulus].into_iter().all(|x| x.is_finite() && x > 0.0)
+    if ![a_long, available].into_iter().all(|x| x.is_finite() && x >= 0.0)
+        || !modulus.is_finite() || modulus <= 0.0
     {
         return None;
     }
-    let axial_strain = velocity / c_long;
-    let curvature_per_m = a_trans / c_trans / c_trans;
+    let GroundWaveDeformation { axial_strain, curvature_per_m } =
+        travelling_wave_ground_deformation(velocity, c_long, a_trans, c_trans)?;
     let required_bond_shear_pa = thickness * (a_long / c_long / c_long * modulus);
     let envelope_strain = axial_strain + curvature_per_m * radius;
-    if ![axial_strain, curvature_per_m, required_bond_shear_pa, envelope_strain].into_iter().all(f64::is_finite) {
+    if ![required_bond_shear_pa, envelope_strain].into_iter().all(f64::is_finite) {
         return None;
     }
     Some(PipeWaveResponse {

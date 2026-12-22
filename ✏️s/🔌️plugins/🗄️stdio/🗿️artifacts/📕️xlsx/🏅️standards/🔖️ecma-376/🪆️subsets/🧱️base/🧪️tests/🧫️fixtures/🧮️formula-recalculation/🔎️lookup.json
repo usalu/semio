@@ -1,0 +1,219 @@
+{
+  "cases": [
+    {
+      "id": "exact-lookup-sparse",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "red",
+            "A3": "blue",
+            "B1": 11,
+            "B3": 33,
+            "D1": "red",
+            "F1": "blue",
+            "D2": 11,
+            "F2": 33,
+            "H1": "=MATCH(\"blue\",A1:A3,0)",
+            "H2": "=VLOOKUP(\"blue\",A1:B3,2,FALSE)",
+            "H3": "=HLOOKUP(\"blue\",D1:F2,2,FALSE)",
+            "H4": "=MATCH(\"missing\",A1:A3,0)",
+            "H5": "=VLOOKUP(\"red\",A1:B3,3,FALSE)",
+            "H6": "=MATCH(\"BLUE\",A1:A3,0)",
+            "H7": "=MATCH(\"b*\",A1:A3,0)"
+          }
+        }
+      ],
+      "expected": {
+        "S!H1": 3,
+        "S!H2": 33,
+        "S!H3": 33,
+        "S!H4": {
+          "error": "#N/A"
+        },
+        "S!H5": {
+          "error": "#REF!"
+        },
+        "S!H6": 3,
+        "S!H7": 3
+      }
+    },
+    {
+      "id": "approximate-lookup",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 1,
+            "A3": 3,
+            "A4": 5,
+            "B1": 10,
+            "B3": 30,
+            "B4": 50,
+            "D1": 1,
+            "F1": 3,
+            "G1": 5,
+            "D2": 10,
+            "F2": 30,
+            "G2": 50,
+            "I1": 9,
+            "I2": 5,
+            "I3": 1,
+            "K1": "=MATCH(4,A1:A4)",
+            "K2": "=VLOOKUP(4,A1:B4,2)",
+            "K3": "=HLOOKUP(4,D1:G2,2,TRUE)",
+            "K4": "=MATCH(4,I1:I3,-1)",
+            "K5": "=MATCH(0,A1:A4,1)",
+            "K6": "=VLOOKUP(0,A1:B4,2,TRUE)"
+          }
+        }
+      ],
+      "expected": {
+        "S!K1": 3,
+        "S!K2": 30,
+        "S!K3": 30,
+        "S!K4": 2,
+        "S!K5": {
+          "error": "#N/A"
+        },
+        "S!K6": {
+          "error": "#N/A"
+        }
+      }
+    },
+    {
+      "id": "index",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 10,
+            "B1": 20,
+            "A2": 30,
+            "B2": 40,
+            "D1": "=INDEX(A1:B2,2,2)",
+            "D2": "=INDEX(A1:A2,2)",
+            "D3": "=INDEX(A1:B1,2)",
+            "D4": "=INDEX(A1:B2,3,1)",
+            "D5": "=INDEX(A1:B2,-1,1)"
+          }
+        }
+      ],
+      "expected": {
+        "S!D1": 40,
+        "S!D2": 30,
+        "S!D3": 20,
+        "S!D4": {
+          "error": "#REF!"
+        },
+        "S!D5": {
+          "error": "#VALUE!"
+        }
+      }
+    },
+    {
+      "id": "modern-lookup",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 1,
+            "A3": 3,
+            "A4": 5,
+            "B1": 10,
+            "B3": 30,
+            "B4": 50,
+            "D1": "=XMATCH(3,A1:A4)",
+            "D2": "=XMATCH(4,A1:A4,-1)",
+            "D3": "=XMATCH(4,A1:A4,1)",
+            "D4": "=XLOOKUP(3,A1:A4,B1:B4)",
+            "D5": "=XLOOKUP(9,A1:A4,B1:B4,99)",
+            "D6": "=XLOOKUP(4,A1:A4,B1:B4,99,-1)",
+            "D7": "=XMATCH(9,A1:A4)"
+          }
+        }
+      ],
+      "expected": {
+        "S!D1": 3,
+        "S!D2": 3,
+        "S!D3": 4,
+        "S!D4": 30,
+        "S!D5": 99,
+        "S!D6": 30,
+        "S!D7": {
+          "error": "#N/A"
+        }
+      }
+    },
+    {
+      "id": "reference-functions",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "D2": "=ROW()",
+            "D3": "=COLUMN()",
+            "D4": "=ROW(B3:C8)",
+            "D5": "=COLUMN(B3:C8)",
+            "D6": "=ROWS(B3:C8)",
+            "D7": "=COLUMNS(B3:C8)",
+            "D8": "=AREAS(B3:C8)",
+            "D9": "=ADDRESS(3,28)",
+            "D10": "=ADDRESS(3,28,4)",
+            "D11": "=ADDRESS(3,28,2,FALSE)",
+            "D12": "=ADDRESS(0,1)",
+            "D13": "=ROW(D2)+ROW()",
+            "D14": "=ADDRESS(3,28,1,TRUE,\"Sheet1\")",
+            "D15": "=ADDRESS(3,28,1,TRUE,\"\")"
+          }
+        }
+      ],
+      "expected": {
+        "S!D2": 2,
+        "S!D3": 4,
+        "S!D4": 3,
+        "S!D5": 2,
+        "S!D6": 6,
+        "S!D7": 2,
+        "S!D8": 1,
+        "S!D9": "$AB$3",
+        "S!D10": "AB3",
+        "S!D11": "R3C[28]",
+        "S!D12": {
+          "error": "#VALUE!"
+        },
+        "S!D13": 15,
+        "S!D14": "'Sheet1'!$AB$3",
+        "S!D15": "$AB$3"
+      }
+    },
+    {
+      "id": "binary-and-sparse",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 1,
+            "A100001": 3,
+            "A200002": 5,
+            "B1": 9,
+            "B2": 5,
+            "B3": 1,
+            "D1": "=MATCH(5,A:A,0)",
+            "D2": "=XMATCH(4,A:A,-1,2)",
+            "D3": "=XMATCH(4,A:A,1,2)",
+            "D4": "=XMATCH(4,B1:B3,-1,-2)",
+            "D5": "=XMATCH(4,B1:B3,1,-2)"
+          }
+        }
+      ],
+      "expected": {
+        "S!D1": 200002,
+        "S!D2": 100001,
+        "S!D3": 200002,
+        "S!D4": 3,
+        "S!D5": 2
+      }
+    }
+  ]
+}

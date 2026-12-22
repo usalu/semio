@@ -67,6 +67,19 @@ test("a holder records its shared ledger beside the lane before its body runs, a
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+test("a failed previous lane settlement reports its specific custody cause",async()=>{
+ const root=scratch(),cache=join(root,"u"),previous=join(root,"b","p"),next=join(root,"b","r"),reports:string[]=[],db=new Database(":memory:");
+ try{
+  const lane=await acquirePooledLaneV1(cache,{crates:["x"],quotaBytes:Number.MAX_SAFE_INTEGER});
+  await withLaneRetentionV1({lane,shared:previous,language:"en"},async()=>{});
+  const again=await acquirePooledLaneV1(cache,{crates:["x"],quotaBytes:Number.MAX_SAFE_INTEGER}),target=join(again.paths.base,"bad-binding");
+  mkdirSync(target,{recursive:true});writeFileSync(join(target,".cargo-store.json"),"{}\n");
+  let ran=false;await expect(withLaneRetentionV1({lane:again,shared:next,language:"en",report:line=>reports.push(line)},async()=>{ran=true;})).rejects.toThrow("cargo.previous-lane-custody-is-unresolved");
+  expect(ran).toBe(false);expect(existsSync(target)).toBe(true);
+  expect((db.query("select instr(?, ?) > 0 as present").get(reports.join(" "),"cargo.canonical-target-binding-required") as {present:number}).present).toBe(1);
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
+});
+
 test("the retention is a synchronous step under the claim of the trimmer: its result is a value, not a promise",()=>{
  const root=scratch();
  try{

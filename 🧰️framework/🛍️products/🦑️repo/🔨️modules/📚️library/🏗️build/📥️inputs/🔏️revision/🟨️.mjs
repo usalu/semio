@@ -33,6 +33,8 @@ export function capturePhysicalSourceTextV1(url,maximumBytes){return captureBoun
 const capturedSources=capturedPhysicalSources(decodeCapturedMetadataV1(import.meta.semioCapturedPhysicalSources),decodeCapturedMetadataV1(import.meta.semioCapturedPhysicalSourceImages));
 /** 📌️ The pinned image reader of a command that runs from an immutable implementation closure: it answers the bytes the command was admitted with, whatever the live tree holds now. */
 const capturedReader=pinnedImageReaderV1(import.meta.semioCapturedPhysicalSourceReader);
+/** 🧭️ The authenticated physical root of this captured implementation, or nothing outside a capture. */
+export const capturedPhysicalSourceRootV1=()=>capturedSources?.root;
 /** 🧊️ Offers only the digest and bounded text of the actual held Source, without consulting the mutable tree. */
 export function bindCapturedPhysicalSourceV1(root){
  if(capturedSources?.root!==root)return undefined;
@@ -124,13 +126,26 @@ export function captureBoundedSourceRevisionV1(path,maximumBytes,retainText=fals
  return captureRevisionV1(path,maximumBytes,retainText);
 }
 
+/** 🔐️ Reads a workspace Source through its admitted image only when an alternate physical root holds the same revision. */
+export function captureMatchingSourceRevisionV1(path,capturedPath,maximumBytes,retainText=false){
+ requireSourceRevisionRequestV1(path,maximumBytes,retainText);requireSourceRevisionRequestV1(capturedPath,maximumBytes,retainText);
+ return captureMatchingV1(path,capturedPath,maximumBytes,retainText);
+}
+function captureMatchingV1(path,capturedPath,maximumBytes,retainText){
+ if(!capturedSources||path===capturedPath)return captureRevisionV1(path,maximumBytes,retainText);
+ const expected=capturedSources.sources.get(capturedPath);if(!expected)return captureRevisionV1(capturedPath,maximumBytes,retainText);
+ const physical=retryOnConcurrentEditSyncV1("read",()=>capturePhysicalOnce(path,maximumBytes,false));
+ if(physical.sha256!==expected)throw staleImplementationV1("The workspace Source differs from its admitted captured Source");
+ return captureRevisionV1(capturedPath,maximumBytes,retainText);
+}
+
 /** 🧾️ Reads the bounded workspace project authority admitted to the command's source image. */
 export function captureWorkspaceProjectRevisionV1(root){
  const {basename,maximumBytes}=schemaContract.definitions.WorkspaceProject.const;
  if(typeof root!=="string"||!isAbsolute(root)||resolve(root)!==root)throw refuseBuildV1("invalid","inputs.exact-project-manifest-root-required");
- const path=join(root,basename);
- requireSourceRevisionRequestV1(path,maximumBytes,false);
- return captureRevisionV1(path,maximumBytes,true);
+ const path=join(root,basename),capturedPath=capturedSources===undefined?path:join(capturedSources.root,basename);
+ requireSourceRevisionRequestV1(path,maximumBytes,false);requireSourceRevisionRequestV1(capturedPath,maximumBytes,false);
+ return captureMatchingV1(path,capturedPath,maximumBytes,true);
 }
 
 function captureRevisionV1(path,maximumBytes,retainText){

@@ -199,7 +199,7 @@ pub async fn execute_admin_intent(
     } else {
         None
     };
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testkit"))]
     if matches!(&intent, AdminIntentV1::RevokeUserSessions { .. }) {
         if let Some(gate) = &state.live_gate {
             if gate.socket_admin_revoke_pause_enabled.load(std::sync::atomic::Ordering::Acquire) {

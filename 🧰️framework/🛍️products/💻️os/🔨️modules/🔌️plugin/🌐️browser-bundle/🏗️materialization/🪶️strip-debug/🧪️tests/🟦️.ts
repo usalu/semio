@@ -1,6 +1,8 @@
-import {readFileSync} from "node:fs";
+import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {expect,test} from "bun:test";
-import {stripWasmDebugSectionsV1, wasmTranspileInputIdentityV1} from "../🟦️.ts";
+import {stripWasmDebugSectionsV1, wasmTranspileInputIdentityV1, withDebugStrippedTranspileInputV1} from "../🟦️.ts";
 
 /** 🪶️ Target `🪶️strip-debug/🧪️tests/🟦️.ts`. The oracle is the host WebAssembly engine: the custom sections of the stripped core module, its validity, and the exported function still running. */
 const varint=(value:number)=>{const out:number[]=[];let rest=value;do{let byte=rest%128;rest=Math.floor(rest/128);if(rest)byte|=128;out.push(byte);}while(rest);return out;},section=(id:number,body:number[])=>[id,...varint(body.length),...body],custom=(name:string,payload:number[])=>section(0,[...varint(name.length),...Buffer.from(name),...payload]);
@@ -54,5 +56,33 @@ test("language-neutral binary fixtures preserve exact stripping output",()=>{
   expect(Buffer.from(output).toString("hex")).toBe(fixture.output);
   expect(output===input).toBe(fixture.unchanged);
   expect(wasmTranspileInputIdentityV1(input)).toEqual({rawBytes:input.byteLength,rawSha256:fixture.rawSha256,strippedSha256:fixture.strippedSha256});
+ }
+});
+
+test("transpilation borrows unchanged input and owns scratch only for modified bytes", async () => {
+ const directory = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "transpile-input-"));
+ const artifact = join(directory, "source.wasm");
+ const fixtures: {input: string; output: string; unchanged: boolean}[] = JSON.parse(readFileSync(new URL("./fixtures.json", import.meta.url), "utf8"));
+ try {
+  for (const fixture of fixtures) {
+   writeFileSync(artifact, Buffer.from(fixture.input, "hex"));
+   const path = await withDebugStrippedTranspileInputV1(artifact, directory, async input => {
+    expect(input === artifact).toBe(fixture.unchanged);
+    const bytes = new Uint8Array(readFileSync(input));
+    expect(Buffer.from(bytes).toString("hex")).toBe(fixture.output);
+    if (bytes[4] === 1) expect(WebAssembly.validate(bytes)).toBe(true);
+    return input;
+   });
+   expect(existsSync(path)).toBe(fixture.unchanged);
+   expect(readdirSync(directory)).toEqual(["source.wasm"]);
+   expect(readFileSync(artifact).toString("hex")).toBe(fixture.input);
+  }
+  writeFileSync(artifact, Buffer.from(fixtures[0]!.input, "hex"));
+  await expect(withDebugStrippedTranspileInputV1(artifact, directory, async () => writeFileSync(artifact, "changed"))).rejects.toThrow("Wasm transpile input changed");
+  writeFileSync(artifact, Buffer.from(fixtures[1]!.input, "hex"));
+  await expect(withDebugStrippedTranspileInputV1(artifact, directory, async () => { throw new Error("transpiler refused"); })).rejects.toThrow("transpiler refused");
+  expect(readdirSync(directory)).toEqual(["source.wasm"]);
+ } finally {
+  rmSync(directory, { recursive: true, force: true });
  }
 });

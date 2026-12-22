@@ -3,6 +3,7 @@
   "emoji": "🎮",
   "status": "open",
   "description": "Get dev wfc working for all five WFC artifact editors (bitmap, grid2d, wfc2d, grid3d, wfc3d) end to end; fall back to native tools when the shared fleet blocks.",
+  "summary": "Verified that nothing in the cache collectors covers published/ or pinned/ of the compiler image, and added a collector that retires superseded published build outputs (same owner and mode, older, unheld, newest 2 kept), wired into repo cache gc for the Cargo image areas, with schema, language-neutral fixture, Python oracle and tests (5 pass with pinned Bun).",
   "goal": "🎯runningwfc",
   "sessions": [
     "8acf6cc3-c0c8-48cf-a358-a5fdcb5d7d68"
@@ -17,6 +18,52 @@
       "checkpoint": "3d62b2ef22c562d836e27f09600a7f24fe84f5e8",
       "prompt": "Get dev wfc working for all five WFC artifact editors (bitmap, grid2d, wfc2d, grid3d, wfc3d) end to end; fall back to native tools when the shared fleet blocks.",
       "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-21 20:43:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "summary": "Verified that nothing in the cache collectors covers published/ or pinned/ of the compiler image, and added a collector that retires superseded published build outputs (same owner and mode, older, unheld, newest 2 kept), wired into repo cache gc for the Cargo image areas, with schema, language-neutral fixture, Python oracle and tests (5 pass with pinned Bun).",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📤️published-outputs/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📤️published-outputs/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📤️published-outputs/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📤️published-outputs/🧪️tests/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📤️published-outputs/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/📓️build-guide.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️19/DEV-WFC-WORKING-FOR-ALL-ARTIFACT-EDITORS/published-output-retention.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-21 20:43:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "Get wfc plugin working end to end: all five editors serve, load examples, render, solve and pass their tests. The close at 20:43 on 2026-12-21 came from a side task on cache retention and did not reflect this work; no editor was verified at that point.",
+      "llm": "opus-5-5",
+      "effort": "medium"
     }
   ]
 }

@@ -1,0 +1,5 @@
+# Normal Vite host source
+
+Normal `dev playground remodel react prototype` calls `ServeScript.run` without a received source cut. Its Vite root and contribution/config resolve from the workspace; the Vite config resolves its renderer alias from that workspace. The internally held Cargo cut binds produced components, not this live host TypeScript. Source: `🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts:84–87,132–155,181–184`; `🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts:35,48–52,151–165`.
+
+After the existing watcher opens the actual dynamic origin, observe the browser Network request for `🔁️dispatch-media-and-extension-effects/🟦️.ts` using the request URL actually imported by the host, including any Vite `/@fs/` prefix and query string. Inspect that response for `startedTypedOperationV1` and `core.awaitOperationSettle` in `applyMediaResponse`, then record URL and response digest. This checks served transformed source without inventing or seeding a URL. An actual completed 45-frame browser import is the stronger behavior witness; Vite readiness or filesystem hash alone is not.

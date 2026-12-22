@@ -1,0 +1,38 @@
+[
+  {
+    "mime": "png",
+    "width": 2,
+    "height": 2,
+    "sample": [
+      20,
+      80,
+      40,
+      120,
+      190,
+      20,
+      110,
+      255,
+      90,
+      120,
+      20,
+      220,
+      10,
+      10,
+      210,
+      60
+    ],
+    "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAGklEQVR4nGMQCdCo2CeS958hqkLkDhfXJRsANZYGKH2K/MwAAAAASUVORK5CYII="
+  },
+  {
+    "mime": "jpeg",
+    "width": 8,
+    "height": 8,
+    "sample": [
+      96,
+      96,
+      96,
+      255
+    ],
+    "uri": "data:image/jpeg;base64,/9j/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAIAAgDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AP4P/2Q=="
+  }
+]

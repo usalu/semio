@@ -1,0 +1,1 @@
+[{"name":"complete","fault":"none","accepted":true},{"name":"extra pin file","fault":"extra","accepted":false},{"name":"wrong key","fault":"key","accepted":false},{"name":"missing publication","fault":"missing","accepted":false},{"name":"wrong marker owner","fault":"owner","accepted":false}]

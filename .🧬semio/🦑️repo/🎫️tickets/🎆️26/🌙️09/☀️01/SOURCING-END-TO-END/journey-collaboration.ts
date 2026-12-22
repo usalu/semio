@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { coreReceipt } from "./journey-core-receipt.ts";
+import { verifyMountedExtensions } from "./hub-extension-receipt.ts";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import type { Response } from "playwright";
@@ -60,6 +61,20 @@ async function trustedSourcing(serve: string) {
     generationId: index.generationId,
     entry,
     moduleUrl,
+    async extensions(seat: Seat) {
+      const get = async (suffix: string, maximum: number) => {
+        const response = await seat.context.request.get(indexUrl.href + suffix, { timeout: 30_000, maxRedirects: 0 });
+        assert.equal(response.status(), 200);
+        const bytes = await response.body();
+        assert.ok(bytes.byteLength <= maximum);
+        return bytes;
+      };
+      const current = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await get("", 4 * 1024 * 1024)));
+      const claims = await verifyMountedExtensions(current, index.generationId, get);
+      const after = validateTrustedPluginModuleIndexV1(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await get("", 4 * 1024 * 1024))));
+      assert.deepEqual(after, validateTrustedPluginModuleIndexV1(current));
+      return claims;
+    },
     observe(seat: Seat) {
       let witnessed: Promise<string> | undefined;
       const observedCores = new Map<string, Promise<{ path: string; bytes: number; sha256: string }>>();
@@ -182,6 +197,7 @@ async function hubSteps(browser: Browser, language: "en" | "de") {
       }
       return { users: humans.map(human => human.email) };
     })) return;
+    if (sourcing && !await prerequisite("hub: both signed-in sessions verify published sourcing extensions", async () => ({ generationId: sourcing.generationId, publishedExtensions: await Promise.all([a, b].map(seat => sourcing.extensions(seat))) }))) return;
     if (!await prerequisite("hub: user1 creates and shares a space; user2 opens it, both see the studio", async () => {
       const name = `Presence ${language} ${Date.now() % 100000}`;
       await activate(a.page, "s-home-create-space");

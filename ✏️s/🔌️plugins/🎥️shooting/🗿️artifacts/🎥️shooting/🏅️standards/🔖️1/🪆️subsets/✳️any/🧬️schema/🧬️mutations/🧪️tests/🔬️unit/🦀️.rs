@@ -476,6 +476,9 @@ fn independent_shot_drawing_edits_and_undo_preserve_other_controls() {
     let other = set(ShootingDrawingPatch {
         fill_color: Some(ShootingAssigned::new(Some("#123".into()))),
         hidden_lines: Some(true),
+        outline_lines: Some(true),
+        outline_color: Some("#0b7".into()),
+        outline_width: Some(4.0),
         ..Default::default()
     });
     assert_eq!(ShootingMutation::parse_op(&first.print_op()).unwrap(), first);
@@ -486,6 +489,9 @@ fn independent_shot_drawing_edits_and_undo_preserve_other_controls() {
     assert_eq!(drawing.visible_width, 2.5);
     assert_eq!(drawing.fill_color.as_deref(), Some("#123"));
     assert!(drawing.hidden_lines);
+    assert!(drawing.outline_lines);
+    assert_eq!(drawing.outline_color, "#0b7");
+    assert_eq!(drawing.outline_width, 4.0);
     assert_eq!(with_both.shots[1], base.shots[1]);
 
     let undo_first = first.inverse(&base).unwrap().pop().unwrap();

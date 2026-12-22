@@ -98,6 +98,13 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   }
 
   describe("world-3d paged scene carrier", () => {
+    it("routes and reassembles a large Icon request lane", () => {
+      const request = JSON.stringify({ assetUrl: `data:model/gltf-binary;base64,${"QUJD".repeat(32_768)}`, format: "svg" });
+      const lane = surfaceKindSceneLanes("icon-render")?.[0];
+      expect(lane?.bodyKey).toBe("framework.scene.icon-render.request");
+      const assembled = surfaceKindSceneFromLanes("icon-render", { requestJson: "", lanes: [] }, new Map([[lane!.bodyKey, request]]));
+      expect(assembled.requestJson).toBe(request);
+    });
     const resourceKey = (segment: typeof resourceFixture.segments[number]) => `framework.resource.v1.${segment.owner}.${segment.digest}.${segment.bytes}`;
 
     it("authenticates addressed scene segments and publishes the exact lane only after every page", () => {

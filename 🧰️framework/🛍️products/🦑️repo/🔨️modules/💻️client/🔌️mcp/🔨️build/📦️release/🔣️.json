@@ -45,29 +45,6 @@
         "runtime": "🗜️runtime/🔣️.json"
       }
     },
-    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-    "progressCount": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
-    "authoredProgress": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["version", "stage", "sourceDigest", "planIdentity", "selectedUnits", "generated"],
-      "properties": {
-        "version": {"const": 1},
-        "stage": {"const": "authored-admitted"},
-        "sourceDigest": {"$ref": "#/definitions/digest"},
-        "planIdentity": {"$ref": "#/definitions/digest"},
-        "selectedUnits": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
-        "generated": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["units", "rustSources", "dataFiles"],
-          "properties": {
-            "units": {"$ref": "#/definitions/progressCount"},
-            "rustSources": {"$ref": "#/definitions/progressCount"},
-            "dataFiles": {"$ref": "#/definitions/progressCount"}
-          }
-        }
-      }
-    }
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
   }
 }

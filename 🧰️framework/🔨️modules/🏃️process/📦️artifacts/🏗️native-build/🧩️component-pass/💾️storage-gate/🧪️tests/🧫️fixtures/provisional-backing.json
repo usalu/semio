@@ -1,0 +1,20 @@
+{
+  "root": "/owned/root",
+  "parent": "/owned",
+  "laneDevice": "3",
+  "rootDevice": "3",
+  "parentDevice": "2",
+  "backingDevice": "2",
+  "backingInode": "19",
+  "rootInode": "11",
+  "parentInode": "12",
+  "laneInode": "13",
+  "minimumFreeBytes": 4,
+  "backingIdentity": "owned-image",
+  "mounts": [
+    {
+      "path": "/owned/root/build",
+      "device": "3"
+    }
+  ]
+}

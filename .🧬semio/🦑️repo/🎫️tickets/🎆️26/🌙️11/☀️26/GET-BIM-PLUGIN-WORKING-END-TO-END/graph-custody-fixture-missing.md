@@ -1,0 +1,5 @@
+# Graph custody fixture schema missing
+
+Live `🏗️build/📥️inputs/💾️storage/🔧️custody/🟨️.mjs` is byte-identical to retained dbbba cut (SHA-256 `7628611289394919f9ace069600c76a24c3eb5da0dfc9b990ea1482a612c2bfa`). Its 23 explicit `graphConsumerURLsV1` dependencies have one missing live path: `🏗️build/📥️inputs/💾️storage/🧪️fixture/🧬️schema/🔣️.json`. The retained file is 3006 bytes, SHA-256 `4dbfad286c99c732c0c3a785df3d5005dc62b2b8289b586fc6dcd5db2f83332e`. Its adjacent `🧫️cases.json` is identical on live and held cut, SHA-256 `1bf2ef4b73f677e9724ec77664f86b4e3003923193e2ede303046927e3f74e33`. The presence and blocks tests also import the schema directly.
+
+Of the other 22 explicit URL files, 21 match the cut and the live cache-budget `🔣️policy.json` differs. Preserve that live policy. Restoring just the schema bytes from the verified held source is the smallest coherent repair for the observed missing path, subject to confirming no concurrent recreation immediately before writing. This direct-URL inventory is not a full transitive import audit and does not prove subsequent build success. No production edit or build was made.

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "value",
+      "format",
+      "expected"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "value": {
+        "type": "number"
+      },
+      "format": {
+        "type": "string"
+      },
+      "expected": {
+        "type": "string"
+      }
+    }
+  }
+}

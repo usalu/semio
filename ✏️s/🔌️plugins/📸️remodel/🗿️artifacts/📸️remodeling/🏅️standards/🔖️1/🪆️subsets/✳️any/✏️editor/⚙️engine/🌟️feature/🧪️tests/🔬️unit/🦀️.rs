@@ -517,3 +517,27 @@ fn quadratic_refine_2d_returns_zero_offset_for_singular_hessian() {
     assert_eq!((ox, oy), (0.0, 0.0), "a perfectly flat response has a singular Hessian and should refine to a zero offset");
 }
 // #endregion 🔖️AkazeTests
+
+// #region 🔖️Orientation
+/// 🗜️ A fixture's `0x`-prefixed `f32` bit pattern.
+fn fixture_bits(value: &serde_json::Value) -> u32 {
+    u32::from_str_radix(value.as_str().expect("bit string").trim_start_matches("0x"), 16).expect("hex bits")
+}
+
+#[test]
+fn trigonometry_feeding_discrete_decisions_is_correctly_rounded_on_every_host() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧭️orientation.json")).expect("orientation fixture parses");
+    let float = |value: &serde_json::Value| f32::from_bits(fixture_bits(value));
+    for case in fixture["orientation"].as_array().expect("orientation cases") {
+        assert_eq!(centroid_orientation(float(&case["m01"]), float(&case["m10"])).to_bits(), fixture_bits(&case["angle"]), "{case}");
+    }
+    for case in fixture["steering"].as_array().expect("steering cases") {
+        let (sin, cos) = remodeling_image::patch_steering(float(&case["angle"]));
+        assert_eq!([sin.to_bits(), cos.to_bits()], [fixture_bits(&case["sin"]), fixture_bits(&case["cos"])], "{case}");
+    }
+    for case in fixture["diffusion"].as_array().expect("diffusion cases") {
+        let taus: Vec<u32> = fed_tau_schedule(float(&case["t"]), float(&case["tauMax"])).iter().map(|tau| tau.to_bits()).collect();
+        assert_eq!(taus, case["taus"].as_array().expect("tau bits").iter().map(fixture_bits).collect::<Vec<_>>(), "{case}");
+    }
+}
+// #endregion 🔖️Orientation

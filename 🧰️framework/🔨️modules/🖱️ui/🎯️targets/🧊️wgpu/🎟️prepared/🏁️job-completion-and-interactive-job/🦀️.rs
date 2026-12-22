@@ -382,12 +382,13 @@ impl PreparedRenderJob {
         let Some(input) = self.input() else {
             return self.complete(cx);
         };
-        if self.generation_is_stale(input.preview_generation, cx) || !input.permit.as_ref().is_some_and(PreparedRenderProcessPermit::matches) {
+        let preview_generation = input.preview_generation;
+        if self.generation_is_stale(preview_generation, cx) || !input.permit.as_ref().is_some_and(PreparedRenderProcessPermit::matches) {
             return self.fault_outcome("prepared render generation is stale", cx);
         }
         if let Some(producer) = self.input.as_mut().and_then(|input| input.raster_producers.front_mut()) {
             cx.consume_fuel(1);
-            let step = producer.step(cx.generation().0);
+            let step = producer.step(preview_generation);
             match step {
                 PreparedRasterProducerStep::Pending => {},
                 PreparedRasterProducerStep::Complete(upload) => {

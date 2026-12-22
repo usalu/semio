@@ -208,6 +208,8 @@ export type PluginWasmHandle = {
    * (`🔌️plugin/🧬️schema/📜️.wit`'s `request-event`). Optional only because a test double may omit
    * it; every handle `loadPluginModule` returns defines it. */
   readonly invoke?: (capability: string, request: Uint8Array | string, context?: PluginExtensionInvokeContext) => Promise<Uint8Array>;
+  /** 📦️ Queries the current actor of one mounted app instance while preserving its owned turn intake. */
+  readonly queryInstance?: (instanceId: number, capability: string, request: Uint8Array, signal: AbortSignal) => Promise<Uint8Array | undefined>;
   /** 📦️ The instance's cached document pack (ticket
    * 26/08/16/PLUGIN-DEPENDENCIES-ARTIFACT-CONTRIBUTIONS-AND-COMPOSITE-MUTATIONS, scout-1 §4) — `null`
    * before any document has been loaded/read on this instance. `TransactionCoordinator` reads this to

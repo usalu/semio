@@ -1,27 +1,10 @@
 [
-  {
-    "name": "substrate-birth.json",
-    "delta": -1,
-    "accepted": true
-  },
-  {
-    "name": "substrate-birth.json",
-    "delta": 0,
-    "accepted": true
-  },
-  {
-    "name": "substrate-birth.json",
-    "delta": 1,
-    "accepted": false
-  },
-  {
-    "name": "fixed.dmg",
-    "delta": 0,
-    "accepted": true
-  },
-  {
-    "name": "fixed.dmg",
-    "delta": 1,
-    "accepted": false
-  }
+  {"name": "custody.json", "delta": -1, "accepted": true},
+  {"name": "custody.json", "delta": 0, "accepted": true},
+  {"name": "custody.json", "delta": 1, "accepted": false},
+  {"name": "substrate-birth.json", "delta": -1, "accepted": true},
+  {"name": "substrate-birth.json", "delta": 0, "accepted": true},
+  {"name": "substrate-birth.json", "delta": 1, "accepted": false},
+  {"name": "fixed.dmg", "delta": 0, "accepted": true},
+  {"name": "fixed.dmg", "delta": 1, "accepted": false}
 ]

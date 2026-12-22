@@ -39,19 +39,46 @@
  ],
  "replace": [
   {
+   "name": "the link is the first argument",
    "plist": "<dict><key>Label</key><string>x</string><key>ProgramArguments</key><array><string>/usr/local/bin/repo</string><string>./script.ts</string></array></dict>",
    "program": "/Users/w/.local/share/semio/launcher/bin/repo",
-   "expected": "<dict><key>Label</key><string>x</string><key>ProgramArguments</key><array><string>/Users/w/.local/share/semio/launcher/bin/repo</string><string>./script.ts</string></array></dict>"
+   "expected": "<dict><key>Label</key><string>x</string><key>ProgramArguments</key><array><string>/Users/w/.local/share/semio/launcher/bin/repo</string><string>./script.ts</string></array></dict>",
+   "link": "/usr/local/bin/repo"
   },
   {
+   "name": "the first of two equal arguments, escaped",
    "plist": "<key>ProgramArguments</key><array><string>/a</string><string>/a</string></array>",
    "program": "/Users/w & co/repo",
-   "expected": "<key>ProgramArguments</key><array><string>/Users/w &amp; co/repo</string><string>/a</string></array>"
+   "expected": "<key>ProgramArguments</key><array><string>/Users/w &amp; co/repo</string><string>/a</string></array>",
+   "link": "/a"
   },
   {
+   "name": "no program arguments",
    "plist": "<dict></dict>",
    "program": "/x",
-   "expected": "<dict></dict>"
+   "expected": "<dict></dict>",
+   "link": "/usr/local/bin/repo"
+  },
+  {
+   "name": "a host program in front of the link stays",
+   "link": "/usr/local/bin/repo",
+   "program": "/Users/w/.local/share/semio/launcher/bin/repo",
+   "plist": "<key>ProgramArguments</key><array><string>/Users/w/Applications/Semio Host.app/Contents/MacOS/semio-host</string><string>/usr/local/bin/repo</string><string>./script.ts</string><string>serve</string></array>",
+   "expected": "<key>ProgramArguments</key><array><string>/Users/w/Applications/Semio Host.app/Contents/MacOS/semio-host</string><string>/Users/w/.local/share/semio/launcher/bin/repo</string><string>./script.ts</string><string>serve</string></array>"
+  },
+  {
+   "name": "the link outside the program arguments is left alone",
+   "link": "/usr/local/bin/repo",
+   "program": "/p/repo",
+   "plist": "<key>Label</key><string>/usr/local/bin/repo</string><key>ProgramArguments</key><array><string>/host</string><string>serve</string></array>",
+   "expected": "<key>Label</key><string>/usr/local/bin/repo</string><key>ProgramArguments</key><array><string>/host</string><string>serve</string></array>"
+  },
+  {
+   "name": "a program with a dollar sign is taken literally",
+   "link": "/usr/local/bin/repo",
+   "program": "/Users/$&w/repo",
+   "plist": "<key>ProgramArguments</key><array><string>/usr/local/bin/repo</string></array>",
+   "expected": "<key>ProgramArguments</key><array><string>/Users/$&amp;w/repo</string></array>"
   }
  ]
 }

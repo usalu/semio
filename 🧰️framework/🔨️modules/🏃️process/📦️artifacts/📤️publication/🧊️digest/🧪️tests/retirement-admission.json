@@ -1,0 +1,1 @@
+[{"name":"admitted","reader":false,"admit":true,"retired":true},{"name":"refused","reader":false,"admit":false,"retired":false},{"name":"live reader","reader":true,"admit":true,"retired":false}]

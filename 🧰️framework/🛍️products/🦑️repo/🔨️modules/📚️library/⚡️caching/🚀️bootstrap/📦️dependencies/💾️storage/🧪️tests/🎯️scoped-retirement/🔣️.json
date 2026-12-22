@@ -1,0 +1,63 @@
+{
+  "ownership": {
+    "version": 1,
+    "scopes": [
+      {
+        "manifest": "package.json",
+        "packages": []
+      },
+      {
+        "manifest": "s/package.json",
+        "packages": []
+      },
+      {
+        "manifest": "teaching/package.json",
+        "packages": []
+      },
+      {
+        "manifest": "hub/package.json",
+        "packages": []
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "one",
+      "selection": {
+        "kind": "scope",
+        "owner": "s"
+      },
+      "expected": [
+        ".",
+        "s"
+      ]
+    },
+    {
+      "id": "pair",
+      "selection": {
+        "kind": "scopes",
+        "owners": [
+          "s",
+          "hub"
+        ]
+      },
+      "expected": [
+        ".",
+        "hub",
+        "s"
+      ]
+    },
+    {
+      "id": "all",
+      "selection": {
+        "kind": "all"
+      },
+      "expected": [
+        ".",
+        "hub",
+        "s",
+        "teaching"
+      ]
+    }
+  ]
+}

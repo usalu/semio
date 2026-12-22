@@ -4,7 +4,7 @@
  * @see https://www.openssl.org/docs/man3.0/man1/openssl-req.html the certificate request */
 import {execFileSync} from "node:child_process";
 import {X509Certificate,randomBytes} from "node:crypto";
-import {closeSync,constants,existsSync,fstatSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {closeSync,constants,existsSync,fstatSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {homedir,hostname} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -32,34 +32,38 @@ export const subjectV1=name=>machine.subject.replace("{host}",String(name).repla
 /** 📜️ The OpenSSL configuration of the certificate: a distinguished name and the extensions of the policy (not a CA, digital signature, code signing, all critical). */
 export const certificateConfigurationV1=subject=>["[req]","distinguished_name=dn","x509_extensions=ext","prompt=no","[dn]",`CN=${subject}`,"[ext]",...machine.extensions,""].join("\n");
 
-const stateOf=source=>{
+const stateOf=paths=>{
  try{
-  const value=JSON.parse(readFileSync(source,"utf8"));
+  const value=JSON.parse(readFileSync(paths.state,"utf8"));
   return value?.version===2&&/^[0-9a-f]{40}$/u.test(value.sha1)&&typeof value.keychain==="string"?value:undefined;
  }catch{return undefined;}
 };
 
-/** Reads the published signer fingerprint without opening the password or keychain. */
+/** 🪪️ Reads the published public fingerprint from a bounded, unchanged physical state file. */
 export function readMachineSigningFingerprintV1({home=homedir(),platform=process.platform}={}){
  if(!policy.platforms.includes(platform))return undefined;
- const {state}=pathsV1(home);
+ const file=pathsV1(home).state;
+ let fd;
  try{
-  const named=lstatSync(state);
-  if(!named.isFile())return undefined;
-  const handle=openSync(state,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
-  try{
-   const matches=actual=>actual.isFile()&&actual.dev===named.dev&&actual.ino===named.ino&&actual.size===named.size&&actual.mtimeMs===named.mtimeMs&&actual.ctimeMs===named.ctimeMs;
-   if(!matches(fstatSync(handle)))return undefined;
-   const fingerprint=stateOf(handle)?.sha1;
-   return matches(lstatSync(state))?fingerprint:undefined;
-  }finally{closeSync(handle);}
- }catch{return undefined;}
+  const original=lstatSync(file);
+  if(!original.isFile()||constants.O_NOFOLLOW===undefined)return undefined;
+  fd=openSync(file,constants.O_RDONLY|constants.O_NOFOLLOW);
+  const before=fstatSync(fd),same=(a,b)=>a.isFile()&&b.isFile()&&a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ctimeMs===b.ctimeMs;
+  if(!same(original,before)||before.size<2||before.size>machine.stateMaximumBytes)return undefined;
+  const bytes=Buffer.alloc(before.size);
+  let offset=0;
+  while(offset<bytes.length){const count=readSync(fd,bytes,offset,bytes.length-offset,offset);if(!count)return undefined;offset+=count;}
+  if(!same(before,fstatSync(fd))||!same(before,lstatSync(file)))return undefined;
+  const value=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)),required=schema.definitions.State.required;
+  if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).length!==required.length||!required.every(key=>Object.hasOwn(value,key))||value.version!==policy.version||typeof value.sha1!=="string"||!/^[0-9a-f]{40}$/u.test(value.sha1)||typeof value.subject!=="string"||typeof value.keychain!=="string"||typeof value.notAfter!=="string"||!Number.isSafeInteger(value.createdAtMs))return undefined;
+  return value.sha1;
+ }catch{return undefined;}finally{if(fd!==undefined)closeSync(fd);}
 }
 
 /** 🪪️ The identity of this machine as recorded: `{sha1,keychain,password,subject,notAfter}`, `undefined` when it was never created or a part is missing. Reads three small files, runs nothing. */
 export function readMachineIdentityV1({home=homedir(),platform=process.platform}={}){
  if(!policy.platforms.includes(platform))return undefined;
- const paths=pathsV1(home),state=stateOf(paths.state);
+ const paths=pathsV1(home),state=stateOf(paths);
  if(state===undefined||!existsSync(paths.keychain))return undefined;
  try{return Object.freeze({sha1:state.sha1,keychain:paths.keychain,password:readFileSync(paths.password,"utf8").trim(),subject:state.subject,notAfter:state.notAfter});}catch{return undefined;}
 }
@@ -113,7 +117,9 @@ export async function ensureMachineIdentityV1({home=homedir(),platform=process.p
     if(done.status!==0){rmSync(paths.keychain,{force:true});return{state:"failed",reason:`security ${step[0]}: ${done.output.trim().slice(-300)}`};}
    }
    const state={version:2,sha1,subject,keychain:paths.keychain,notAfter,createdAtMs:now()},temporary=`${paths.state}.${process.pid}.tmp`;
-   writeFileSync(temporary,JSON.stringify(state)+"\n",{mode:0o600});renameSync(temporary,paths.state);
+   const record=JSON.stringify(state)+"\n";
+   if(Buffer.byteLength(record)>machine.stateMaximumBytes)throw Error("signing identity state exceeds its byte limit");
+   writeFileSync(temporary,record,{mode:0o600});renameSync(temporary,paths.state);
    writeFileSync(paths.certificate,pem,{mode:0o644});
    return{state:"created",sha1,keychain:paths.keychain,password:passphrase,subject,notAfter};
   }finally{

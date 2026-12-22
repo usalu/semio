@@ -1,0 +1,15 @@
+{
+  "targetFields": [
+    "document_id",
+    "dialect",
+    "owner",
+    "witness"
+  ],
+  "producerMethods": [
+    "advance",
+    "close_demands",
+    "close_step",
+    "release_demand"
+  ],
+  "advanceArgumentCount": 4
+}

@@ -125,7 +125,7 @@ test("binary dep-info discovery accepts only a matching Rust executable and targ
       const staged = await session.write(join(root, "receipt.json"), invocation, new Map(), join(root, "cargo-home"));
       const unit = staged.units[0]!;
       expect(unit.artifacts[0]?.sha256, row.name).toBe(hash(spec.announcedBytes));
-      expect(unit.depInfo.map(dep => dep.path), row.name).toEqual(independent ? [uplift, compiler] : [uplift]);
+      expect(unit.depInfo.map(dep => dep.path), row.name).toEqual([independent ? compiler : uplift]);
       const selected = cargoCompilerDepInfoV1(unit.depInfo, target);
       expect(selected.map(dep => dep.path), row.name).toEqual([independent ? compiler : uplift]);
       expect(selected.flatMap(cargoDepInfoResolvedSourcesV1), row.name).toEqual(independent ? [target] : [target, transitive]);

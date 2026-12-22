@@ -1,3 +1,4 @@
+import type { BrowserDocumentQueryRequest } from "@semio-tech/framework/browser-bundle/document-query";
 import { ReservationLinkedReads } from "./🔗️linked-read/🟦️.ts";
 import { ReservationOriginalReads } from "./📖️original-read/🟦️.ts";
 import { ReservationOriginalUploads } from "./📤️original-upload/🟦️.ts";
@@ -111,6 +112,7 @@ export class DocumentBrowserActorReservation {
   bindApprovalUndoIfMounted(): void { return this.hub.surfaces.bindApprovalUndoIfMounted(); }
   receiveBackbone(bytes: Uint8Array): Promise<void> { return this.hub.backbone.receiveBackbone(bytes); }
   dispatchAction(raw: BrowserActorActionRequestV1): Promise<BrowserActorActionResultV1> { return this.hub.actions.dispatchAction(raw); }
+  queryDocument(request: BrowserDocumentQueryRequest, signal: AbortSignal): Promise<string | undefined> { return this.hub.actions.queryDocument(request, signal); }
   markWitnessReplyPosted(result: BrowserActorActionResultV1): boolean { return this.hub.session.markWitnessReplyPosted(result); }
   settleWitnessAnswer(answer: WitnessAnswerV1): boolean { return this.hub.session.settleWitnessAnswer(answer); }
   cancelWitnessReceiver(owner: BrowserActorActionOwnerV1): void { this.hub.session.cancelWitnessReceiver(owner); }

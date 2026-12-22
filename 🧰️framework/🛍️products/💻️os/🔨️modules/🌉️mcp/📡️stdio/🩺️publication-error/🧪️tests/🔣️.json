@@ -1,0 +1,1 @@
+{"cases":[{"name":"nested","messages":["capture failed","cleanup failed"],"expected":"AggregateError: artifact <- Error: capture failed <- Error: cleanup failed"}]}

@@ -1,0 +1,12 @@
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+import { mkdir, rm } from "node:fs/promises";
+const root="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts";
+const {createReadyStoreWriterV1}=await import(pathToFileURL(resolve(root)).href);
+const dir=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/🗑️generated/ready-order");
+await mkdir(dir,{recursive:true});
+const data=new Map();let release,started;const paused=new Promise(r=>release=r),entered=new Promise(r=>started=r);let count=0;
+const writer=createReadyStoreWriterV1({deadlineMilliseconds:20,write:async(f,t)=>{data.set(f,t)},remove:async(f)=>{data.delete(f)},rename:async(f,t)=>{const n=++count;const value=data.get(f);if(n===1){started();await paused;}data.set(t,value);data.delete(f)}});
+const dest=dir+"/ready.json",hold=setInterval(()=>{},1000);
+writer.write(dest,"old");await entered;await new Promise(r=>setTimeout(r,40));writer.write(dest,"new");await writer.flush();const before=data.get(dest);release();await new Promise(r=>setTimeout(r,10));const after=data.get(dest);clearInterval(hold);await rm(dir,{recursive:true,force:true});
+console.log(JSON.stringify({before,after,renames:count}));if(before!=="new"||after!=="old")process.exitCode=1;

@@ -12,6 +12,7 @@ use semio_framework_value::retirement::RetireOwned;
 use std::sync::Arc;
 use semio_framework_value::{RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep}};
 use semio_framework_job::{Generation, OperationId, OriginalJobDecodeOwner, OriginalJobFixtureCaller};
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 
 /// ⚖️ What a lawful preparation published: the post snapshot, the ordered inverse rows and the cumulative physical cost.
 pub struct OneItemPreparationLaw<P, M> {
@@ -116,19 +117,37 @@ where
             report.close_turns = close_turns;
             return report;
         }
+        if owner.has_pending_receiving_recovery() {
+            let demand = owner.pending_receiving_demand().unwrap_or_default();
+            let step = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
+            let mut out = None;
+            let mut recovered = None;
+            let (_, heap) = observe(|| caller.turn_with_decoder(receiving_turn(step), &mut decoder, |cx| {
+                cx.with_native_receiving(&mut out, |control, _| {
+                    recovered = Some(control.with_retirement(step, |original| Ok::<_, ValueError>(owner.finish_receiving_recovery(body, original)))?);
+                    Ok(())
+                })?;
+                Ok(())
+            }).unwrap_or_else(|error| panic!("law close receiving failed: {error:?}")));
+            let receipt = caller.receipt();
+            assert_eq!((heap.requested_bytes, heap.released_bytes), (receipt.retained_capacity_bytes, receipt.released_bytes), "law recovery accounting disagrees with its whole-turn receipt");
+            if let Some(turn) = recovered { turn.result.unwrap_or_else(|error| panic!("law close recovery refused: {error:?}")); }
+            continue;
+        }
         let copy = owner.next_close_copy_byte_demand().unwrap();
         let quote = ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: owner.next_close_capacity_byte_demand(copy).unwrap(), maximum_release_bytes: owner.next_close_release_byte_demand().unwrap(), maximum_depth: owner.next_close_depth_demand().unwrap() };
         let (step, heap) = observe(|| {
             let mut closed = None;
-            caller.turn_with_decoder(quote.retained_grant(), &mut decoder, |cx| cx.with_original_retirement(|cx| {
+            caller.retirement_turn_with_decoder(quote.retained_grant(), &mut decoder, |cx| {
                 let grant = cx.retained_grant();
-                let Some((poll, performed)) = cx.with_original_effect(grant, |_, effect| owner.close_step(effect))? else { return Ok(false) };
+                let Some((poll, performed)) = cx.with_original_source_effect(grant, |cx, effect| cx.with_native_retirement(|control| control.with_original_close(|original| Ok::<_, ValueError>(owner.close_original_step(original, effect)))) )? else { return Ok(false) };
+                let poll = poll?;
                 let step = match poll { RetainedWorkPoll::Complete(turn) => turn.result.map_err(|failure| failure.into_value_error())?, RetainedWorkPoll::Pending { .. } => RetainedCloneStep::Progress(Default::default()) };
                 cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));
                 cx.consume_retained(step.progress())?;
                 closed = Some(step);
                 Ok(true)
-            })).unwrap_or_else(|error| panic!("law close failed: {error:?}"));
+            }).unwrap_or_else(|error| panic!("law close failed: {error:?}"));
             closed.expect("law close step")
         });
         assert!(step.progress().fits(quote.retained_grant()), "law close receipt {:?} exceeds its quote {quote:?}", step.progress());

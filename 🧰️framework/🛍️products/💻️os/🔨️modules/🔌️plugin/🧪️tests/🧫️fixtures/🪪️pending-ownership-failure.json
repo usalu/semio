@@ -1,0 +1,11 @@
+{
+  "prePublication": {
+    "pendingOwned": true,
+    "mountedOwned": false,
+    "refused": true
+  },
+  "afterOriginalRetry": {
+    "pendingOwned": false,
+    "mountedOwned": true
+  }
+}

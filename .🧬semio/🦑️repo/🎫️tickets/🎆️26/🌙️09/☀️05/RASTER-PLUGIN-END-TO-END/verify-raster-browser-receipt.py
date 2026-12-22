@@ -48,8 +48,14 @@ root = model_root / generation
 receipt = json.loads((root / "🧾️receipt.json").read_bytes())
 sources = json.loads((root / "🧾️sources.json").read_bytes())
 assert receipt["pluginId"] == "raster" and receipt["target"] == "wasm32-wasip2"
-assert sources["sourceTreeDigest"] == receipt["sourceTreeDigest"]
-recorded = dict(sources["rows"])
+source_rows = sources["rows"]
+ordered_rows = sorted(source_rows, key=lambda row: "\0".join("" if field is None else field for field in row).encode())
+encoded_rows = json.dumps(ordered_rows, ensure_ascii=False, separators=(",", ":")).encode()
+assert hashlib.sha256(encoded_rows).hexdigest() == sources["sourceTreeDigest"] == receipt["sourceTreeDigest"]
+recorded = dict(source_rows)
+assert len(recorded) == len(source_rows), "The receipt contains duplicate source paths"
+if arguments.verify_current_owners:
+    assert not any(path.startswith(".cache/w/") for path in recorded), "The receipt identifies projected Cargo paths"
 if historical:
     assert receipt["wasmSha256"] == arguments.expect_wasm_sha256
 
@@ -106,6 +112,7 @@ shared_sources = {
 if arguments.verify_current_owners:
     shared_sources.update(dict.fromkeys((
         "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs",
         "🧰️framework/🔨️modules/🗜️deflate/🚰️inflater/🦀️.rs",
         "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🦀️.rs",
         "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🗄️store-state/🦀️.rs",

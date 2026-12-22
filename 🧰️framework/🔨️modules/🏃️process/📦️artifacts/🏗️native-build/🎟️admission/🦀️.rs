@@ -1002,6 +1002,156 @@ mod terminal {
     }
 }
 
+/// 🗂️ Owns the retirement of a single compiler attempt's objects and responses.
+struct CompilerIntermediates(std::path::PathBuf);
+
+impl Drop for CompilerIntermediates {
+    fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+}
+
+impl CompilerIntermediates {
+    fn create(out: &Path, stem: &str) -> Result<Self, String> {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        for _ in 0..BOUNDED_RESPONSE_ATTEMPTS {
+            let directory = out.join(format!("sl-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+            if directory.join(format!("{stem}.rlink")).to_string_lossy().encode_utf16().count() > 256 {
+                return Err("split compiler path exceeds 256 characters".to_owned());
+            }
+            match std::fs::create_dir(&directory) {
+                Ok(()) => return Ok(Self(directory)),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(error) => return Err(format!("cannot own split compiler output: {error}")),
+            }
+        }
+        Err("cannot allocate split compiler output".to_owned())
+    }
+
+    fn arguments(&self, phase: &str, arguments: Vec<String>, response: bool) -> Result<Vec<OsString>, String> {
+        if !response { return Ok(arguments.into_iter().map(OsString::from).collect()); }
+        let path = self.0.join(phase);
+        std::fs::write(&path, arguments.join("\n")).map_err(|error| format!("cannot write split compiler arguments: {error}"))?;
+        Ok(vec![OsString::from(format!("@{}", path.display()))])
+    }
+}
+
+/// 🧩️ Compiles and links the high-memory Remodel WASI final as two separately reaped children.
+struct SplitWasiLink {
+    _intermediates: CompilerIntermediates,
+    codegen: Vec<OsString>,
+    link: Vec<OsString>,
+    rlink: std::path::PathBuf,
+}
+
+impl SplitWasiLink {
+    fn positions(unit: &Unit, text: &[String]) -> Option<(usize, usize, usize)> {
+        let (mut source, mut out_dir, mut emit) = (None, None, None);
+        let mut index = 0;
+        while let Some(argument) = text.get(index) {
+            let (flag, inline) = argument.split_once('=').filter(|(flag, _)| flag.starts_with("--")).map_or((argument.as_str(), None), |(flag, value)| (flag, Some(value)));
+            let separate = inline.is_none() && VALUED.contains(&flag);
+            let value = inline.or_else(|| separate.then(|| text.get(index + 1).map(String::as_str)).flatten());
+            match (flag, value) {
+                ("--out-dir", Some(_)) if out_dir.is_none() => out_dir = Some(index),
+                ("--emit", Some("dep-info,link")) if emit.is_none() => emit = Some(index),
+                ("--emit" | "--out-dir" | "--", _) => return None,
+                ("-Z", Some(value)) if ["no-link", "link-only", "temps-dir"].contains(&value.split('=').next().unwrap_or("")) => return None,
+                _ if ["-o", "@", "-Zno-link", "-Zlink-only", "-Ztemps-dir"].iter().any(|prefix| flag.starts_with(prefix)) => return None,
+                (_, None) if !flag.starts_with('-') && flag.ends_with(".rs") => {
+                    if absolute(flag) != unit.source || source.replace(index).is_some() { return None; }
+                }
+                _ => {}
+            }
+            index += 1 + usize::from(separate);
+        }
+        Some((source?, out_dir?, emit?))
+    }
+
+    fn prepare(unit: &Unit, args: &[OsString]) -> Result<Option<Self>, String> {
+        if unit.crate_name != "semio_hub_remodel_component" || unit.package != "semio-hub-remodel-component"
+            || unit.target != "wasm32-wasip2" || unit.crate_types != ["cdylib"] || unit.lto.as_deref() != Some("thin")
+            || !unit.emits_link
+        { return Ok(None); }
+        let text = expand_admission_arguments(args)?;
+        let Some((source, out_dir, emit)) = Self::positions(unit, &text) else { return Ok(None) };
+        if unit.out_dir.contains([',', '\r', '\n']) || !unit.extra_filename.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')) {
+            return Ok(None);
+        }
+        let stem = format!("{}{}", unit.crate_name, unit.extra_filename);
+        let out = Path::new(&unit.out_dir);
+        let intermediates = CompilerIntermediates::create(out, &stem)?;
+        let rlink = intermediates.0.join(format!("{stem}.rlink"));
+        let mut codegen = text.clone();
+        let mut link = text;
+        let mut replace = |offset: usize, flag: &str, value: &str| {
+            if codegen[offset] == flag { codegen[offset + 1] = value.to_owned(); }
+            else { codegen[offset] = format!("{flag}={value}"); }
+        };
+        replace(out_dir, "--out-dir", &intermediates.0.to_string_lossy());
+        replace(emit, "--emit", &format!("dep-info={},link={}", out.join(format!("{stem}.d")).display(), out.join(format!("{stem}.wasm")).display()));
+        link[source] = rlink.to_string_lossy().into_owned();
+        codegen.push("-Zno-link".to_owned());
+        link.push("-Zlink-only".to_owned());
+        let response = args.iter().any(|arg| arg.to_string_lossy().starts_with('@'));
+        let codegen = intermediates.arguments("c.rsp", codegen, response)?;
+        let link = intermediates.arguments("l.rsp", link, response)?;
+        Ok(Some(Self { _intermediates: intermediates, codegen, link, rlink }))
+    }
+
+    fn require_rlink(&self) -> Result<(), String> {
+        let facts = self.rlink.symlink_metadata().map_err(|error| format!("cannot open split compiler input: {error}"))?;
+        if facts.is_file() && facts.len() != 0 { Ok(()) } else { Err("split compiler input is missing or empty".to_owned()) }
+    }
+}
+
+/// 👀️ Observes one compiler child and retires its sampler before another phase can start.
+fn observe_compiler(rustc: &OsString, args: &[OsString], broker: &Arc<Broker>, stop: &impl Fn() -> Option<Stop>, rmeta_ms: &Arc<Mutex<Option<u64>>>) -> std::io::Result<Observed<Usage>> {
+    let mut command = Command::new(rustc);
+    command.args(args).env_remove("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").env_remove("SEMIO_RUSTC_UNIT_ALONE").stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::piped());
+    let finished = Arc::new(AtomicBool::new(false));
+    let mut forwarder = None;
+    let sampler = std::cell::RefCell::new(None);
+    let mut start = |child: &mut std::process::Child| {
+        let stderr = child.stderr.take().expect("piped compiler stderr");
+        let observed_rmeta = Arc::clone(rmeta_ms);
+        forwarder = Some(std::thread::spawn(move || {
+            let mut reader = BufReader::new(stderr);
+            let mut line = Vec::new();
+            let mut out = std::io::stderr();
+            while reader.read_until(b'\n', &mut line).map(|count| count > 0).unwrap_or(false) {
+                if line.starts_with(b"{\"$message_type\":\"artifact\"") && line.windows(17).any(|window| window == b"\"emit\":\"metadata\"") {
+                    if let Ok(mut slot) = observed_rmeta.lock() { slot.get_or_insert_with(now_ms); }
+                }
+                let _ = out.write_all(&line);
+                line.clear();
+            }
+        }));
+        let (broker, finished, probe) = (Arc::clone(broker), Arc::clone(&finished), ProcessProbe::of(child));
+        *sampler.borrow_mut() = Some(std::thread::spawn(move || {
+            while !finished.load(Ordering::Acquire) {
+                if broker.send(&running_progress(probe.memory())).is_err() { return; }
+                for _ in 0..10 {
+                    if finished.load(Ordering::Acquire) { return; }
+                    #[cfg(windows)]
+                    broker.observe_pipe();
+                    if broker.lost.load(Ordering::Acquire) { return; }
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+            }
+        }));
+    };
+    let stop_sampling = || {
+        finished.store(true, Ordering::Release);
+        if let Some(sampler) = sampler.take() { let _ = sampler.join(); }
+    };
+    let outcome = admitted::run_observed(command, stop, &mut start, |child| {
+        stop_sampling();
+        Ok(reap(child))
+    });
+    stop_sampling();
+    if let Some(forwarder) = forwarder { let _ = forwarder.join(); }
+    outcome
+}
+
 /// 🔏️ Admits, runs and reports one rustc unit through the broker.
 fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &Path, pass: &str, owned: Option<&owned_growth::Capability>) -> Result<ExitCode, String> {
     let owned_terminal = owned.map(|_| terminal::Guard::new()).transpose().map_err(|error| error.to_string())?;
@@ -1026,67 +1176,44 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &Path, 
     };
     let stop = || terminal.stop().or_else(|| broker.lost.load(Ordering::Acquire).then_some(Stop::Preempted));
     let start_ms = now_ms();
-    let mut command = Command::new(rustc);
-    command.args(args).env_remove("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").env_remove("SEMIO_RUSTC_UNIT_ALONE").stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::piped());
     let rmeta_ms = Arc::new(Mutex::new(None::<u64>));
-    let finished = Arc::new(AtomicBool::new(false));
-    let mut forwarder = None;
-    let sampler = std::cell::RefCell::new(None);
-    let mut start = |child: &mut std::process::Child| {
-        let stderr = child.stderr.take().expect("piped compiler stderr");
-        let observed_rmeta = Arc::clone(&rmeta_ms);
-        forwarder = Some(std::thread::spawn(move || {
-            let mut reader = BufReader::new(stderr);
-            let mut line = Vec::new();
-            let mut out = std::io::stderr();
-            while reader.read_until(b'\n', &mut line).map(|count| count > 0).unwrap_or(false) {
-                if line.starts_with(b"{\"$message_type\":\"artifact\"") && line.windows(17).any(|window| window == b"\"emit\":\"metadata\"") {
-                    if let Ok(mut slot) = observed_rmeta.lock() { slot.get_or_insert_with(now_ms); }
-                }
-                let _ = out.write_all(&line);
-                line.clear();
-            }
-        }));
-        let (broker, finished, probe) = (Arc::clone(&broker), Arc::clone(&finished), ProcessProbe::of(child));
-        *sampler.borrow_mut() = Some(std::thread::spawn(move || {
-            while !finished.load(Ordering::Acquire) {
-                if broker.send(&running_progress(probe.memory())).is_err() { return; }
-                for _ in 0..10 {
-                    if finished.load(Ordering::Acquire) { return; }
-                    #[cfg(windows)]
-                    broker.observe_pipe();
-                    if broker.lost.load(Ordering::Acquire) { return; }
-                    std::thread::sleep(Duration::from_millis(100));
-                }
-            }
-        }));
-    };
-    let stop_sampling = || {
-        finished.store(true, Ordering::Release);
-        if let Some(sampler) = sampler.take() { let _ = sampler.join(); }
-    };
-    let outcome = admitted::run_observed(command, &stop, &mut start, |child| {
-        stop_sampling();
-        Ok(reap(child))
-    });
-    stop_sampling();
-    if let Some(forwarder) = forwarder { let _ = forwarder.join(); }
+    let split = SplitWasiLink::prepare(unit, args)?;
+    let codegen = split.as_ref().map_or(args, |split| split.codegen.as_slice());
+    let outcome = observe_compiler(rustc, codegen, &broker, &stop, &rmeta_ms);
     let lost = || format!("{} ({}): compiler broker connection lost; owned compiler processes retired / Verbindung zum Compiler-Broker verloren; eigene Compiler-Prozesse beendet", unit.crate_name, unit.target);
     let status = |stop| match stop {
         Stop::Interrupt => Ok(130),
         Stop::Terminate => Ok(143),
         Stop::Preempted => Err(lost()),
     };
-    let (reason, mut usage) = match outcome.map_err(|error| format!("cannot run {}: {error}", rustc.to_string_lossy()))? {
+    let (mut reason, mut usage) = match outcome.map_err(|error| format!("cannot run {}: {error}", rustc.to_string_lossy()))? {
         Observed::BeforeStart(reason) => return status(reason).map(exit_code),
         Observed::Reaped { reason, observation } => (reason, observation),
     };
+    let mut link_error = None;
+    if let Some(split) = split.as_ref().filter(|_| reason.is_none() && usage.exit == 0) {
+        let link = split.require_rlink().and_then(|()|
+            observe_compiler(rustc, &split.link, &broker, &stop, &rmeta_ms).map_err(|error| format!("cannot link split compiler unit: {error}"))
+        );
+        match link {
+            Ok(Observed::BeforeStart(stop)) => reason = Some(stop),
+            Ok(Observed::Reaped { reason: stop, observation }) => {
+                reason = stop;
+                usage.exit = observation.exit;
+                usage.peak_rss = usage.peak_rss.max(observation.peak_rss);
+                usage.user_ms = usage.user_ms.saturating_add(observation.user_ms);
+                usage.sys_ms = usage.sys_ms.saturating_add(observation.sys_ms);
+            }
+            Err(error) => { usage.exit = 1; link_error = Some(error); }
+        }
+    }
     if let Some(reason) = reason { usage.exit = status(reason)?; }
     if broker.lost.load(Ordering::Acquire) && reason.is_none() { return Err(lost()); }
     let end_ms = now_ms();
     let rmeta = rmeta_ms.lock().ok().and_then(|slot| *slot).map(|at| at.to_string()).unwrap_or_else(|| "null".to_string());
     let report = broker.send(&format!("{{\"v\":1,\"op\":\"done\",\"exit\":{},\"peakRssBytes\":{},\"userMs\":{},\"sysMs\":{},\"startMs\":{},\"endMs\":{},\"rmetaMs\":{}}}\n", usage.exit, usage.peak_rss, usage.user_ms, usage.sys_ms, start_ms, end_ms, rmeta));
     if reason.is_none() { report.map_err(|error| format!("broker report failed: {error}"))?; }
+    if let Some(error) = link_error { return Err(error); }
     Ok(exit_code(usage.exit))
 }
 
@@ -1171,6 +1298,8 @@ mod tests {
     #[test]
     fn private_selector_matches_the_authored_delivery_protocol() {
         let selector = super::owned_growth::reserved_argument().expect("closed protocol");
+        let schema = include_str!("🔖️owned-growth/🔌️delivery/🧬️schema/🔣️.json");
+        assert!(schema.contains(&format!("\"argument\": \"{selector}\"")));
         assert!(super::is_owned_compiler_selector(std::ffi::OsStr::new(selector)));
         assert!(!super::is_owned_compiler_selector(std::ffi::OsStr::new("--semio-owned-compiler-v1x")));
         assert!(!super::is_owned_compiler_selector(std::ffi::OsStr::new("rustc")));

@@ -42,3 +42,28 @@ test("a caller without reconciliation still refuses a real storage shortfall", a
   await expect(admitPassStorageV1({ pass: "test", predictedBytes: 8 * GiB, measured: true, reserveBytes: 2 * GiB, headroom: () => 4 * GiB, running: () => [], settled: () => [], hold: () => { held = true; }, check: () => {}, log: () => {}, now: () => 0, sleep: async () => {} })).rejects.toBeInstanceOf(NativeBuildStorageShortfallV1);
   expect(held).toBe(false);
 });
+
+
+test("reconciliation respects other mounts and cancellation", async () => {
+  let probes = 0, held = false, cancelled = false;
+  const availability = createStorageAvailabilityV1({ platform: "darwin", now: () => 0, observe: () => ({ rootBytes: 4 * GiB, hostBytes: 20 * GiB, device: "image", mounted: true }), probe: () => { probes++; return 16 * GiB; } });
+  const base = { pass: "test", predictedBytes: 8 * GiB, measured: true, reserveBytes: 2 * GiB, headroom: () => Math.min(availability.read(), 9 * GiB), running: () => [], settled: () => [], reconcile: availability.reconcile, hold: () => { held = true; }, check: () => { if (cancelled) throw Error("cancelled"); }, log: () => {}, now: () => 0, sleep: async () => {} };
+  await expect(admitPassStorageV1(base)).rejects.toBeInstanceOf(NativeBuildStorageShortfallV1);
+  expect(probes).toBe(1); expect(held).toBe(false);
+  cancelled = true;
+  await expect(admitPassStorageV1({ ...base, headroom: () => 4 * GiB })).rejects.toThrow("cancelled");
+  expect(probes).toBe(1); expect(held).toBe(false);
+});
+
+test("an admitted gate does not probe or reclaim", async () => {
+  let probes = 0, reclaims = 0;
+  await admitPassStorageV1({ pass: "test", predictedBytes: 8 * GiB, measured: true, reserveBytes: 2 * GiB, headroom: () => 10 * GiB, running: () => [], settled: () => [], reconcile: () => { probes++; }, reclaim: async () => { reclaims++; }, check: () => {}, log: () => {}, now: () => 0, sleep: async () => {} });
+  expect(probes).toBe(0); expect(reclaims).toBe(0);
+});
+
+
+test("cancellation after reconciliation cannot admit a pass", async () => {
+  let cancelled = false, held = false;
+  await expect(admitPassStorageV1({ pass: "test", predictedBytes: 8 * GiB, measured: true, reserveBytes: 2 * GiB, headroom: () => cancelled ? 16 * GiB : 4 * GiB, running: () => [], settled: () => [], reconcile: () => { cancelled = true; }, hold: () => { held = true; }, check: () => { if (cancelled) throw Error("cancelled"); }, log: () => {}, now: () => 0, sleep: async () => {} })).rejects.toThrow("cancelled");
+  expect(held).toBe(false);
+});

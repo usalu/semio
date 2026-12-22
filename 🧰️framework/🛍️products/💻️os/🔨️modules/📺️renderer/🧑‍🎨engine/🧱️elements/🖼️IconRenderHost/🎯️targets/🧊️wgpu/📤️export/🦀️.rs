@@ -11,6 +11,9 @@ pub mod request;
 mod png;
 #[path = "🧊️gpu/🦀️.rs"]
 mod gpu;
+#[path = "🎬️scene/📦️asset-source/🦀️.rs"]
+mod asset_source;
+pub use asset_source::IconExportAssetInput;
 #[path = "🎬️scene/🦀️.rs"]
 mod scene;
 #[path = "📐️svg/🦀️.rs"]

@@ -2,7 +2,7 @@
 
 use semio_framework_value_derive::{FromValue, ToValue};
 
-#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslReceiving)]
 #[value(rename_all = "camelCase")]
 #[dsl(layout = "lines")]
 #[artifact(id = "s.remodel.remodeling.reportwindowconfig", extension = "remodelingreportwindowcfg")]
@@ -11,7 +11,7 @@ pub struct RemodelingReportWindowConfig {
 }
 impl Default for RemodelingReportWindowConfig { fn default() -> Self { Self { report_table: "frames".into() } } }
 
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "kebab-case")]
 pub enum RemodelingReportWindowConfigMutation { SetReportTable { report_table: String } }
@@ -90,10 +90,28 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Remod
 
 
 }
+impl store::os_store::codec_registry::native_snapshot::OriginalArtifactPackReceiving for RemodelingReportWindowConfig {
+    type Receiving = store::os_store::codec_registry::native_snapshot::OriginalSnapshotRecordReceiving<Self>;
+    fn original_pack_birth_demand() -> semio_framework_value::RetirementDemand { semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Self::Receiving>(), depth: 1, ..Default::default() } }
+    fn admit_original_pack(source: &[u8], limits: protocol::PackLimits, native: &semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant) -> Result<Option<(Self::Receiving, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+        Self::Receiving::admit(source, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), limits, native, grant)
+    }
+}
 impl store::ConfigRecord for RemodelingReportWindowConfig {}
 impl protocol::OpText for RemodelingReportWindowConfigMutation { fn print_op(&self) -> String { semio_framework_pack_json::to_json_string(self) } fn parse_op(line: &str) -> Result<Self, semio_framework_diagnostic::TextError> { semio_framework_pack_json::from_json_str(line, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| semio_framework_diagnostic::TextError::from_value_error(error, semio_framework_diagnostic::TextSpan::at(1, 1))) } }
 impl protocol::OpBinary for RemodelingReportWindowConfigMutation { fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> { Ok(protocol::os_pack::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(self))) } fn decode_op(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> { let value = protocol::os_pack::pack_rt::decode_wire_value(bytes).map_err(|error| protocol::ProtocolError::Malformed { what: "window config operation", offset: 0, detail: error.to_string() })?; semio_framework_value::FromValue::from_value(value).map_err(|error: semio_framework_value::ValueError| protocol::ProtocolError::Malformed { what: "window config operation", offset: 0, detail: error.to_string() }) } }
-semio_os_kernel::original_pack_value_operation_receiving!(RemodelingReportWindowConfigMutation);
+impl store::os_store::ArtifactOperationTargets for RemodelingReportWindowConfigMutation {
+    fn len(&self) -> usize { 1 }
+    fn segment_len(&self, index: usize) -> Result<usize, semio_framework_value::ValueError> {
+        if index == 0 { Ok(b"reportTable".len()) } else { Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "Window target ordinal is absent")) }
+    }
+    fn read_segment(&self, index: usize, offset: usize, output: &mut [u8]) -> Result<usize, semio_framework_value::ValueError> {
+        let target = b"reportTable";
+        if index != 0 || offset > target.len() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "Window target ordinal is absent")); }
+        let source = &target[offset..]; let count = source.len().min(output.len()); output[..count].copy_from_slice(&source[..count]); Ok(count)
+    }
+}
+semio_os_kernel::original_pack_value_operation_receiving!(RemodelingReportWindowConfigMutation, raw);
 impl semio_plugin::app::WindowConfigApplyMutation<RemodelingReportWindowConfig> for RemodelingReportWindowConfigMutation {
     fn exchange(self, post: &mut RemodelingReportWindowConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {
         Ok(match self {
@@ -121,7 +139,7 @@ impl semio_plugin::WindowConfigOwner for RemodelingReportWindowConfigOwner {
     }
 
     fn native_operation_wire() -> store::os_store::ArtifactOperationWire<Self::Mutation> {
-        store::os_store::original_edit::with_original_edit_message(store::os_store::ArtifactOperationWire::canonical().with_original_receiving().with_original_target(|operation| Some(operation)))
+        store::os_store::original_edit::with_original_edit_message(store::os_store::ArtifactOperationWire::canonical().with_original_wire_value_receiving().with_original_target(|operation| Some(operation)))
     }
 
     fn store_disposer_birth() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { semio_plugin::bounded_window_config_store_disposer_birth::<Self>() }

@@ -9,9 +9,9 @@ export type OutboundMessage =
   /** 🎞️ Asks the worker for the guest trace of one recording activation (`semio.plugin.guest-trace/v1`), answered before the actor's turn lane. */
   | { readonly kind: "guest-trace"; readonly requestId: string; readonly actorId: string }
   | { readonly kind: "turn"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly events: readonly ShardEventEnvelope[]; readonly commandPage?: ShardCommandIngressPage; readonly budget: ShardBudget; readonly batched?: boolean; readonly postedAtEpochMs?: number }
-  | { readonly kind: "startJob"; readonly requestId: string; readonly actorId: string; readonly job: bigint; readonly jobKind: string; readonly input: Uint8Array }
-  | { readonly kind: "stepJob"; readonly requestId: string; readonly actorId: string; readonly job: bigint; readonly budget: ShardJobBudget }
-  | { readonly kind: "cancelJob"; readonly requestId: string; readonly actorId: string; readonly job: bigint }
+  | { readonly kind: "startJob"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly job: bigint; readonly jobKind: string; readonly input: Uint8Array }
+  | { readonly kind: "stepJob"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly job: bigint; readonly budget: ShardJobBudget }
+  | { readonly kind: "cancelJob"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly job: bigint }
   | { readonly kind: "takeSegmentedDownloadChunk"; readonly requestId: string; readonly actorId: string; readonly instanceId: number; readonly operationId: bigint }
   | { readonly kind: "checkpoint"; readonly requestId: string; readonly actorId: string }
   | { readonly kind: "restore"; readonly requestId: string; readonly actorId: string; readonly state: Uint8Array }

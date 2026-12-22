@@ -8,7 +8,7 @@ import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/
 import {createFleetRegistryV1,readFleetMachineV1,verifyFleetDocumentV1} from "../../../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {publishBuiltArtifactsV1,readBuiltArtifactsManifestV1,shareBuiltArtifactsV1,type BuiltArtifactsManifestV1,type BuiltArtifactsPublicationV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts";
 import {type FleetFetchContextV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
-import {GREEN_GENERATION_POLICY_V1 as P,greenPayloadArtifactsV1,greenPayloadIdentityV1,greenExclusionTextV1,greenExclusionsV1,greenPayloadPresentV1,greenPublishV1,greenReceiptOfBuildV1,greenReceiptsV1,greenSelectV1,greenSignV1,greenTextV1,greenTripleV1,greenVerifiedV1,type GreenReceiptV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
+import {GREEN_GENERATION_POLICY_V1 as P,greenInstallSourcePolicyV1,greenPayloadArtifactsV1,greenPayloadIdentityV1,greenExclusionTextV1,greenExclusionsV1,greenPayloadPresentV1,greenPublishV1,greenReceiptOfBuildV1,greenReceiptsV1,greenSelectV1,greenSignV1,greenTextV1,greenTripleV1,greenVerifiedV1,type GreenReceiptV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {GREEN_CONTRACTS_V1,greenContractDocumentsV1,greenContractsV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
 import {greenAcceptedDigestsV1,greenWitnessesWriteV1,type GreenWitnessV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🧾️witness/🟦️.ts";
 import {type SetupHostV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts";
@@ -128,20 +128,21 @@ export type GreenAdoptionV1=Readonly<{state:"adopted"|"current"|"build";receipt?
  * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts */
 export async function adoptGreenRepoReleaseV1(options:Readonly<{binary:string;publication:BuiltArtifactsPublicationV1;context:FleetFetchContextV1;home:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number;stale?:boolean;source?:string;check?:()=>void;smoke?:(binary:string)=>boolean;verifyArtifact?:(base:string,executables:readonly string[])=>boolean}>):Promise<GreenAdoptionV1>{
  const environment=options.environment??process.env,say=options.say??((line:string)=>console.log(line)),check=options.check??(()=>{}),smoke=options.smoke??greenSmokeV1;
+ const unavailable=(triple:string,reason:string)=>say(greenTextV1(options.source===P.sourceGreenOnly?"greenOnlyRefused":"build",{triple,reason},environment));
  const triple=greenTripleV1(options.host),root=options.context.root,output=dirname(options.binary);
- if(triple===undefined||options.context.storeRoot===undefined||root===undefined){const reason=triple===undefined?"no host class":"no fleet store";say(greenTextV1("build",{triple:triple??"?",reason},environment));return {state:"build",reason};}
+ if(triple===undefined||options.context.storeRoot===undefined||root===undefined){const reason=triple===undefined?"no host class":"no fleet store";unavailable(triple??"?",reason);return {state:"build",reason};}
  const contracts=greenContractsV1(root);
- if(contracts===undefined){const reason="noContracts";say(greenTextV1("build",{triple,reason},environment));return {state:"build",reason};}
+ if(contracts===undefined){const reason="noContracts";unavailable(triple,reason);return {state:"build",reason};}
  if(options.stale===true)say(greenTextV1("heal",{},environment));
  const receipts=greenReceiptsV1(options.context.storeRoot,triple),verified=await greenVerifiedV1(greenRegistryVerifyV1({root,storeRoot:options.context.storeRoot,environment}),receipts),installed=greenInstalledV1(options.home,environment);
  const select=(waive:readonly "incompatible"[])=>({receipts,verified,triple,...installed===undefined?{}:{installedBinary:installed.binary,...installed.release===undefined?{}:{installedRelease:installed.release}},...options.stale===true?{installedStale:true}:{},need:{contracts,accepts:greenAcceptedDigestsV1({root,storeRoot:options.context.storeRoot,triple,receipts,need:contracts})},nowMs:options.nowMs??Date.now(),waive});
  let decision=greenSelectV1(select([])),input=select([]);
  const exclusions=()=>{for(const row of greenExclusionsV1(input).slice(0,P.maximumExclusionLines))say(greenExclusionTextV1(row,environment));};
- if(decision.action==="build"&&decision.reason==="incompatible"&&options.source===P.sourceAdopt){
+ if(decision.action==="build"&&decision.reason==="incompatible"&&greenInstallSourcePolicyV1(options.source??"").waive){
   const waived=select(["incompatible"]),fallback=greenSelectV1(waived);
   if(fallback.action!=="build"){exclusions();say(greenTextV1("fallback",{triple},environment));decision=fallback;input=waived;}
  }
- if(decision.action==="build"){exclusions();say(greenTextV1("build",{triple,reason:decision.reason!},environment));return {state:"build",reason:decision.reason!};}
+ if(decision.action==="build"){exclusions();unavailable(triple,decision.reason!);return {state:"build",reason:decision.reason!};}
  for(const [index,digest] of decision.order.entries()){
   check();
   const receipt=receipts.find(row=>greenPayloadIdentityV1(row)===digest)!;
@@ -171,7 +172,7 @@ export async function adoptGreenRepoReleaseV1(options:Readonly<{binary:string;pu
    say(greenTextV1("rejected",{...values,reason:String((error as Error)?.message??error).slice(0,200)},environment));
   }finally{await rm(staging,{recursive:true,force:true}).catch(()=>{});}
  }
- say(greenTextV1("build",{triple,reason:"unrestorable"},environment));
+ unavailable(triple,"unrestorable");
  return {state:"build",reason:"unrestorable"};
 }
 
@@ -179,8 +180,8 @@ export async function adoptGreenRepoReleaseV1(options:Readonly<{binary:string;pu
  * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🧬️schema/🔣️.json `sourceAdopt` */
 export function requireGreenAdoptionV1(source:string,adoption:GreenAdoptionV1,options:Readonly<{environment?:Readonly<Record<string,string|undefined>>;host?:SetupHostV1}>={}):boolean{
  if(adoption.state!=="build")return true;
- if(source!==P.sourceAdopt)return false;
- throw Error(greenTextV1("adoptRefused",{triple:greenTripleV1(options.host)??"?",reason:adoption.reason??"?"},options.environment));
+ if(!greenInstallSourcePolicyV1(source).refuse)return false;
+ throw Error(greenTextV1(source===P.sourceGreenOnly?"greenOnlyRefused":"adoptRefused",{triple:greenTripleV1(options.host)??"?",reason:adoption.reason??"?"},options.environment));
 }
 
 export type GreenPublicationOutcomeV1="published"|"adopted"|"unfleeted"|"refused";

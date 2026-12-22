@@ -1,0 +1,38 @@
+{
+  "actions": [
+    {
+      "acquire": "p1",
+      "phase": "producer"
+    },
+    {
+      "acquire": "p2",
+      "phase": "producer"
+    },
+    {
+      "acquire": "o1",
+      "phase": "observation"
+    },
+    {
+      "acquire": "p3",
+      "phase": "producer"
+    },
+    {
+      "release": "p1"
+    },
+    {
+      "release": "p2"
+    },
+    {
+      "release": "o1"
+    },
+    {
+      "release": "p3"
+    }
+  ],
+  "granted": [
+    "p1",
+    "p2",
+    "o1",
+    "p3"
+  ]
+}

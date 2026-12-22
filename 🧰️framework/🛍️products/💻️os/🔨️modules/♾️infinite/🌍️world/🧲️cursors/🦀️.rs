@@ -403,5 +403,8 @@ pub use ray_and_component_pick::*;
 /// at its `0` placeholder for every bridged draw. Matching the stale field faulted the whole
 /// interaction authority — every pick, hover, orbit and wheel on that surface.
 pub fn live_world3d_mesh_version(scene_state: &WorldSceneState, mesh_key: &str) -> u64 {
-    match scene_state.meshes.0.get(mesh_key){Some(WorldMeshSource::Native(source)) if !source.frozen=>source.loan.identity().cache_epoch,_=>scene_state.mesh_versions.get(mesh_key).copied().unwrap_or(0)}
+    match scene_state.meshes.0.get(mesh_key) {
+        Some(WorldMeshSource::Native(source)) if !source.frozen => source.loan.lease().map_or(0, |lease| lease.cache_allocation_epoch()),
+        _ => scene_state.mesh_versions.get(mesh_key).copied().unwrap_or(0),
+    }
 }

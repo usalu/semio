@@ -5,14 +5,13 @@
 
 // 🔗️ Sibling engine topic files, aliased to their pre-merge crate names so every path in
 // this file is byte-identical to the crate it was moved from (see 🦀️.rs for the wiring).
-// 🏃️ `motion` is deliberately absent: the pipeline accepts `EngineParams::motion_enabled` but does not
-// yet drive the motion topic file from `advance()` — a documented gap carried over verbatim from the
-// pre-merge crate, which declared the same dependency without ever using it.
 use semio_s_artifact_remodel_remodeling_camera::editor::remodeling::engine::camera as remodeling_camera;
 use semio_s_artifact_remodel_remodeling_dense::editor::remodeling::engine::dense as remodeling_dense;
 use semio_s_artifact_remodel_remodeling_feature::editor::remodeling::engine::feature as remodeling_feature;
 use semio_s_artifact_remodel_remodeling_geo::editor::remodeling::engine::geo as remodeling_geo;
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images as remodeling_image;
+use semio_s_artifact_remodel_remodeling_motion::editor::remodeling::engine::motion as remodeling_motion;
+pub use remodeling_motion::{MotionConfig, MotionTrack};
 
 #[path = "📥️frame-ingest/🦀️.rs"]
 mod frame_ingest;
@@ -33,6 +32,9 @@ use sparse_stages::*;
 #[path = "🧊️dense-and-meshing-stages/🦀️.rs"]
 mod dense_and_meshing_stages;
 use dense_and_meshing_stages::*;
+
+#[path = "🏃️motion-stage/🦀️.rs"]
+mod motion_stage;
 
 #[path = "👁️preview-and-products/🦀️.rs"]
 mod preview_and_products;

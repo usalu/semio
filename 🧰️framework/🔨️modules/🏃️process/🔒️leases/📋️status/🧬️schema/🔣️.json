@@ -382,6 +382,43 @@
           "items": {
             "type": "object"
           }
+        },
+        "incompatible": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Incompatible"
+          }
+        }
+      }
+    },
+    "Incompatible": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "writerVersion",
+        "supportedVersion",
+        "count"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "registry",
+            "standing",
+            "yield",
+            "violation"
+          ]
+        },
+        "writerVersion": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "supportedVersion": {
+          "const": 1
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -450,13 +487,18 @@
         "sessionTag": {
           "en": "  session {session} ({agent})",
           "de": "  Sitzung {session} ({agent})"
+        },
+        "incompatible": {
+          "en": "INCOMPATIBLE  {count} {kind} record(s) written by version {writer}; this repo reads version {supported}. They were not interpreted: update the repo binary.",
+          "de": "INKOMPATIBEL  {count} {kind}-Datensatz/-Datensätze von Version {writer} geschrieben; dieses repo liest Version {supported}. Sie wurden nicht interpretiert: repo-Programm aktualisieren."
         }
       }
     },
     "Protocol": {
       "const": {
         "defaultViolations": 10,
-        "maximumQueueEntries": 2048
+        "maximumQueueEntries": 2048,
+        "recordVersion": 1
       }
     },
     "HolderStanding": {

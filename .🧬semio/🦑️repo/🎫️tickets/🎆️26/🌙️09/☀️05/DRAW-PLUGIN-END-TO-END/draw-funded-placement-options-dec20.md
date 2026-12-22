@@ -1,0 +1,7 @@
+# Funded Compiler Placement Options
+
+For the standard exact-cut Draw root command, the live compiler-store owner `⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts` derives a registered Darwin compiler placement from the authenticated host/workspace, adopts that child, and otherwise opens the declared rust partition subject to its case-sensitivity and funding checks. The placement owner `🍎️substrate/📍️layout/⚓️active.ts` computes one deterministic child key and directory from the authored parent budget and bounded workspace geometry. The setup owner returns after verifying an already committed lane; it is not a request for a second child or a resize. The root playground request accepts no documented compiler destination or budget option.
+
+The repository has native image birth, growth geometry and rotation primitives, but this audit found no supported command for independently expanding this particular funded child online while its actual shared writer is active, nor an issued request to select another child for the same workspace. Host free bytes alone are not a funding grant, and birth-time grow primitives do not establish online resize authority. `--fresh-lane` is rejected alongside `--source-cut` and would not authorize another storage backing.
+
+Accordingly no exact supported alternate destination, budget, or non-disruptive expansion was established for the current host and cut. Existing automatic owner relief after legitimate hold/lease release remains the evidenced path. No image, process, cache or policy was changed.

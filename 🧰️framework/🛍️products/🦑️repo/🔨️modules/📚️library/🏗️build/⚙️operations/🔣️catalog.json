@@ -1242,6 +1242,39 @@
       ]
     },
     {
+      "name": "run-record",
+      "effect": "query",
+      "kernel": "utility",
+      "nativeHandlers": ["run_record_command::try_run"],
+      "requires": "none",
+      "synopsis": "run-record show <run-id> [--json]",
+      "summary": {
+        "en": "Read one local Run receipt by its exact ID.",
+        "de": "Liest einen lokalen Laufeintrag anhand seiner genauen Kennung."
+      },
+      "dryRun": false,
+      "progress": false,
+      "cancellable": true,
+      "flags": ["--json"],
+      "subcommands": [{
+        "name": "show",
+        "effect": "query",
+        "synopsis": "run-record show <run-id> [--json]",
+        "flags": ["--json"],
+        "summary": {
+          "en": "Print the receipt state, terminal verdict and attempt relationship.",
+          "de": "Gibt den Eintragsstatus, das Endergebnis und den zugehörigen Hauptlauf aus."
+        }
+      }],
+      "examples": [{
+        "command": "repo run-record show 20261220T213500000Z-42-a1b2c3 --json",
+        "description": {
+          "en": "Read the recorded state and retry lineage in JSON.",
+          "de": "Liest den gespeicherten Status und die Zuordnung des Versuchs als JSON."
+        }
+      }]
+    },
+    {
       "name": "run-many",
       "effect": "command",
       "nativeGraphRequests": ["pinned-task-plan"],
@@ -2088,10 +2121,10 @@
         {
           "name": "gc",
           "remote": {"mode": "allowed", "execution": "command", "capability": "cache", "memoryMegabytes": 1024, "seconds": 3600, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "dryRun", "kind": "flag", "flag": "--dry-run"}, {"name": "area", "kind": "token", "flag": "--area", "pattern": "^[a-z0-9-]{1,40}$"}, {"name": "budget", "kind": "token", "flag": "--budget", "pattern": "^[0-9]+(\\.[0-9]+)?[KMGT]?B?$"}, {"name": "reclaim", "kind": "token", "flag": "--reclaim", "pattern": "^[0-9]+(\\.[0-9]+)?[KMGT]?B?$"}, {"name": "resource", "kind": "token", "flag": "--resource", "pattern": "^(bytes|inodes)$"}]},
-          "synopsis": "cache gc [--dry-run] [--area=<id>] [--budget=<size>] [--reclaim=<size>] [--resource=bytes|inodes]", "flags": ["--dry-run", "--area", "--budget", "--reclaim", "--resource", "--json"],
+          "synopsis": "cache gc [--dry-run] [--area=<id>] [--budget=<size>] [--reclaim=<size>] [--resource=bytes|inodes] [--within=<seconds>]", "flags": ["--dry-run", "--area", "--budget", "--reclaim", "--resource", "--within", "--json"],
           "summary": {
-            "en": "Collect the cache: remove retired roots, units unused longer than their area allows and the oldest units beyond an area's budget, and entries nobody declared; it never removes a unit that is held by a lease or used recently. It also returns the host blocks that an idle image no longer uses (progress and cancellation included).",
-            "de": "Sammelt den Cache ein: entfernt stillgelegte Wurzeln, länger als erlaubt unbenutzte Einheiten, die ältesten Einheiten über dem Budget eines Bereichs und nicht deklarierte Einträge; eine durch Lease gehaltene oder kürzlich benutzte Einheit wird nie entfernt. Außerdem gibt es die Host-Blöcke zurück, die ein ruhendes Image nicht mehr nutzt (mit Fortschritt und Abbruch)."
+            "en": "Collect the cache: remove retired roots, units unused longer than their area allows and the oldest units beyond an area's budget, and entries nobody declared; it never removes a unit that is held by a lease or used recently. It also returns the host blocks that an idle image no longer uses (progress and cancellation included). With --area=remote-execution-worker and --dry-run, --within=1–10 scans worker blobs only and reports observed eligibility or an incomplete scan. --reclaim supplies a comparison, never a promise of freed bytes.",
+            "de": "Sammelt den Cache ein: entfernt stillgelegte Wurzeln, länger als erlaubt unbenutzte Einheiten, die ältesten Einheiten über dem Budget eines Bereichs und nicht deklarierte Einträge; eine durch Lease gehaltene oder kürzlich benutzte Einheit wird nie entfernt. Außerdem gibt es die Host-Blöcke zurück, die ein ruhendes Image nicht mehr nutzt (mit Fortschritt und Abbruch). Mit --area=remote-execution-worker und --dry-run prüft --within=1–10 nur Worker-Blobs und meldet den beobachteten Bestand oder einen unvollständigen Scan. --reclaim gibt einen Vergleichswert an, keine Zusage freier Bytes."
           }
         },
         {
@@ -2441,6 +2474,7 @@
         },
         {
           "name": "why-not-ready",
+          "effect": "query",
           "synopsis": "fleet why-not-ready [<worker>]",
           "summary": {
             "en": "Name the first blocker of every worker (or of one, a short name such as m03 is accepted) from the fleet store: retired, probation, credential, no readiness record, launcher refusal, disk, memory or the stage it is working in with its fault. Exit 0 when all named workers are ready.",

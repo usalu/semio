@@ -221,3 +221,77 @@ fn original_ui_worker_close_retains_whole_failure_and_original_cx(){
   let(mut born,mut freed)=(birth.requested_bytes,birth.released_bytes);for turn in 0..100000{if !ui.layout_retirement_failure_pending(id){break}let quoted=ui.windows.get_token(token).unwrap().layout_close_failure.as_ref().map_or(grant,|failure|{let demand=failure.selected_demand(grant.maximum_copy_bytes).unwrap();semio_framework_job::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.max(demand.copy_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.max(demand.capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.max(demand.release_bytes),maximum_depth:grant.maximum_depth.max(demand.depth),..grant}});let(requested,released,receipt)=caller.turn(quoted,|cx|{let before=cx.retained_progress();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||ui.close_surface_one(token,cx));assert!(matches!(result?,UiSurfaceCloseStep::Pending));let after=cx.retained_progress();Ok((heap.requested_bytes,heap.released_bytes,(after.retained_capacity_bytes-before.retained_capacity_bytes,after.released_bytes-before.released_bytes)))}).expect("the funded original close turn is admitted");assert_eq!((requested,released),receipt);born+=requested;freed+=released;assert!(turn<99999)}assert_eq!(born,freed);assert!(!ui.layout_retirement_failure_pending(id));assert!(ui.layout_retirement_refusal(id).is_none());caller.retire(stock);close_surface_to_terminal(&mut ui,token);
  }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn closing_surface_retires_unsubmitted_layout_cancellation_under_its_original_root() {
+    use semio_framework_job::{CancelToken, Generation, InteractiveStage, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+    use semio_framework_job_worker_authority::{BatchDriveConfig, BatchJobParams};
+
+    let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../🧪️tests/🔬️targets-wgpu-mounted-layout-unit/🧫️fixtures/🧵️original-close.json")).unwrap();
+    let stock = RetainedCloneGrant {
+        maximum_items: 1_000_000,
+        maximum_copy_bytes: 67_108_864,
+        maximum_capacity_bytes: 67_108_864,
+        maximum_release_bytes: 67_108_864,
+        maximum_depth: 128,
+    };
+    for row in law["pendingSurfaceAdmission"].as_array().unwrap() {
+        let id = row["name"].as_str().unwrap();
+        let same_root = row["callerRoot"] == row["cancelRoot"];
+        let mut ui = UiFixture::new(semio_ui_locale::Locale::En);
+        let token = ui.try_admit_surface(id).unwrap();
+        let mut caller = OriginalJobFixtureCaller::admit(
+            OperationId(law["operation"].as_u64().unwrap()),
+            Generation(law["generation"].as_u64().unwrap()),
+            stock,
+            || Some(1),
+            law["deadline"].as_u64().unwrap(),
+            1_000_000,
+        );
+        caller.turn(stock, |cx| {
+            let cancel = if same_root { cx.cancel_token() } else { CancelToken::root_now() };
+            assert_eq!(cancel.is_same_node(cx.original_cancel_token()), row["mode"] == "returnAlias");
+            let window = ui.windows.get_token_mut(token).unwrap();
+            *window.layout_admission.params = Some(BatchJobParams {
+                operation: cx.operation(),
+                generation: cx.generation(),
+                cancel,
+                config: BatchDriveConfig {
+                    retained: stock,
+                    site: "ui.layout-surface-close-fixture",
+                    stage: InteractiveStage::UserVisibleSimStep,
+                    fuel_per_step: 1,
+                    step_budget_us: 1000,
+                },
+                now_us: cx.clock_source(),
+            });
+            if row["recoverRefusal"] == true {
+                window.layout_retirement_refusal = Some(UiWorkerRetirementRefusal {
+                    stage: "Layout.CloseAdmission",
+                    kind: semio_framework_value::ValueRefusalKind::InvariantViolated,
+                    progress: Default::default(),
+                });
+            }
+            Ok(())
+        }).unwrap();
+        assert!(ui.begin_surface_close(token));
+        for _ in 0..32 {
+            if ui.windows.get_token(token).is_none_or(|window| window.layout_admission.terminal_is_empty()) {
+                break;
+            }
+            caller.turn(stock, |cx| {
+                assert!(!cx.is_cancelled());
+                assert!(matches!(ui.close_surface_one(token, cx)?, UiSurfaceCloseStep::Pending));
+                Ok(())
+            }).unwrap();
+        }
+        assert!(ui.windows.get_token(token).is_none_or(|window| window.layout_admission.terminal_is_empty()), "{id} retained an unsubmitted layout source after funded close turns");
+        caller.turn(stock, |cx| {
+            assert!(!cx.is_cancelled());
+            Ok(())
+        }).unwrap();
+        caller.retire(stock);
+        close_surface_to_terminal(&mut ui, token);
+    }
+}

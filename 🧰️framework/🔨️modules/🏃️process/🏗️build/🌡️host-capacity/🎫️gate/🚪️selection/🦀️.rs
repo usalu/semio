@@ -106,14 +106,14 @@ impl GatePolicy {
     pub fn rebuild_port(&self, probe: std::sync::Arc<dyn Fn(&str, &[&str]) -> Option<String> + Send + Sync>, total: Option<u64>, cores: Option<u64>) -> semio_framework_capacity_ledger::RebuildPort {
         let document = self.plan.document().clone();
         semio_framework_capacity_ledger::RebuildPort { carries: std::sync::Arc::new(move |grant, ledger, waiters, now| {
-            let Some(sample) = sampling::sample(&document, &Value::Null, total, cores, &|| now, &|binary, args| probe(binary, args), &|| false) else { return false; };
+            let Some(sample) = sampling::sample(&document, sampling::SwapBaseline::default(), total, cores, &|| now, &|binary, args| probe(binary, args), &|| false) else { return false; };
             semio_framework_capacity_decision::rebuild_carries(&document, &sample.host, grant, ledger, waiters, now)
         }) }
     }
 
     pub fn sample_host(&self, previous: &Value, total: Option<u64>, cores: Option<u64>, now: &dyn Fn() -> u64,
         query: &sampling::Probe<'_>, cancelled: &dyn Fn() -> bool) -> Option<Sample> {
-        sampling::sample(self.plan.document(), previous, total, cores, now, query, cancelled)
+        sampling::sample(self.plan.document(), sampling::SwapBaseline::from_record(previous), total, cores, now, query, cancelled)
     }
 }
 

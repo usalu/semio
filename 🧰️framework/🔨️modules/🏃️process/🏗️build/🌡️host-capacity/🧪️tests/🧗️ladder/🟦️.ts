@@ -56,7 +56,7 @@ test("a pause ends when its waiter was served and at the limit at the latest, as
 const service=(row:typeof fixture.serving[number]["grant"]):HostGrantV1=>({id:"service0001",operation:"interactive-service",jobs:1,cpu:1,reservedMegabytes:row.reserved,admittedAtMs:0,observedMegabytes:"observed" in row?row.observed??null:null,pid:1,startMs:1,bootAtMs:0,retainReservation:true,priority:"interactive",...("servingSinceMs" in row)?{servingSinceMs:row.servingSinceMs}:{},...("rebuildBookedAtMs" in row)?{rebuildBookedAtMs:(row as {rebuildBookedAtMs:number}).rebuildBookedAtMs}:{}});
 test("a resident service is charged what it holds once its build is over: the ledger charge equals the independent Python oracle",()=>{
  fixture.serving.forEach((row,at)=>{expect(chargedHostMegabytesV1(policy,service(row.grant),row.grant.nowMs),row.name).toBe(expected.serving[at]!);});
- expect(expected.serving[0]).toBe(1350);
+ expect(expected.serving[0]).toBe(1125);expect(expected.serving.slice(-2)).toEqual([257,750]);
 });
 
 test("the heavy rule equals the independent Python oracle: whole need above the share of the bookable memory",()=>{

@@ -148,6 +148,12 @@ const proof = JSON.parse(await readFile(join(out,"catalog.json"),"utf8"));
 validateVerdicts(rows,"collaboration",journeyEnv);
 const generationStep = hubRoster.find(step => step.startsWith("hub: both browsers execute"));
 assert.ok(generationStep);
-for (const language of ["en","de"]) assert.equal(rows.find((row:{step:string}) => row.step===`${language}: ${generationStep}`).evidence.generationId,proof.generationId);
+for (const language of ["en","de"]) {
+  assert.equal(rows.find((row:{step:string}) => row.step===`${language}: ${generationStep}`).evidence.generationId,proof.generationId);
+  const evidence = rows.find((row:{step:string}) => row.step===`${language}: hub: both signed-in sessions verify published sourcing extensions`).evidence;
+  assert.equal(evidence.generationId, proof.generationId);
+  assert.equal(evidence.publishedExtensions.length, 2);
+  for (const claims of evidence.publishedExtensions) assert.deepEqual(claims.map((claim:{pluginId:string})=>claim.pluginId),extensionIds);
+}
 await verifyHub(record,stored.owner);
 assert.ok(owns(), "The managed Sourcing shell stopped during acceptance");

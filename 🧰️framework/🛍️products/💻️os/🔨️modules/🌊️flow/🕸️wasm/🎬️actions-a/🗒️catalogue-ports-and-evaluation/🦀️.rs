@@ -407,8 +407,8 @@ impl FlowActionState for FlowAction2513 {
             FlowProgramPhase::Domain => {
                 let result: Result<Vec<u8>, FlowFailure> = flow_result! {
                     {
-                        domain.host.apply_eval_outputs_json(text(args, "json")?);
-                        ok()
+                        let accepted=domain.host.apply_eval_outputs_json(text(args, "json")?).map_err(domain_error)?;
+                        Ok(if accepted { b"true".to_vec() } else { b"false".to_vec() })
                     }
                 };
                 self.program.finish_domain(result)

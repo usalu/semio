@@ -1,4 +1,4 @@
-import { OPENED_CHECKS_COMPLETE_V1, openedCheckNameV1, openedChecksPassV1, openedPhasesPassV1, openedViewerScopeV1, openedEditorsScopeV1, editWitnessCompleteV1, reconnectWitnessCompleteV1, runOpenedChecksV1, type OpenedArtifactChecksV1, type OpenedPhaseCheckV1, type EditWitnessV1, type WitnessStageV1 } from "./🧩️opened/🟦️.ts";
+import { OPENED_CHECKS_COMPLETE_V1, openedCheckNameV1, openedChecksPassV1, openedPhasesPassV1, openedViewerScopeV1, openedEditorsScopeV1, editWitnessCompleteV1, reconnectWitnessCompleteV1, runOpenedChecksV1, reloadOpenedDocumentV1, type OpenedActorV1, type OpenedArtifactChecksV1, type OpenedPhaseCheckV1, type EditWitnessV1, type WitnessStageV1 } from "./🧩️opened/🟦️.ts";
 import { openedUiOwnerV1 } from "./🧩️opened/🔒️adapter/🟦️.ts";
 import { checkScriptInvocation, type ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { withPreparedBrowserV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🚀️startup/🟦️.ts";
@@ -130,9 +130,29 @@ async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,
           return a.peers.length === 2 && b.peers.length === 2 ? { a: a.peerLabels, b: b.peerLabels } : null;
         }, 45_000);
         check("presence 2/2", presence !== null, presence ?? { a: (await readStatus(A.page)).peers, b: (await readStatus(B.page)).peers });
+        const reload = async (actor: OpenedActorV1): Promise<void> => {
+          const session = actor === "a" ? A : B;
+          const abort = () => { void session.page.close().catch(() => undefined); };
+          options.signal.addEventListener("abort", abort, { once: true });
+          try {
+            await reloadOpenedDocumentV1({
+              reload: () => session.page.reload({ waitUntil: "domcontentloaded" }),
+              boot: () => boot(session),
+              openSpace: () => openSpace(session, spaceId, report.misses),
+              findDocument: () => waitRow(session.page, "artifact", artifactId, 90_000),
+              openDocument: () => clickRowAction(session.page, "artifact", artifactId, /^(open|öffnen)\b/iu),
+              awaitMounted: () => awaitMounted(session, options.mountBudgetMs),
+              awaitBound: async () => {
+                await session.page.locator(`[data-surface-space-id="${spaceId}"][data-surface-document-id="${artifactId}"]`).first().waitFor({ state: "visible", timeout: 45_000 });
+                const peers = await until(async () => { options.signal.throwIfAborted(); const [a, b] = await Promise.all([readStatus(A.page), readStatus(B.page)]); return a.peers.length === 2 && b.peers.length === 2 ? true : null; }, 45_000);
+                if (peers === null) throw Error("Presence did not recover after the reload");
+              },
+            }, options.signal);
+          } finally { options.signal.removeEventListener("abort", abort); }
+        };
         if (opened) {
           const aOwner = openedUiOwnerV1(A.page, options.signal), bOwner = openedUiOwnerV1(B.page, options.signal);
-          const context = presence === null ? null : { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: aOwner.ui, b: bOwner.ui };
+          const context = presence === null ? null : { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: aOwner.ui, b: bOwner.ui, reload };
           let checks;
           try { checks = await runOpenedChecksV1(opened, context, options.signal); }
           finally { await Promise.all([aOwner.finish(), bOwner.finish()]); }
@@ -152,7 +172,7 @@ async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,
                 return aStatus.peers.length === 2 && bStatus.peers.length === 2 && openedViewerScopeV1(aBodies.map(scope), bBodies.map(scope), spaceId, artifactId) ? { aBodies, bBodies, aPeers: aStatus.peerLabels, bPeers: bStatus.peerLabels } : null;
               }, 45_000);
               check("viewer surface scope observed", bound !== null, { spaceId, documentId: artifactId, actor: "B", surface: "viewer", bound });
-              const context = bound === null ? null : { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: viewerA.ui, b: viewerB.ui };
+              const context = bound === null ? null : { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: viewerA.ui, b: viewerB.ui, reload };
               const observed = await runOpenedChecksV1(opened.viewer, context, options.signal);
               receipts.push(...observed.map(result => ({ ...result, phase: "viewer" as const, spaceId, documentId: artifactId, expectedActors: { a: "editor" as const, b: "viewer" as const } })));
             } catch (error) {
@@ -208,7 +228,7 @@ async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,
                   }, 15_000);
                   const ready = peers !== null && old.page.isClosed() && B.context !== old.context && bound !== null;
                   check("cold profile reopened", ready, { actor: "B", spaceId, documentId: artifactId, previousPageClosed: old.page.isClosed(), peers: peers !== null, bound });
-                  const context = ready ? { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: coldA.ui, b: coldB.ui } : null;
+                  const context = ready ? { spaceId, documentId: artifactId, locale: options.locale, signal: options.signal, a: coldA.ui, b: coldB.ui, reload } : null;
                   const observed = await runOpenedChecksV1(opened.cold, context, options.signal);
                   receipts.push(...observed.map(result => ({ ...result, phase: "cold" as const, spaceId, documentId: artifactId, expectedActors: { a: "editor" as const, b: "editor" as const } })));
                 } finally { await Promise.all([coldA.finish(), coldB.finish()]); }

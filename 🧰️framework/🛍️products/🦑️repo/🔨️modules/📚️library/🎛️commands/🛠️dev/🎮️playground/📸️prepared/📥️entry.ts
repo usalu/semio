@@ -15,6 +15,10 @@ export async function runCapturedBuildSourceV1(argv:readonly string[],proof:Capt
   if(!request?.sourceCut||request.profile!==original.buildMode||resolve(original.workspaceRoot)!==workspace)throw Error("Exact captured playground Original required");
   issueRepositoryScriptProvidersV1(process.env);
   const control=createIssuedResourceControlV1(invocation,"dev:playground:captured",0);
-  await withRepositoryCompilerRuntimeEntriesV1(original.codeRoot,invocation,control,()=>withPreparedPlaygroundCutChildV1(workspace,invocation,argv,control,{stdout:process.stdout,stderr:process.stderr}));
+  await withRepositoryCompilerRuntimeEntriesV1(original.codeRoot,invocation,control,async()=>{
+   const {dispatchRetainedBrowserColdV1,runRetainedBrowserColdV1}=await import("../🤝️successor/🟦️.ts");
+   if(await dispatchRetainedBrowserColdV1(workspace,invocation,argv,request,runRetainedBrowserColdV1,line=>console.log(line)))return;
+   await withPreparedPlaygroundCutChildV1(workspace,invocation,argv,control,{stdout:process.stdout,stderr:process.stderr});
+  });
  });
 }

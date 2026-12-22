@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "id": "legacy-vector-and-array",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 1,
+            "A2": 3,
+            "A3": 3,
+            "A4": 5,
+            "B1": "first",
+            "B2": "play",
+            "B3": "duplicate",
+            "B4": "last",
+            "D1": 1,
+            "E1": 3,
+            "F1": 5,
+            "D2": 100,
+            "E2": 300,
+            "F2": 500,
+            "H1": "=LOOKUP(4,A1:A4,B1:B4)",
+            "H2": "=LOOKUP(2,A1:A4,B1:B4)",
+            "H3": "=LOOKUP(99,A1:A4)",
+            "H4": "=LOOKUP(0,A1:A4,B1:B4)",
+            "H5": "=LOOKUP(4,D1:F2)",
+            "H6": "=LOOKUP(1,A1:B4)",
+            "H7": "=LOOKUP(4,A1:A4,D2:F2)"
+          }
+        }
+      ],
+      "expected": {
+        "S!H1": "duplicate",
+        "S!H2": "first",
+        "S!H3": 5,
+        "S!H4": {
+          "error": "#N/A"
+        },
+        "S!H5": 300,
+        "S!H6": "first",
+        "S!H7": {
+          "error": "#N/A"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+[{"argv":["dev","mcp","build","os"],"selected":true},{"argv":["dev","mcp","build"],"selected":false},{"argv":["dev","mcp","build","os","--catalog-target","other:generate"],"selected":false},{"argv":["dev","mcp","build","os","--help"],"selected":false},{"argv":["dev","mcp","build","repo"],"selected":false}]

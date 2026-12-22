@@ -435,7 +435,7 @@ test.describe("semio-tech play", () => {
     test.use({ locale });
     test("commits and replays a connected graph edit", async ({ page }) => {
       test.setTimeout(TEST_TIMEOUT_MS);
-      const { variant, surface, insertion, connection, slider, inspection, evaluation, wires, undo, redo } = flowWorkflow;
+      const { variant, surface, insertion, connection, slider, inspection, evaluation, wires, archive, undo, redo } = flowWorkflow;
       const errors = collectErrors(page);
       const pane = playPanes().find(item => item.variant === variant)!;
       await page.goto(`./#${variant}`);
@@ -539,6 +539,32 @@ test.describe("semio-tech play", () => {
       await expect.poll(sliderValue).toBe(slider.edited);
       await expect.poll(() => evaluationStatus()).toBe(evaluation.status);
       expect((await snapshot()).synapses).toMatchObject(wires);
+
+      const saved = await snapshot();
+      const palette = async (title: string, command: string) => {
+        await page.keyboard.press("Escape");
+        await graph.focus();
+        await page.keyboard.press("ControlOrMeta+p");
+        await page.locator("[role=dialog] [data-slot=command-input]").first().fill(title);
+        await expect(page.locator(`[data-command-item-id$="${command}"]`).first()).toBeVisible();
+        const active = page.locator("[role=option][aria-selected=true]").first();
+        for (let step = 0; step < 12 && !(await active.getAttribute("data-command-item-id"))?.endsWith(command); step++) await page.keyboard.press("ArrowDown");
+        expect((await active.getAttribute("data-command-item-id"))?.endsWith(command)).toBe(true);
+        await page.keyboard.press("Enter");
+      };
+      const [file] = await Promise.all([page.waitForEvent("download"), palette(labels.exportDocument, archive.exportCommand)]);
+      expect(file.suggestedFilename().endsWith(archive.extension)).toBe(true);
+      const buffer = readFileSync(await file.path());
+      expect(buffer.length).toBeGreaterThan(0);
+      await graph.press(undo);
+      await expect.poll(sliderValue).toBe(slider.initial);
+      const name = `flow${archive.extension}`;
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), palette(labels.importDocument, archive.importCommand)]);
+      await chooser.setFiles({ name, mimeType: "application/octet-stream", buffer });
+      await expect(page.getByText(labels.opened.replace("{file}", name), { exact: true })).toBeVisible({ timeout: 60_000 });
+      await expect.poll(sliderValue).toBe(slider.edited);
+      expect((await snapshot()).synapses).toEqual(saved.synapses);
+      await expect.poll(() => evaluationStatus()).toBe(evaluation.status);
       expect(await readFrameworkFaults(page, variant)).toEqual([]);
       errors.stop();
       expect(errors.pageErrors).toEqual([]);

@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[path = "📦️retained-source/🦀️.rs"]
+mod retained_source;
+pub use retained_source::{RetainedSource, SourceReader};
+
 //#region 📡️WorldAssetIoAuthority
 pub const WORLD_ASSET_REQUEST_CAPACITY: usize = 64;
 
@@ -12,6 +16,8 @@ pub const WORLD_ASSET_RESPONSE_PAGE_BYTES: usize = 16 * 1024;
 pub const WORLD_ASSET_RESPONSE_PAGE_CAPACITY: usize = 1_024;
 
 pub const WORLD_ASSET_RESPONSE_BYTE_CAPACITY: usize = WORLD_ASSET_RESPONSE_PAGE_BYTES * WORLD_ASSET_RESPONSE_PAGE_CAPACITY;
+
+pub const WORLD_ASSET_INLINE_SOURCE_BYTE_CAPACITY: usize = WORLD_ASSET_RESPONSE_BYTE_CAPACITY * 4;
 
 pub const WORLD_ASSET_METADATA_ID_BYTES: usize = 256;
 
@@ -98,6 +104,7 @@ pub struct WorldAssetFetchOwner {
     pub revision: u64,
     pub kind: WorldAssetRequestKind,
     pub url: String,
+    inline_source: Option<RetainedSource>,
     pub reserved_bytes: usize,
     received_bytes: usize,
     pub pages: Box<[Option<WorldAssetResponsePage>; WORLD_ASSET_RESPONSE_PAGE_CAPACITY]>,
@@ -128,6 +135,11 @@ impl WorldAssetFetchOwner {
 
     pub fn kind(&self) -> WorldAssetRequestKind {
         self.kind
+    }
+
+    /// 📦️ Borrows the retained original source for this inline request.
+    pub fn inline_source(&self) -> Option<&RetainedSource> {
+        self.inline_source.as_ref()
     }
 
     pub fn push_page(&mut self, page: WorldAssetResponsePage) -> Result<(), WorldAssetResponsePage> {
@@ -245,6 +257,7 @@ self.sealed = true;
             self.close_page += 1;
             return false;
         }
+        if self.inline_source.take().is_some() { return false; }
         if !self.url.is_empty() {
             self.url.clear();
             return false;
@@ -259,7 +272,7 @@ self.page_read = 0;
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.url.is_empty() && self.pages.iter().all(Option::is_none) && self.reserved_bytes == 0 && self.received_bytes == 0
+        self.url.is_empty() && self.inline_source.is_none() && self.pages.iter().all(Option::is_none) && self.reserved_bytes == 0 && self.received_bytes == 0
     }
 }
 
@@ -289,18 +302,72 @@ pub struct WorldAssetIoAuthority {
     pub epochs: [u64; WORLD_ASSET_REQUEST_CAPACITY],
     completed_cursor: u8,
     pub reserved_bytes: usize,
+    inline_sources: std::collections::BTreeMap<String, RetainedSource>,
+    inline_source_bytes: usize,
     pub closing: bool,
 }
 
 impl Default for WorldAssetIoAuthority {
     fn default() -> Self {
-        Self { slots: semio_framework_async_slots::boxed_fixed_slots(|| None), epochs: [0; WORLD_ASSET_REQUEST_CAPACITY], completed_cursor: 0, reserved_bytes: 0, closing: false }
+        Self { slots: semio_framework_async_slots::boxed_fixed_slots(|| None), epochs: [0; WORLD_ASSET_REQUEST_CAPACITY], completed_cursor: 0, reserved_bytes: 0, inline_sources: Default::default(), inline_source_bytes: 0, closing: false }
     }
 }
 
 impl WorldAssetIoAuthority {
+    /// 📦️ Retains one original inline source under a short scene-owned handle.
+    pub fn retain_inline_source(&mut self, handle: &str, source: String) -> Result<bool, (WorldAssetFault, String)> {
+        if self.closing { return Err((WorldAssetFault::Closing, source)); }
+        if !handle.starts_with("asset:inline:") || handle.len() > WORLD_ASSET_URL_BYTE_CAPACITY { return Err((WorldAssetFault::UrlCapacity, source)); }
+        if self.inline_sources.get(handle).is_some_and(|existing| existing.bytes() == source.as_bytes()) { return Ok(false); }
+        if !self.inline_sources.contains_key(handle) && self.inline_sources.len() >= WORLD_ASSET_REQUEST_CAPACITY { return Err((WorldAssetFault::ItemCapacity, source)); }
+        let previous = self.inline_sources.get(handle).map_or(0, |value| value.bytes().len());
+        let Some(next) = self.inline_source_bytes.saturating_sub(previous).checked_add(source.len()) else { return Err((WorldAssetFault::ByteCapacity, source)) };
+        if next > WORLD_ASSET_INLINE_SOURCE_BYTE_CAPACITY { return Err((WorldAssetFault::ByteCapacity, source)); }
+        let source = RetainedSource::new(source, WORLD_ASSET_RESPONSE_BYTE_CAPACITY.div_ceil(3) * 4 + 256).map_err(|source| (WorldAssetFault::ByteCapacity, source))?;
+        for claim in self.slots.iter_mut().flatten() {
+            if &claim.url_bytes[..usize::from(claim.url_len)] != handle.as_bytes() { continue; }
+            claim.cancelled = true;
+            if !claim.in_flight {
+                if let Some(owner) = claim.owner.as_mut() { owner.begin_close(); }
+                claim.fetch_complete = true;
+            }
+        }
+        self.inline_sources.insert(handle.to_owned(), source);
+        self.inline_source_bytes = next;
+        Ok(true)
+    }
+
+    /// 🧷️ Reserves a retained source by its short scene-owned handle.
+    pub fn reserve_inline_handle(&mut self, generation: u64, revision: u64, kind: WorldAssetRequestKind, handle: &str) -> Result<WorldAssetRequestToken, WorldAssetFault> {
+        let source = self.inline_sources.get(handle).cloned().ok_or(WorldAssetFault::Stale)?;
+        self.reserve_inline_request(generation, revision, kind, handle, source).map_err(|(fault, _)| fault)
+    }
+
+    /// 🗑️ Removes a retained source once the scene no longer names its handle.
+    pub fn forget_inline_source(&mut self, handle: &str) {
+        for claim in self.slots.iter_mut().flatten() {
+            if &claim.url_bytes[..usize::from(claim.url_len)] != handle.as_bytes() { continue; }
+            claim.cancelled = true;
+            if !claim.in_flight {
+                if let Some(owner) = claim.owner.as_mut() { owner.begin_close(); }
+                claim.fetch_complete = true;
+            }
+        }
+        if let Some(source) = self.inline_sources.remove(handle) { self.inline_source_bytes -= source.bytes().len(); }
+    }
     pub fn reserve_request(&mut self, generation: u64, revision: u64, kind: WorldAssetRequestKind, url: &str) -> Result<WorldAssetRequestToken, WorldAssetFault> {
         self.reserve(generation, revision, kind, url, 0)
+    }
+
+    /// 🧷️ Reserves one short handle while retaining shared custody of its persisted source.
+    pub fn reserve_inline_request(&mut self, generation: u64, revision: u64, kind: WorldAssetRequestKind, handle: &str, source: RetainedSource) -> Result<WorldAssetRequestToken, (WorldAssetFault, RetainedSource)> {
+        if !handle.starts_with("asset:inline:") { return Err((WorldAssetFault::UrlCapacity, source)); }
+        let token = match self.reserve_with_coalescing(generation, revision, kind, handle, 0, false) {
+            Ok(token) => token,
+            Err(fault) => return Err((fault, source)),
+        };
+        self.slots[usize::from(token.slot)].as_mut().expect("admitted inline asset claim").owner.as_mut().expect("new inline asset owner").inline_source = Some(source);
+        Ok(token)
     }
 
     pub fn reserve_exact_request(&mut self, generation: u64, revision: u64, kind: WorldAssetRequestKind, url: &str) -> Result<WorldAssetRequestToken, WorldAssetFault> {
@@ -342,6 +409,7 @@ impl WorldAssetIoAuthority {
             revision,
             kind,
             url: url.to_owned(),
+            inline_source: None,
             reserved_bytes: byte_credits,
             received_bytes: 0,
             pages: semio_framework_async_slots::boxed_fixed_slots(|| None),
@@ -555,6 +623,10 @@ page_read: 0,
     pub fn close_step(&mut self) -> bool {
         self.closing = true;
         let Some(slot) = self.slots.iter().position(Option::is_some) else {
+            if let Some((_, source)) = self.inline_sources.pop_first() {
+                self.inline_source_bytes -= source.bytes().len();
+                return false;
+            }
             let empty = self.reserved_bytes == 0;
             if empty {
                 self.closing = false;
@@ -571,7 +643,7 @@ page_read: 0,
         }
         self.reserved_bytes -= claim.reserved_bytes;
         self.slots[slot] = None;
-        if self.reserved_bytes == 0 && self.slots.iter().all(Option::is_none) {
+        if self.reserved_bytes == 0 && self.slots.iter().all(Option::is_none) && self.inline_sources.is_empty() {
             self.closing = false;
             return true;
         }
@@ -579,7 +651,7 @@ page_read: 0,
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.reserved_bytes == 0 && self.slots.iter().all(Option::is_none)
+        self.reserved_bytes == 0 && self.inline_sources.is_empty() && self.inline_source_bytes == 0 && self.slots.iter().all(Option::is_none)
     }
 }
 
@@ -608,7 +680,11 @@ pub fn world3d_asset_url_missed(assets_state: &WorldAssetsState, url: &str) -> b
 
 pub fn reserve_world3d_asset_request(session_state: &mut WorldSessionState, assets_state: &mut WorldAssetsState, kind: WorldAssetRequestKind, url: &str) -> Result<WorldAssetRequestToken, WorldAssetFault> {
     let generation = assets_state.asset_generation.wrapping_add(1).max(1);
-    let token = assets_state.asset_io.reserve_request(generation, session_state.interaction_revision, kind, url)?;
+    let token = if url.starts_with("asset:inline:") {
+        assets_state.asset_io.reserve_inline_handle(generation, session_state.interaction_revision, kind, url)?
+    } else {
+        assets_state.asset_io.reserve_request(generation, session_state.interaction_revision, kind, url)?
+    };
     assets_state.asset_generation = assets_state.asset_generation.max(token.generation);
     Ok(token)
 }
@@ -708,6 +784,7 @@ impl Drop for WorldAssetIoAuthority {
 //#endregion 📡️WorldAssetIoAuthority
 
 pub fn mesh_id_from_url(url: &str) -> String {
+    if let Some(id) = url.strip_prefix("asset:inline:") { return id.to_owned(); }
     let slug = url.trim_start_matches('/').rsplit('/').next().unwrap_or(url).trim_end_matches(".glb").trim_end_matches(".gltf");
     format!("mesh:{slug}")
 }
@@ -724,7 +801,7 @@ fn publish_world3d_asset_by_id(session_state: &mut WorldSessionState, interactio
     if asset.mesh.revision() != session_state.interaction_revision || scene_state.dynamic_mesh_close.is_some() || scene_state.dynamic_blocked_mesh.is_some() {
         return Err(World3dMeshAssetRejected { fault: if asset.mesh.revision() != session_state.interaction_revision { WorldDynamicFault::StaleToken } else { WorldDynamicFault::Closing }, id, value: asset });
     }
-    let version = asset.mesh.generation().rotate_left(17) ^ asset.mesh.revision();
+    let version = asset.mesh.cache_allocation_epoch();
     let mesh_plan = match scene_state.meshes.plan_insert(&id) { Ok(plan) => plan, Err(fault) => return Err(World3dMeshAssetRejected { fault, id, value: asset }) };
     let version_plan = match scene_state.mesh_versions.plan_insert(&id) { Ok(plan) => plan, Err(fault) => return Err(World3dMeshAssetRejected { fault, id, value: asset }) };
     let appearance_plan = match scene_state.mesh_appearances.plan_insert(&id) { Ok(plan) => plan, Err(fault) => return Err(World3dMeshAssetRejected { fault, id, value: asset }) };

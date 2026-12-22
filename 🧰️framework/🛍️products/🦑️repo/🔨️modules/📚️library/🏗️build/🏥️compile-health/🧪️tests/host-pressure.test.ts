@@ -11,8 +11,17 @@ test.each(cases)("$name", async row => {
       WHEN json_extract(?1, '$.hold') = 1 AND ?2 - json_extract(?1, '$.atMs') <= ?3
         AND (json_extract(?1, '$.level') = 'danger'
           OR json_extract(?1, '$.host.availableMegabytes') - ?4 < json_extract(?1, '$.guardMegabytes'))
-      THEN 1 ELSE ?5 END AS busy`);
-    const match = oracle.get(JSON.stringify(row.warden), row.now, HOST_WARDEN_POLICY_V1.staleMilliseconds, HOST_WARDEN_POLICY_V1.holdMinimumMegabytes, Number(row.scheduler && !((row.fleetIdleSlots ?? 0) > 0))) as {busy: number};
+      THEN 1 WHEN EXISTS (SELECT 1 FROM json_each(?6) WHERE json_extract(value, '$.request.priority') = 'interactive')
+      THEN 1 ELSE EXISTS (
+        SELECT 1 FROM (
+          SELECT value FROM json_each(?5, '$.queued')
+          UNION ALL SELECT value FROM json_each(?5, '$.running')
+        ) AS job
+        WHERE json_extract(job.value, '$.priority') <> 'background'
+          AND (json_array_length(job.value, '$.agents') = 0 OR EXISTS (
+            SELECT 1 FROM json_each(job.value, '$.agents') AS agent WHERE agent.value <> 'compile-health'))
+      ) END AS busy`);
+    const match = oracle.get(JSON.stringify(row.warden), row.now, HOST_WARDEN_POLICY_V1.staleMilliseconds, HOST_WARDEN_POLICY_V1.holdMinimumMegabytes, JSON.stringify(row.scheduler), JSON.stringify(row.waiters ?? [])) as {busy: number};
     expect(Boolean(match.busy)).toBe(row.busy);
 
     let reads = 0;
@@ -21,8 +30,8 @@ test.each(cases)("$name", async row => {
     const busy = await healthBusyV1(environment, {
       now: () => row.now,
       state: () => state,
+      waiters: () => row.waiters ?? [],
       scheduler: async () => { reads++; return row.scheduler; },
-      fleet: async () => row.fleetIdleSlots,
     });
     expect(busy).toBe(row.busy);
     expect(reads).toBe(row.schedulerReads);

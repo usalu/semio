@@ -1,0 +1,55 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "timeoutMs",
+      "samples",
+      "expectedMs",
+      "matched"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "timeoutMs": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "samples": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "at",
+            "run",
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "run": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "expectedMs": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "matched": {
+        "type": "boolean"
+      }
+    }
+  }
+}

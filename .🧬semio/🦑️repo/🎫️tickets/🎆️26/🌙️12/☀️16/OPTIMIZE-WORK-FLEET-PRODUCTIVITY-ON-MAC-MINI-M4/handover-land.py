@@ -1,5 +1,6 @@
-"""🛬️ Phase 2 lander: writes the landable files of one worker, 5 per batch, 15 s apart, verifying the target sha right before each write."""
+"""🛬️ Phase 2 lander (write-only; handover-plan.py is the read-only plan; any argument containing "dry" is refused with exit 64): closes the landable files of one worker over their imports (new modules and superset exporters come from the worker; importers whose imports stay open are held), then writes them 5 per batch, 15 s apart, verifying the target sha right before each write."""
 import json,os,sys,time,hashlib,subprocess,stat
+if any('dry' in a.lower() for a in sys.argv[1:]):print('refused: handover-land.py only writes; handover-plan.py is the read-only plan');sys.exit(64)
 O=sys.argv[1];ROOT='/Users/ueli/Documents/semio/'
 S='/private/tmp/claude-501/s/987926394926/scratchpad/sf/'
 H=os.path.dirname(os.path.abspath(__file__))+'/'
@@ -19,6 +20,21 @@ for x in rows:
     if (h or len(x['path'])>256) and not any(k['path']==x['path'] and k['origin']==O for k in log['skipped']):log['skipped'].append({'origin':O,'path':x['path'],'reason':h[0] if h else 'path longer than 256 characters'})
     if not(h or len(x['path'])>256):keep.append(x)
 rows=keep
+sys.path.insert(0,'/private/tmp/claude-501/s/987926394926/scratchpad/next-install');import import_gate,base64
+def fetch(path):
+    r=subprocess.run(['/private/tmp/claude-501/s/987926394926/scratchpad/mc.sh',O,'read',json.dumps({'paths':[path]},ensure_ascii=False)],capture_output=True,text=True,env={**os.environ,'CAP':'90000000'})
+    row=json.loads(r.stdout)['answer']['result']['rows'][0]
+    if not row.get('base64'):return None
+    b=base64.b64decode(row['base64']);assert hashlib.sha256(b).hexdigest()==row['sha256'];return b
+overlay={x['path']:open(x['loc'],'rb').read() for x in rows}
+added,left=import_gate.close_over(ROOT,overlay,fetch)
+os.makedirs(os.path.expanduser('~/.local/share/semio/handover-closure/')+O,exist_ok=True)
+for a in added:
+    f=os.path.expanduser('~/.local/share/semio/handover-closure/')+O+'/'+hashlib.sha256(overlay[a]).hexdigest();open(f,'wb').write(overlay[a])
+    rows.append({'origin':O,'path':a,'verdict':'landable','loc':f,'sha':hashlib.sha256(overlay[a]).hexdigest(),'live':sha(ROOT+a)});print(O,'closure adds',a)
+held={i for i,_,_ in left}
+for i,t,n in left:log['skipped'].append({'origin':O,'path':i,'reason':'held: import '+(n or 'module')+' from '+t+' would not resolve after the landing'})
+rows=[x for x in rows if x['path'] not in held]
 def rank(x):
     p=x['path']
     if p.endswith('.json') or '🧬️schema' in p:return 0

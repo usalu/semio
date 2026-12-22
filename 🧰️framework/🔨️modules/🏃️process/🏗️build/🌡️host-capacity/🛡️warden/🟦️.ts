@@ -29,7 +29,7 @@ export type HostWardenCeilingV1=Readonly<{unit:string;kind:CompileBudgetKindV1;m
 /** 🧾️ One subject of the state: the heaviest managed process trees by footprint (schema `SubjectRow`). */
 export type HostWardenSubjectRowV1=Readonly<{pid:number;kind:string;owner?:string;elapsedSeconds:number;megabytes:number;cpuSeconds?:number}>;
 export type HostWardenTreeRowV1=Readonly<{pid:number;parent:number;elapsedSeconds:number;cpuSeconds?:number;megabytes:number;command:string}>;
-export type HostWardenRowV1=Readonly<{pid:number;parent:number;group:number;memoryKilobytes:number;residentKilobytes?:number;birthEpochMs?:number;nonresidentKilobytes?:number;stopped:boolean;elapsedSeconds:number;cpuSeconds?:number;start:string;command:string}>;
+export type HostWardenRowV1=Readonly<{pid:number;parent:number;group:number;memoryKilobytes:number;residentKilobytes?:number;nonresidentKilobytes?:number;stopped:boolean;elapsedSeconds:number;cpuSeconds?:number;birthEpochMs?:number;start:string;command:string}>;
 /** 🎯️ One process the warden may act on (schema `Subject`): the decision reads the first ten fields, the effects the rest. */
 export type HostWardenSubjectV1=Readonly<{id:string;pid:number;kind:string;rank:number;elapsedSeconds:number;megabytes:number;nonresidentMegabytes?:number|null;stoppedFootprintMegabytes?:number;suspended:boolean;suspendedSeconds:number;canSuspend:boolean;canCancel:boolean;parent?:number;start?:string;owner?:string;scope?:"process"|"group"|"tree";signal?:"SIGKILL"|"SIGTERM";capMegabytes?:number;capBasisPoints?:number;capCritical?:boolean;lastResort?:boolean;keepsProgress?:boolean;admission?:number;unadmitted?:"claiming"|"refused";ceiling?:HostWardenCeilingV1;suspensions?:number;resumedSeconds?:number;grantMegabytes?:number;speculative?:boolean;speculativeRoot?:boolean;label?:string;held?:boolean;infrastructure?:boolean;door?:boolean;pauseIneffective?:boolean;interactiveService?:boolean;service?:boolean;underService?:boolean;residentMegabytes?:number;growing?:boolean;driver?:boolean}>;
 /** 🎯️ What decided a level (schema `Trigger`): the available memory, the headroom, the swap in use, its share of a fixed swap, the compressed memory, the OS pressure (warn, critical), the swap-out rate or the growth of the swap. */
@@ -526,12 +526,13 @@ export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:n
  * @see ./🧬️schema/🔣️.json (`grantOverMinimumMegabytes`, `grantOverBasisPoints`) */
 export function grantedWardenSubjectsV1(rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],grants:readonly HostWardenGrantV1[],nowMs:number,startToleranceMilliseconds:number=5000,suspendedSince:ReadonlyMap<string,number>=new Map(),tables:HostWardenTablesV1=HOST_WARDEN_TABLES_V1):readonly HostWardenSubjectV1[]{
  const byPid=new Map(rows.map(row=>[row.pid,row] as const)),booked=new Map<number,number>();
+ const matchesGrantBirth=(row:HostWardenRowV1,grant:HostWardenGrantV1)=>{if(grant.startMs===undefined)return true;if(row.birthEpochMs!==undefined)return Number.isSafeInteger(row.birthEpochMs)&&row.birthEpochMs<=nowMs&&row.birthEpochMs===grant.startMs;return row.start!==""&&Math.abs(nowMs-row.elapsedSeconds*1000-grant.startMs)<=startToleranceMilliseconds;};
  for(const grant of grants){
   const row=byPid.get(grant.pid);
-  if(row===undefined||grant.startMs!==undefined&&Math.abs(nowMs-row.elapsedSeconds*1000-grant.startMs)>startToleranceMilliseconds)continue;
+  if(row===undefined||!matchesGrantBirth(row,grant))continue;
   booked.set(grant.pid,(booked.get(grant.pid)??0)+grant.reservedMegabytes);
  }
- const valid=grants.filter(grant=>{const row=byPid.get(grant.pid);return row!==undefined&&(grant.startMs===undefined||Math.abs(nowMs-row.elapsedSeconds*1000-grant.startMs)<=startToleranceMilliseconds);}),byId=new Map(valid.map(grant=>[grant.id,grant] as const)),linked=new Set<string>(),growthPids=new Set<number>();
+ const valid=grants.filter(grant=>{const row=byPid.get(grant.pid);return row!==undefined&&matchesGrantBirth(row,grant);}),byId=new Map(valid.map(grant=>[grant.id,grant] as const)),linked=new Set<string>(),growthPids=new Set<number>();
  for(const growth of valid){
   const parent=byId.get(growth.parentId??"");if(parent===undefined||parent.pid===growth.pid)continue;
   const seen=new Set<number>();let at=byPid.get(growth.pid)?.parent,descends=false;
@@ -661,23 +662,29 @@ export function foreignWardenHoldersV1(rows:readonly HostWardenRowV1[],subjects:
  return Object.freeze({megabytes:Math.floor(kilobytes/1024),processes,heavy});
 }
 
+/** ⏱️ Whether a Warden publication written at `atMs` is still current at `nowMs`: older than `staleMilliseconds` it is ignored, as if no Warden ran.
+ * @see ./🧬️schema/🔣️.json (`Policy.staleMilliseconds`) */
+export function hostWardenStateFreshV1(atMs:number,nowMs:number,staleMilliseconds:number):boolean{
+ return nowMs-atMs<=staleMilliseconds;
+}
+
 /** 🚧️ Whether new work waits for the warden: its fresh state says hold (the level is not calm) and the work needs at least `holdMinimumMegabytes` or is an operation of `holdOperations` (the builds and runs, whatever they declare), so a status command or a small query never waits behind the memory it would report. At level guard (never at danger) work whose need leaves the available memory at or above the guard line passes: a 256 MB unit does not wait while 4 GB are free.
  * @see ./🧬️schema/🔣️.json (`Policy`) */
 export function hostWardenHoldsV1(policy:HostWardenPolicyV1,state:(Pick<HostWardenStateV1,"hold"|"atMs">&Partial<Pick<HostWardenStateV1,"level"|"guardMegabytes"|"suspended">>&Readonly<{host?:Pick<HostWardenHostV1,"availableMegabytes">}>)|null,needMegabytes:number,nowMs:number,operation?:string):boolean{
  const fits=state!==null&&state.level==="guard"&&state.host!==undefined&&state.guardMegabytes!==undefined&&state.host.availableMegabytes-needMegabytes>=state.guardMegabytes&&(state.suspended===undefined||state.suspended.length===0);
- return state!==null&&state.hold&&!fits&&nowMs-state.atMs<=policy.staleMilliseconds&&(needMegabytes>=policy.holdMinimumMegabytes||operation!==undefined&&(policy.holdOperations as readonly string[]).includes(operation));
+ return state!==null&&state.hold&&!fits&&hostWardenStateFreshV1(state.atMs,nowMs,policy.staleMilliseconds)&&(needMegabytes>=policy.holdMinimumMegabytes||operation!==undefined&&(policy.holdOperations as readonly string[]).includes(operation));
 }
 
 /** 🛑️ How many subjects the fresh state of the warden holds: those suspended plus those it damps after flapping (`flapped`); 0 for no state, a stale state or an observing warden's calm state. Admission starts nothing new while it is above 0 (reason `warden-held`).
  * @see ../📏️decision/🟦️.ts (`HostSampleV1.wardenHeldSubjects`) */
 export function hostWardenHeldSubjectsV1(policy:HostWardenPolicyV1,state:(Pick<HostWardenStateV1,"atMs"|"suspended">&Partial<Pick<HostWardenStateV1,"flapped">>)|null,nowMs:number):number{
- return state===null||nowMs-state.atMs>policy.staleMilliseconds?0:state.suspended.length+(state.flapped??0);
+ return state===null||!hostWardenStateFreshV1(state.atMs,nowMs,policy.staleMilliseconds)?0:state.suspended.length+(state.flapped??0);
 }
 
 /** 🧯️ Whether the warden sheds load right now: its fresh state holds and either the level is danger or it keeps subjects suspended. The repo scheduler starts nothing beside a running job while this is true, the same backpressure the capacity gate applies to every request, so a start is never suspended in the second it is admitted.
  * @see ./🧪️tests/🦺️victims-and-backpressure/🟦️.test.ts */
 export function hostWardenSheddingV1(policy:HostWardenPolicyV1,state:(Pick<HostWardenStateV1,"hold"|"atMs">&Partial<Pick<HostWardenStateV1,"level"|"suspended">>)|null,nowMs:number):boolean{
- return state!==null&&state.hold&&nowMs-state.atMs<=policy.staleMilliseconds&&(state.level==="danger"||(state.suspended?.length??0)>0);
+ return state!==null&&state.hold&&hostWardenStateFreshV1(state.atMs,nowMs,policy.staleMilliseconds)&&(state.level==="danger"||(state.suspended?.length??0)>0);
 }
 
 const triggerWord=(language:"en"|"de",state:Pick<HostWardenStateV1,"level"|"trigger">):string=>{

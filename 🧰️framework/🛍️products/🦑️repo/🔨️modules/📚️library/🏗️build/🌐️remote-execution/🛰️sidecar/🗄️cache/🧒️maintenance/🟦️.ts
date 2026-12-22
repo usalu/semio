@@ -7,7 +7,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 export const CACHE_MAINTENANCE_POLICY_V1:Readonly<{beatMilliseconds:number;stallMilliseconds:number;killGraceMilliseconds:number}>=Object.freeze({...schema.definitions.Policy.const});
 
 /** 🧒️ What one maintenance pass is told: the job and where it works. */
-export type CacheMaintenanceSpecV1=Readonly<{job:"retire-units";root:string;workspace:string;nowMs:number;intervalMilliseconds:number}|{job:"remeasure-usage";root:string;nowMs:number}|{job:"relieve-volume";root:string;workspace:string;nowMs:number;targetFreeBytes:number;home:string;tmp:string;uid:number}|{job:"collect-store";root:string;nowMs:number;home:string;automatic:boolean;policy:CasPolicyV1;partition?:CasPartitionV1}>;
+export type CacheMaintenanceSpecV1=Readonly<{job:"retire-units";root:string;workspace:string;nowMs:number;intervalMilliseconds:number}|{job:"remeasure-usage";root:string;nowMs:number}|{job:"relieve-volume";root:string;workspace:string;nowMs:number;targetFreeBytes:number;home:string;tmp:string;uid:number}|{job:"collect-store";root:string;nowMs:number;home:string;automatic:boolean;policy:CasPolicyV1;partition?:CasPartitionV1;usedBytes?:number}>;
 /** 🧒️ What a job answers: a count, a flag, or a plain record (the collection of the host store with its usage hint). */
 export type CacheMaintenanceAnswerV1=number|boolean|Readonly<Record<string,unknown>>;
 /** 🧒️ One line of the child's answer on stdout. */

@@ -1,0 +1,128 @@
+{
+  "maximumBytes": 1073741824,
+  "limits": [
+    {
+      "name": "above old limit",
+      "sizes": [
+        536870913
+      ],
+      "valid": true
+    },
+    {
+      "name": "at intended limit",
+      "sizes": [
+        1073741824
+      ],
+      "valid": true
+    },
+    {
+      "name": "sum at intended limit",
+      "sizes": [
+        536870912,
+        536870912
+      ],
+      "valid": true
+    },
+    {
+      "name": "above intended limit",
+      "sizes": [
+        1073741825
+      ],
+      "valid": false
+    },
+    {
+      "name": "sum above intended limit",
+      "sizes": [
+        536870912,
+        536870913
+      ],
+      "valid": false
+    }
+  ],
+  "downloads": [
+    {
+      "name": "chunked",
+      "chunks": [
+        "6865",
+        "6c6c6f"
+      ],
+      "size": 5,
+      "hash": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "result": "68656c6c6f",
+      "valid": true
+    },
+    {
+      "name": "wrong digest",
+      "chunks": [
+        "68656c6c6e"
+      ],
+      "size": 5,
+      "hash": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "valid": false
+    },
+    {
+      "name": "short stream",
+      "chunks": [
+        "6865"
+      ],
+      "size": 5,
+      "hash": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "valid": false
+    },
+    {
+      "name": "long stream",
+      "chunks": [
+        "68656c6c6f21"
+      ],
+      "size": 5,
+      "hash": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "valid": false
+    },
+    {
+      "name": "empty",
+      "chunks": [],
+      "size": 0,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": "",
+      "valid": true
+    },
+    {
+      "name": "cancelled",
+      "chunks": [
+        "6865",
+        "6c6c6f"
+      ],
+      "size": 5,
+      "hash": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "abortAfter": 1,
+      "valid": false
+    }
+  ],
+  "uploads": [
+    {
+      "name": "stream upload",
+      "original": "hello",
+      "mutation": null,
+      "valid": true
+    },
+    {
+      "name": "same-length mutation",
+      "original": "hello",
+      "mutation": "jello",
+      "valid": false
+    },
+    {
+      "name": "empty upload",
+      "original": "",
+      "mutation": null,
+      "valid": true
+    },
+    {
+      "name": "cancelled",
+      "original": "hello",
+      "mutation": null,
+      "abort": true,
+      "valid": false
+    }
+  ]
+}

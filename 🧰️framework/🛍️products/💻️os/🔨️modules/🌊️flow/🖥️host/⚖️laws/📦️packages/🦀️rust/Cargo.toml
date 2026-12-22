@@ -69,3 +69,7 @@ path = "../../../📥️evaluation-source/🧵️pipeline/🧪️tests/🎯️ta
 [[test]]
 name = "recorded-math-resume"
 path = "../../../📥️evaluation/🧪️tests/🔁️math-resume.rs"
+
+[[test]]
+name = "numeric-preview-transport"
+path = "../../../🧪️tests/🔬️unit/🌊️evaluation-and-baseline-laws/🎯️numeric-target.rs"

@@ -1,0 +1,7 @@
+# MCP Front Promotion Audit
+
+At 00:40 the installed repo mcp --front-health still refused with Closed release source receipt required. current.json selects release 0c3b… while dispatch-native.json and the public executable match old generation e37b… and digest 792539…. The old frontend rejects the selected generation; the detailed validation cause remains unproven.
+
+The current release schema includes an optional dispatcher property, so the mere absence of that property in the prior receipt does not prove the current installer will mark it unreadable. The promotion policy keeps an existing release dispatcher on another release absent an active unsatisfied signing requirement (dispatch/identity.rs); install_generation then activates the new generation without replacing the installed executable when the decision is Keep (dispatch/🦀️.rs). The normal repo run repo-mcp:install is the owned installation route but a later normal promotion is not proven to repair this physical state. No install or build was initiated.
+
+Foundational regression: publish a valid old release dispatcher that can run its old generation but cannot decode the next release receipt; promote a valid next release; assert the public front-health and delegated read-only repo child both work, atomic activation preserves running old sessions, and receipt validation remains fail-closed. A fix belongs to generation dispatch promotion/identity and tests, with actual installer authority; no manual receipt, marker, or binary replacement.

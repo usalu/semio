@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-process-identity",
+ "family": "wasm",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261220T1200",
+ "origin": "g1-m02",
+ "atMs": 1797813136491,
+ "digest": "4e3ebafede0647bb",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_framework_process_identity",
+  "message": "unresolved import `super::process_birth`",
+  "file": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🌿️lineage/🦀️.rs",
+  "line": 3
+ }
+}

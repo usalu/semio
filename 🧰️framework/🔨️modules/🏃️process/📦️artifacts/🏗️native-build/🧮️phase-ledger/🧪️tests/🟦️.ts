@@ -195,24 +195,23 @@ test("phase ledger: the cargo path and the front of the run are wired",()=>{
  expect(front).toContain("phaseLedgerRunLinesV1(this.root,runStartedMs");
 });
 
-/** 🧪️ The reuse tally counts only this lane's cache restores written after its creation (local and fleet apart), reads a line in pieces, and restarts when the log shrank. */
-test("unit reuse tally: counts local and fleet restores of one lane after its creation, incrementally",()=>{
+/** 🧪️ The owned attempt fixture is checked independently by Python, including a retained-tail replay. */
+test("unit reuse tally: isolates attempts across a retained-tail rewrite",()=>{
+ const fixture=JSON.parse(readFileSync(new URL("./unit-reuse.json",import.meta.url),"utf8"));
+ const oracle=python(`import json,sys
+f=json.load(sys.stdin); rows=[r for r in f["events"] if r["attempt"] in f["attempts"]]; print(json.dumps({"local":sum(r["kind"] in ("hit","script-hit") for r in rows),"fleet":sum(r["kind"]=="remote-hit" for r in rows)}))`,fixture);
+ expect(oracle).toEqual(fixture.expected);
  const root=mkdtempSync(join(tmpdir(),"reuse-tally-"));
  try{
-  const emit=(lane:string,kind:string)=>emitUnitEventV1(root,{lane,kind:kind as never,crate:"c",key:null,milliseconds:1,waitedMs:0});
-  emit("g","hit");
-  const tally=createUnitReuseTallyV1(root,"g");
-  expect(tally.read()).toEqual({local:0,fleet:0});
-  for(const kind of["hit","script-hit","remote-hit","miss","publish","remote-miss"])emit("g",kind);
-  emit("other","hit");
-  expect(tally.read()).toEqual({local:2,fleet:1});
-  const file=join(root,"x","g.jsonl"),line=JSON.stringify({version:1,atMs:1,lane:"g",kind:"remote-hit",crate:"c",key:null,milliseconds:1,waitedMs:0})+"\n";
-  appendFileSync(file,line.slice(0,20));
-  expect(tally.read()).toEqual({local:2,fleet:1});
-  appendFileSync(file,line.slice(20));
-  expect(tally.read()).toEqual({local:2,fleet:2});
-  writeFileSync(file,line);
-  expect(tally.read()).toEqual({local:2,fleet:3});
+  const tally=createUnitReuseTallyV1(root,"g");for(const id of fixture.attempts)tally.register(id);
+  for(const row of fixture.events)emitUnitEventV1(root,{lane:"g",kind:row.kind,attempt:row.attempt,crate:"c",key:null,milliseconds:1,waitedMs:0});
+  expect(tally.read()).toEqual(fixture.expected);
+  const file=join(root,"x","g.jsonl"),lines=readFileSync(file,"utf8").trimEnd().split("\n");
+  writeFileSync(file,lines.slice(0,4).join("\n")+"\n");
+  expect(tally.read()).toEqual(fixture.afterReplay);
+  const partial=lines[2]!+"\n";appendFileSync(file,partial.slice(0,20));
+  expect(tally.read()).toEqual(fixture.afterReplay);
+  appendFileSync(file,partial.slice(20));expect(tally.read()).toEqual({local:2,fleet:3});
   expect(createUnitReuseTallyV1(join(root,"missing"),"g").read()).toEqual({local:0,fleet:0});
  }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "exact birth",
+    "birth": 1000,
+    "start": 1000,
+    "expected": true
+  },
+  {
+    "name": "reused pid",
+    "birth": 1000,
+    "start": 1001,
+    "expected": false
+  },
+  {
+    "name": "unreadable birth",
+    "birth": null,
+    "start": 1000,
+    "expected": false
+  }
+]

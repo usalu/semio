@@ -339,7 +339,7 @@ impl Ui {
                 return closed.map_or_else(UiSurfaceCloseStep::Refused, |()| UiSurfaceCloseStep::Pending);
             }
             if !window.layout_admission.terminal_is_empty() {
-                if let Err(error) = close_layout_admission(cx, &mut window.layout_admission, ui_contract::UI_WORKER_RETIREMENT_POLICY, false) {
+                if let Err(error) = close_layout_admission(cx, &mut window.layout_admission, ui_contract::UI_WORKER_RETIREMENT_POLICY, true) {
                     let refusal = UiWorkerRetirementRefusal { stage: "Layout.CloseAdmission", kind: error.kind, progress: error.retained_progress() };
                     assert!(window.layout_admission.failure.is_none(), "original admission failure slot remains available after its prior error transfer");
                     *window.layout_admission.failure = Some(error);
@@ -377,7 +377,7 @@ impl Ui {
                     return closed.map_or_else(UiSurfaceCloseStep::Refused, |()| UiSurfaceCloseStep::Pending);
                 }
                 if !window.layout_admission.terminal_is_empty() {
-                    if let Err(error) = close_layout_admission(cx, &mut window.layout_admission, ui_contract::UI_WORKER_RETIREMENT_POLICY, false) {
+                    if let Err(error) = close_layout_admission(cx, &mut window.layout_admission, ui_contract::UI_WORKER_RETIREMENT_POLICY, true) {
                         let refusal = UiWorkerRetirementRefusal { stage: "Layout.CloseAdmission", kind: error.kind, progress: error.retained_progress() };
                         window.layout_retirement_refusal = Some(refusal);
                         return UiSurfaceCloseStep::Refused(refusal);

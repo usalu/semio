@@ -221,30 +221,44 @@ pub const CAD_SOLID_EXPORT_DIALECT_STEP: &str = "s.stdio.step";
 pub const CAD_SOLID_EXPORT_DIALECT_GLTF: &str = "s.stdio.gltf";
 pub const CAD_SOLID_EXPORT_DIALECT_DWG: &str = "s.stdio.dwg";
 
-/// 🧾️ File extension for a `s.stdio.<format>` dialect id, as used in `export_solids_as`'s
-/// downloaded filename.
-fn cad_solid_export_extension(dialect_id: &str) -> Option<&'static str> {
-    match dialect_id {
-        CAD_SOLID_EXPORT_DIALECT_OBJ => Some("obj"),
-        CAD_SOLID_EXPORT_DIALECT_STL => Some("stl"),
-        CAD_SOLID_EXPORT_DIALECT_STEP => Some("step"),
-        CAD_SOLID_EXPORT_DIALECT_GLTF => Some("gltf"),
-        CAD_SOLID_EXPORT_DIALECT_DWG => Some("dwg"),
-        _ => None,
-    }
+/// 🧾️ One native-geometry export format: the single row the app manifest's format choice, the command's mapping, the downloaded file name, its media type and its payload encoding are all read from, so they cannot drift.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CadSolidExportFormat {
+    pub id: &'static str,
+    pub dialect: &'static str,
+    pub extension: &'static str,
+    pub mime_type: &'static str,
+    pub binary: bool,
+    pub label: &'static str,
 }
 
-/// 📎️ MIME type for a `s.stdio.<format>` dialect id, kept in parity with the retired
-/// enum's mime-type values for the three formats `export_solids_as` supports.
+/// 🧾️ Every native-geometry export format in the order the format choice offers it, the first being the default.
+pub static CAD_SOLID_EXPORT_FORMATS: [CadSolidExportFormat; 5] = [
+    CadSolidExportFormat { id: "step", dialect: CAD_SOLID_EXPORT_DIALECT_STEP, extension: "step", mime_type: "model/step", binary: false, label: "STEP" },
+    CadSolidExportFormat { id: "obj", dialect: CAD_SOLID_EXPORT_DIALECT_OBJ, extension: "obj", mime_type: "model/obj", binary: false, label: "OBJ" },
+    CadSolidExportFormat { id: "stl", dialect: CAD_SOLID_EXPORT_DIALECT_STL, extension: "stl", mime_type: "model/stl", binary: true, label: "STL" },
+    CadSolidExportFormat { id: "gltf", dialect: CAD_SOLID_EXPORT_DIALECT_GLTF, extension: "gltf", mime_type: "model/gltf+json", binary: false, label: "glTF" },
+    CadSolidExportFormat { id: "dwg", dialect: CAD_SOLID_EXPORT_DIALECT_DWG, extension: "dwg", mime_type: "image/vnd.dwg", binary: true, label: "DWG" },
+];
+
+/// 🧾️ The export format a choice id such as `"gltf"` names; `None` for an id the table does not hold.
+pub fn cad_solid_export_format_of_id(id: &str) -> Option<&'static CadSolidExportFormat> {
+    CAD_SOLID_EXPORT_FORMATS.iter().find(|format| format.id == id)
+}
+
+/// 🧾️ The export format a `s.stdio.<format>` dialect id names; `None` for a dialect the table does not hold.
+pub fn cad_solid_export_format_of_dialect(dialect_id: &str) -> Option<&'static CadSolidExportFormat> {
+    CAD_SOLID_EXPORT_FORMATS.iter().find(|format| format.dialect == dialect_id)
+}
+
+/// 🧾️ File extension for a `s.stdio.<format>` dialect id, as used in `export_solids_as`'s downloaded filename.
+fn cad_solid_export_extension(dialect_id: &str) -> Option<&'static str> {
+    cad_solid_export_format_of_dialect(dialect_id).map(|format| format.extension)
+}
+
+/// 📎️ MIME type for a `s.stdio.<format>` dialect id.
 fn cad_solid_export_mime_type(dialect_id: &str) -> Option<&'static str> {
-    match dialect_id {
-        CAD_SOLID_EXPORT_DIALECT_OBJ => Some("model/obj"),
-        CAD_SOLID_EXPORT_DIALECT_STL => Some("model/stl"),
-        CAD_SOLID_EXPORT_DIALECT_STEP => Some("model/step"),
-        CAD_SOLID_EXPORT_DIALECT_GLTF => Some("model/gltf+json"),
-        CAD_SOLID_EXPORT_DIALECT_DWG => Some("image/vnd.dwg"),
-        _ => None,
-    }
+    cad_solid_export_format_of_dialect(dialect_id).map(|format| format.mime_type)
 }
 
 /// 🌉️ Tessellates every solid in `solids` (via the live kernel) into one `SemioMeshSnapshot` —
@@ -274,47 +288,8 @@ fn semio_mesh_snapshot_from_solids(kernel: &mut Brep, solids: &[GeometryHandle],
 
 /// 🌉️ Real AP214 STEP text → `SemioBrepSnapshot`, via stdio's own Part-21 tokenizer + the genuine
 /// `SemioBrepFromStep` entity-graph walk (never a re-implementation of either).
-/// 🩹️ Confirmed framework bug (out of this plugin's write scope — reported, not patched at the
-/// source): `🧰️framework/🔨️modules/🧊️3d/📐️brep/🟫️step/🦀️.rs::write_step` builds its
-/// `ADVANCED_BREP_SHAPE_REPRESENTATION` item list via `format!("({},)", items.join(", "))` —
-/// UNCONDITIONALLY appending a trailing comma before the closing `)`, for every export (0, 1, or N
-/// items). That is not valid ISO 10303-21 (a Part-21 list never permits a trailing comma before its
-/// close), and stdio's own Part-21 tokenizer correctly rejects it (`UnexpectedChar { found: ')',
-/// expected: "value" }`) rather than guessing. Quote-aware (a `,)` inside a real STEP string
-/// literal, e.g. a product name, is left untouched) — repairs ONLY this exact malformed shape so
-/// cad's `semio/brep` bridge can consume the kernel's real, otherwise-correct geometry today.
-fn repair_step_trailing_comma_before_close_paren(text: &str) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = String::with_capacity(text.len());
-    let mut in_string = false;
-    let mut i = 0;
-    while i < chars.len() {
-        let c = chars[i];
-        if c == '\'' {
-            in_string = !in_string;
-            out.push(c);
-            i += 1;
-            continue;
-        }
-        if !in_string && c == ',' {
-            let mut j = i + 1;
-            while j < chars.len() && chars[j].is_whitespace() {
-                j += 1;
-            }
-            if j < chars.len() && chars[j] == ')' {
-                i += 1;
-                continue;
-            }
-        }
-        out.push(c);
-        i += 1;
-    }
-    out
-}
-
 fn semio_brep_snapshot_from_step_text(text: &str) -> Option<SemioBrepSnapshot> {
-    let repaired = repair_step_trailing_comma_before_close_paren(text);
-    let document = parse_part21(&repaired).ok()?;
+    let document = parse_part21(text).ok()?;
     let step_snapshot = StepSnapshot::from_part21_document(&document);
     ::semio_framework_async::poll::resolve_ready(SemioBrepFromStep::deserialize(&step_snapshot)).ok()
 }

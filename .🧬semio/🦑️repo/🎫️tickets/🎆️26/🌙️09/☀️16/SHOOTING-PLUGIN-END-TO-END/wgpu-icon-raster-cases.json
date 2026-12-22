@@ -1,0 +1,6 @@
+[
+  { "kind": "IconRender", "fundedSceneRaster": true, "authoredRoster": false },
+  { "kind": "Canvas2d", "fundedSceneRaster": true, "authoredRoster": true },
+  { "kind": "InkCanvas", "fundedSceneRaster": true, "authoredRoster": false },
+  { "kind": "World3d", "fundedSceneRaster": false, "authoredRoster": false }
+]

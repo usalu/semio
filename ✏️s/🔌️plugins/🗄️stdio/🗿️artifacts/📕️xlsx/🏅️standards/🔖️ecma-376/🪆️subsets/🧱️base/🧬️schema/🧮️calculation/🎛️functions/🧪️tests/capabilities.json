@@ -1,0 +1,42 @@
+[
+  {
+    "name": "SUM",
+    "dependencies": true,
+    "stableCache": true,
+    "arrayFormula": false
+  },
+  {
+    "name": "IFERROR",
+    "dependencies": true,
+    "stableCache": true,
+    "arrayFormula": false
+  },
+  {
+    "name": "SUMPRODUCT",
+    "dependencies": true,
+    "stableCache": true,
+    "arrayFormula": false
+  },
+  {
+    "name": "ISERR",
+    "dependencies": true,
+    "stableCache": true,
+    "arrayFormula": true
+  },
+  {
+    "name": "NA",
+    "dependencies": false,
+    "stableCache": true,
+    "arrayFormula": true
+  },
+  {
+    "name": "CELL",
+    "dependencies": true,
+    "stableCache": false,
+    "arrayFormula": false
+  },
+  {
+    "name": "SEMIO_UNKNOWN_FUNCTION",
+    "missing": true
+  }
+]

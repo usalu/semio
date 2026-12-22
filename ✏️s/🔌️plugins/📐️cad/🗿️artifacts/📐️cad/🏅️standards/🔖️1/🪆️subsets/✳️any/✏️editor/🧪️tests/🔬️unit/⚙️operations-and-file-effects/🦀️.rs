@@ -378,12 +378,55 @@ async fn save_selected_emits_download_effect() {
     assert_eq!(emit.effects.len(), 1);
     match &emit.effects[0] {
         Effect::DownloadMediaExport { filename, data, .. } => {
-            assert_eq!(filename, "cad.selected.spatial.dsl");
+            assert_eq!(filename, "cad.selected.spatial.json");
             assert!(!data.contains("activeModelDefinitionId"));
             assert!(data.contains("spatial.shape"));
         }
         other => panic!("expected DownloadMediaExport, got {other:?}"),
     }
+}
+
+/// 📤️ Every format the shared export table holds is offered by `saveCurrent` in the table's order with its own labels, and the command downloads the pane's real solids under that format's extension and media type, binary formats as base64 and text formats as text.
+#[semio_framework_async_macros::async_test]
+async fn save_current_offers_and_downloads_every_shared_export_format() {
+    use semio_s_artifact_cad_cad_io::CAD_SOLID_EXPORT_FORMATS;
+    let definition = create_cad_app();
+    let action = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == "saveCurrent").expect("saveCurrent is offered");
+    let semio_framework::ArgSchema::String { options, .. } = &action.args.iter().find(|arg| arg.id == "format").expect("format argument").schema else { panic!("the format argument is a choice") };
+    let offered: Vec<&str> = options.iter().map(|option| option.value.as_str()).collect();
+    assert_eq!(offered, CAD_SOLID_EXPORT_FORMATS.iter().map(|format| format.id).collect::<Vec<_>>());
+    assert!(offered.contains(&"gltf") && offered.contains(&"dwg"));
+    let app = CadPlayApp::default();
+    let scene = semio_s_artifact_cad_cad_inferences::forest_play_scene();
+    let config = CadConfig::default();
+    for format in CAD_SOLID_EXPORT_FORMATS {
+        let emit = drive_in_window(&app, &scene, "saveCurrent", Some(json!({ "format": format.id })), &config, "building-right", building::WINDOW_KIND_ID).unwrap_or_else(|fault| panic!("{}: {fault:?}", format.id));
+        assert!(emit.artifact_mutations.is_empty(), "export must not mutate the document");
+        let [Effect::DownloadMediaExport { filename, mime_type, data, encoding }] = emit.effects.as_slice() else { panic!("{}: expected one download effect", format.id) };
+        assert!(filename.ends_with(&format!(".{}", format.extension)), "{filename}");
+        assert_eq!(mime_type, format.mime_type);
+        assert!(!data.is_empty(), "{}", format.id);
+        assert_eq!(encoding.as_deref(), format.binary.then_some("base64"), "{}: binary formats travel as base64, text formats as text", format.id);
+        if format.binary {
+            assert!(!base64_codec::base64_standard_decode(data).expect("base64 payload").is_empty());
+        }
+    }
+    let default_format = drive_in_window(&app, &scene, "saveCurrent", None, &config, "building-right", building::WINDOW_KIND_ID).expect("no format means the first offered format");
+    assert!(matches!(default_format.effects.as_slice(), [Effect::DownloadMediaExport { filename, .. }] if filename.ends_with(&format!(".{}", CAD_SOLID_EXPORT_FORMATS[0].extension))));
+}
+
+/// 🚫️ A format the table does not hold is a typed refusal that names it and has a registered English and German notice, never a silent STEP export.
+#[semio_framework_async_macros::async_test]
+async fn save_current_refuses_an_unknown_format_with_a_localized_notice() {
+    let app = CadPlayApp::default();
+    let scene = semio_s_artifact_cad_cad_inferences::forest_play_scene();
+    let config = CadConfig::default();
+    for unknown in ["iges", "STEP", "glb"] {
+        let fault = drive_in_window(&app, &scene, "saveCurrent", Some(json!({ "format": unknown })), &config, "building-right", building::WINDOW_KIND_ID).err().unwrap_or_else(|| panic!("{unknown:?}: expected a refusal"));
+        assert_eq!(fault.code.0, "cad.export.unknown-format");
+        assert_eq!(fault.param("format"), Some(unknown));
+    }
+    assert!(<CadPlayApp as ArtifactEditor>::fault_notices().iter().any(|(code, _)| *code == "cad.export.unknown-format"));
 }
 
 #[semio_framework_async_macros::async_test]

@@ -84,6 +84,7 @@ enum Turn {
     Checkpoint(Vec<u8>),
     Complete,
     Fault,
+    Cancelled,
     Yield,
 }
 
@@ -109,7 +110,7 @@ fn view_to_turn(view: JobOutcomeView<'_>) -> Turn {
         JobOutcomeView::CheckpointReady { state, .. } => Turn::Checkpoint(state.single_page().expect("checkpoint page").to_vec()),
         JobOutcomeView::Complete { .. } => Turn::Complete,
         JobOutcomeView::Fault { .. } => Turn::Fault,
-        JobOutcomeView::Cancelled { .. } => panic!("the run was never cancelled"),
+        JobOutcomeView::Cancelled { .. } => Turn::Cancelled,
         JobOutcomeView::Yield { .. } => Turn::Yield,
     }
 }
@@ -245,6 +246,7 @@ struct Mirror {
     resident: std::collections::BTreeMap<u64, (ToolRunVerdict, u16, ToolRunTraceSubject)>,
     steps: Vec<(ToolRunStepKind, u16, Vec<u64>)>,
     ops: Vec<RemodelingMutation>,
+    largest_wire: Option<(usize, Vec<u8>)>,
     stages: Vec<u16>,
     ticks: usize,
     evidence_ticks: usize,
@@ -282,6 +284,7 @@ impl Mirror {
         }
         for bytes in tick.append_ops {
             self.ops.push(<RemodelingMutation as protocol::OpBinary>::decode_op(&bytes).expect("provisional op decodes"));
+            if self.largest_wire.as_ref().is_none_or(|(_, largest)| bytes.len() > largest.len()) { self.largest_wire = Some((self.ticks, bytes)); }
         }
         if let Some(progress) = tick.progress {
             if self.stages.last() != Some(&progress.stage) {
@@ -317,10 +320,104 @@ fn run_to_end(job: &mut ReconstructionRunJob, budget: StepBudget) -> Mirror {
                 sequence.close_job(job);
                 return mirror;
             }
+            Turn::Cancelled => panic!("the reconstruction run was unexpectedly cancelled"),
             Turn::Yield => {}
         }
     }
     panic!("the reconstruction run did not settle")
+}
+
+
+/// 🧭️ Receives the largest actual full-orbit operation through the original cursor and Source.
+#[semio_framework_async_macros::async_test]
+async fn full_orbit_largest_original_wire_receives_with_monotone_body_progress() {
+    use protocol::{OpBinary, OpBinaryReceiving, OpBinaryReceivingCursor};
+    use semio_framework_value::{RetainedCloneStep, RetainedWorkOutcome, RetirementDemand};
+    let mut job = fresh_run(imported_document("synthetic-orbit").await);
+    let mut mirror = run_to_end(&mut job, fixture_budget("synthetic-orbit"));
+    assert!(mirror.completed && !mirror.faulted);
+    let (tick, source) = mirror.largest_wire.take().expect("full orbit publishes an original operation");
+    let source_address = source.as_ptr();
+    let expected = RemodelingMutation::decode_op(&source).expect("independent operation decoder");
+    let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 16 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
+    let mut caller = OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(92), semio_framework_job::Generation(1), SOURCE_STOCK, never, u64::MAX, 1_000_000_000);
+    caller.admit_return_table();
+    let mut decoder = caller.admitted_decoder();
+    let mut receiver: Option<<RemodelingMutation as OpBinaryReceiving>::Receiving> = None;
+    let mut actual = None;
+    let mut position = 0;
+    let mut advances = 0usize;
+    let mut attempts = 0usize;
+    let limit = source.len().saturating_mul(512).saturating_add(100_000);
+    while actual.is_none() {
+        attempts += 1;
+        assert_eq!(source.as_ptr(), source_address, "the original row remains the receiver source");
+        assert!(attempts <= limit, "original operation stalled at byte {position} of {}", source.len());
+        let mut performed = 0u128;
+        caller.refreshed_turn_with_decoder(grant, &mut decoder, |cx| {
+            let demand = match receiver.as_ref() {
+                Some(cursor) if cursor.is_ready() => RetirementDemand { depth: 1, ..Default::default() },
+                Some(cursor) => cursor.demands(&source, 4096)?,
+                None => RetirementDemand { depth: 1, ..Default::default() },
+            };
+            if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(), demand) { return Ok(()); }
+            let mut out = None;
+            let mut turn = None;
+            if !cx.with_native_receiving_work(&mut out, demand, |native, offered, maximum| {
+                turn = Some(match receiver.as_mut() {
+                    None => {
+                        let admitted = RemodelingMutation::admit_receiving(&source, (0, source.len()), offered);
+                        RetainedWorkOutcome { result: admitted.result.map(|value| match value { Some((cursor, progress)) => { receiver = Some(cursor); progress }, None => Default::default() }), work: admitted.work }
+                    },
+                    Some(cursor) if cursor.is_ready() => cursor.take_into(&mut actual, offered),
+                    Some(cursor) if cursor.step_work_demand(&source, 4096)? <= maximum => {
+                        let turn = cursor.step(&source, native, 4096, offered);
+                        RetainedWorkOutcome { result: turn.result.map_err(|error| error.primary.or(error.quote_refusal).or(error.allocation_refusal).unwrap_or_else(|| ValueError::invariant("original operation receiving refused"))), work: turn.work }
+                    },
+                    Some(_) => RetainedWorkOutcome { result: Ok(Default::default()), work: 0 },
+                });
+                Ok(())
+            })? { return Ok(()); }
+            out.take().expect("original native receiving outcome").into_result()?;
+            let turn = turn.expect("original receiving callback ran");
+            performed = turn.work;
+            semio_framework_job::receive_original_receiving_work(cx, RetainedWorkOutcome { result: turn.result.map(RetainedCloneStep::Progress), work: turn.work })?;
+            Ok(())
+        }).expect("funded original cursor turn");
+        if let Some((_, next, _)) = receiver.as_ref().and_then(|cursor| cursor.diagnostic_progress()) {
+            assert!(next >= position, "original Body offset moved backwards");
+            if next > position { assert!(performed > 0, "advancing input records Work"); advances += 1; position = next; }
+        }
+    }
+    assert_eq!(actual.as_ref(), Some(&expected));
+    assert!(position > 0 && advances > 1, "original Body must advance on multiple funded turns");
+    eprintln!("full orbit largest original row tick={tick} bytes={} position={position} advancing_turns={advances} total_turns={attempts}", source.len());
+    let mut receiver = receiver.expect("original receiver");
+    for _ in 0..limit {
+        if receiver.terminal_is_empty() { break; }
+        caller.refreshed_turn_with_decoder(grant, &mut decoder, |cx| cx.with_original_retirement(|cx| {
+            let demand = receiver.close_demands(4096)?;
+            semio_framework_job::close_original_effect_step(cx, demand, |effect| receiver.close_step(effect))?;
+            Ok(())
+        })).expect("original cursor retirement");
+    }
+    assert!(receiver.terminal_is_empty(), "original cursor retired");
+    let mut retired = semio_framework_value::retirement::controlled::ControlledRetirement::retain(actual.take().expect("received mutation"));
+    for _ in 0..limit {
+        if retired.terminal_is_empty() { break; }
+        caller.refreshed_turn_with_decoder(grant, &mut decoder, |cx| cx.with_original_retirement(|cx| {
+            let demand = retired.next_demand(4096)?;
+            semio_framework_job::close_original_effect_step(cx, demand, |effect| retired.step(4096, effect))?;
+            Ok(())
+        })).expect("original mutation retirement");
+    }
+    assert!(retired.terminal_is_empty(), "received mutation retired");
+    for _ in 0..limit {
+        if decoder.terminal_is_empty() { break; }
+        caller.bare_turn(grant, |cx| cx.with_original_retirement(|cx| { decoder.close_on_source(cx)?; Ok(()) })).expect("original decoder retirement");
+    }
+    assert!(decoder.terminal_is_empty(), "original decoder retired");
+    caller.retire(grant);
 }
 
 fn reason_id(code: u16) -> &'static str {
@@ -494,7 +591,19 @@ async fn the_run_matches_the_language_neutral_fixture() {
         let prefix: Vec<String> = mirror.verdicts.iter().map(|(_, verdict, reason)| format!("{}:{}", verdict_id(*verdict), reason_id(*reason))).collect();
         let expected_prefix: Vec<&str> = case["verdictPrefix"].as_array().expect("prefix").iter().map(|entry| entry.as_str().expect("verdict")).collect();
         assert_eq!(&prefix[..expected_prefix.len()], expected_prefix.as_slice(), "{document}: verdict prefix");
-        assert_eq!(mirror.verdicts.len() as u64, case["verdicts"].as_u64().expect("verdicts"), "{document}: every evaluated element is traced once");
+        let expected_verdicts = case["verdicts"].as_u64().expect("verdicts");
+        if mirror.verdicts.len() as u64 != expected_verdicts {
+            let reasons = |mirror: &Mirror| {
+                let mut counts = std::collections::BTreeMap::new();
+                for (_, _, reason) in &mirror.verdicts { *counts.entry(reason_id(*reason)).or_insert(0usize) += 1; }
+                counts
+            };
+            let whole = run_to_end(&mut fresh_run(imported_document(document).await), whole_turns());
+            let counters: Vec<_> = ReconstructionRunCounter::ALL.iter().map(|counter| (counter.id(), mirror.counter(*counter))).collect();
+            eprintln!("{document}: one-unit reasons {:?}; whole-turn reasons {:?}; counters {:?}", reasons(&mirror), reasons(&whole), counters);
+            assert_eq!(mirror.verdicts, whole.verdicts, "{document}: work slicing must preserve every traced decision");
+        }
+        assert_eq!(mirror.verdicts.len() as u64, expected_verdicts, "{document}: every evaluated element is traced once");
         for counter in ReconstructionRunCounter::ALL {
             assert_eq!(mirror.counter(counter), case["counters"][counter.id()].as_u64().expect("counter"), "{document}: counter {}", counter.id());
         }
@@ -588,9 +697,8 @@ fn oracle_match_verdict(descriptors: &[Vec<[u64; 4]>], frame_a: usize, frame_b: 
     Some(if reverse.1 == query { ReconstructionRunReason::MatchAccepted } else { ReconstructionRunReason::MatchAsymmetric })
 }
 
-#[semio_framework_async_macros::async_test]
-async fn every_traced_match_verdict_agrees_with_the_bitvec_hamming_oracle() {
-    let mut job = fresh_run(imported_document("synthetic-orbit").await);
+async fn check_match_verdicts_against_bitvec(document: &str) {
+    let mut job = fresh_run(imported_document(document).await);
     let mut sequence = RunDriver::new(never);
     let mut mirror = Mirror::default();
     let matching_finished = (0..10_000_000).any(|_| match turn(&mut job, whole_turns(), &mut sequence) {
@@ -599,7 +707,7 @@ async fn every_traced_match_verdict_agrees_with_the_bitvec_hamming_oracle() {
             mirror.stages.last().is_some_and(|stage| *stage > ReconstructionRunStage::Matching.index())
         }
         Turn::Checkpoint(_) | Turn::Yield => false,
-        Turn::Complete | Turn::Fault => panic!("the orbit settled before publishing its matching results"),
+        Turn::Complete | Turn::Fault | Turn::Cancelled => panic!("the orbit settled before publishing its matching results"),
     });
     assert!(matching_finished, "the full orbit published all matching decisions");
     let engine = job.engine.as_ref().expect("the engine stays resident until close");
@@ -623,7 +731,35 @@ async fn every_traced_match_verdict_agrees_with_the_bitvec_hamming_oracle() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn a_single_unit_of_fuel_is_one_visible_decision() {
+async fn every_traced_match_verdict_agrees_with_the_bitvec_hamming_oracle() {
+    check_match_verdicts_against_bitvec("synthetic-orbit").await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn short_orbit_match_verdicts_agree_with_the_bitvec_hamming_oracle() {
+    check_match_verdicts_against_bitvec("orbit-short").await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_silent_ingest_advance_spends_its_original_work_unit() {
+    let law = &fixture()["silentAdvance"];
+    let mut scene = RemodelingSnapshot::default();
+    scene.streams.clear();
+    let mut job = fresh_run(Arc::new(scene));
+    job.owed.clear();
+    let mut driver = RunDriver::new(never);
+    for _ in 0..4096 {
+        if job.scene.is_none() { break; }
+        assert!(step_once(&mut job, budget(law["fuelPerStep"].as_u64().unwrap(), u64::MAX), &mut driver).is_none());
+    }
+    assert!(job.scene.is_none(), "the silent ingest unit ran");
+    assert_eq!(job.decisions, law["expectedDecisions"].as_u64().unwrap());
+    assert_eq!(format!("{:?}", job.engine.as_ref().unwrap().stage()), law["expectedEngineStage"].as_str().unwrap(), "one funded silent unit cannot also run the engine");
+    driver.close_job(&mut job);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_single_unit_of_fuel_preserves_visible_evidence() {
     let law = &fixture()["fuel"];
     let mut job = fresh_run(imported_document(law["document"].as_str().expect("document")).await);
     let mirror = run_to_end(&mut job, budget(law["fuelPerStep"].as_u64().expect("fuel"), u64::MAX));
@@ -652,7 +788,7 @@ async fn a_resumed_run_replays_silently_to_its_checkpoint_and_ends_with_the_same
                     break bytes;
                 }
             }
-            Turn::Complete | Turn::Fault => panic!("the run settled before checkpoint {wanted}"),
+            Turn::Complete | Turn::Fault | Turn::Cancelled => panic!("the run settled before checkpoint {wanted}"),
             Turn::Yield => {}
         }
     };
@@ -668,7 +804,7 @@ async fn a_resumed_run_replays_silently_to_its_checkpoint_and_ends_with_the_same
             Turn::Tick(tick) => mirror.fold(tick),
             Turn::Checkpoint(_) | Turn::Yield => {}
             Turn::Complete => break,
-            Turn::Fault => panic!("the resumed run faulted"),
+            Turn::Fault | Turn::Cancelled => panic!("the resumed run faulted or was cancelled"),
         }
     }
     sequence.close_job(&mut resumed);
@@ -724,6 +860,25 @@ async fn the_provisional_result_applies_onto_its_base_and_its_inverse_restores_t
         }
     }
     assert_eq!(current, *document, "undoing the run's single edit restores its base byte for byte");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn an_enabled_motion_stage_adds_only_its_tracks_to_the_same_reconstruction() {
+    let law = &fixture()["motion"];
+    let document = imported_document(law["document"].as_str().expect("motion example")).await;
+    let params = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MotionParams { enabled: true, ..document.params.motion.clone() };
+    let enabled = Arc::new(semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::apply_remodeling_mutation(&document, &semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_motion_params::update_motion_params(params.clone())).expect("params apply"));
+    let without = run_to_end(&mut fresh_run(Arc::clone(&document)), whole_turns());
+    let with = run_to_end(&mut fresh_run(Arc::clone(&enabled)), whole_turns());
+    assert!(with.completed);
+    let (last, rest) = with.ops.split_last().expect("provisional ops");
+    assert_eq!(rest, without.ops.as_slice(), "the motion stage changes nothing else the run publishes");
+    assert!(matches!(last, RemodelingMutation::ReplaceTracks(replace) if !replace.tracks.is_empty() && replace.tracks.len() <= params.max_tracks as usize && replace.tracks.iter().all(|track| track.length >= params.min_track_length_frames)), "{last:?}");
+    let reported = |mirror: &Mirror, reason: ReconstructionRunReason| mirror.steps.iter().filter(|(_, code, _)| *code == reason.code()).count() as u64;
+    assert_eq!(reported(&with, ReconstructionRunReason::MotionFrameTracked), with.counter(ReconstructionRunCounter::FramesAccepted), "every frame reports its tracked points");
+    assert_eq!(reported(&with, ReconstructionRunReason::MotionTracksClassified), 1);
+    assert_eq!(reported(&without, ReconstructionRunReason::MotionFrameTracked), 0);
+    assert!(with.stages.contains(&ReconstructionRunStage::Motion.index()) && !without.stages.contains(&ReconstructionRunStage::Motion.index()));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -823,9 +978,15 @@ async fn cancellation_stops_publication_and_retires_the_run_with_its_original_ca
     }
     assert_eq!(job.decisions, wanted);
     driver.caller.as_ref().expect("original caller").cancel().cancel_now();
+    let mut cancelled = false;
     for _ in 0..law["turnsAfterCancel"].as_u64().expect("cancel turns") {
-        assert!(step_once(&mut job, budget(1, u64::MAX), &mut driver).is_none(), "cancelled caller publishes no further outcomes");
+        match step_once(&mut job, budget(1, u64::MAX), &mut driver) {
+            None => {}
+            Some(Turn::Cancelled) => { cancelled = true; break; }
+            Some(_) => panic!("cancelled caller publishes no further work"),
+        }
     }
+    assert!(cancelled, "the original caller receives cancellation");
     assert_eq!(job.decisions, law["decisionsAfterCancel"].as_u64().expect("unchanged decisions"));
     driver.close_job(&mut job);
     assert_eq!(job.scene.is_some(), law["sceneRetainedAfterClose"].as_bool().expect("scene retired"));

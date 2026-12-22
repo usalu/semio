@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {DatabaseSync} from 'node:sqlite';
+import Ajv from 'ajv';
+import {join,resolve} from 'node:path';
+import {checkoutSnapshotBaseV1,checkoutSnapshotProtocolV1} from '../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts';
+import {sealedRetainedOriginV1,withSealedCaptureSourceV1} from '../../🟦️.ts';
+const fixtures=JSON.parse(await readFile(new URL('./🔣️.json',import.meta.url),'utf8'));
+const schema=JSON.parse(await readFile(new URL('./🔣️schema.json',import.meta.url),'utf8'));
+test('neutral fixture satisfies its schema',()=>{assert.equal(new Ajv({strict:true}).validate(schema,fixtures),true)});
+const origin=resolve('neutral-origin'), other=resolve('another-origin'), root=join(checkoutSnapshotBaseV1(origin),'a'.repeat(checkoutSnapshotProtocolV1().idCharacters));
+test('retained locator only selects the declared exact origin',()=>{const db=new DatabaseSync(':memory:'),oracle=db.prepare('select ?1 = ?2 accepted');for(const row of fixtures.cases){const value=row.receipt?.origin==='$origin'?origin:row.receipt?.origin==='$other'?other:row.receipt?.origin,receipt=row.receipt===null?null:{...row.receipt,...value===undefined?{}:{origin:value}};const expected=row.expected==='$origin'?origin:null;assert.equal(sealedRetainedOriginV1(root,receipt)??null,expected,row.name);assert.equal(Boolean(oracle.get(String(value??''),origin).accepted),expected!==null,row.name);}db.close()});
+test('ordinary root uses ordinary capture without a receipt',async()=>{let observed;await withSealedCaptureSourceV1(origin,new AbortController().signal,async held=>{observed=held});assert.equal(observed,undefined)});
+test('actual retained checkout is held while workspace capture is selected',{skip:!process.env.SEMIO_TEST_RETAINED_ROOT},async()=>{let observed;await withSealedCaptureSourceV1(process.env.SEMIO_TEST_RETAINED_ROOT!,new AbortController().signal,async held=>{observed=held});assert.equal(observed?.root,process.env.SEMIO_TEST_RETAINED_ROOT);assert.equal(typeof observed?.origin,'string');assert.match(observed?.digest,/^[a-f0-9]{64}$/)});
+test('cancellation prevents entering a held checkout',async()=>{if(!process.env.SEMIO_TEST_RETAINED_ROOT)return;const controller=new AbortController();controller.abort();let entered=false;await assert.rejects(withSealedCaptureSourceV1(process.env.SEMIO_TEST_RETAINED_ROOT,controller.signal,async()=>{entered=true}));assert.equal(entered,false)});

@@ -43,3 +43,9 @@ async fn render_produces_a_scene_node_for_the_default_document() {
     assert!(scene.meshes_json.contains("/mesh/🧊️base.glb"));
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("retire viewer scene");
 }
+
+#[test]
+fn inline_mesh_identity_uses_stable_asset_id() {
+    let asset = ShootingAsset { id: "asset-7".into(), name: "inline".into(), url: format!("data:model/gltf-binary;base64,{}", "QUJD".repeat(1000)), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None };
+    assert_eq!(super::asset_mesh_id(&asset), "mesh:shooting:asset-7");
+}

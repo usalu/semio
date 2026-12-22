@@ -1,0 +1,158 @@
+{
+  "schema": "remodeling.feature.orientation.v1",
+  "orientation": [
+    {
+      "m01": "0xc1241ba2",
+      "m10": "0x411ff330",
+      "angle": "0xbf4c58b3",
+      "appleAtan2f": "0xbf4c58b4"
+    },
+    {
+      "m01": "0x4157296d",
+      "m10": "0xc18895d2",
+      "angle": "0x401e5d0f",
+      "appleAtan2f": "0x401e5d0e"
+    },
+    {
+      "m01": "0xc0c69d87",
+      "m10": "0x4199ba07",
+      "angle": "0xbe9ff5dc",
+      "appleAtan2f": "0xbe9ff5db"
+    },
+    {
+      "m01": "0xc1941e3d",
+      "m10": "0xc0ac4c66",
+      "angle": "0xbfed496c",
+      "appleAtan2f": "0xbfed496b"
+    },
+    {
+      "m01": "0xc10c640f",
+      "m10": "0xc0373b08",
+      "angle": "0xbff16eb9",
+      "appleAtan2f": "0xbff16eb8"
+    },
+    {
+      "m01": "0x4192ce84",
+      "m10": "0x4158fce6",
+      "angle": "0x3f6f31f1",
+      "appleAtan2f": "0x3f6f31f0"
+    },
+    {
+      "m01": "0x413cd63a",
+      "m10": "0x419d5266",
+      "angle": "0x3f0a60ae",
+      "appleAtan2f": "0x3f0a60ad"
+    },
+    {
+      "m01": "0x416033e6",
+      "m10": "0xc1906de2",
+      "angle": "0x401ed1c5",
+      "appleAtan2f": "0x401ed1c4"
+    }
+  ],
+  "steering": [
+    {
+      "angle": "0xbf59635a",
+      "sin": "0xbf403018",
+      "cos": "0x3f291d65",
+      "appleSinf": "0xbf403018",
+      "appleCosf": "0x3f291d66"
+    },
+    {
+      "angle": "0xbfebd550",
+      "sin": "0xbf769cbe",
+      "cos": "0xbe896187",
+      "appleSinf": "0xbf769cbe",
+      "appleCosf": "0xbe896188"
+    },
+    {
+      "angle": "0x3f19c612",
+      "sin": "0x3f10b11b",
+      "cos": "0x3f533013",
+      "appleSinf": "0x3f10b11a",
+      "appleCosf": "0x3f533013"
+    },
+    {
+      "angle": "0x3fe50a90",
+      "sin": "0x3f79e88a",
+      "cos": "0xbe5e0e6f",
+      "appleSinf": "0x3f79e88a",
+      "appleCosf": "0xbe5e0e70"
+    },
+    {
+      "angle": "0x3eff221b",
+      "sin": "0x3ef4b472",
+      "cos": "0x3f60de5c",
+      "appleSinf": "0x3ef4b471",
+      "appleCosf": "0x3f60de5c"
+    },
+    {
+      "angle": "0x3ef20f15",
+      "sin": "0x3ee92457",
+      "cos": "0x3f63eb57",
+      "appleSinf": "0x3ee92456",
+      "appleCosf": "0x3f63eb57"
+    },
+    {
+      "angle": "0x4037ee2f",
+      "sin": "0x3e876bde",
+      "cos": "0xbf76e213",
+      "appleSinf": "0x3e876bdf",
+      "appleCosf": "0xbf76e213"
+    },
+    {
+      "angle": "0x3f416278",
+      "sin": "0x3f2f8295",
+      "cos": "0x3f3a5da4",
+      "appleSinf": "0x3f2f8296",
+      "appleCosf": "0x3f3a5da4"
+    }
+  ],
+  "diffusion": [
+    {
+      "t": "0x405aaaab",
+      "tauMax": "0x3e800000",
+      "taus": [
+        "0x3e00f0ac",
+        "0x3e08e562",
+        "0x3e1b8817",
+        "0x3e4106b2",
+        "0x3e89b765",
+        "0x3f05b6f3"
+      ]
+    },
+    {
+      "t": "0x40bd5555",
+      "tauMax": "0x3e800000",
+      "taus": [
+        "0x3e008c62",
+        "0x3e05148b",
+        "0x3e0efd9d",
+        "0x3e2065c5",
+        "0x3e3dff2d",
+        "0x3e732572",
+        "0x3eb12ab0",
+        "0x3f2e2672"
+      ]
+    },
+    {
+      "t": "0x41715555",
+      "tauMax": "0x3e800000",
+      "taus": [
+        "0x3e003788",
+        "0x3e01f980",
+        "0x3e059cf8",
+        "0x3e0b6697",
+        "0x3e13cd3a",
+        "0x3e1f9395",
+        "0x3e2ff9c0",
+        "0x3e4721f5",
+        "0x3e68ef6b",
+        "0x3e8e9a4e",
+        "0x3ebb1fa0",
+        "0x3f0ac247",
+        "0x3f89d217"
+      ]
+    }
+  ]
+}

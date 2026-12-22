@@ -1,0 +1,4 @@
+[
+  {"name":"current source requires a new capture","current":true,"phased":false},
+  {"name":"ordinary source can first check freshness","current":false,"phased":true}
+]

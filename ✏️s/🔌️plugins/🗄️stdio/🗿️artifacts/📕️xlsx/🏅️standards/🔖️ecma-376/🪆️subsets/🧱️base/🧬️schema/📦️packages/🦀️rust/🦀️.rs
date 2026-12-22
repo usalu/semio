@@ -27,6 +27,8 @@ pub mod standards {
                         pub use semio_s_artifact_stdio_xlsx_base_snapshot_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook;
                         #[path = "../../💡️inferences/🧮️array-formula/🦀️.rs"]
                         pub mod array_formula;
+                        #[path = "../../💡️inferences/🔢️number-format/canonical.rs"]
+                        pub mod number_format;
                     }
                     #[path = "."]
                     pub mod diff {

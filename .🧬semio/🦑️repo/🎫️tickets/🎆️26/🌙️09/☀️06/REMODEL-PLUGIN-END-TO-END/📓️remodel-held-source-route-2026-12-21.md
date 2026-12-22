@@ -1,0 +1,16 @@
+# Remodel held-source route audit — 2026-12-21
+
+The existing held-source playground is an authenticated fresh-build route, but Remodel is not currently a declared variant. No held Remodel command was run or validated in this audit.
+
+## Declaration and execution
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json` excludes Remodel from both the source-cut and source-cut-digest variant enums. The existing profile and renderer restrictions would allow React/prototype if Remodel were added; a bare cut flag and an authenticated full digest are already parsed by `🌱️birth/📸️cut-flag/🟦️.ts`.
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🧬️schema/🔣️.json` independently excludes Remodel from the prepared-renderer policy. Merely admitting the CLI flag would not select the held renderer build.
+- The prepared playground entry authenticates its Original and held cut. The fresh path in `🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts` selects published catalog and generated prerequisites, captures and validates one sealed source cut and Cargo selections, builds selected renderer engines and boot component closure against that cut, publishes activation, and starts the owned overlay child. The received child binds proof, request, execution root and Vite channel. The digest route requires an actually retained matching cut and overlay.
+- `🧑‍💻dev/♻️activation/📸️prepared/🧬️held-policy.json` does not list Remodel in the variants requiring complete boot and current activation. Activation validates selected catalog and healthy prepared components against the cut source and publishes the cut-keyed receipt.
+
+## Candidate extension
+
+Add Remodel to both source-cut declaration enums and the prepared-renderer policy, restricted to the existing React/prototype route; add it to the complete boot/current held activation policy. Preserve the existing catalog-derived closure, authenticated Original, source-cut identity, generated prerequisites, renderer and boot receipts, exact component health, and cut-keyed child and activation checks. Verify the selected Remodel contribution and engine facet against the actual renderer catalog before fixing the engine list; any additional requested engine must be included in the held selection and validated, rather than silently omitted. This is a source-backed design candidate, not an available or tested invocation.
+
+Add schema/request tests for bare capture and full digest, rejection of unsupported renderer/profile or malformed digest, prepared renderer selection and manifest/source-owner checks, and prepared activation tests rejecting missing or stale boot/current products. Extend the existing prepared playground orchestration fixture to prove all selected components and renderer products share the same cut, that renderer preparation precedes activation and the owned child, and that mismatched proof or source is rejected. Then run the genuine controlled build and browser acceptance, comparing the renderer, guest, activation and child provenance. Cancellation and ownership cleanup remain required. This involves real fresh compilation and cannot rely on the previously incompatible artifact.

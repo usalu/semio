@@ -12,7 +12,7 @@
     },
     "Invocation": {
       "type": "array",
-      "maxItems": 1024,
+      "maxItems": 1536,
       "items": {
         "type": "string",
         "maxLength": 4096
@@ -20,7 +20,7 @@
     },
     "Selectors": {
       "type": "array",
-      "maxItems": 256,
+      "maxItems": 512,
       "uniqueItems": true,
       "items": {
         "type": "string",
@@ -32,8 +32,8 @@
     "Protocol": {
       "const": {
         "maximumDeclaredArguments": 512,
-        "maximumSelectors": 256,
-        "maximumInvocationArguments": 1024,
+        "maximumSelectors": 512,
+        "maximumInvocationArguments": 1536,
         "maximumArgumentBytes": 4096,
         "maximumSerializedBytes": 1048576
       }

@@ -1,0 +1,137 @@
+{
+  "cases": [
+    {
+      "id": "paired-statistics",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "B1": 2,
+            "B2": 4,
+            "B3": 8,
+            "D1": "=CORREL(A1:A3,B1:B3)",
+            "D2": "=PEARSON(A1:A3,B1:B3)",
+            "D3": "=COVARIANCE.P(A1:A3,B1:B3)",
+            "D4": "=COVARIANCE.S(A1:A3,B1:B3)",
+            "D5": "=COVAR(A1:A3,B1:B3)",
+            "D6": "=SLOPE(B1:B3,A1:A3)",
+            "D7": "=INTERCEPT(B1:B3,A1:A3)",
+            "D8": "=RSQ(B1:B3,A1:A3)",
+            "D9": "=STEYX(B1:B3,A1:A3)",
+            "D10": "=FORECAST(4,B1:B3,A1:A3)",
+            "D11": "=FORECAST.LINEAR(4,B1:B3,A1:A3)",
+            "D12": "=CORREL(A1:A3,B1:B2)",
+            "D13": "=SLOPE(B1:B2,C1:C2)",
+            "D14": "=STEYX(B1:B2,A1:A2)",
+            "F1": 1000000000001,
+            "F2": 1000000000002,
+            "F3": 1000000000003,
+            "G1": 1000000000002,
+            "G2": 1000000000004,
+            "G3": 1000000000008,
+            "H1": "=SLOPE(G1:G3,F1:F3)",
+            "H2": "=FORECAST(1000000000004,G1:G3,F1:F3)",
+            "H3": "=COVARIANCE.S(F1:F3,G1:G3)"
+          }
+        }
+      ],
+      "expected": {
+        "S!D1": 0.9819805060619656,
+        "S!D2": 0.9819805060619656,
+        "S!D3": 2,
+        "S!D4": 3,
+        "S!D5": 2,
+        "S!D6": 3,
+        "S!D7": -1.3333333333333333,
+        "S!D8": 0.9642857142857143,
+        "S!D9": 0.816496580927726,
+        "S!D10": 10.666666666666666,
+        "S!D11": 10.666666666666666,
+        "S!D12": {
+          "error": "#N/A"
+        },
+        "S!D13": {
+          "error": "#DIV/0!"
+        },
+        "S!D14": {
+          "error": "#DIV/0!"
+        },
+        "S!H1": 3,
+        "S!H2": 1000000000010.6666,
+        "S!H3": 3
+      }
+    },
+    {
+      "id": "ignored-nonnumeric-pairs",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 1,
+            "A2": "text",
+            "A3": 3,
+            "A4": 4,
+            "B1": 2,
+            "B2": 100,
+            "B3": true,
+            "B4": 8,
+            "D1": "=SLOPE(B1:B4,A1:A4)",
+            "D2": "=CORREL(A1:A4,B1:B4)",
+            "D3": "=COVARIANCE.P(A1:A4,B1:B4)",
+            "D4": "=STEYX(B1:B4,A1:A4)"
+          }
+        }
+      ],
+      "expected": {
+        "S!D1": 2,
+        "S!D2": 1,
+        "S!D3": 4.5,
+        "S!D4": {
+          "error": "#DIV/0!"
+        }
+      }
+    },
+    {
+      "id": "negative-correlation-and-errors",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 1,
+            "A2": 2,
+            "A3": 3,
+            "A4": 4,
+            "B1": 6,
+            "B2": 4,
+            "B3": 2,
+            "B4": "=1/0",
+            "C1": 1,
+            "C2": 1,
+            "C3": 1,
+            "D1": "=CORREL(A1:A3,B1:B3)",
+            "D2": "=SLOPE(B1:B3,A1:A3)",
+            "D3": "=INTERCEPT(B1:B3,A1:A3)",
+            "D4": "=COVARIANCE.P(A1:A3,B1:B3)",
+            "D5": "=CORREL(A1:A4,B1:B4)",
+            "D6": "=PEARSON(C1:C3,A1:A3)"
+          }
+        }
+      ],
+      "expected": {
+        "S!D1": -1,
+        "S!D2": -2,
+        "S!D3": 8,
+        "S!D4": -1.3333333333333333,
+        "S!D5": {
+          "error": "#DIV/0!"
+        },
+        "S!D6": {
+          "error": "#DIV/0!"
+        }
+      }
+    }
+  ]
+}

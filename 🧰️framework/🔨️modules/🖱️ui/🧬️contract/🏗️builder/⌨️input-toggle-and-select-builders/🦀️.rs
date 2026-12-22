@@ -22,12 +22,13 @@ pub struct InputBuilder {
     pub(super) draft_target: Option<crate::UiText>,
     pub(super) publication_revision: Option<crate::UiPublicationRevision>,
     presentation: Option<crate::UiText>,
+    completion: Option<crate::UiText>,
 }
 
 /// 🕳️ An input of `kind`, initially empty.
 // 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
 pub fn input(kind: crate::InputKind) -> InputBuilder {
-    InputBuilder { base: NodeBase::leaf(), kind, value: crate::UiText::default(), placeholder: None, commit: None, min: None, max: None, step: None, accept: None, precision: None, snaps: crate::UiFixedList::default(), display_factor: None, limits: None, draft_target: None, publication_revision: None, presentation: None }
+    InputBuilder { base: NodeBase::leaf(), kind, value: crate::UiText::default(), placeholder: None, commit: None, min: None, max: None, step: None, accept: None, precision: None, snaps: crate::UiFixedList::default(), display_factor: None, limits: None, draft_target: None, publication_revision: None, presentation: None, completion: None }
 }
 
 impl InputBuilder {
@@ -110,6 +111,12 @@ impl InputBuilder {
         self
     }
 
+    /// 🧩️ Selects the input completion provider.
+    pub fn completion(mut self, completion: crate::UiText) -> Self {
+        self.completion = Some(completion);
+        self
+    }
+
     /// 🎯️ Sets the opaque semantic identity used to retain an in-progress draft.
     pub fn draft_target(mut self, draft_target: crate::UiText) -> Self {
         self.draft_target = Some(draft_target);
@@ -143,7 +150,7 @@ impl From<InputBuilder> for BuiltNode {
     fn from(builder: InputBuilder) -> Self {
         assemble(
             builder.base,
-            crate::Component::Input(crate::InputProps { kind: builder.kind, value: builder.value, placeholder: builder.placeholder, commit: builder.commit, min: builder.min, max: builder.max, step: builder.step, accept: builder.accept, precision: builder.precision, snaps: builder.snaps, display_factor: builder.display_factor, limits: builder.limits, draft_target: builder.draft_target, publication_revision: builder.publication_revision, presentation: builder.presentation }),
+            crate::Component::Input(crate::InputProps { kind: builder.kind, value: builder.value, placeholder: builder.placeholder, commit: builder.commit, min: builder.min, max: builder.max, step: builder.step, accept: builder.accept, precision: builder.precision, snaps: builder.snaps, display_factor: builder.display_factor, limits: builder.limits, draft_target: builder.draft_target, publication_revision: builder.publication_revision, presentation: builder.presentation, completion: builder.completion }),
         )
     }
 }

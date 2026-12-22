@@ -4,9 +4,9 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261219T0000",
- "origin": "g1-m10",
- "atMs": 1797678312123,
+ "revision": "tree-20261221T1200",
+ "origin": "g1-server",
+ "atMs": 1797895410612,
  "digest": "4ae2eaacae14e467",
  "firstError": {
   "target": "test:session-across-restart",

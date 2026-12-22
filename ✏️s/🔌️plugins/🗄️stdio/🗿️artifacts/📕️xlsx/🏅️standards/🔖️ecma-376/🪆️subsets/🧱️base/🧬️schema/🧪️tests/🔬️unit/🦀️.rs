@@ -71,7 +71,7 @@ fn workbook(snapshot: &XlsxSnapshot) -> XlsxWorkbook {
 
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
 fn sample_workbook() -> XlsxWorkbook {
-    XlsxWorkbook {
+    XlsxWorkbook { date_1904: false,
         sheets: vec![
             XlsxSheet {
                 name: "Numbers".into(),
@@ -542,7 +542,7 @@ fn demo_xlsx_snapshot() -> XlsxSnapshot {
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxXmlPart;
     const STYLES_PART: &str = "xl/styles.xml";
     const STYLES_CONTENT_TYPE: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml";
-    let workbook = XlsxWorkbook {
+    let workbook = XlsxWorkbook { date_1904: false,
         sheets: vec![
             XlsxSheet {
                 name: "Sheet1".into(),

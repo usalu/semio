@@ -1,0 +1,209 @@
+{
+  "LET": [
+    "name1",
+    "name_value1",
+    "[name2]",
+    "[name_value2]…",
+    "calculation"
+  ],
+  "FILTER": [
+    "array",
+    "include",
+    "[if_empty]"
+  ],
+  "SORT": [
+    "array",
+    "[sort_index]",
+    "[sort_order]",
+    "[by_col]"
+  ],
+  "UNIQUE": [
+    "array",
+    "[by_col]",
+    "[exactly_once]"
+  ],
+  "SEQUENCE": [
+    "rows",
+    "[columns]",
+    "[start]",
+    "[step]"
+  ],
+  "TAKE": [
+    "array",
+    "rows",
+    "[columns]"
+  ],
+  "DROP": [
+    "array",
+    "rows",
+    "[columns]"
+  ],
+  "TEXTJOIN": [
+    "delimiter",
+    "ignore_empty",
+    "text1",
+    "[text2]…"
+  ],
+  "TEXTBEFORE": [
+    "text",
+    "delimiter",
+    "[instance_num]",
+    "[match_mode]",
+    "[match_end]",
+    "[if_not_found]"
+  ],
+  "TEXTAFTER": [
+    "text",
+    "delimiter",
+    "[instance_num]",
+    "[match_mode]",
+    "[match_end]",
+    "[if_not_found]"
+  ],
+  "DATE": [
+    "year",
+    "month",
+    "day"
+  ],
+  "TIME": [
+    "hour",
+    "minute",
+    "second"
+  ],
+  "YEAR": [
+    "serial_number"
+  ],
+  "MONTH": [
+    "serial_number"
+  ],
+  "DAY": [
+    "serial_number"
+  ],
+  "HOUR": [
+    "serial_number"
+  ],
+  "MINUTE": [
+    "serial_number"
+  ],
+  "SECOND": [
+    "serial_number"
+  ],
+  "DAYS": [
+    "end_date",
+    "start_date"
+  ],
+  "EDATE": [
+    "start_date",
+    "months"
+  ],
+  "EOMONTH": [
+    "start_date",
+    "months"
+  ],
+  "XLOOKUP": [
+    "lookup_value",
+    "lookup_array",
+    "return_array",
+    "[if_not_found]",
+    "[match_mode]",
+    "[search_mode]"
+  ],
+  "XMATCH": [
+    "lookup_value",
+    "lookup_array",
+    "[match_mode]",
+    "[search_mode]"
+  ],
+  "HLOOKUP": [
+    "lookup_value",
+    "table_array",
+    "row_index",
+    "[range_lookup]"
+  ],
+  "PV": [
+    "rate",
+    "nper",
+    "pmt",
+    "[fv]",
+    "[type]"
+  ],
+  "FV": [
+    "rate",
+    "nper",
+    "pmt",
+    "[pv]",
+    "[type]"
+  ],
+  "PMT": [
+    "rate",
+    "nper",
+    "pv",
+    "[fv]",
+    "[type]"
+  ],
+  "NPER": [
+    "rate",
+    "pmt",
+    "pv",
+    "[fv]",
+    "[type]"
+  ],
+  "NPV": [
+    "rate",
+    "value1",
+    "[value2]…"
+  ],
+  "IPMT": [
+    "rate",
+    "per",
+    "nper",
+    "pv",
+    "[fv]",
+    "[type]"
+  ],
+  "PPMT": [
+    "rate",
+    "per",
+    "nper",
+    "pv",
+    "[fv]",
+    "[type]"
+  ],
+  "ROW": [
+    "[reference]"
+  ],
+  "COLUMN": [
+    "[reference]"
+  ],
+  "PI": [],
+  "TRUE": [],
+  "FALSE": [],
+  "NA": [],
+  "AVERAGEIFS": [
+    "average_range",
+    "criteria_range1",
+    "criteria1",
+    "[criteria_range2]",
+    "[criteria2]…"
+  ],
+  "SUMIFS": [
+    "sum_range",
+    "criteria_range1",
+    "criteria1",
+    "[criteria_range2]",
+    "[criteria2]…"
+  ],
+  "LEFT": [
+    "text",
+    "[num_chars]"
+  ],
+  "RIGHT": [
+    "text",
+    "[num_chars]"
+  ],
+  "CHOOSE": [
+    "index_num",
+    "value1",
+    "[value2]…"
+  ]
+}

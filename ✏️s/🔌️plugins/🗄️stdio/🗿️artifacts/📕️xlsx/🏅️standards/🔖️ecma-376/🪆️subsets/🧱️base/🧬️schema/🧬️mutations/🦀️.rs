@@ -382,7 +382,7 @@ pub fn root_edits_diff(edits: Vec<(String, semio_s_artifact_stdio_xml::schema::d
 #[cfg(any(test, feature = "testkit"))]
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn fixture() -> XlsxSnapshot {
-    opc_layer::with_demo_entries(xlsx_model::construction::build_minimal_xlsx(XlsxWorkbook {
+    opc_layer::with_demo_entries(xlsx_model::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(1.0) }] }, XlsxSheet { name: "Sheet2".into(), cells: vec![] }],
         shared_strings: vec!["hello".into()],
     }))
@@ -403,7 +403,7 @@ const SWEEP_BINARY_CONTENT_TYPE: &str = "application/octet-stream";
 #[cfg(any(test, feature = "testkit"))]
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn sweep_a() -> XlsxSnapshot {
-    let mut snapshot = xlsx_model::construction::build_minimal_xlsx(XlsxWorkbook {
+    let mut snapshot = xlsx_model::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![
             XlsxSheet { name: "toModify".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(1.0) }, XlsxCell { row: 2, col: 0, value: XlsxCellValue::Boolean(false) }] },
             XlsxSheet { name: "stay".into(), cells: vec![] },
@@ -423,7 +423,7 @@ pub(crate) fn sweep_a() -> XlsxSnapshot {
 #[cfg(any(test, feature = "testkit"))]
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn sweep_b() -> XlsxSnapshot {
-    let mut snapshot = xlsx_model::construction::build_minimal_xlsx(XlsxWorkbook {
+    let mut snapshot = xlsx_model::construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false,
         sheets: vec![
             XlsxSheet {
                 name: "toModify".into(),

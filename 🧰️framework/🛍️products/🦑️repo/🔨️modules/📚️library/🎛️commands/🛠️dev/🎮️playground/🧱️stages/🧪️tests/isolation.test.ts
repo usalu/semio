@@ -53,6 +53,7 @@ test("every stage declares its own grant, and a stage child starts without the g
   const stages = [...schema.definitions.Protocol.const.stages] as Parameters<typeof playgroundStageGrantMegabytesV1>[0][];
   expect(Object.keys(schema.definitions.Protocol.const.grants).sort()).toEqual([...stages].sort());
   for (const stage of stages) expect(playgroundStageGrantMegabytesV1(stage), stage).toBeGreaterThanOrEqual(256);
+  expect(playgroundStageGrantMegabytesV1("renderer-engine")).toBe(3072);
   const child = ownGrantEnvironmentV1({ SEMIO_HOST_CAPACITY_GRANT: "g", SEMIO_HOST_CAPACITY_PLAN: "p", SEMIO_HOST_CAPACITY_DIRECTORY: "d", PATH: "x" });
   expect(child.SEMIO_HOST_CAPACITY_GRANT).toBeUndefined();
   expect(child.SEMIO_HOST_CAPACITY_PLAN).toBeUndefined();

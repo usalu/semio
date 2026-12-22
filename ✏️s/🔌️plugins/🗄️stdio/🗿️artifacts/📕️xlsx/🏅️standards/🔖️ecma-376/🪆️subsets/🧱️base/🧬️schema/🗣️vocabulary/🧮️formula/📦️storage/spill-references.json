@@ -1,0 +1,26 @@
+[
+  [
+    "SUM(A2#)",
+    "SUM(_xlfn.ANCHORARRAY(A2))"
+  ],
+  [
+    "SUM('Other Sheet'!$B$5#)",
+    "SUM(_xlfn.ANCHORARRAY('Other Sheet'!$B$5))"
+  ],
+  [
+    "SUM('Üri''s Data'!$B$5#,B6#)",
+    "SUM(_xlfn.ANCHORARRAY('Üri''s Data'!$B$5),_xlfn.ANCHORARRAY(B6))"
+  ],
+  [
+    "IFERROR(SUM(A2#),#REF!)",
+    "IFERROR(SUM(_xlfn.ANCHORARRAY(A2)),#REF!)"
+  ],
+  [
+    "\"A2# _xlfn.ANCHORARRAY(D2)\"",
+    "\"A2# _xlfn.ANCHORARRAY(D2)\""
+  ],
+  [
+    "Table1[A2#]",
+    "Table1[A2#]"
+  ]
+]

@@ -171,6 +171,10 @@
    "en": "The dependency namespace {path} is a link to {target}, which is no generation of this checkout's dependency store, so it cannot be recovered automatically. Delete the link {path}, then run: {command}",
    "de": "Der Abhängigkeits-Namensraum {path} ist eine Verknüpfung auf {target}, das keine Generation des Abhängigkeitsspeichers dieses Checkouts ist, und lässt sich nicht automatisch wiederherstellen. Lösche die Verknüpfung {path} und führe dann aus: {command}"
   },
+  "namespaceForeignState": {
+   "en": "The dependency namespace {path} is a link to {target}, which this checkout published under another machine state than the one this command reads ({declared}). Keep using it by running commands with SEMIO_MACHINE_STATE_DIRECTORY={state}, or, once no build reads that store, publish into the current one with: {command}",
+   "de": "Der Abhängigkeits-Namensraum {path} ist eine Verknüpfung auf {target}, das dieser Checkout unter einem anderen Maschinenzustand veröffentlicht hat als dem, den dieser Befehl liest ({declared}). Nutze ihn weiter, indem du Befehle mit SEMIO_MACHINE_STATE_DIRECTORY={state} ausführst, oder veröffentliche in den aktuellen, sobald kein Build mehr aus jenem Speicher liest, mit: {command}"
+  },
   "namespaceUnusable": {
    "en": "The dependency namespace of this checkout cannot be used: {reason}. Repair it with: {command}",
    "de": "Der Abhängigkeits-Namensraum dieses Checkouts ist nicht benutzbar: {reason}. Stelle ihn wieder her mit: {command}"

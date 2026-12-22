@@ -3219,6 +3219,7 @@ dependencies = [
  "semio-framework-replication-retained-span",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
@@ -3233,6 +3234,7 @@ dependencies = [
  "semio-framework-replication-mutation-messages",
  "semio-framework-replication-retained-field",
  "semio-framework-value",
+ "semio-framework-value-paged-text",
 ]
 
 [[package]]
@@ -4545,7 +4547,6 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
- "semio-os-channel-projection",
  "serde",
  "serde_json",
 ]
@@ -4572,10 +4573,6 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
 ]
-
-[[package]]
-name = "semio-os-channel-projection"
-version = "0.1.0"
 
 [[package]]
 name = "semio-os-command"
@@ -12017,6 +12014,7 @@ dependencies = [
  "semio-s-artifact-stdio-gltf-inferences-geometry-core",
  "semio-s-artifact-stdio-gltf-inferences-inferences",
  "semio-s-artifact-stdio-gltf-inferences-modules",
+ "semio-s-artifact-stdio-gltf-inferences-projection-tests",
  "semio-s-artifact-stdio-gltf-inferences-repetition-ratio",
  "semio-s-artifact-stdio-gltf-inferences-roughness",
  "semio-s-artifact-stdio-gltf-inferences-symmetry",
@@ -12311,6 +12309,22 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-stdio-gltf-model",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-gltf-inferences-projection-tests"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-schema-state",
+ "semio-os-kernel",
+ "semio-s-artifact-stdio-gltf-inferences-inferences",
  "semio-s-artifact-stdio-gltf-model",
  "serde_json",
 ]
@@ -13578,7 +13592,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
  "semio-s-artifact-stdio-png-tests",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -13613,7 +13626,6 @@ dependencies = [
  "semio-s-artifact-stdio-deflate",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -13649,7 +13661,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-diff",
  "semio-s-artifact-stdio-png-mutations",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -13687,7 +13698,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-mutations-schema",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -13722,7 +13732,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-mutations-schema",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -13759,7 +13768,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-diff",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -13798,7 +13806,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-mutations-io",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -13832,7 +13839,6 @@ dependencies = [
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-deflate",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -13866,7 +13872,6 @@ dependencies = [
  "semio-s-artifact-stdio-binary",
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -13905,7 +13910,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-mutations",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",

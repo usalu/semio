@@ -1,0 +1,12 @@
+[
+  { "id": "endpoint-bound", "mutation": "none", "accepted": true },
+  { "id": "neutral-bound-with-consumer", "mutation": "neutral", "accepted": true },
+  { "id": "declared-store-absent", "mutation": "store-absent", "accepted": true },
+  { "id": "neutral-without-consumer", "mutation": "neutral-unclaimed", "accepted": false },
+  { "id": "neutral-foreign-consumer", "mutation": "neutral-foreign-claim", "accepted": false },
+  { "id": "another-checkout-binding", "mutation": "foreign-binding", "accepted": false },
+  { "id": "missing-receipt", "mutation": "missing-receipt", "accepted": false },
+  { "id": "other-generation-receipt", "mutation": "generation", "accepted": false },
+  { "id": "forged-receipt-field", "mutation": "unknown-field", "accepted": false },
+  { "id": "no-declared-store-layout", "mutation": "layout", "accepted": false }
+]

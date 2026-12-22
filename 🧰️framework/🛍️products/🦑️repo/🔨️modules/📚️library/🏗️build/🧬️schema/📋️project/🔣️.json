@@ -56,6 +56,13 @@
         "semio": {
           "type": "object",
           "properties": {
+            "playgroundGeneratedTargets": {
+              "description": "Project-local generators required before a React playground entry beneath this project starts; each target must declare exact non-glob workspace outputs.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"}
+            },
             "scriptProviders": {
               "description": "Declares this project the providers project: the file name of the script provider designation in its root. Every script provider closure becomes one of its named inputs per port and view, and every command closure read through a view names it by reference.",
               "type": "string",

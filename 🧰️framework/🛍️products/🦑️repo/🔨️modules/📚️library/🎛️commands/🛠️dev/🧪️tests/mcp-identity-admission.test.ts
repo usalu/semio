@@ -5,7 +5,7 @@ import {withMcpBuildCapacityV1,type McpBuildGateV1} from "../../../../../../💻
 import cases from "./mcp-identity-admission.json" with {type:"json"};
 
 test("identity admission and computation have separate finite budgets",async()=>{
- expect(mcpIdentityBudgetV1).toEqual({admissionMilliseconds:5000,computeMilliseconds:30000});
+ expect(mcpIdentityBudgetV1).toEqual({admissionMilliseconds:30000,computeMilliseconds:30000});
  using db=new Database(":memory:");
  const reference=db.query("SELECT CASE WHEN ?1 THEN 'cancelled' WHEN ?4 >= ?5 OR ?2 >= ?3 THEN 'timeout' ELSE 'identity' END AS result, CASE WHEN ?1 OR ?4 >= ?5 THEN 0 ELSE 1 END AS starts");
  for(const row of cases){

@@ -1,5 +1,4 @@
 {
-  "cases": [],
   "annex": "De",
   "materials": [
     {
@@ -554,5 +553,6 @@
   ],
   "formingGains": [],
   "materialDuctility": [],
-  "fastenedJoints": []
+  "fastenedJoints": [],
+  "cases": []
 }

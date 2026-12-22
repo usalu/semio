@@ -7,6 +7,11 @@ export function preparedWgpuCargoSelectionV1():Readonly<{manifest:string;package
  return Object.freeze({manifest:WGPU_RENDERER+"/🧩️component/📦️packages/🦀️rust/Cargo.toml",packages:Object.freeze(["semio-renderer-wgpu-component"])});
 }
 
+/** 🎚️ Selects the renderer package only for a prepared request that serves the WGPU renderer. */
+export function preparedWgpuRequestSelectionV1(request:Readonly<{renderer:string}>):Readonly<{manifest:string;packages:readonly string[]}>|undefined{
+ return request.renderer==="wgpu"?preparedWgpuCargoSelectionV1():undefined;
+}
+
 /** 🧰️ Selects the same renderer package for an ordinary playground source capture. */
 export function runSourceWgpuCargoSelectionV1(workspace:string):Readonly<{manifest:string;arguments:readonly string[]}>{
  const {manifest,packages}=preparedWgpuCargoSelectionV1();

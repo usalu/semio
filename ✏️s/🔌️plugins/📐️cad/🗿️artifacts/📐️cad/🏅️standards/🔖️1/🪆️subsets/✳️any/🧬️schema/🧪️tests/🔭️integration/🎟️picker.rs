@@ -95,11 +95,11 @@ fn complete_with_archive(runtime: &PluginRuntime<SqliteApps>, state: Pin<&Reacto
     let mut offer = true;
     let mut operation = None;
     let mut armed = false;
-    let base_revision = {
+    let (base_revision, base_witness) = {
         let instances = runtime.instances.borrow();
         let instance = instances.get(1).unwrap().host_instance().unwrap();
         let SqliteApps::Editor(app) = &instance.app else { panic!("expected CAD editor") };
-        app.stores.store.content_revision_now()
+        (app.stores.store.content_revision_now(), app.document_witness_state().expect("mounted CAD witness"))
     };
     for _ in 0..MAXIMUM {
         let turn = native_host_turn(runtime, state, offer.then(|| event.clone()), host);
@@ -116,7 +116,7 @@ fn complete_with_archive(runtime: &PluginRuntime<SqliteApps>, state: Pin<&Reacto
                         if replacement.mounted_archive == Some(authority) {
                             let picker = app.media.original_picker.as_ref().expect("armed picker retains its source");
                             assert_eq!((authority.0, authority.1, authority.3), (picker.mount_id.expect("mounted picker operation"), *id, picker.source));
-                            assert_eq!((authority.2, Some(authority.4)), (base_revision, picker.archive_witness));
+                            assert_eq!((authority.2, authority.4), (base_revision, base_witness));
                             assert_eq!((replacement.operation, replacement.generation), (handle.operation, handle.generation));
                             armed = true;
                         }

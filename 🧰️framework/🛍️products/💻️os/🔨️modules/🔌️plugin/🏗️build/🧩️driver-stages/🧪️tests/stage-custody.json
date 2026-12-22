@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "name": "model",
+      "capacity": "cpu",
+      "expect": "reserved"
+    },
+    {
+      "name": "transpile",
+      "capacity": "cpu",
+      "expect": "reserved"
+    },
+    {
+      "name": "optimize",
+      "capacity": "cpu",
+      "expect": "reserved"
+    },
+    {
+      "name": "browser",
+      "capacity": "io",
+      "expect": "reserved"
+    },
+    {
+      "name": "complete",
+      "capacity": "io",
+      "completion": false,
+      "factory": false,
+      "expect": "issued"
+    },
+    {
+      "name": "complete",
+      "capacity": "io",
+      "completion": true,
+      "factory": false,
+      "expect": "shared"
+    },
+    {
+      "name": "complete",
+      "capacity": "io",
+      "completion": false,
+      "factory": true,
+      "expect": "shared"
+    },
+    {
+      "name": "complete",
+      "capacity": "io",
+      "completion": true,
+      "factory": true,
+      "expect": "shared"
+    },
+    {
+      "name": "other",
+      "capacity": "io",
+      "expect": "shared"
+    },
+    {
+      "name": "describe",
+      "capacity": "io",
+      "expect": "direct"
+    },
+    {
+      "name": "model",
+      "capacity": "cleanup",
+      "expect": "direct"
+    }
+  ]
+}

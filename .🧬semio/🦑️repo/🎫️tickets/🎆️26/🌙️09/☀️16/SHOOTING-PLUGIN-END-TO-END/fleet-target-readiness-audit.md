@@ -1,0 +1,5 @@
+# Fleet target readiness
+
+At 20:12 UTC the fleet worker view reported g1-m10 ready with a two-second-old record, no fault or degraded capabilities; its host view reported free, nine seconds old, 6.9 GB free, 22 GB disk and 0/10 remote-execution slots occupied. The exact declared selector is `repo fleet run --on g1-m10 ...`. This is a candidate, not confirmed usable: both the all-worker and g1-m10 `fleet why-not-ready` calls failed because the fleet store could not be read, so current request-ready eligibility and signed request execution were not established. Recheck that diagnostic and worker capability immediately before submission. Host free alone is insufficient: g1-m08 was free in host telemetry but its fresh readiness withheld cargo/run while dependencies ran.
+
+The fleet run help documents exact --on, platform, capability, headroom and memory selection. It does not document protected source-cut or package operands for a cargo action; no claim that this exact operation accepts them is supported by this audit. Preserve the existing source-cut verification and inspect the action declaration before submission. No request or build was submitted.

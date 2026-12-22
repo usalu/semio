@@ -7,6 +7,7 @@ use super::*;
 pub enum GlbMaterializePhase {
     Plan,
     Header,
+    ProjectionSource,
     TextureBytes,
     TextureDecode,
     Outlines,
@@ -36,6 +37,7 @@ pub struct GlbMaterializeCursor {
     pub appearance: Option<infinite_world::world::World3dMeshAppearance>,
     pub(super) textures: Vec<(String, SceneRasterLease)>,
     pub(super) texture_bytes: Vec<u8>,
+    pub(super) projection_source: Vec<u8>,
     pub(super) decoded_texture: Option<DecodedReferenceImage>,
     texture_hash:semio_framework_hash::Sha256,
     pub(super) texture_digest:[u64;2],
@@ -46,7 +48,7 @@ pub struct GlbMaterializeCursor {
     pub(super) texture: u16,
     uv_role:usize,
     pub(super) texture_role: u8,
-    outline: Option<GlbOutlineAccumulator>,
+    pub(super) outline: Option<GlbOutlineAccumulator>,
     pub phase: GlbMaterializePhase,
     pub(super) bin_start: usize,
     pub(super) bin_bytes: usize,
@@ -65,7 +67,7 @@ impl GlbMaterializeCursor {
     pub fn original_png_close_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{self.texture_png.close_demands(body)}
     pub(super) fn new(schema: GlbSchemaOutput) -> Self {
         let plan = GlbInstancePlanCursor::new(&schema);
-        Self { schema, plan, write: None, lease: None, appearance: None, textures: Vec::new(), texture_bytes: Vec::new(), decoded_texture: None,texture_hash:Default::default(),texture_digest:[0;2],texture_png:Default::default(),texture_submission:None,texture_worker:None,texture_cancelled:Arc::new(AtomicBool::new(false)), texture: 0, uv_role:0, texture_role: 0, outline: None, phase: GlbMaterializePhase::Plan, bin_start: 0, bin_bytes: 0, instance: 0, item: 0, normal_substep: 0, normal_indices: [0; 3], normal_positions: [[0.0; 3]; 3], normal_face: [0.0; 3] }
+        Self { schema, plan, write: None, lease: None, appearance: None, textures: Vec::new(), texture_bytes: Vec::new(), projection_source: Vec::new(), decoded_texture: None,texture_hash:Default::default(),texture_digest:[0;2],texture_png:Default::default(),texture_submission:None,texture_worker:None,texture_cancelled:Arc::new(AtomicBool::new(false)), texture: 0, uv_role:0, texture_role: 0, outline: None, phase: GlbMaterializePhase::Plan, bin_start: 0, bin_bytes: 0, instance: 0, item: 0, normal_substep: 0, normal_indices: [0; 3], normal_positions: [[0.0; 3]; 3], normal_face: [0.0; 3] }
     }
 
     pub fn step(&mut self, owner: &RendererAssetFetchOwner, pages: &RendererAssetPageIndex,cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
@@ -139,19 +141,49 @@ impl GlbMaterializeCursor {
         Ok(image.mime==1&&self.item==view.byte_length)
     }
 
+    fn authored_outline_step(&mut self, owner: &RendererAssetFetchOwner, pages: &RendererAssetPageIndex) -> Result<bool, &'static str> {
+        let line = self.instance - self.plan.instance_len;
+        if line == self.plan.line_len {
+            if self.outline.as_mut().ok_or("GLB materializer lost its outline owner")?.flush_step()? {
+                if self.plan.index_count == 0 && self.outline.as_ref().is_none_or(|outline| outline.segments.is_empty()) {
+                    return Err("GLB line geometry contained only degenerate segments");
+                }
+                self.phase = GlbMaterializePhase::AdmitMesh;
+            }
+            return Ok(false);
+        }
+        let line = self.plan.lines[usize::from(line)].ok_or("GLB materializer lost an authored line instance")?;
+        if self.item == line.segment_count {
+            self.next_instance();
+            return Ok(false);
+        }
+        let primitive = self.schema.primitives[usize::from(line.primitive)].as_ref().ok_or("GLB materializer lost an authored line primitive")?;
+        let source = glb_line_vertices(primitive.mode, line.source_count, self.item)?;
+        let vertex_count = self.schema.accessor(primitive.position)?.count;
+        let mut points = [[0.0; 3]; 2];
+        for (point, source) in points.iter_mut().zip(source) {
+            let index = self.read_source_index(owner, pages, primitive, source, vertex_count)?;
+            *point = self.read_vec(owner, pages, primitive.position, index, 3)?[..3].try_into().expect("fixed GLB line position");
+        }
+        self.outline.as_mut().ok_or("GLB materializer lost its outline owner")?.push_segment(line.matrix, points)?;
+        self.item += 1;
+        Ok(false)
+    }
+
     fn step_value(&mut self, owner: &RendererAssetFetchOwner, pages: &RendererAssetPageIndex) -> Result<bool, &'static str> {
         match self.phase {
             GlbMaterializePhase::Plan => {
                 if self.plan.step(&self.schema)? {
-                    if self.plan.output_bytes == 0 {
-                        return Err("GLB plan produced no reachable triangle output");
+                    if self.plan.index_count == 0 && self.plan.line_segments == 0 {
+                        return Err("GLB plan produced no reachable triangle or line geometry");
                     }
-                    let maximum_edges = usize::try_from(self.plan.index_count).map_err(|_| "GLB outline edge count overflowed")?;
-                    let maximum_outline_bytes = maximum_edges.checked_mul(24).ok_or("GLB outline byte count overflowed")?;
+                    let topology = self.plan.index_count as usize;
+                    let authored = self.plan.line_segments as usize;
+                    let maximum_outline_bytes = topology.checked_add(authored).and_then(|count| count.checked_mul(24)).ok_or("GLB outline byte count overflowed")?;
                     if self.plan.output_bytes.checked_add(maximum_outline_bytes).is_none_or(|bytes| bytes > GLB_SCHEMA_OUTPUT_BYTES) {
                         return Err("GLB mesh and outline exceeded fixed semantic output credits");
                     }
-                    self.outline = Some(GlbOutlineAccumulator::new(maximum_edges)?);
+                    self.outline = Some(GlbOutlineAccumulator::new(topology, authored)?);
                     self.phase = GlbMaterializePhase::Header;
                 }
                 Ok(false)
@@ -168,6 +200,25 @@ impl GlbMaterializeCursor {
                     return Err("GLB BIN payload exceeded sealed page credits");
                 }
                 self.validate_bin_spans()?;
+                self.phase = GlbMaterializePhase::ProjectionSource;
+                Ok(false)
+            }
+            GlbMaterializePhase::ProjectionSource => {
+                if let Some(index) = self.schema.brep_view {
+                    let view = self.schema.views[usize::from(index)].as_ref().ok_or("GLB BRep source lost its bufferView")?;
+                    let length = view.byte_length as usize;
+                    let cursor = self.projection_source.len();
+                    if cursor < length {
+                        if cursor == 0 {
+                            self.projection_source.try_reserve_exact(length).map_err(|_| "GLB BRep source exceeded allocation credits")?;
+                        }
+                        let start = self.bin_start + view.byte_offset as usize + cursor;
+                        for address in start..start + (length - cursor).min(RENDERER_ASSET_PARSE_BLOCK_BYTES) {
+                            self.projection_source.push(pages.read::<1>(owner, address)?[0]);
+                        }
+                        return Ok(false);
+                    }
+                }
                 self.phase = if self.schema.texture_len == 0 { GlbMaterializePhase::Outlines } else { GlbMaterializePhase::TextureBytes };
                 Ok(false)
             }
@@ -265,12 +316,8 @@ impl GlbMaterializeCursor {
                 Ok(false)
             }
             GlbMaterializePhase::Outlines => {
-                if self.instance == self.plan.instance_len {
-                    let outline = self.outline.as_mut().ok_or("GLB materializer lost its outline owner")?;
-                    if outline.flush_step()? {
-                        self.phase = GlbMaterializePhase::AdmitMesh;
-                    }
-                    return Ok(false);
+                if self.instance >= self.plan.instance_len {
+                    return self.authored_outline_step(owner, pages);
                 }
                 let instance = self.instance()?;
                 let triangle_count = instance.index_count / 3;
@@ -399,7 +446,7 @@ impl GlbMaterializeCursor {
                     return Ok(false);
                 }
                 let primitive = self.primitive(instance)?;
-                let index = self.read_output_index(owner, pages, primitive, self.item, instance.vertex_count)?;
+                let index = self.read_output_index(owner, pages, primitive, glb_oriented_index(instance.reflected, self.item), instance.vertex_count)?;
                 let index = instance.vertex_base.checked_add(index).ok_or("GLB instantiated index overflowed")?;
                 mesh3d_write_u32(self.write_token()?, Mesh3dField::Indices, index).map_err(glb_mesh_fault)?;
                 self.item += 1;
@@ -514,6 +561,7 @@ impl GlbMaterializeCursor {
             GlbMaterializePhase::OutlineEdges => {
                 let outline = self.outline.as_ref().ok_or("GLB materializer lost its outline owner")?;
                 let Some(edge) = outline.segments.get(self.item as usize).copied() else {
+                    self.outline = None;
                     self.phase = GlbMaterializePhase::Seal;
                     return Ok(false);
                 };

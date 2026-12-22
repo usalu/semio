@@ -16,6 +16,7 @@ export interface UiControlPort {
   disabled(record: UiNodeRecord): boolean;
   value(record: UiNodeRecord): string | undefined;
   dispatch(record: UiNodeRecord, trigger: UiTrigger, input?: UiValue): UiControlCompletion;
+  queryDraft?(record: UiNodeRecord, draft: string, signal: AbortSignal): Promise<string | undefined>;
 }
 
 export interface UiControlContext {
@@ -42,7 +43,7 @@ export interface UiControlDocument {
 }
 
 /** 📃️ Adapts the real document's reads, publication and intent mint without copying its nodes. */
-export function documentControlContext(context: { readonly store: UiControlDocument; readonly onIntent: (intent: UiIntent) => UiControlCompletion; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null; readonly domScope?: string }): UiControlContext {
+export function documentControlContext(context: { readonly store: UiControlDocument; readonly onIntent: (intent: UiIntent) => UiControlCompletion; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null; readonly domScope?: string; readonly queryDraft?: (record: UiNodeRecord, draft: string, signal: AbortSignal) => Promise<string | undefined> }): UiControlContext {
   const source = context.store;
   const read = (id: UiNodeId) => source.getNodeSnapshot(id);
   const hasBody = (record: UiNodeRecord) => record.component.type === "input" && record.component.commit === UI_RETAINED_TEXT_BODY_COMMIT;
@@ -70,6 +71,7 @@ export function documentControlContext(context: { readonly store: UiControlDocum
       subscribe: (listener) => source.subscribeRevision(listener),
       disabled,
       value,
+      queryDraft: context.queryDraft ? (record, draft, signal) => disabled(record) || signal.aborted ? Promise.resolve(undefined) : context.queryDraft!(record, draft, signal) : undefined,
       dispatch: (record, trigger, input) => {
         if (disabled(record)) return;
         let binding: ActionBinding | undefined;

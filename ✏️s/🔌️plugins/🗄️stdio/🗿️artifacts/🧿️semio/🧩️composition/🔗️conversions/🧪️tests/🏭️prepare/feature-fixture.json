@@ -1,0 +1,16 @@
+{
+  "targets": [
+    "codec-dwg",
+    "codec-png",
+    "codec-obj",
+    "codec-dxf",
+    "codec-ifc"
+  ],
+  "manifest": "[features]\ndwg = [\"dep:codec-dwg\"]\npng = [\"dep:codec-png\"]\ndxf = [\"codec-dxf?/fast\"]\nifc = [\"dep:codec-ifc\"]\n[dependencies]\n# 🧩️ Capability Dependencies\ncodec-dwg = { workspace = true }\ncodec-png = { workspace = true, optional = true, features = [\"fast\"] }\ncodec-obj = { workspace = true }\ncodec-dxf = { workspace = true, optional = false, default-features = false }\n# /🧩️ Capability Dependencies\n",
+  "optional": [
+    "codec-dwg",
+    "codec-png",
+    "codec-dxf",
+    "codec-ifc"
+  ]
+}

@@ -38,6 +38,7 @@
     {"name": "a bound of one serialises", "target": "/small", "requests": 30, "parallel": 30, "maximumSockets": 1, "exactly": 1},
     {"name": "a server that silently closes is asked again", "target": "/closing", "requests": 12, "parallel": 1, "atLeast": 1}
   ],
+  "relayUnavailable": {"requests": 64, "clientSockets": 2, "expect": {"direct": 64, "unhandled": 0}},
   "relayPaths": [
     {"root": "/Users/dev/work/semio", "platform": "darwin", "temporary": "/var/folders/pm/zdg449hs6r33w_2gtsn23byc0000gn/T", "user": "501"},
     {"root": "/home/ci/semio", "platform": "linux", "temporary": "/tmp", "user": "1000"},

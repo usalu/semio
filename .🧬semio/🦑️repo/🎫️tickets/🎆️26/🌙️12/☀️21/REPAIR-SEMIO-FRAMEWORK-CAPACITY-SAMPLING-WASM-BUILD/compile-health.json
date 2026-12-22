@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-capacity-sampling",
+ "family": "wasm",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261220T1200",
+ "origin": "g1-m02",
+ "atMs": 1797813135958,
+ "digest": "0be9de9d5c6f3be4",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_framework_capacity_sampling",
+  "message": "cannot find module or crate `platform` in this scope",
+  "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🦀️.rs",
+  "line": 62
+ }
+}

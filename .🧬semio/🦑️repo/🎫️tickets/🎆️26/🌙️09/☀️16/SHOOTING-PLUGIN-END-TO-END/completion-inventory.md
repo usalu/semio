@@ -1,16 +1,16 @@
 # Completion Inventory
 
-Prepared while native and browser acceptance remain active. This is bookkeeping only; the ticket remains open and no goal is completed. Source attribution combines owner reports with scoped read-only git diff/status; unrelated concurrent changes are excluded.
+Source attribution combines owner reports with scoped read-only git inspection. The React and WGPU browser acceptance reports record the final workflow results.
 
-## Evidence and Pending Gates
+## Verification
 
 The accepted TypeScript route was normal capacity-admitted `repo tools exec bun -- test` with the eight declared test entry paths explicitly prefixed `./`. Corrected session 9837 exited 0: 30 tests passed, 0 failed, 154 expectations, 8 files, 239 ms. This includes AJV parsing, Three sunlight/camera/transform and XState export lifecycle oracles. The earlier cancelled graph-driven shooting-js target is not claimed as a pass; no TypeScript source fix was needed after execution. Exact entry inventory is retained in the package script and runtimeSourceEntries.
 
-Native Cargo tests and native host export validation remain pending. Browser editor/viewer readiness, actual Save Download document readback after mutation/undo, and independently decoded PNG/SVG downloads remain pending the running declared serve route. Unit cancellation/progress/failure scenarios passed; browser acceptance is separate. Do not close until execution owners report their final outcomes.
+The [React Chromium replay](react-live-camera-export.md) and [WGPU Chromium replay](wgpu-live-verification.md) passed their end-to-end gates. They include actual document readback and SVG and PNG downloads. Native plugin, document, schema and compiler suites passed as recorded in the ticket. The standalone cold native WGPU mesh run was canceled after delaying admission of the browser build.
 
 No new runtime dependency is introduced by these changes. Third-party Three/AJV/XState usage in the new work is test validation; public transform operations use owned structural types. UTF-16 path measurements previously passed: changed relevant scope max180 absolute units, broader inspected scope max224, below256 at the current checkout root.
 
-Peer storage allocator/cache policy and caller capability producer/schema changes are infrastructure prerequisites, not edits attributed to this task. No cache receipt, lease, token, mount, cache policy or caller-capability source was modified by this team. Dependency/lockfile changes produced by peer sync or Cargo admission are not automatically attributed here. No git write, goal lifecycle action or duplicate build/test was performed for this inventory.
+Peer storage allocator/cache policy and caller capability producer/schema changes are infrastructure prerequisites, not edits attributed to this task. No cache receipt, lease, token, mount, cache policy or caller-capability source was modified by this team. Dependency/lockfile changes produced by peer sync or Cargo admission are not automatically attributed here. The shared checkout was inspected with read-only Git commands.
 
 ## Task Source, Fixture and Registration Files
 
@@ -205,3 +205,258 @@ The15JSON source/schema/fixture files follow json-prerequisite.md exact owned li
 React PATCH-DONE after terminal11699 and before73126 is confirmed by actual manifest inspection: the shooting playground selects the new canonical shooting-owned devContribution. This is an actual task-owned metadata edit; no runtime dependency or worker scope change. Normal generated catalogue publication remains pending. JSON73126 and nine-entry Bun42616 remain capacity-admitted work with no test result yet; no native/browser/route green is asserted.
 
 - `🌎️hub/🧩️compositions/🎥️shooting/🧩️component/📦️packages/🦀️rust/Cargo.toml`
+
+## December Continuation Files
+
+The items below are attributed to the current continuation. They include the Viewer’s archive replay and inspector changes, the descriptor pair, direct WGPU dependency closure, the admitted React generated-input route, related ownership and admission checks, and durable browser and provenance probes. The exact build and browser outcomes are recorded in the living run report and the live camera/export report.
+
+- `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs`
+- `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️semantic-contract/🦀️.rs`
+- `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs`
+- `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs`
+- `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/replay-owner.test.ts`
+- `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🧫️fixtures/replay-owner.json`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🧬️schema/📸️snapshot/🦀️.rs`
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🧬️schema/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs`
+- `🌎️hub/🧩️compositions/🎥️shooting/🧩️component/🔣️.json`
+- `🌎️hub/🧩️compositions/🎥️shooting/🧩️component/🛂️.descriptor.semio`
+- `🌎️hub/Cargo.lock`
+- `Cargo.lock`
+- `✏️s/🧑‍💻dev/📋️project.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️project/🔣️.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🧪️tests/🟦️.test.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📡️scan-feed/⚛️react/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📡️scan-feed/⚛️react/🧪️tests/🟦️.test.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📡️scan-feed/⚛️react/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/cold-retained-route.test.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/mcp-build-birth.test.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📈️overhead/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📈️overhead/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📈️overhead/🧪️tests/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧪️tests/🎻️orchestration/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📨️runtime-mailbox/📦️packages/🦀️rust/Cargo.toml`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚰️shell-frame-pumps/📦️packages/🦀️rust/Cargo.toml`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/current-run-2026-12-20.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/react-live-camera-export.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/react-inspection-number-range-fault.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/react-generated-format-prerequisite.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/react-publication-handoff.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/semio-image-snapshot-retirement.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/shooting-viewer-history-replay.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/shooting-inspector-range-oracle.mjs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/shooting-descriptor-drift-route.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/browser-export-probe.mjs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/browser-cancel-probe.mjs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/browser-shooting-locale.mjs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/browser-wgpu-probe.mjs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/browser-wgpu-adapter-preflight.mjs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/settle-shooting-descriptor.mjs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/run-browser-when-ready.mjs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/watch-wgpu-provenance.mjs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-live-provenance.mjs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-ordinary-renderer-refresh-plan.md`
+
+### Exact WGPU renderer route
+
+The new optional prototype route reopens an explicit retained renderer cut, compares the retained and live host–guest contract, and activates the already published compatible guest. The existing-only form refuses missing retained compiler evidence; the renderer-repair form rebuilds under the exact cut before serve. Both retain artifact ownership through the listener. The related parser/retained-route suite passed eight tests with 173 assertions.
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📨️playground-request/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/wgpu-existing.test.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/🧫️fixtures/wgpu-existing.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/retained-cut.test.ts`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-existing-renderer-route.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-probe-source-audit.md`
+
+### WGPU listener and mesh delivery
+
+The wrapper forwards the renderer publication directory. Vite verifies and privately captures the expected renderer bytes after activation releases its leases. The frame worker accepts verified catalog delivery paths from the renderer in addition to authored mesh IDs.
+
+- `✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts`
+- `✏️s/🧑‍💻dev/🧩️catalog/🧪️tests/🎥️shooting-route/🔬️unit/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/📜️script.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/📥️inputs/📸️capture/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/📥️inputs/🧪️tests/🔬️readiness/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🥽️delivery.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🧪️tests/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🧪️tests/🧬️schema/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🤖️generated/🟨️.js`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-live-verification.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-mesh-double-resolution.md`
+
+### WGPU GLB schema bounds
+
+The authored base fits the 512-entry mesh, node and primitive roster. The separate accessor and buffer-view tables admit up to 2,048 fixed entries for this asset's 1,095 entries in each table.
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🟦️typescript/📋️project.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🔤️json-lexer-and-schema-types/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🗃️schema-output-and-cursor-state/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🏁️schema-finishing-and-plan-types/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🧪️tests/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🧪️tests/🧬️schema/🔣️.json`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-inspector-dispatch.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-base-glb-capacity.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-5f86-renderer-witness.md`
+
+### WGPU brush opt-in
+
+Brush mesh paging and pending work now require the surface's current brush feedback capability. Six neutral cases matched the React selector and an independent SQLite predicate, for 12 assertions. The native law also covers retiring an interrupted run and starting at page zero after re-entry.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🥽️brush-lod-and-style/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🥽️brush-environment-and-hover-laws/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛑️extension-io/🧪️tests/🥽️brush-capability.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛑️extension-io/🧪️tests/🥽️brush-capability.json`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-brush-capability.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-brush-warm-lane.md`
+
+### WGPU icon preview raster admission
+
+IconRender now acquires the funded raster surface slot used by its SVG preview uploads. Its red-to-green admission regression and the independent Chromium pixel decoder check passed.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-icon-raster-cases.json`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-icon-raster.test.ts`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-icon-raster-admission.md`
+
+### WGPU warm compiler source ownership
+
+The WGPU build now uses Repo's existing owned Cargo snapshot rebase before compiling. Its compiler suite passed 9 tests and 1,837 assertions, and the real pinned Cargo regression passed 6 tests and 27 assertions.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🌐️wasm/📜️script.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🌐️wasm/🧪️tests/🟦️.ts`
+
+### WGPU prepared raster generation
+
+The prepared frame steps raster pages with its presentation generation and preserves the original business-generation checks. The neutral cases cover distinct valid generations, stale raster work, and stale original business work.
+
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🏁️job-completion-and-interactive-job/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🧪️tests/🎟️draw-measurement/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🧪️tests/🎟️draw-measurement/raster-generations.json`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-raster-frame-generation.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-preview-frame-generation.md`
+
+### WGPU PNG mesh ownership
+
+Shared GLB requests now issue and retain nonzero mesh revisions. The focused source-function harness passed and the neutral Ajv and SQLite fixture passed four assertions.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🗂️asset-authority/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📤️asset-delivery/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📤️asset-delivery/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📤️asset-delivery/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🧪️tests/📤️asset-delivery/🧬️schema/🔣️.json`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/glb-revision-harness.py`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-png-owned-revision.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-png-export-diagnostics.md`
+
+### Browser frame fault diagnostics
+
+The Chromium probe observes retained worker failures and reports only matching error strings authored in the renderer source. It keeps existing worker behavior and excludes the raw failure bytes from logs.
+
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-frame-failure-after-revision.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-original-frame-fault-diagnostic.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-frame-fault-diagnostic.mjs`
+
+### WGPU offscreen PNG preparation
+
+The PNG owner reserves its own bounded offscreen range for uploads and command pages under the existing process ledger. The actual upload check and command allocator enforce it. The direct prepared-owner saturation law tests paid closure and the neutral Ajv and SQLite fixture passed four assertions. Native test execution and the rebuilt browser remain separate evidence.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧾️frame-build/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/🎬️scene/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📮️render-input-and-mailbox/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🧾️render-commands-and-packet/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🔧️render-job-state-and-close/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🧪️tests/🎟️offscreen-credits/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🧪️tests/🎟️offscreen-credits/🔣️.json`
+- `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-prepared-unit/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-prepared-unit/🧫️process-credits/🔣️.json`
+- `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-prepared-unit/🧫️process-credits/🟦️.test.ts`
+- `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-prepared-unit/🧫️process-credits/🧬️schema/🔣️.json`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-png-decoder-admission.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-png-offscreen-credits.md`
+
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-viewer-frame-stall.md`
+
+### WGPU component handoff scheduling
+
+Pending component-surface close requests paced browser frames independently of immediate Worker work. Debug mode records the presentation, frame retirement and host close phase transitions. The two focused tests validated four neutral scheduling cases with independent SQLite and Ajv.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏠️os-host/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️wgpu-worker-step-budget/🧵️worker-task-and-ingress/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/🧵️component-close-frame-turn/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/🧵️component-close-frame-turn/🧬️schema/🔣️.json`
+
+### WGPU transient frame retirement
+
+Full event custody, including the residual presentation generation, retires before external close.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔬️wgpu-frame-job-unit/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔬️wgpu-renderer-async-boundary/🧊️glb-world-mesh-swapchain-and-original-decoder-close/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/♻️frame-close/🎟️transient-surface-close.json`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-viewer-transient-frame-retirement.md`
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️wgpu-worker-step-budget/🖼️asset-decode-and-presenter-wakes/🟦️.ts`
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🎞️frame-generation-and-os-host/🦀️.rs`
+
+### WGPU mesh ownership and early layout close
+
+Physical GPU cache identity now follows exact mesh allocations. Interrupted stale-buffer reclamation preserves existing GPU ownership; early surface close returns unsubmitted layout cancellation aliases to their issuing root.
+
+- `🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🕸️mesh/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🕸️mesh/🏛️mesh-authority-and-api/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎬️scene/📐️math/🕸️mesh/🔖️mesh-lease-and-cursors/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🕸️mesh/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🏁️ui-state-and-presented-input/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-engine-unit/📐️surface-content-height-and-worker-close-laws/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-mounted-layout-unit/🟦️.ts`
+- `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-mounted-layout-unit/🧫️fixtures/🧵️original-close.json`
+- `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-mounted-layout-unit/🧬️schema/🧵️original-close.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/📡️asset-io/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/🎥️camera-and-retirement/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/♻️resources/🧪️tests/🦀️.rs`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-mesh-allocation-cache-identity.md`
+
+- `🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🔬️mesh-unit/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🕸️mesh-cache-allocation/🔣️.json`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs`
+- `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🕸️mesh/📦️packages/🦀️rust/Cargo.toml`
+- `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/🕸️mesh-cache-pressure/🔣️.json`
+
+### WGPU SVG preview residency
+
+The raster upload keep roster and exact committed residency gate preserve asynchronous preview ownership.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/🖼️svg-pane/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/🖼️svg-pane/residency.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/🖼️svg-pane/residency.schema.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/🖼️svg-pane/residency.test.ts`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-svg-preview-residency.md`
+
+### WGPU role document archive
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🧩️session-and-topology/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-chrome-parity/🗣️chrome-i18n-and-switch-order/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📄️surface-document/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧪️tests/🎚️config/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🟦️typescript/📜️script.ts`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-role-document-source-audit.md`
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/SHOOTING-PLUGIN-END-TO-END/wgpu-role-document-archive.md`

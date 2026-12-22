@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "positions",
+    "translation",
+    "cases",
+    "refused"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "positions": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/definitions/point"
+      }
+    },
+    "translation": {
+      "$ref": "#/definitions/point"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "mode",
+          "indices",
+          "segments"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "indices": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "$ref": "#/definitions/index"
+                }
+              }
+            ]
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/definitions/index"
+              }
+            }
+          }
+        }
+      }
+    },
+    "refused": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "mode",
+          "count"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "count": {
+            "$ref": "#/definitions/index"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "point": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

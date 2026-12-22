@@ -1,0 +1,4 @@
+import {decomposeSteps} from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧊️brep/🧮️hull.ts";
+const degree=16,n=1024,knots=[...Array(degree+1).fill(0),...Array.from({length:n-degree-1},(_,i)=>(i+1)/(n-degree)),...Array(degree+1).fill(1)];
+const curve={kind:"nurbs" as const,degree,knots,controlPoints:Array.from({length:n},(_,i)=>[i/n,Math.sin(i),0] as [number,number,number]),weights:Array(n).fill(1),range:[0,1] as [number,number]};
+const start=performance.now();const steps=decomposeSteps(curve);let spans=0,maxMs=0;for(;;){const tick=performance.now(),next=steps.next();maxMs=Math.max(maxMs,performance.now()-tick);if(next.done)break;if(next.value)spans++;}console.log(JSON.stringify({spans,ms:performance.now()-start,maxStepMs:maxMs}));

@@ -402,7 +402,7 @@ export function cachePidHolderV1(name:string,units:RegExp|undefined,ports:Pick<C
  * @see ../../📸️snapshot/🔒️lease/🟦️.ts */
 export async function cacheSnapshotHolderV1(unit:string,ports:Pick<CacheRunnerPortsV1,"alive"|"mountPoints"|"platform">,leases:boolean=true):Promise<string|undefined>{
  if(leases){
-  let bases;try{bases=await readdir(unit,{withFileTypes:true});}catch{return "snapshot:unreadable";}
+  let bases;try{bases=await readdir(unit,{withFileTypes:true});}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOTDIR")return "snapshot:unreadable";bases=[];}
   for(const entry of bases){
    if(!entry.isDirectory())continue;const base=join(unit,entry.name);let names:string[];try{names=await readdir(base);}catch{return "snapshot:unreadable";}
    for(const name of names)if(name.endsWith(".lock")){const pid=Number((await readFile(join(base,name,"owner"),"utf8").catch(()=>"")).trim());if(Number.isSafeInteger(pid)&&pid>0&&ports.alive(pid))return "pid:"+pid;}

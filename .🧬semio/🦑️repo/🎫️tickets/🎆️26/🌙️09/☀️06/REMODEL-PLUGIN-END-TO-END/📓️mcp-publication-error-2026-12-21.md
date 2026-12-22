@@ -1,0 +1,5 @@
+# MCP publication admission error interface
+
+The managed Hub source cut referenced the missing `🌉️mcp/📡️stdio/🩺️publication-error/🟦️.ts` interface. The helper now restores the original `String(error)` rendering for normal values; an unprintable thrown value yields the fixed `unprintable error` label without letting conversion escape the admission catch. The catch and its retirement behavior are unchanged.
+
+The adjacent language-neutral `🔣️.json` fixture covers Error messages, a string, a number, and null. The focused Bun test compares results with native `String` and a SQLite rendering oracle, and checks throwing and missing conversion methods. Before implementation, run `20261221T082616804Z-58938-3dmpz9` failed on the missing module. After implementation, run `20261221T082625956Z-59107-fv9o5h` passed two tests and 17 assertions. `repo limits` on the new directory passed with nothing near or over limits. This focused test does not constitute a managed Hub publication or browser acceptance run.

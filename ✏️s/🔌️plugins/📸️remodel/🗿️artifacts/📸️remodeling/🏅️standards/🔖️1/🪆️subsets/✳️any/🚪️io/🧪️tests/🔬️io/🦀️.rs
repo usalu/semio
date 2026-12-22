@@ -241,3 +241,40 @@ async fn png_export_round_trips_a_stored_texture_asset() {
     assert_eq!((redecoded.width, redecoded.height), (4, 4));
     assert_eq!(redecoded.frames.first().map(|frame| frame.rgba8.clone()), Some(pixels));
 }
+
+/// 🗂️ Every advertised format list (artifact kind, io kinds, composer claims) equals the registered hops, per direction.
+#[test]
+fn advertised_formats_are_exactly_the_registered_hops() {
+    use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::{export_stdio_kinds, import_stdio_kinds};
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::REMODELING_DIALECT;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️formats.json")).expect("format vectors");
+    let text = |dialect: &Dialect| format!("{}@{}/{}", dialect.artifact_kind, dialect.standard.0, dialect.subset.0);
+    let entries = io().entries;
+    let kind = semio_s_artifact_remodel_remodeling_schema::standards::v1::subsets::any::schema::artifact_kind();
+    let mut claims = std::collections::BTreeSet::new();
+    for (direction, io_kinds, declared) in [("import", import_stdio_kinds(), kind.import_stdio_kinds), ("export", export_stdio_kinds(), kind.export_stdio_kinds)] {
+        let expected: Vec<&str> = fixture[direction].as_array().expect("direction").iter().map(|row| row.as_str().expect("kind")).collect();
+        assert_eq!(declared, expected, "{direction}: artifact kind");
+        assert_eq!(io_kinds, expected, "{direction}: io kinds");
+        let registered: std::collections::BTreeSet<String> = entries
+            .iter()
+            .filter_map(|entry| match direction {
+                "import" => (entry.into == REMODELING_DIALECT).then(|| text(&entry.from)),
+                _ => (entry.from == REMODELING_DIALECT).then(|| text(&entry.into)),
+            })
+            .collect();
+        let hops: std::collections::BTreeSet<String> = expected.iter().map(|kind| fixture["dialects"][kind]["hop"].as_str().expect("hop").to_string()).collect();
+        assert_eq!(registered, hops, "{direction}: registered hops");
+        claims.extend(expected.iter().map(|kind| fixture["dialects"][kind]["composer"].as_str().expect("composer").to_string()));
+    }
+    let definition = crate::definition().expect("definition");
+    let rows: Vec<(String, String)> = definition
+        .capabilities()
+        .filter(|capability| capability.identity().as_str().starts_with("s.remodel.remodeling.composer.format-"))
+        .map(|capability| (capability.identity().as_str().to_string(), String::from_utf8(capability.descriptor_bytes().to_vec()).expect("descriptor")))
+        .collect();
+    assert_eq!(rows.iter().map(|(_, dialect)| dialect.clone()).collect::<std::collections::BTreeSet<_>>(), claims, "composer claims");
+    let mut identities: Vec<String> = rows.into_iter().map(|(identity, _)| identity).collect();
+    identities.sort();
+    assert_eq!(identities, (1..=claims.len()).map(|index| format!("s.remodel.remodeling.composer.format-{index}")).collect::<Vec<_>>(), "composer rows are numbered consecutively");
+}

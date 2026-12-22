@@ -1,0 +1,11 @@
+# Boot Program Version Diagnosis
+
+The g1-m18 and g1-m01 service logs report `refused-same-version`: the current source differs from the installed boot program while both declare version 56. On g1-m18 the source and installed programs differ at one import-closure regex: the source recognizes compact static imports and exports that the installed program misses. The installed bytes match the version-56 entry manifest. The source matches the worktree copies read from g1-m01, g1-m12, g1-m13 and g1-m16 at the time of the probe.
+
+The language-neutral cases in 🧪️boot-import-cases.json and comparison in 🧪️boot-import-comparison.mjs use the existing Babel parser as an independent reference. All six cases matched the current source and parser; the installed program failed three compact static-import/export cases. The check is read-only and does not prove the full boot self-test or fleet convergence.
+
+A read-only status survey reported installed boot version 57 on g1-m13 and g1-m16 and version 56 on the other peers that answered; g1-m10 timed out. The currently pinned shared bootstrap seal declares version 56 and its boot payload matched the seal. The version-57 installed payloads have not been compared with the current source. Raising the source version blindly could publish an older program over their newer work; no version was changed. The normal installer runs a self-test, preserves `boot.prev.mjs`, refuses downgrades and uses its own publication mechanism. The remaining task is to locate and compare the version-57 payloads and validate the safe next version before publication.
+
+The peer legacy lost-area audit finished. It found no exact copies among the paths it could read, with g1-m13 and g1-m22 listing failures; absence is not evidence that the historical versions were lost. See 📝️peer-legacy-batched.md.
+
+The read-only bootstrap survey examined 549 digest-named snapshot directories. It recognized versions up to 56, found no version 57 or higher, and reported 61 missing boot files; it checked the first 8,192 bytes of each available file. This does not prove a version-57 payload is unavailable elsewhere or identify the installed peer binaries. See 📝️boot-snapshot-survey.md. A search of the local read-only Git history for the version-57 constant returned no matches.

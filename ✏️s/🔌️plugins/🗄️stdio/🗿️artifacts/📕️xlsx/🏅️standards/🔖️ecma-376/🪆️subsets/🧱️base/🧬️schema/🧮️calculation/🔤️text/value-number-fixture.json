@@ -1,0 +1,55 @@
+{
+  "oracle": "LibreOffice XLSX cached results",
+  "cases": [
+    {
+      "formula": "VALUE(\"123\")",
+      "kind": "number",
+      "expected": 123.0
+    },
+    {
+      "formula": "VALUE(\" -42 \")",
+      "kind": "number",
+      "expected": -42.0
+    },
+    {
+      "formula": "VALUE(\"+123\")",
+      "kind": "number",
+      "expected": 123.0
+    },
+    {
+      "formula": "VALUE(\"1E3\")",
+      "kind": "number",
+      "expected": 1000.0
+    },
+    {
+      "formula": "VALUE(\"-12e-2\")",
+      "kind": "number",
+      "expected": -0.12
+    },
+    {
+      "formula": "VALUE(\"25%\")",
+      "kind": "number",
+      "expected": 0.25
+    },
+    {
+      "formula": "VALUE(\"-5%\")",
+      "kind": "number",
+      "expected": -0.05
+    },
+    {
+      "formula": "VALUE(\"\")",
+      "kind": "error",
+      "expected": "#VALUE!"
+    },
+    {
+      "formula": "VALUE(42)",
+      "kind": "number",
+      "expected": 42.0
+    },
+    {
+      "formula": "VALUE(TRUE())",
+      "kind": "number",
+      "expected": 1.0
+    }
+  ]
+}

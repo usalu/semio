@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Owned growth wrapper transport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "op", "attempt", "sourceDigest", "localInputKey"],
+  "properties": {
+    "v": { "const": 1 },
+    "op": { "enum": ["growth-attach", "growth-attached", "growth-pending", "growth-detach", "growth-detached"] },
+    "attempt": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "sourceDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "localInputKey": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  },
+  "description": "Canonical transport is compact JSON in required field order. The diagnostic suffix is owned-growth followed by attempt, sourceDigest and localInputKey separated by spaces. It is evidence only; the parent must independently validate the settled attempt and broker handoff."
+}

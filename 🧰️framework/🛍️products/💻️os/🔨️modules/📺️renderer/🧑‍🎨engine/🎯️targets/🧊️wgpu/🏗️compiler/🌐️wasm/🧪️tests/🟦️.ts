@@ -25,12 +25,13 @@ test("owned browser compiler retains canonical Cargo and transform selection",()
 });
 
 test("browser compiler entry preserves the issued store phase and cancellation",async()=>{
+ const {verifyHeldWgpuRendererV1}=await import(resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧊️wgpu/🟦️.ts"));
  const source=await readFile(new URL("../📜️script.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("compiler.ts",source,ts.ScriptTarget.Latest,true),declaration=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="buildWasmRenderer");expect(declaration).toBeDefined();
  const code=ts.transpileModule(declaration!.getText(tree).replace("export ",""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  for(const row of cases.lifecycle)await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"renderer:entry-law",maximumElapsedMilliseconds:5000},{fixture:"browser-compiler"},Date.now()),async invocation=>{
   const parent=routing.createIssuedResourceControlV1(invocation,"renderer:parent",0),controller=new AbortController(),events:string[]=[],storage={},products={},sourceMemo={},store={storage,sourceBoundary:{},buildDirectory:"/owned/build",environment:{SENTINEL:"issued",SEMIO_BUILD_MODE:row.mode}},result={kind:"wgpu-wasm",profile:row.mode};
   let productPhase: ResourceLeaseControl;
-  const values={requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,readBuildMode,scriptInvocationEnvironment:routing.scriptInvocationEnvironment,createRequestedIssuedResourceControlV1:routing.createRequestedIssuedResourceControlV1,buildBudgetMs:()=>0,relative,resolve,buildModeEnvironment,
+  const values={requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,readBuildMode,scriptInvocationEnvironment:routing.scriptInvocationEnvironment,createRequestedIssuedResourceControlV1:routing.createRequestedIssuedResourceControlV1,buildBudgetMs:()=>0,relative,resolve,buildModeEnvironment,verifyHeldWgpuRendererV1,
    withRepositoryCacheStoreV1:async(_workspace:string,_kind:string,original:unknown,control:ResourceLeaseControl,body:(products:unknown,phase:ResourceLeaseControl)=>Promise<unknown>)=>{expect(original).toBe(invocation);routing.requireIssuedResourceControlRefinementV1(parent,control);productPhase=routing.createRequestedIssuedResourceControlV1(control,3000);events.push("products");try{return await body(products,productPhase);}finally{events.push("products-close");}},
    withRepositoryCompilerLaneV1:async(_workspace:string,mode:string,control:ResourceLeaseControl,environment:Record<string,string>,request:{crates:readonly string[]},body:(store:unknown,phase:ResourceLeaseControl)=>Promise<unknown>)=>{expect(control).toBe(productPhase);expect(mode).toBe(row.mode);expect(environment.SENTINEL).toBe("request");expect(request.crates).toEqual(["renderer"]);events.push("lane");const phase=routing.createRequestedIssuedResourceControlV1(control,1000);try{const value=await body(store,phase);checkResourceLeaseControl(phase);return value;}finally{events.push("lane-close");}},
    repositoryCargoSourceMemoV1:(owner:unknown)=>{expect(owner).toBe(store);return sourceMemo;},
@@ -81,10 +82,52 @@ test("browser compiler retains the renewable Cargo deadline",async()=>{
 
 });
 
+test("browser compiler forwards the held lane recipe registration to Cargo",async()=>{
+ const source=await readFile(new URL("../📜️script.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("compiler.ts",source,ts.ScriptTarget.Latest,true);
+ const registration=(callee:string,index:number)=>{
+  let initializer:ts.Expression|undefined;
+  const visit=(node:ts.Node):void=>{
+   if(ts.isCallExpression(node)&&node.expression.getText(tree)===callee){
+    const options=node.arguments[index];
+    if(options&&ts.isObjectLiteralExpression(options))for(const property of options.properties)if(ts.isPropertyAssignment(property)&&property.name.getText(tree)==="registerRecipeTarget")initializer=property.initializer;
+   }
+   ts.forEachChild(node,visit);
+  };
+  visit(tree);
+  if(!initializer)throw Error("Missing browser recipe registration for "+callee);
+  return Function("store","options","return "+initializer.getText(tree));
+ };
+ const target=resolve(cases.observation.expected),seen:string[]=[],registerRecipeTarget=(value:string)=>{seen.push(value);return value===target;};
+ const forwarded=registration("compileWasmRenderer",0)({registerRecipeTarget},undefined);
+ const cargo=registration("buildCargoArtifacts",3)(undefined,{registerRecipeTarget:forwarded});
+ expect(cargo).toBe(registerRecipeTarget);
+ expect(cargo(target)).toBe(true);
+ expect(seen).toEqual([target]);
+});
+
 test("browser raw compiler evidence belongs to its fresh compiler observation namespace",()=>{const row=cases.observation,selected=wasmRendererObservationDirectoryV1(resolve(row.build),row.identity);expect(selected).toBe(resolve(row.expected));expect(cargoObservationOutputV1({version:1,directory:selected},resolve(row.build))).toBe(selected);expect(()=>cargoObservationOutputV1({version:1,directory:resolve(row.build,"semio-wasm-provenance",row.identity,"c")},resolve(row.build))).toThrow("fresh and belong");for(const identity of row.invalid)expect(()=>wasmRendererObservationDirectoryV1(resolve(row.build),identity)).toThrow();});
 
 
 test("canonical package families fit the browser compiler envelope",async()=>{
  let codeRoot=import.meta.dirname;while(!existsSync(join(codeRoot,"MODULE.bazel"))){const parent=dirname(codeRoot);if(parent===codeRoot)throw Error("Defining source checkout required");codeRoot=parent;}
  for(const row of [...cases.fontPackages,...cases.rendererPackages,...cases.domainPackages]){const manifest=join(codeRoot,row.manifest),text=await readFile(manifest,"utf8"),native=Bun.TOML.parse(text) as {package:{name:string};lib?:{name?:string}},independent=parse(text) as {package:{name:string};lib?:{name?:string}};expect(native.package.name).toBe(row.name);expect(independent).toEqual(native);for(const flavor of ["posix","win32"] as const)expect(()=>requireCargoSelectedPathEnvelopeV1(cases.fontBuildDirectories[flavor],[{packageName:native.package.name,name:native.lib?.name??native.package.name.replaceAll("-","_"),platform:"wasm32-unknown-unknown",profileName:"prototype",kind:"library",operation:"build"}],flavor)).not.toThrow();}
+});
+
+test("managed WGPU rebases the exact held lane before Cargo can reuse an external source fingerprint",async()=>{
+ const source=await readFile(new URL("../📜️script.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("compiler.ts",source,ts.ScriptTarget.Latest,true);
+ const compile=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="compileWasmRenderer");
+ if(!compile||!ts.isFunctionDeclaration(compile)||!compile.body)throw Error("Browser compiler body required");
+ const statements=compile.body.statements;
+ const rebase=statements.findIndex(node=>ts.isIfStatement(node)&&node.expression.getText(tree)==="held"&&node.getText(tree).includes("rebaseBuildDirectoryToSnapshotV1"));
+ const cargo=statements.findIndex(node=>ts.isExpressionStatement(node)&&ts.isAwaitExpression(node.expression)&&ts.isCallExpression(node.expression.expression)&&node.expression.expression.expression.getText(tree)==="buildCargoArtifacts");
+ expect(rebase).toBeGreaterThanOrEqual(0);
+ expect(rebase).toBeLessThan(cargo);
+ const code=ts.transpileModule(statements[rebase]!.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const events:string[]=[],control={};
+ const ports={sourceRoot:"/new-cut",control,options:{buildDirectory:"/owned/lane"},owned:(path:string)=>{expect(path).toBe("/owned/lane");return path;},checkResourceLeaseControl:(phase:unknown)=>expect(phase).toBe(control),storage:{recheck:async()=>{events.push("storage");}},rendererSourceCutV1:async()=>{events.push("cut");},rebaseBuildDirectoryToSnapshotV1:async(args:{buildDirectory:string;root:string;check:()=>void})=>{expect(args.buildDirectory).toBe("/owned/lane");expect(args.root).toBe("/new-cut");args.check();events.push("rebase");return{rewritten:0,invalidated:0};}};
+ const run=Function("held",...Object.keys(ports),"return (async()=>{"+code+"})();");
+ await run(undefined,...Object.values(ports));
+ expect(events).toEqual([]);
+ await run({},...Object.values(ports));
+ expect(events).toEqual(["rebase","storage","cut"]);
 });

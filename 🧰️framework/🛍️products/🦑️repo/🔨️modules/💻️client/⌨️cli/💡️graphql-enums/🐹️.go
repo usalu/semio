@@ -115,6 +115,7 @@ func (e BreachPriority) String() string {
 // ⬛️AllowedLLMs holds the allowed LLM values across providers.
 var AllowedLLMs = []string{
 	"fable-5-2",
+	"opus-5-6",
 	"opus-5-5",
 	"opus-4-7",
 	"opus-4-6",
@@ -122,6 +123,7 @@ var AllowedLLMs = []string{
 	"opus-4-1",
 	"opus-4",
 	"opus-3",
+	"sonnet-5-6",
 	"sonnet-5-5",
 	"sonnet-5",
 	"sonnet-4-6",

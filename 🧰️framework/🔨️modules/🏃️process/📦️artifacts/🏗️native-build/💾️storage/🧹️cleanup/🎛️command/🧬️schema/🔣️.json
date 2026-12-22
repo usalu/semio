@@ -20,6 +20,81 @@
         "selectedDescriptorProgram": "lsof"
       }
     },
+    "FundedStageBackingObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backingIdentity", "allocatedBytes"],
+      "properties": {
+        "backingIdentity": {"type": "string", "minLength": 1},
+        "allocatedBytes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "InactiveAttachedEntity": {
+      "type": "object",
+      "required": ["dev-entry"],
+      "properties": {
+        "dev-entry": {"type": "string"},
+        "mount-point": {"type": "string"}
+      }
+    },
+    "FundedStageDeviceBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "publishedDevice",
+        "currentDevice",
+        "publishedBoot",
+        "currentBoot",
+        "publishedStamp",
+        "currentStamp",
+        "publishedBacking",
+        "currentBacking"
+      ],
+      "properties": {
+        "publishedDevice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "currentDevice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "publishedBoot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "currentBoot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "publishedStamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "currentStamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "publishedBacking": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "currentBacking": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        }
+      }
+    },
+    "ImageCustodyRecordProtocol": {"const":{"filename":"custody.json","maximumBytes":256}},
+    "ImageCustodyRecord": {"type":"object","additionalProperties":false,"required":["version","custody"],"properties":{"version":{"const":1},"custody":{"const":"published"}}},
     "FundedStageReceiptProtocol": {"const":{"filename":"substrate-birth.json","backingFilename":"fixed.dmg","maximumBytes":4096,"blockBytes":512,"owner":"repository:darwin-rust-substrate"}},
     "FundedStageReceipt": {"type":"object","additionalProperties":false,"required":["selection","birth"],"properties":{"selection":{"type":"object","required":["allocation","parentIdentity","policySha256","totalChargeBytes","version","purpose","backend","caseMode"],"properties":{"allocation":{"type":"string","pattern":"^[a-f0-9]{32}$"},"parentIdentity":{"type":"string","minLength":1,"maxLength":1024},"policySha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"totalChargeBytes":{"type":"integer","minimum":1,"maximum":9007199254740991},"version":{"const":1},"purpose":{"const":"darwin-rust-compiler-substrate"},"backend":{"const":"darwin-compiler-apfsx"},"caseMode":{"const":"sensitive"}},"additionalProperties":false},"birth":{"type":"object","required":["version","state","intent","backing"],"properties":{"version":{"const":1},"state":{"const":"staged"},"intent":{"type":"string","pattern":"^[a-f0-9]{64}$"},"backing":{"type":"object","required":["identity","filesystemBytes","allocatedBytes","format"],"properties":{"identity":{"type":"string","pattern":"^[0-9]+:[0-9]+$","maxLength":80},"filesystemBytes":{"type":"integer","minimum":1,"maximum":9007199254740991},"allocatedBytes":{"type":"integer","minimum":1,"maximum":9007199254740991},"format":{"const":"UDRW"}},"additionalProperties":false}},"additionalProperties":false}}},
     "Evidence": {

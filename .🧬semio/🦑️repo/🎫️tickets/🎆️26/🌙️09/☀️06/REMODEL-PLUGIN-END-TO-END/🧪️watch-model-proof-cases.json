@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "valid",
+      "proto": true,
+      "release": true,
+      "browser": true,
+      "stable": true
+    },
+    {
+      "id": "wrong-prototype",
+      "proto": false,
+      "release": true,
+      "browser": true,
+      "stable": true
+    },
+    {
+      "id": "wrong-release",
+      "proto": true,
+      "release": false,
+      "browser": true,
+      "stable": true
+    },
+    {
+      "id": "wrong-browser",
+      "proto": true,
+      "release": true,
+      "browser": false,
+      "stable": true
+    },
+    {
+      "id": "changed-head",
+      "proto": true,
+      "release": true,
+      "browser": true,
+      "stable": false
+    }
+  ]
+}

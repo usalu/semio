@@ -1,15 +1,37 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { Database } from "bun:sqlite";
-import { acceptanceEvidenceV1, argumentsV1, houseExportPhasesV1, ifcOracleArgsV1, provenanceInputsV1, publicationModuleV1, runScenariosV1, scenarioEnvironmentV1, scenarioOutputV1, scenariosV1, validateManifestV1, verifyBimCompilerArtifactV1, withAcceptanceSourceCutV1 } from "./bim-acceptance-runner.mjs";
+import executionCases from "./bim-acceptance-runtime.json" with { type: "json" };
+import provenanceCases from "./bim-acceptance-provenance.json" with { type: "json" };
+import { acceptanceRuntimeV1, acceptanceEvidenceV1, argumentsV1, houseExportPhasesV1, ifcOracleArgsV1, provenanceInputsV1, publicationModuleV1, runScenariosV1, scenarioEnvironmentV1, scenarioOutputV1, scenariosV1, validateManifestV1, verifyBimCompilerArtifactV1, withAcceptanceSourceCutV1 } from "./bim-acceptance-runner.mjs";
 
 const args = ["--source-root", "/capture", "--provenance", "/run/provenance.json", "--component-sha256", "a".repeat(64), "--source", "changed/file.rs"];
 const command = { id: "setActiveExample", kind: "view", args: [{ id: "exampleId", required: true, schema: { kind: "string" } }], semantics: { execution: { interactiveJob: "migrated" } } };
 const manifest = { manifest: { apps: [{ id: "s.bim.model@1/*#viewer", commands: [command] }] } };
 const provenance = { schema: "semio.cargo.provenance-receipt/v1", cwd: "/capture", status: 0, strings: [], inputs: [["/capture/changed/file.rs", "file", "abc"]], units: [{ message: { filenames: ["/output/wasm32-wasip2/component.wasm"] }, inputs: [0] }] };
+
+test("acceptance tools stay inside one host grant when the runtime is pinned", () => {
+  using db = new Database(":memory:");
+  const expected = db.query("select (?1 and ?2 in ('bun', 'python')) as direct");
+  for (const row of executionCases) {
+    const runtime = row.absolute ? resolve("pinned-tools", row.tool) : row.tool;
+    const env = { SEMIO_MACHINE_STATE_DIRECTORY: resolve("bim-state"), BIM_PUBLICATION_MODULE: resolve("published"), ["SEMIO_TOOL_" + row.tool.toUpperCase()]: runtime };
+    const plan = acceptanceRuntimeV1(row.args, env);
+    assert.equal(Boolean(row.budget), Boolean(expected.get(Number(row.absolute), row.tool).direct), row.id);
+    if (!row.budget) {
+      assert.deepEqual(plan, { args: row.args, env }, row.id);
+      continue;
+    }
+    assert.ok(plan.args.includes(row.budget), row.id);
+    assert.equal(plan.args[plan.args.indexOf("--") + 1], runtime, row.id);
+    assert.deepEqual(plan.args.slice(plan.args.indexOf("--") + 2), row.payload, row.id);
+    assert.equal(plan.env.SEMIO_MACHINE_STATE_DIRECTORY, undefined, row.id);
+    assert.equal(plan.env.BIM_PUBLICATION_MODULE, env.BIM_PUBLICATION_MODULE, row.id);
+  }
+});
 
 test("installed IFC reader is explicit and requires the pinned version", () => {
   assert.equal(argumentsV1(args)["--ifc-reader"], undefined);
@@ -72,6 +94,33 @@ test("requires the named WASM compiler input from the exact successful run", () 
   assert.throws(() => provenanceInputsV1({ ...provenance, units: [] }, "/capture", ["changed/file.rs"]));
   const windows = { ...provenance, cwd: "C:\\capture", inputs: [["C:\\capture\\changed\\file.rs", "file", "abc"]], units: [{ message: { filenames: ["C:\\out\\wasm32-wasip2\\component.wasm"] }, inputs: [0] }] };
   assert.deepEqual([...provenanceInputsV1(windows, "C:\\capture", ["changed/file.rs"]).get("changed/file.rs")], ["abc"]);
+});
+
+test("recognizes only issued mirror aliases for pinned WASM compiler inputs", async () => {
+  using db = new Database(":memory:");
+  const expected = db.query("SELECT ? = 'original' AND ? = 'authored' AS accepted");
+  const generated = resolve(import.meta.dirname, "🗑️generated");
+  await mkdir(generated, { recursive: true });
+  for (const { name, marker, target, accept } of provenanceCases) {
+    assert.equal(Boolean(expected.get(marker, target).accepted), accept, name);
+    const root = await realpath(await mkdtemp(resolve(generated, "p-")));
+    try {
+      const authored = resolve(root, "changed"), foreign = resolve(root, "foreign");
+      const mirror = resolve(root, ".cache/w/b436db0eff"), observed = resolve(mirror, "changed/file.rs");
+      for (const path of [authored, foreign, mirror]) await mkdir(path, { recursive: true });
+      for (const path of [authored, foreign]) await writeFile(resolve(path, "file.rs"), "contents");
+      await symlink(target === "authored" ? authored : foreign, resolve(mirror, "changed"), "junction");
+      if (marker !== "absent") await writeFile(resolve(mirror, ".semio-mirror.json"), JSON.stringify({
+        schema: "semio.cargo.closed-workspace-mirror/v1", root: marker === "original" ? root : foreign,
+      }));
+      const receipt = { ...provenance, cwd: root, inputs: [[observed, "file", "abc"]] };
+      const read = () => provenanceInputsV1(receipt, root, ["changed/file.rs"]);
+      if (accept) assert.deepEqual([...read().get("changed/file.rs")], ["abc"], name);
+      else assert.throws(read, /No unique WASM compiler input/, name);
+    } finally {
+      await rm(root, { recursive: true });
+    }
+  }
 });
 
 test("orders Viewer first and parses each fresh full-run download", () => {

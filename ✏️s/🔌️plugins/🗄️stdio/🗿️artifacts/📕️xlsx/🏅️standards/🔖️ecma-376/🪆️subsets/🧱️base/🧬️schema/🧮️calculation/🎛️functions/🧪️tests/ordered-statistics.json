@@ -1,0 +1,94 @@
+[
+  {
+    "formula": "PERCENTILE(A1:A3,0.25)",
+    "result": 2.5,
+    "oracleFormula": "PERCENTILE({2,4},0.25)"
+  },
+  {
+    "formula": "PERCENTILE.INC(A1:A3,0)",
+    "result": 2,
+    "oracleFormula": "PERCENTILE.INC({2,4},0)"
+  },
+  {
+    "formula": "PERCENTILE.INC(A1:A3,1)",
+    "result": 4,
+    "oracleFormula": "PERCENTILE.INC({2,4},1)"
+  },
+  {
+    "formula": "PERCENTILE.EXC(A1:A3,0.5)",
+    "result": 3,
+    "oracleFormula": "PERCENTILE.EXC({2,4},0.5)"
+  },
+  {
+    "formula": "PERCENTILE.EXC(A1:A3,0.25)",
+    "result": "#NUM!",
+    "oracleFormula": "PERCENTILE.EXC({2,4},0.25)"
+  },
+  {
+    "formula": "PERCENTILE.INC(A1:A3,1.5)",
+    "result": "#NUM!",
+    "oracleFormula": "PERCENTILE.INC({2,4},1.5)"
+  },
+  {
+    "formula": "PERCENTILE.INC(A1:A3,\"bad\")",
+    "result": "#VALUE!",
+    "oracleFormula": "PERCENTILE.INC({2,4},\"bad\")"
+  },
+  {
+    "formula": "QUARTILE(A1:A3,1.8)",
+    "result": 2.5,
+    "oracleFormula": "QUARTILE({2,4},1.8)"
+  },
+  {
+    "formula": "QUARTILE.INC(A1:A3,3)",
+    "result": 3.5,
+    "oracleFormula": "QUARTILE.INC({2,4},3)"
+  },
+  {
+    "formula": "QUARTILE.EXC(A1:A3,2)",
+    "result": 3,
+    "oracleFormula": "QUARTILE.EXC({2,4},2)"
+  },
+  {
+    "formula": "QUARTILE.EXC(A1:A3,0)",
+    "result": "#NUM!",
+    "oracleFormula": "QUARTILE.EXC({2,4},0)"
+  },
+  {
+    "formula": "RANK(2,A1:A3)",
+    "result": 2,
+    "oracleFormula": "RANK(2,{2,4})"
+  },
+  {
+    "formula": "RANK.EQ(2,A1:A3,1)",
+    "result": 1,
+    "oracleFormula": "RANK.EQ(2,{2,4},1)"
+  },
+  {
+    "formula": "RANK.AVG(4,A1:A3)",
+    "result": 1,
+    "oracleFormula": "RANK.AVG(4,{2,4})"
+  },
+  {
+    "formula": "RANK.EQ(3,A1:A3)",
+    "result": "#N/A",
+    "oracleFormula": "RANK.EQ(3,{2,4})"
+  },
+  {
+    "formula": "MODE(4,4,2,2,2)",
+    "result": 2
+  },
+  {
+    "formula": "MODE.SNGL(4,4,A1:A3)",
+    "result": 4,
+    "oracleFormula": "MODE.SNGL(4,4,2,4)"
+  },
+  {
+    "formula": "MODE.SNGL(2,3,4)",
+    "result": "#N/A"
+  },
+  {
+    "formula": "MODE.SNGL(4,2,2,4)",
+    "result": 4
+  }
+]

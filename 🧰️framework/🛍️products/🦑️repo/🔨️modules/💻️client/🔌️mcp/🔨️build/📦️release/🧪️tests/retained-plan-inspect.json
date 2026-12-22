@@ -1,0 +1,37 @@
+[
+  {
+    "name": "release inspection borrows the active store",
+    "retained": true,
+    "store": "absent",
+    "current": true,
+    "outcome": "accepted"
+  },
+  {
+    "name": "release inspection accepts the exact supplied active store",
+    "retained": true,
+    "store": "matching",
+    "current": true,
+    "outcome": "accepted"
+  },
+  {
+    "name": "release inspection refuses an absent retained store",
+    "retained": false,
+    "store": "absent",
+    "current": true,
+    "outcome": "store"
+  },
+  {
+    "name": "release inspection refuses a different supplied store",
+    "retained": true,
+    "store": "foreign",
+    "current": true,
+    "outcome": "store"
+  },
+  {
+    "name": "release inspection refuses a changed plan after recheck",
+    "retained": true,
+    "store": "matching",
+    "current": false,
+    "outcome": "plan"
+  }
+]

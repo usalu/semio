@@ -44,19 +44,26 @@ current = source.stat()
 if (before.st_ino,before.st_size,before.st_mtime_ns) != (after.st_ino,after.st_size,after.st_mtime_ns):
     raise ValueError('checkpoint changed during read')
 counts=collections.Counter(p.split('/')[0] for p in rows)
-work=[p for p in rows if not p.startswith(('units/','.git/','.🧬semio/')) and not p.endswith(('/.DS_Store','.DS_Store'))]
+work=[p for p in rows if (p.startswith(('.git/refs/','.🧬semio/')) or p=='.git/index') and not p.endswith(('/.DS_Store','.DS_Store'))] if os.environ.get('SEMIO_QUEUE_META')=='1' else [p for p in rows if not p.startswith(('units/','.git/','.🧬semio/')) and not p.endswith(('/.DS_Store','.DS_Store'))]
 details = []
 for path in work:
     operation, expected = queued[path]
     try:
-        with open(path, 'rb') as current_file:
+        candidate = Path(path)
+        if candidate.is_absolute() or any(part in ('','.','..') for part in candidate.parts): raise ValueError('invalid path')
+        parent = Path.cwd()
+        for part in candidate.parts:
+            parent = parent / part
+            if parent.is_symlink(): raise ValueError('symlink in path')
+        fd = os.open(candidate, os.O_RDONLY | getattr(os,'O_NOFOLLOW',0))
+        with os.fdopen(fd, 'rb') as current_file:
             first = os.fstat(current_file.fileno())
             digest = hashlib.file_digest(current_file, 'sha256').hexdigest()
             last = os.fstat(current_file.fileno())
         stable = (first.st_ino, first.st_size, first.st_mtime_ns) == (last.st_ino, last.st_size, last.st_mtime_ns)
         details.append((path, operation, expected, digest, stable))
-    except OSError as error:
+    except (OSError, ValueError) as error:
         details.append((path, operation, expected, type(error).__name__, False))
-report=['# Current Checkpoint Queue','',f'Checksum-verified checkpoint generation {generation} contains {count} queue rows, categorized by first component as {dict(counts)}. The file still names the same inode after the read: {current.st_ino == before.st_ino}. This is a checkpoint, not a reconstruction of the subsequent WAL or journal, and is not a full convergence result.','',f'Paths outside units, Git, ticket metadata and .DS_Store: {len(work)}.','',*[f'- `{path}` — operation {operation}, queued `{expected}`, local `{actual}`, stable read {stable}' for path,operation,expected,actual,stable in details]]
-(ticket/'📝️checkpoint-queue-current.md').write_text('\n'.join(report)+'\n')
+report=['# Current Checkpoint Queue','',f'Checksum-verified checkpoint generation {generation} contains {count} queue rows, categorized by first component as {dict(counts)}. The file still names the same inode after the read: {current.st_ino == before.st_ino}. This is a checkpoint, not a reconstruction of the subsequent WAL or journal, and is not a full convergence result.','',f'Selected paths for this audit: {len(work)}.','',*[f'- `{path}` — operation {operation}, queued `{expected}`, local `{actual}`, stable read {stable}' for path,operation,expected,actual,stable in details]]
+(ticket/os.environ.get('SEMIO_QUEUE_REPORT','📝️checkpoint-queue-current.md')).write_text('\n'.join(report)+'\n')
 print('generation',generation,'queued',count,'categories',dict(counts),'other',len(work),'same inode',current.st_ino==before.st_ino)

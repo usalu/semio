@@ -1,0 +1,8 @@
+{
+ "$comment": "Hosts as free GiB, from host-share.json: 11 GiB is below the host floor and 30 GiB leaves a share below the 8 GiB minimum, both continue on the direct lane; 400 GiB can spare the image and stays backed.",
+ "cases": [
+  {"name": "below the floor", "hostFreeGiB": 11, "lane": "direct"},
+  {"name": "share below the minimum", "hostFreeGiB": 30, "lane": "direct"},
+  {"name": "roomy host keeps the image", "hostFreeGiB": 400, "lane": "backed"}
+ ]
+}

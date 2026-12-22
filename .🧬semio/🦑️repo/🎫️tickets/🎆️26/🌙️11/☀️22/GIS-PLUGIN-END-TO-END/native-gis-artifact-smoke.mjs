@@ -33,10 +33,11 @@ export async function verifyNativeGisArtifact(call, artifactKind, artifactId) {
   assert.equal(opened.artifactId, artifactId);
   assert.equal(opened.artifactKind, artifactKind);
   assert.equal(opened.sessionDocument?.pluginId, "gis");
-  if (opened.revision !== null) assert.equal(opened.revision?.artifactId, artifactId);
-  assert.deepEqual(opened.revision, created.revision);
+  assert.equal(opened.contentStamp?.kind, "snapshot-content/v1");
+  assert.equal(opened.contentStamp.artifactId, artifactId);
+  assert.deepEqual(opened.contentStamp, created.contentStamp);
 
-  const snapshot = await call("artifact_snapshot", opened.revision === null ? { artifactId } : { artifactId, revision: opened.revision });
+  const snapshot = await call("artifact_snapshot", { artifactId, contentStamp: opened.contentStamp });
   const contentSha256 = envelopeDigest(snapshot, artifactId, artifactKind);
   const { packBase64, sprBase64 } = snapshot.untrusted.content;
   const pack = readPairMember(packBase64, snapshot.packBytes);
@@ -55,6 +56,6 @@ export async function verifyNativeGisArtifact(call, artifactKind, artifactId) {
   assert.equal(after.artifactId, artifactId);
   assert.equal(after.artifactKind, artifactKind);
   assert.equal(after.sizeBytes, opened.sizeBytes);
-  assert.deepEqual(after.revision, opened.revision);
-  return { revision: opened.revision, contentSha256, packBytes: pack.length, sprBytes: spr.length };
+  assert.deepEqual(after.contentStamp, opened.contentStamp);
+  return { contentStamp: opened.contentStamp, contentSha256, packBytes: pack.length, sprBytes: spr.length };
 }

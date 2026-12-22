@@ -1,5 +1,6 @@
 //! 🧮 Reversible insertion or removal of one authored array anchor.
 use super::*;
+pub use canonical_edit::dynamic_array_metadata::DynamicMetadataReceipt;
 
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -17,11 +18,16 @@ pub struct SetArrayAnchor {
     pub result_revision: String,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub formula: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub metadata_cell: Option<usize>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub metadata_edit: Option<DynamicMetadataReceipt>,
 }
 
 impl semio_s_artifact_stdio_xlsx_base_retained_store::ArrayAnchorMutationSource for XlsxMutation {
     fn array_anchor_fields(&self) -> Option<semio_s_artifact_stdio_xlsx_base_retained_store::ArrayAnchorFields<'_>> {
         let Self::SetArrayAnchor(value) = self else { return None; };
+        if value.metadata_cell.is_some() || value.metadata_edit.is_some() { return None; }
         Some(semio_s_artifact_stdio_xlsx_base_retained_store::ArrayAnchorFields {
             worksheet: &value.worksheet, first_row: value.first_row, first_col: value.first_col,
             last_row: value.last_row, last_col: value.last_col, row_index: value.row_index,
@@ -49,7 +55,7 @@ pub mod inverse_transfer {
         /// 📥 Captures previously validated owned inputs without duplicating any payload.
         pub fn receive(forward:&mut Option<SetArrayAnchor>,post:&mut Option<XlsxWorksheetAddress>,output:&mut Option<Self>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{
             let before=effect.performed_work();let result=(||{
-                if output.is_some()||forward.as_ref().is_none_or(|value|value.formula.is_none())||post.is_none(){return Err(ValueError::invariant("array inverse requires a prepared creation and post address"));}
+                if output.is_some()||forward.as_ref().is_none_or(|value|value.formula.is_none()||value.metadata_cell.is_some()||value.metadata_edit.is_some())||post.is_none(){return Err(ValueError::invariant("array inverse requires a prepared creation and post address"));}
                 let issuer=effect.work_source_turn().ok_or_else(||ValueError::invariant("array inverse needs original Source"))?.issuer();
                 let demand=Self::receive_demand();if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?==0{return Ok(None);}
                 if !effect.performed(1)?{return Ok(None);}
@@ -70,7 +76,7 @@ pub mod inverse_transfer {
                 if !effect.performed(1)?{return Ok(None);}
                 let mut owned=owner.take().expect("checked array inverse owner");let mut original=owned.forward.take().expect("checked original leaf");let worksheet=owned.post.take().expect("checked post address");
                 let result_revision=std::mem::take(&mut original.worksheet.revision);
-                *inverse=Some(XlsxMutation::SetArrayAnchor(SetArrayAnchor{worksheet,first_row:original.first_row,first_col:original.first_col,last_row:original.last_row,last_col:original.last_col,row_index:original.row_index,child_index:original.child_index,result_revision,formula:None}));
+                *inverse=Some(XlsxMutation::SetArrayAnchor(SetArrayAnchor{worksheet,first_row:original.first_row,first_col:original.first_col,last_row:original.last_row,last_col:original.last_col,row_index:original.row_index,child_index:original.child_index,result_revision,formula:None,metadata_cell:None,metadata_edit:None}));
                 *residual=Some(original);
                 Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
             })();RetainedWorkOutcome{result,work:effect.performed_work()-before}

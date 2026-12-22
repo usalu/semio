@@ -9,13 +9,13 @@
  * per wasm module per worker — one-worker-per-plugin capped the browser at ~20 plugins; this is the
  * change that lifts that ceiling. */
 import { captureOwnedCommandV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { runCmdStatus } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { rewritePreview2ShimImportSource } from "../🕸️imports/🟦️.ts";
 import type { PluginWebMaterializeContext } from "./🧾️contract/🟦️.ts";
 import { optimizePluginCoreModules, optimizePluginCoreModulesAsync } from "./🪶️wasm-opt/🟦️.ts";
-import { stripWasmDebugSectionsV1 } from "./🪶️strip-debug/🟦️.ts";
+import { withDebugStrippedTranspileInputV1 } from "./🪶️strip-debug/🟦️.ts";
 import { nativeTranspileArgsV1, nativeTranspileBinaryV1, PLUGIN_COMPONENT_IMPORT_MAPS_V1 } from "./🦀️native-transpile/🟦️.ts";
 import { rewriteJcoAsyncResultLiftingAt, rewriteJcoComponentFactoryAt } from "./🧬️jco-module-rewrites/🟦️.ts";
 
@@ -41,16 +41,13 @@ export function transpilePluginComponent(artifact: string, outDir: string, compo
 
 /** 🧬️ Runs native transpilation and rewrites async results and core asset URLs before optimization and vendor import assembly. */
 export async function transpilePluginComponentModulesAsync(artifact: string, outDir: string, componentBase: string, ctx: PluginWebMaterializeContext): Promise<void> {
-  const slim = join(dirname(outDir), `${componentBase}.nodebug.wasm`);
   try {
-    writeFileSync(slim, stripWasmDebugSectionsV1(readFileSync(artifact)));
-    await captureOwnedCommandV1(nativeTranspileBinaryV1(ctx.repoRoot, ctx.mode, ctx.environment), [...nativeTranspileArgsV1(slim, outDir, componentBase, PLUGIN_COMPONENT_IMPORT_MAPS_V1)], ctx.repoRoot, { env: { ...(ctx.environment ?? process.env) }, ...(ctx.signal ? { signal: ctx.signal } : {}), ...(ctx.control ? { control: ctx.control } : {}) });
+    await withDebugStrippedTranspileInputV1(artifact, dirname(outDir), input =>
+      captureOwnedCommandV1(nativeTranspileBinaryV1(ctx.repoRoot, ctx.mode, ctx.environment), [...nativeTranspileArgsV1(input, outDir, componentBase, PLUGIN_COMPONENT_IMPORT_MAPS_V1)], ctx.repoRoot, { env: { ...(ctx.environment ?? process.env) }, ...(ctx.signal ? { signal: ctx.signal } : {}), ...(ctx.control ? { control: ctx.control } : {}) }));
   } catch (cause) {
     ctx.signal?.throwIfAborted();
     const diagnostic = cause instanceof Error ? cause.message : String(cause);
     throw new Error(`native transpile failed for ${artifact}\n${diagnostic}`, { cause });
-  } finally {
-    rmSync(slim, { force: true });
   }
   rewriteJcoAsyncResultLiftingAt(join(outDir, `${componentBase}.js`));
   rewriteJcoComponentFactoryAt(join(outDir, `${componentBase}.js`));

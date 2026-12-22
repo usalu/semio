@@ -19,6 +19,7 @@ export type InboundRequestDrive = {
   readonly capability: string;
   readonly payload: Uint8Array;
   readonly originInstanceId: number;
+  readonly origin?: { readonly tag: "plugin-instance"; readonly val: number };
   /** 🔁️ Submits one turn on the CALLEE's actor and hands back its result — each target keeps its own
    * scheduling, activation and serialization discipline; this module owns only the protocol. Typed on
    * the two fields the protocol reads, not on {@link WireTurnResult}, so a target carrying a richer
@@ -78,7 +79,7 @@ export async function driveInboundRequest(drive: InboundRequestDrive): Promise<I
   const cancelled = () => drive.signal?.aborted === true;
   if (cancelled()) return { status: "cancelled", turns: 0 };
   let turn = await drive.submit([
-    { kind: "request", payload: { req: drive.req, params: { origin: { tag: "shell", val: drive.originInstanceId }, capability: drive.capability, payload: Array.from(drive.payload) } } },
+    { kind: "request", payload: { req: drive.req, params: { origin: drive.origin ?? { tag: "shell", val: drive.originInstanceId }, capability: drive.capability, payload: Array.from(drive.payload) } } },
   ]);
   for (let turns = 1; turns <= budget; turns += 1) {
     const result = answerFor(turn);

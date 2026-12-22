@@ -1,0 +1,6 @@
+{
+  "operation": "applyEvalOutputsJson",
+  "liveParameter": "json",
+  "retainedParameter": "retainedEvaluation",
+  "parameterType": "string"
+}

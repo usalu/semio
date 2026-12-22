@@ -1,0 +1,7 @@
+# Compiler live floor audit
+
+At 18:43 the dedicated compiler image reported 4,406,374,400 bytes free. The producer admission in compiler/🟦️.ts:96–104 and capacity/🟦️.ts:38–53 requires the declared maximum workspace plus the schema margin of 268,435,456 bytes. With the previously observed 4 GiB workspace, this is 4.25 GiB. Normal compiler shared-writer admission requires the retained allocation alone; offline workspace lock requires 1,048,576 bytes. Stage writes retain shared custody without repeating admission. The active body is not continuously stopped by the initial margin.
+
+Admission pressure calls the single-flight idle-cache and idle-lane collector and attempts exclusive recovery without waiting behind live readers. No reclamation was executed in this audit. `repo cache gc --dry-run --area=unit-cache --reclaim=256MiB --json` is a supported candidate listing, but could enumerate a large tree and was not run. Non-walking `repo cache status --area=unit-cache --json` reported a partial stale recorded size and zero entries, insufficient to establish 256 MiB of independently eligible data. No supported action has been verified to produce that space while preserving both active lanes. The host root volume measurement is distinct from this image.
+
+Evidence: runs 20261220T184344744Z-73420-qivv8d, 20261220T184615924Z-85068-nuvef3, 20261220T184624054Z-86381-c7adxe and 20261220T184628447Z-87026-9dxr53; related compiler-dedicated-headroom-audit.md.

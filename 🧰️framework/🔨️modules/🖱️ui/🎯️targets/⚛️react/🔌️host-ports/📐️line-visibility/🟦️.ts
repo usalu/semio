@@ -7,10 +7,13 @@ type Triangle = readonly [Point, Point, Point];
 type Interval = [number, number];
 type Bounds = readonly [number, number, number, number];
 
-const DEPTH_TOLERANCE = 4 * 2 ** -23;
+const DEPTH_TOLERANCE = 64 * Number.EPSILON;
 const PARAMETER_TOLERANCE = 1e-12;
 const TILE_LEVELS = 6;
 const FACES_PER_STEP = 1024;
+const OUTLINE_OFFSET = 0.25;
+const OUTLINE_MINIMUM = 2;
+const FAR_DEPTH = 1;
 
 function planeDistance(point: ClipPoint, plane: number): number {
   return point[3] + (plane % 2 === 0 ? 1 : -1) * point[Math.floor(plane / 2)]!;
@@ -152,5 +155,101 @@ export class Occluders {
       start = end;
     }
     return spans;
+  }
+}
+
+/** 🖍️ Splits a visible span into the parts that border the background and the rest, both as span parameters. */
+export function* classifyOutline(occluders: Occluders, [a, b]: Edge): Generator<void, { outline: Interval[]; rest: Interval[] }> {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const length = Math.hypot(dx, dy);
+  if (!(length > 0)) return { outline: [], rest: [[0, 1]] };
+  const uncovered: Interval[] = [];
+  for (const side of [OUTLINE_OFFSET, -OUTLINE_OFFSET]) {
+    const offset = (point: Point): Point => [point[0] - (dy / length) * side, point[1] + (dx / length) * side, FAR_DEPTH];
+    for (const span of yield* occluders.classify([offset(a), offset(b)])) {
+      if (!span.hidden) uncovered.push(span.range);
+    }
+  }
+  const union: Interval[] = [];
+  for (const [start, end] of uncovered.sort(([x], [y]) => x - y)) {
+    const last = union[union.length - 1];
+    if (last && start - last[1] <= PARAMETER_TOLERANCE) last[1] = Math.max(last[1], end);
+    else union.push([start, end]);
+  }
+  const outline = union.filter(([start, end]) => (start <= PARAMETER_TOLERANCE && end >= 1 - PARAMETER_TOLERANCE) || (end - start) * length >= OUTLINE_MINIMUM);
+  const rest: Interval[] = [];
+  let cursor = 0;
+  for (const [start, end] of [...outline, [1, 1] as Interval]) {
+    if (start - cursor > PARAMETER_TOLERANCE) rest.push([cursor, start]);
+    cursor = end;
+  }
+  return { outline, rest };
+}
+
+/** 🪶 Finds view-dependent silhouettes omitted by the one-degree crease extractor. */
+export class SmoothSilhouettes {
+  private readonly edges = new Map<string, { incidents: { points: Edge; normal: Point; facing: number; forward: boolean }[]; emitted: boolean }>();
+
+  add(points: Triangle, facing: number): Edge[] {
+    const scan = this.addSteps(points, facing);
+    let step = scan.next();
+    while (!step.done) step = scan.next();
+    return step.value;
+  }
+
+  /** 🪜 Adds a face while yielding during high-valence comparisons. */
+  *addSteps(points: Triangle, facing: number): Generator<void, Edge[]> {
+    let work = 0;
+    const [a, b, c] = points;
+    const u = a.map((value, i) => b[i]! - value), v = a.map((value, i) => c[i]! - value);
+    const n: Point = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+    const length = Math.hypot(...n);
+    if (!length || !Number.isFinite(length) || !Number.isFinite(facing)) return [];
+    const normal: Point = [n[0] / length, n[1] / length, n[2] / length];
+    const key = (point: Point) => point.map((value) => value === 0 ? 0 : value).join(",");
+    const result: Edge[] = [];
+    for (let i = 0; i < 3; i++) {
+      const from = points[i]!, to = points[(i + 1) % 3]!;
+      const a = key(from), b = key(to);
+      if (a === b) continue;
+      const forward = a < b;
+      const name = forward ? a + ":" + b : b + ":" + a;
+      const entry = this.edges.get(name) ?? { incidents: [], emitted: false };
+      if (!entry.emitted) {
+        for (const prior of entry.incidents) {
+          if (++work % FACES_PER_STEP === 0) yield;
+          const orientation = forward === prior.forward ? -1 : 1;
+          const dot = orientation * (normal[0] * prior.normal[0] + normal[1] * prior.normal[1] + normal[2] * prior.normal[2]);
+          if (facing * prior.facing * orientation <= 0 && (facing !== 0 || prior.facing !== 0) && dot > Math.cos(Math.PI / 180)) {
+            result.push(prior.points);
+            entry.emitted = true;
+            break;
+          }
+        }
+        if (!entry.emitted) entry.incidents.push({ points: [from, to], normal, facing, forward });
+      }
+      this.edges.set(name, entry);
+    }
+    return result;
+  }
+
+  /** 🧵 Streams exact boundary and crease edges, excluding emitted silhouettes. */
+  *boundariesAndCreases(): Generator<Edge | undefined> {
+    let work = 0;
+    for (const entry of this.edges.values()) {
+      if (entry.emitted || entry.incidents.length === 0) { yield undefined; continue; }
+      const incidents = entry.incidents;
+      let crease = incidents.length === 1;
+      for (let i = 0; i < incidents.length && !crease; i++) {
+        for (let j = i + 1; j < incidents.length; j++) {
+          if (++work % FACES_PER_STEP === 0) yield undefined;
+          const a = incidents[i]!, b = incidents[j]!;
+          const direction = a.forward === b.forward ? -1 : 1;
+          const dot = direction * (a.normal[0] * b.normal[0] + a.normal[1] * b.normal[1] + a.normal[2] * b.normal[2]);
+          if (dot <= Math.cos(Math.PI / 180)) { crease = true; break; }
+        }
+      }
+      yield crease ? incidents[0]!.points : undefined;
+    }
   }
 }

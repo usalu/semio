@@ -1,5 +1,5 @@
 import {randomBytes} from "node:crypto";
-import {existsSync,mkdirSync,statSync} from "node:fs";
+import {existsSync,lstatSync,mkdirSync,statSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {join} from "node:path";
 import {claimHeldV1,claimHolderV1,sleepV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
@@ -9,7 +9,7 @@ import swapSchema from "../../../../../../../../../🔨️modules/🏃️process
 import {freeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {repositoryHostFloorBytesV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts";
 import {pruneLaneUnitsV1} from "../../🧹️gc/🪦️lane-units/🟦️.ts";
-import {crateKeyV1,enterLaneV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,measureLaneBytesV1,readLaneSizeV1,readLaneV1,removeLaneV1,workspaceKeyV1,type LaneOwnerV1} from "../🟦️.ts";
+import {crateKeyV1,enterLaneV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,measureLaneBytesV1,readLaneSizeV1,readLaneV1,removeLaneV1,renewLaneHoldV1,workspaceKeyV1,type LaneOwnerV1} from "../🟦️.ts";
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 const rules=UNIT_CACHE_POLICY_V1.pool,layout=UNIT_CACHE_POLICY_V1.layout;
@@ -165,6 +165,18 @@ const poolDeviceV1=(path:string):number|null=>{try{return statSync(path).dev;}ca
 /** 📏️ The writable headroom must satisfy both measured filesystem and partition bounds. */
 export const poolWritableBytesV1=(logical:number|null,physical:number|null):number|null=>logical!==null&&physical!==null&&Number.isSafeInteger(logical)&&logical>=0&&Number.isSafeInteger(physical)&&physical>=0?Math.min(logical,physical):null;
 
+/** 🙋️ Chooses the idle lanes a live run is about to build in while it waits for compiler image space: never a claimed or product lane, and of the lanes of the run's own `owner` (see `poolOwnerKeyV1`, a lane of another session is never claimed on its behalf) those built for its crate set (`crateKey`) when it declares one, else those held for a restart (see `holdLaneV1`), whose hold would lapse during the wait. A declared `workspace` key excludes the lanes of another workspace, and only lanes of the run's own `origin` (the source identity `sameOrigin` applies, none for a lane without one) are chosen, because the run can enter no other: a lane of a superseded source generation would otherwise be renewed forever. Pure and language-agnostic; the Python oracle of the tests agrees.
+ * @see ./🧪️tests/⏳️waiting-run/🐍️.py */
+export function planWaitingRunHoldsV1(lanes:readonly PoolLaneV1[],run:Readonly<{owner:string;workspace?:string;crateKey?:string;origin?:string}>):string[]{
+ return lanes.filter(lane=>!lane.claimed&&lane.product!==true&&lane.owner===run.owner&&sameOrigin(lane,run)&&(run.workspace===undefined||lane.workspace===undefined||lane.workspace===run.workspace)&&(run.crateKey===undefined?lane.held===true:lane.crateKey===run.crateKey)).sort(oldest).map(lane=>lane.id);
+}
+
+/** ⏳️ Keeps the lanes a live run is about to build in out of every shedding while it waits for compiler image space: the lanes `planWaitingRunHoldsV1` chooses get their hold renewed (see `renewLaneHoldV1`), which the pool trim, the headroom shedding and the collector all respect, and are answered with whether the hold is new (`fresh`). A waiting run calls it before each relief, so the hold never lapses under it; once the run enters its lane the next entry clears the hold. */
+export function holdLanesForWaitingRunV1(root:string,run:Readonly<{owner:LaneOwnerV1;workspace?:string;crates?:readonly string[];origin?:string}>,nowMs:number):readonly Readonly<{id:string;fresh:boolean}>[]{
+ const lanes=readPoolV1(root,nowMs),fresh=new Map(lanes.map(lane=>[lane.id,lane.held!==true]));
+ return Object.freeze(planWaitingRunHoldsV1(lanes,{owner:poolOwnerKeyV1(run.owner),...run.workspace===undefined?{}:{workspace:workspaceKeyV1(run.workspace)},...run.crates===undefined?{}:{crateKey:crateKeyV1(run.crates)},...run.origin===undefined?{}:{origin:run.origin}}).filter(id=>renewLaneHoldV1(root,id,nowMs)).map(id=>Object.freeze({id,fresh:fresh.get(id)!})));
+}
+
 /** 🆘️ Evicts idle lanes before the host volume is refused for lack of free space: least recently used first (see `planSpaceEvictionV1`), one lane at a time under its own claim, measuring the free bytes of the host after each (`retire` returns the blocks of the lane's image to the host first) and stopping as soon as `gateBytes` are free. A lane a live process holds is never removed. Answers the lanes removed; the caller refuses only when the gate is still not met.
  * @see ../../🧹️gc/🧵️lanes/🟦️.ts */
 export async function evictIdleLanesForSpaceV1(root:string,gate:Readonly<{gateBytes:number;hostFreeBytes():number;eligible(id:string):boolean;requested?:readonly string[];retire?(id:string):Promise<unknown>;signal?:AbortSignal}>,nowMs:number,report?:PoolReportV1):Promise<readonly string[]>{
@@ -242,9 +254,15 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{workspac
   if(!claim)return undefined;
   let entered:ReturnType<typeof enterLaneV1>;
   try{
+   if(choice.kind==="new"&&lstatSync(lanePathsV1(root,id).base,{throwIfNoEntry:false})!==undefined){claim.release();return undefined;}
    await pruneLaneUnitsBeforeBuildV1(root,id,options.signal,options.report);
    if(request.minimumFreeBytes!==undefined){
-    const freeBytes=availableBytes(id);
+    let freeBytes=availableBytes(id);
+    if(choice.kind==="new"&&freeBytes<request.minimumFreeBytes){
+     const base=lanePathsV1(root,id).base,device=poolDeviceV1(existsSync(base)?base:root);
+     await evictIdleLanesForSpaceV1(root,{gateBytes:request.minimumFreeBytes,hostFreeBytes:()=>availableBytes(id),eligible:candidate=>samePoolFilesystemV1(device,poolDeviceV1(lanePathsV1(root,candidate).base)),requested:[id,...unavailable],...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);
+     freeBytes=availableBytes(id);
+    }
     if(freeBytes<request.minimumFreeBytes)throw Object.assign(refuseCachingV1("failed","cargo.compiler-lane-has-mib-free-and-requires",{id:String(id),floor:String(Math.floor(freeBytes/1048576)),ceil:String(Math.ceil(request.minimumFreeBytes/1048576))}),{code:"ENOSPC"});
    }
    entered=enter(root,id,request.owner,request.crates,request.flavour,request.workspace,request.origin);

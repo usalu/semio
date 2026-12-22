@@ -4,6 +4,7 @@ import {serverNetworksV1} from "./🌐️networks/🟦️.ts";
 export {serverNetworksV1} from "./🌐️networks/🟦️.ts";
 import {launchdPriorityKeysV1,servicePriorityOfServiceV1,servicePriorityV1,shellPriorityLinesV1,taskPriorityXmlV1} from "../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪜️priority/🟦️.ts";
 import buildPolicy from "../../📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+import {hostProgramV1} from "../../📚️library/🏗️build/🏡️resident/🔐️consent/🏠️host/🟨️.mjs";
 
 const MODULE="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree",
  REPLICA=`${MODULE}/🔁️replica`,
@@ -206,7 +207,7 @@ const agentOf=(label:string,service:string,directory:string,program:readonly str
  ...launchdPriorityKeysV1(servicePriorityOfServiceV1(service)),
  ...directory===""?[]:[`<key>WorkingDirectory</key><string>${directory}</string>`],
  "<key>SoftResourceLimits</key><dict><key>NumberOfFiles</key><integer>10240</integer></dict>","<key>HardResourceLimits</key><dict><key>NumberOfFiles</key><integer>65536</integer></dict>",
- `<key>ProgramArguments</key><array>${program.map(item=>`<string>${xml(item)}</string>`).join("")}</array>`,
+ `<key>ProgramArguments</key><array>${hostProgramV1(program,FLEET_WORKER_HOME_PLACEHOLDER_V1).map(item=>`<string>${xml(item)}</string>`).join("")}</array>`,
  environmentOf,...schedule,
  `<key>StandardOutPath</key><string>${log}</string>`,`<key>StandardErrorPath</key><string>${log}</string>`,
  "</dict>","</plist>"

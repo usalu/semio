@@ -1,5 +1,5 @@
 import {lstatSync,readFileSync,readdirSync,statSync} from "node:fs";
-import {opendir} from "node:fs/promises";
+import {opendir,open,lstat,stat} from "node:fs/promises";
 import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -52,16 +52,6 @@ export function hasStoredWorkersV1(store:string):boolean{
  try{return storedWorkerNames(join(store,"v1","origins")).length>0;}catch{return false;}
 }
 
-/** 📂️ Checks worker directories without blocking the caller while the store is read. */
-export async function hasStoredWorkersAsyncV1(store:string,signal:AbortSignal):Promise<boolean>{
- signal.throwIfAborted();if(!storeGateV1.open(store))return false;
- try{
-  const directory=await opendir(join(store,"v1","origins"));
-  for await(const row of directory){signal.throwIfAborted();if(row.isDirectory()&&isWorkerOrigin(row.name))return true;}
-  signal.throwIfAborted();return false;
- }catch{signal.throwIfAborted();return false;}
-}
-
 /** 📂️ Checks worker presence through one bounded, cancellable observation of the admitted store. */
 export async function hasStoredWorkersAsyncV1(store:string,signal:AbortSignal):Promise<boolean>{
  signal.throwIfAborted();
@@ -108,13 +98,44 @@ export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;pol
   let status:unknown=null,heartbeat:number|null=null;
   try{const file=join(directory,policy.statusName);if(statSync(file).size<=statusBytesV1)status=JSON.parse(readFileSync(file,"utf8"));}catch{}
   for(const name of policy.heartbeatNames)try{heartbeat=Math.max(heartbeat??0,Math.floor(statSync(join(directory,name)).mtimeMs));}catch{}
+  return workerRowV1(input,origin,status,heartbeat,stage=>recentOf(directory,stage,input.nowMs));
+ });
+}
+
+type WorkerInput=Readonly<{store:string;nowMs:number;policy?:typeof P;origin?:string;onlyOrigin?:string;requireSidecarBeat?:true}>;
+function workerRowV1(input:WorkerInput,origin:string,status:unknown,heartbeat:number|null,recentOf:(stage:string|null)=>ReadyRecentRunsV1|null):ReadyWorkerRowV1{
+ const policy=input.policy??P;
   const verdict=readyWorkerLivenessV1({status,heartbeatMs:heartbeat,nowMs:input.nowMs,policy,...input.requireSidecarBeat===true?{requireSidecarBeat:true}: {}}),row=(status!==null&&typeof status==="object"?status:{}) as Record<string,unknown>;
   const recordUpdatedMs=row.version===1&&row.origin===origin&&typeof row.updatedMs==="number"&&Number.isSafeInteger(row.updatedMs)&&row.updatedMs>0?row.updatedMs:undefined;
   const degradedOf=(value:Record<string,unknown>)=>{const withheld=readyWithheldOfV1(value),stage=(value.degraded as {stage?:unknown}|null|undefined)?.stage;return typeof stage==="string"?{degraded:{stage,capabilitiesWithheld:withheld}}:{};};
  const lastFault=(value:unknown):string|null=>{const fault=value!==null&&typeof value==="object"?(value as {fault?:unknown}).fault:null;return typeof fault==="string"&&fault!==""?fault:null;};
   const text=(key:string):string|null=>typeof row[key]==="string"?row[key] as string:null,count=(key:string):number=>Number.isSafeInteger(row[key])&&(row[key] as number)>=0?row[key] as number:0,refusal=row.refusal as {code?:unknown;en?:unknown;de?:unknown}|null|undefined;
-  return Object.freeze({origin,platform:text("platform"),liveness:verdict.liveness,recorded:verdict.liveness==="absent"?null:text("state"),stage:text("stage"),stageIndex:count("stageIndex"),stageCount:count("stageCount"),attempts:count("attempts"),recordAgeSeconds:verdict.ageMs===null?null:Math.floor(verdict.ageMs/1000),...recordUpdatedMs===undefined?{}:{recordUpdatedMs},heartbeatAgeSeconds:verdict.heartbeatAgeMs===null?null:Math.floor(verdict.heartbeatAgeMs/1000),refusal:refusal!==null&&refusal!==undefined&&typeof refusal.code==="string"&&typeof refusal.en==="string"&&typeof refusal.de==="string"?Object.freeze({code:refusal.code,en:refusal.en,de:refusal.de}):null,fault:text("fault")||null,lastFault:lastFault(row.lastFailure),...degradedOf(row),recent:input.origin===undefined||origin===input.origin?recentOf(directory,text("stage"),input.nowMs):null});
- });
+  return Object.freeze({origin,platform:text("platform"),liveness:verdict.liveness,recorded:verdict.liveness==="absent"?null:text("state"),stage:text("stage"),stageIndex:count("stageIndex"),stageCount:count("stageCount"),attempts:count("attempts"),recordAgeSeconds:verdict.ageMs===null?null:Math.floor(verdict.ageMs/1000),...recordUpdatedMs===undefined?{}:{recordUpdatedMs},heartbeatAgeSeconds:verdict.heartbeatAgeMs===null?null:Math.floor(verdict.heartbeatAgeMs/1000),refusal:refusal!==null&&refusal!==undefined&&typeof refusal.code==="string"&&typeof refusal.en==="string"&&typeof refusal.de==="string"?Object.freeze({code:refusal.code,en:refusal.en,de:refusal.de}):null,fault:text("fault")||null,lastFault:lastFault(row.lastFailure),...degradedOf(row),recent:recentOf(text("stage"))});
+}
+
+type AsyncWorkerIO=Readonly<{names:(path:string)=>Promise<string[]>;directory:(path:string)=>Promise<boolean>;json:(path:string,maximum:number)=>Promise<unknown>;mtime:(path:string)=>Promise<number|null>}>;
+const asyncWorkerIO:AsyncWorkerIO={
+ async names(path){const dir=await opendir(path),names:string[]=[];try{for(let i=0;i<schema.definitions.WorkerReadPolicy.const.maximumEntries;i++){const row=await dir.read();if(row===null)return names;if(row.isDirectory()&&isWorkerOrigin(row.name))names.push(row.name);}throw Error("origin entry limit");}finally{await dir.close().catch(()=>undefined);}},
+ async directory(path){return (await lstat(path)).isDirectory();},
+ async json(path,maximum){const file=await open(path,"r");try{const bytes=Buffer.alloc(maximum+1);let used=0;while(used<bytes.length){const {bytesRead}=await file.read(bytes,used,bytes.length-used,used);if(bytesRead===0)break;used+=bytesRead;}if(used>maximum)return null;return JSON.parse(bytes.toString("utf8",0,used));}finally{await file.close();}},
+ async mtime(path){return Math.floor((await stat(path)).mtimeMs);},
+};
+function cancellable<T>(signal:AbortSignal,task:Promise<T>):Promise<T>{
+ signal.throwIfAborted();return new Promise((resolve,reject)=>{const abort=()=>reject(signal.reason??Error("cancelled"));signal.addEventListener("abort",abort,{once:true});task.then(resolve,reject).finally(()=>signal.removeEventListener("abort",abort));});
+}
+/** 🌊️ Reads a bounded worker census without blocking sibling observations. */
+export async function readReadyWorkersAsyncV1(input:WorkerInput&Readonly<{signal:AbortSignal}>,io:AsyncWorkerIO=asyncWorkerIO):Promise<readonly ReadyWorkerRowV1[]>{
+ const {signal}=input,policy=input.policy??P,base=join(input.store,"v1","origins");signal.throwIfAborted();if(!storeGateV1.open(input.store))return[];
+ const safe=async<T>(run:()=>Promise<T>,fallback:T):Promise<T>=>{try{return await cancellable(signal,run());}catch(error){signal.throwIfAborted();return fallback;}};
+ const names=input.onlyOrigin===undefined?await safe(()=>io.names(base),[]):isWorkerOrigin(input.onlyOrigin)&&await safe(()=>io.directory(join(base,input.onlyOrigin!)),false)?[input.onlyOrigin]:[];
+ if(names.length>schema.definitions.WorkerReadPolicy.const.maximumOrigins)throw Error("origin limit");
+ const selected=names.filter(isWorkerOrigin).sort(),rows:ReadyWorkerRowV1[]=new Array(selected.length);let next=0;
+ await Promise.all(Array.from({length:Math.min(selected.length,schema.definitions.WorkerReadPolicy.const.parallelism)},async()=>{for(;;){const index=next++;if(index>=selected.length)return;signal.throwIfAborted();const origin=selected[index]!,directory=join(base,origin);
+  const [status,times]=await Promise.all([safe(()=>io.json(join(directory,policy.statusName),statusBytesV1),null),Promise.all(policy.heartbeatNames.map(name=>safe(()=>io.mtime(join(directory,name)),null)))]);
+  const heartbeat=times.reduce<number|null>((a,b)=>b===null?a:Math.max(a??0,b),null),stage=status!==null&&typeof status==="object"&&typeof (status as {stage?:unknown}).stage==="string"?(status as {stage:string}).stage:null;
+  const recent=input.origin===undefined||origin===input.origin?readyRecentRunsV1(await safe(()=>io.json(join(directory,"ready-timings.json"),timingsBytesV1),null),stage,input.nowMs):null;
+  rows[index]=workerRowV1(input,origin,status,heartbeat,()=>recent);
+ }}));signal.throwIfAborted();return rows;
 }
 
 /** 🪪️ The descriptive records physically observed alongside native readiness. */
@@ -156,7 +177,7 @@ export async function readNamedReadyWorkerV1(input:Readonly<{store:string;nowMs:
 export async function collectReadyWorkersV1(input:Readonly<{store:string;nowMs:number;executable?:string;origin?:string;onlyOrigin?:string;signal?:AbortSignal;requireSidecarBeat?:true;ready?:(rows:readonly ReadyWorkerRowV1[],complete:boolean)=>void;enrich?:(origin:string,details:WorkerEnrichmentV1)=>void;publishedHeads?:Readonly<{request:AsyncIterable<Uint8Array>;receive:(frame:FleetHeadReadingV1)=>void}>;publish:(rows:readonly ReadyWorkerRowV1[])=>void}>):Promise<readonly ReadyWorkerRowV1[]|undefined>{
  if(input.signal?.aborted)return [];
  if(input.executable===undefined){
-  const rows=readReadyWorkersV1(input);
+  const rows=await readReadyWorkersAsyncV1({...input,signal:input.signal??new AbortController().signal});
   if(rows.length>0)input.publish(rows);
   if(!input.signal?.aborted)input.ready?.(rows,true);
   return rows;

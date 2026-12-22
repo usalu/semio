@@ -16,7 +16,7 @@ use semio_hub_session_routes::readiness::{get_healthz, get_readyz};
 use semio_hub_runtime::transport::{ForwardedTlsTrustV1, refusal_middleware, transport_security_middleware, CrossOriginPolicyV1, cors_middleware, route_metrics_middleware};
 use semio_hub_session_routes::transport::rate_limit_middleware;
 use semio_hub_session_routes::access_grants::{issue_document_open_plan, issue_document_execution_target_manifest, issue_document_execution_target_component, issue_document_execution_target_descriptor, issue_document_execution_target_browser_actor, issue_document_plan_socket_grant, issue_directory_socket_grant, issue_scoped_directory_socket_grant};
-use semio_hub_document_routes::pair_blobs::{get_active_checkpoint_pair, get_document_status, put_blob, get_blob, head_blob};
+use semio_hub_pair_blob_routes::{get_active_checkpoint_pair, get_document_status, put_blob, get_blob, head_blob};
 use semio_hub_document_routes::check_in::{post_document_check_in, get_document_check_in, post_document_check_in_cancel};
 use semio_hub_document_routes::document_socket::document_ws_v1;
 use semio_hub_session_routes::directory_commands::{post_directory_commands, get_directory_spaces, get_directory_space, post_redeem_invite};

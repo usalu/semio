@@ -57,3 +57,22 @@ test("a snapshot captured inside a generation is stamped with the instant the ge
  const later=await resolveSealedImplementationV1(root,entry,{...options,generation:true,generationStartedMs:Date.now()-30_000,commandStartedMs:Date.now()-45_000});
  expect(["promoted","refreshed"],"a snapshot from before the command began is not adopted").toContain(later.status);
 });
+
+test("a current command recaptures a byte-identical door from before its start",async()=>{
+ const{startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=makeFixtureWorkspaceV1("A");roots.push(root);
+ const store=sealedEntryOfV1(root,fixtureEntryV1),environment={SEMIO_REPO_SEAL:"sealed",SEMIO_LANGUAGE:"en"},exit=process.exitCode;
+ const options={policy:testPolicyV1,capture:fixtureCaptureV1(root),loader:fixtureLoaderV1,environment};
+ const first=await resolveSealedImplementationV1(root,store,{...options,current:true,generation:true,generationStartedMs:Date.now()-60_000});
+ expect(readSealedReceiptV1(store,first.pointer.digest)?.exactSource).toBe(true);
+ const before=Date.now();
+ let doorCaptures=0;
+ try{
+  await startImplementationV1(root,["repo","run","repo-mcp:install"],environment,{entry:fixtureEntryV1,policy:testPolicyV1,promotionCapacity:async(admitted,_write,signal,work)=>work(admitted,signal!),promote:async(_root,_entry,_environment,_write,_stage,_generation,demand,commandStartedMs)=>{
+   doorCaptures++;
+   return resolveSealedImplementationV1(root,store,{...options,signal:demand?.signal,current:demand?.current,commandStartedMs});
+  }});
+  expect(doorCaptures).toBe(1);
+  expect(readSealedReceiptV1(store,first.pointer.digest)?.capturedAtMs).toBeGreaterThanOrEqual(before);
+  expect(process.exitCode??0).toBe(0);
+ }finally{process.exitCode=exit??0;}
+});

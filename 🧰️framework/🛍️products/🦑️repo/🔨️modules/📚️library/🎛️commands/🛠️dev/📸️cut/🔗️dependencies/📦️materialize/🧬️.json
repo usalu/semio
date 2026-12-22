@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dependency materialization records",
+  "$defs": {
+    "Row": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "enum": [
+            "directory",
+            "file",
+            "link"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095
+        }
+      ],
+      "minItems": 5,
+      "maxItems": 5
+    },
+    "Policy": {
+      "const": {
+        "version": 1,
+        "maximumPathCharacters": 256
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "generations"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "generations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "generation",
+              "prefix",
+              "digest",
+              "entries",
+              "bytes"
+            ],
+            "properties": {
+              "generation": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "prefix": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{20}$"
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "entries": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "ProviderPrefix": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{20}$"
+    }
+  }
+}

@@ -78,13 +78,13 @@ fn shot_field(shot: &ShootingShot, name: &'static str, label: &str, value: &str,
             let bound = |value, exclusive| Some(UiNumberBound { value, exclusive, refusal: None });
             let builder = match name {
                 "width" | "height" => builder.min(1.0).max(16_384.0).step(1.0),
-                "visibleWidth" | "hiddenWidth" => builder.min(0.0).max(64.0).step(0.1)
+                "visibleWidth" | "hiddenWidth" | "outlineWidth" => builder.max(64.0).step(0.1)
                     .limits(UiNumberLimits { min: bound(0.0, true), max: bound(64.0, false) }),
                 "fillOpacity" => builder.min(0.0).max(1.0).step(0.01),
                 "lineEasing" => builder.min(0.0).max(10.0).step(0.1),
-                "zoom" => builder.min(0.0).step(0.1)
+                "zoom" => builder.step(0.1)
                     .limits(UiNumberLimits { min: bound(0.0, true), max: None }),
-                "fov" => builder.min(0.0).max(180.0).step(0.1)
+                "fov" => builder.step(0.1)
                     .limits(UiNumberLimits { min: bound(0.0, true), max: bound(180.0, true) }),
                 _ if kind == InputKind::Number => builder.step(0.1),
                 _ => builder,
@@ -157,10 +157,13 @@ fn shot_inspector_group(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, shot:
         shot_field(shot, "fillOpacity", labels.drawing_fill_opacity.as_str(), &style.fill_opacity.to_string(), Field::Input(InputKind::Number)),
         shot_field(shot, "visibleLines", labels.drawing_visible_lines.as_str(), &style.visible_lines.to_string(), Field::Choice(&boolean)),
         shot_field(shot, "hiddenLines", labels.drawing_hidden_lines.as_str(), &style.hidden_lines.to_string(), Field::Choice(&boolean)),
+        shot_field(shot, "outlineLines", labels.drawing_outline_lines.as_str(), &style.outline_lines.to_string(), Field::Choice(&boolean)),
         shot_field(shot, "visibleColor", labels.drawing_visible_color.as_str(), &picker_color(&style.visible_color), Field::Input(InputKind::Color)),
         shot_field(shot, "hiddenColor", labels.drawing_hidden_color.as_str(), &picker_color(&style.hidden_color), Field::Input(InputKind::Color)),
+        shot_field(shot, "outlineColor", labels.drawing_outline_color.as_str(), &picker_color(&style.outline_color), Field::Input(InputKind::Color)),
         shot_field(shot, "visibleWidth", labels.drawing_visible_width.as_str(), &style.visible_width.to_string(), Field::Input(InputKind::Number)),
         shot_field(shot, "hiddenWidth", labels.drawing_hidden_width.as_str(), &style.hidden_width.to_string(), Field::Input(InputKind::Number)),
+        shot_field(shot, "outlineWidth", labels.drawing_outline_width.as_str(), &style.outline_width.to_string(), Field::Input(InputKind::Number)),
         shot_field(shot, "lineEasing", labels.drawing_line_easing.as_str(), &style.line_easing.to_string(), Field::Input(InputKind::Number)),
         shot_field(shot, "mergeLines", labels.drawing_merge_lines.as_str(), &style.merge_lines.to_string(), Field::Choice(&boolean)),
     ])?;

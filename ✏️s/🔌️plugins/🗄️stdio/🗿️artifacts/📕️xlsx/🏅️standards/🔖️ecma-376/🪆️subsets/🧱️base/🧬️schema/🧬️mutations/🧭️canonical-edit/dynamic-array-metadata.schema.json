@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/dynamic-array-metadata/schema.json",
+  "title": "Dynamic metadata receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "partPath": {
+      "type": "string"
+    },
+    "relationshipId": {
+      "type": "string"
+    },
+    "cmIndex": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "partIndex": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "relationshipIndex": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "overrideIndex": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "typeIndex": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "futureIndex": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "cellIndex": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "required": [
+    "partPath",
+    "relationshipId",
+    "cmIndex",
+    "partIndex",
+    "relationshipIndex",
+    "overrideIndex",
+    "typeIndex",
+    "futureIndex",
+    "cellIndex"
+  ]
+}

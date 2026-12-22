@@ -1,0 +1,7 @@
+# WGPU preview and acceptance audit
+
+The production SVG exporter owns analytic curves through BrepLinework, transforms glTF coordinates to engine coordinates before applying the model/view projection, and feeds sampled segments to the same depth classifier as mesh edges. Existing native isolation is evidence for that exporter, not proof of the browser asset-fetch, preview raster residency or managed guest route. The earlier BRep-only schema guard and mixed silhouette policy remain separate findings. This read-only skim found no further confirmed production geometry defect.
+
+The managed browser-occlusion-probe derives isBrep only from the basename brep.glb. The generated depth.glb has an analytic NURBS source and expected hiddenEnd=4, but the probe treats it as mesh and expects hiddenEnd=8. Drive case selection and assertions from projectionCases rather than filename-derived binary classification. The probe path parser accepts only compact Mx,yLx,y decimal substrings; SVG-valid whitespace, scientific notation, and chained L commands can fail the test independently of geometry. Parse SVG path commands into numerical segments, including repeated coordinates and relative forms, or use a vetted SVG path parser behind a test helper. The probe also asserts the active shot is SVG without selecting an SVG shot; explicitly select or create one before editing.
+
+These are source observations; no browser, build, or test was started during this audit.

@@ -62,12 +62,13 @@ const bodyOf=(body:unknown):Body=>{
  return {kind:"unsupported"};
 };
 
-/** 🔌️ Creates one pool: a `fetch` over `node:http`/`node:https` keep-alive sockets (Bun and Node, no dependency). Each origin (scheme, host, port) admits `maximumSockets` requests at once and queues the rest first come first served (a request waiting for a socket is aborted by its signal like any other); the socket of a finished request goes back to the pool, an unread small body is drained first so it can be reused (`drainBodyBytes`), a larger one or an aborted request closes it. A request whose reused socket was closed by the server meanwhile is sent once more when its method is idempotent and its body can be replayed.
+/** 🔌️ Creates one pool: a `fetch` over `node:http`/`node:https` keep-alive sockets (Bun and Node, no dependency). Each origin (scheme, host, port) admits `maximumSockets` requests at once and queues the rest first come first served. A local relay socket uses only that queue, so the HTTP agent cannot reconnect a request from its own queue after a failed socket open. A request waiting for a socket is aborted by its signal; the socket of a finished request goes back to the pool, an unread small body is drained first so it can be reused (`drainBodyBytes`), a larger one or an aborted request closes it. A request whose reused socket was closed by the server meanwhile is sent once more when its method is idempotent and its body can be replayed.
  * @see ./🧪️tests/🟦️.ts
  * @see ./🧪️tests/🐍️.py */
 export function createKeepAliveFetchV1(options:KeepAliveOptionsV1={}):KeepAliveFetchV1{
  const limit=options.maximumSockets??KEEP_ALIVE_POLICY_V1.maximumSocketsPerOrigin,idle=options.idleMilliseconds??KEEP_ALIVE_POLICY_V1.idleSocketMilliseconds,fallback=options.fallback;
- const agents={"http:":new HttpAgent({keepAlive:true,maxSockets:limit,maxFreeSockets:limit,timeout:idle,scheduling:"lifo"}),"https:":new HttpsAgent({keepAlive:true,maxSockets:limit,maxFreeSockets:limit,timeout:idle,scheduling:"lifo"})};
+ const agentOptions={keepAlive:true,maxFreeSockets:limit,timeout:idle,scheduling:"lifo" as const,...options.socketPath===undefined?{maxSockets:limit}:{}};
+ const agents={"http:":new HttpAgent(agentOptions),"https:":new HttpsAgent(agentOptions)};
  const gates=new Map<string,Gate>(),seen=new WeakSet<object>();
  let requests=0,sockets=0,retried=0,closed=false;
  const gate=(key:string):Gate=>{let found=gates.get(key);if(found===undefined){found=new Gate(limit);gates.set(key,found);}return found;};

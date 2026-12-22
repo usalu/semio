@@ -1,0 +1,147 @@
+#![allow(dead_code)]
+extern crate self as infinite_world;
+#[path = ASSET_SOURCE]
+mod asset_input;
+pub mod world {
+    #[path = RETAINED_SOURCE]
+    mod retained;
+    pub use retained::RetainedSource;
+    pub const WORLD_ASSET_RESPONSE_BYTE_CAPACITY: usize = 16 * 1024 * 1024;
+}
+pub mod mesh_assets {
+    pub fn mesh_asset_transport_url(url: &str) -> String { url.into() }
+}
+pub mod asset {
+    use crate::world::RetainedSource;
+    #[derive(Debug)]
+    pub enum IconExportAssetFault { Transport { retryable: bool } }
+    impl IconExportAssetFault {
+        pub fn is_retryable(&self) -> bool { matches!(self, Self::Transport { retryable: true }) }
+    }
+    pub use crate::asset_authority::reject;
+    pub struct IconExportAssetRequest {
+        token: u64,
+        pub handle: String,
+        pub source: Option<RetainedSource>,
+    }
+    impl IconExportAssetRequest {
+        pub fn cancel(&mut self) { crate::asset_authority::cancel(self.token); }
+        pub fn close_step(&mut self) -> bool { self.cancel(); true }
+        pub fn take_ready(&mut self) -> Option<Result<(), IconExportAssetFault>> { crate::asset_authority::fault(self.token).map(Err) }
+        pub fn new(url: &str) -> Result<Self, IconExportAssetFault> { Ok(Self { token: crate::asset_authority::reserve(), handle: url.into(), source: None }) }
+        pub fn new_inline(handle: &str, source: RetainedSource) -> Result<Self, IconExportAssetFault> {
+            Ok(Self { token: crate::asset_authority::reserve(), handle: handle.into(), source: Some(source) })
+        }
+    }
+}
+#[test]
+fn separates_large_inline_source_from_settings_and_shares_original_allocation() {
+    use std::sync::Arc;
+    let original = Arc::new(include_str!("icon-inline-input.json").to_owned());
+    let expected = include_bytes!("icon-inline-url.txt");
+    let offset = original.find("data:").unwrap();
+    let pointer = original[offset..].as_ptr();
+    let input = asset_input::IconExportAssetInput::from_request(original.clone()).unwrap();
+    assert!(input.settings().len() < 128);
+    let json: serde_json::Value = serde_json::from_str(input.settings()).unwrap();
+    assert_eq!(json["drawing"]["hiddenLines"], true);
+    let first = input.open().unwrap();
+    let second = input.open().unwrap();
+    assert_eq!(json["assetUrl"], first.handle);
+    assert_eq!(first.handle, second.handle);
+    drop(first);
+    let source = second.source.unwrap();
+    assert_eq!(source.bytes(), expected);
+    assert_eq!(source.bytes().as_ptr(), pointer);
+}
+
+#[test]
+fn escaped_inline_source_and_regular_path_preserve_values() {
+    use std::sync::Arc;
+    let escaped = asset_input::IconExportAssetInput::from_request(Arc::new(
+        r#"{"assetUrl":"data:model\u002fgltf-binary;base64,QQ==","enabled":true}"#.into(),
+    )).unwrap();
+    assert_eq!(escaped.open().unwrap().source.unwrap().bytes(), b"data:model/gltf-binary;base64,QQ==");
+    let regular = asset_input::IconExportAssetInput::from_request(Arc::new(r#"{"assetUrl":"/mesh/icon.glb"}"#.into())).unwrap();
+    assert_eq!(regular.open().unwrap().handle, "/mesh/icon.glb");
+    assert!(regular.open().unwrap().source.is_none());
+}
+
+extern crate self as semio_framework_async;
+extern crate self as semio_framework_pixels;
+extern crate self as semio_renderer_wgpu_contracts;
+extern crate self as semio_renderer_wgpu_scene_state;
+extern crate self as semio_renderer_wgpu_host_base;
+
+#[derive(Clone)]
+pub struct CancelToken;
+impl CancelToken {
+    pub fn root_now() -> Self { Self }
+    pub fn cancel_now(&self) {}
+}
+pub struct RasterImage { pub width: u32, pub height: u32, pub pixels: Vec<u8> }
+pub enum RasterUploadRefusal { Busy }
+pub const RASTER_UPLOAD_BYTE_CAPACITY: usize = 1 << 20;
+pub type RuntimeHostWaker = ();
+
+#[path = SVG_PANE]
+mod pane;
+
+mod icon_export {
+    pub use crate::{asset, asset_input::IconExportAssetInput};
+    pub mod request {
+        #[derive(serde::Deserialize)]
+        pub struct IconRenderRequestFields {
+            #[serde(rename = "assetUrl")]
+            pub asset_url: String,
+        }
+    }
+    pub struct IconSvgRejected;
+    impl IconSvgRejected {
+        pub fn close_step(&mut self) -> bool { true }
+    }
+    pub mod preview {
+        use crate::{CancelToken, RasterImage, RuntimeHostWaker};
+        use super::IconSvgRejected;
+        pub struct IconSvgPreview;
+        impl IconSvgPreview {
+            pub fn new(_: &str, _: (), _: CancelToken, _: usize) -> Result<Self, IconSvgRejected> { unreachable!() }
+            pub fn close_step(&mut self) -> bool { true }
+            pub fn vector_progress(&self) -> Option<(usize, usize)> { None }
+            pub fn waits_for_raster(&self) -> bool { false }
+            pub fn with_waker(self, _: Option<RuntimeHostWaker>) -> Self { self }
+            pub fn advance(&mut self) -> Result<Option<RasterImage>, ()> { unreachable!() }
+        }
+    }
+}
+
+pub mod asset_authority {
+    use std::{cell::{Cell, RefCell}, collections::{HashMap, VecDeque}};
+    use crate::asset::IconExportAssetFault;
+    thread_local! {
+        static NEXT: Cell<u64> = Cell::new(1);
+        static OPEN: RefCell<VecDeque<u64>> = RefCell::default();
+        static REJECTED: RefCell<HashMap<u64, IconExportAssetFault>> = RefCell::default();
+    }
+    pub fn reserve() -> u64 {
+        let token = NEXT.get();
+        NEXT.set(token + 1);
+        OPEN.with_borrow_mut(|open| open.push_back(token));
+        token
+    }
+    pub fn cancel(token: u64) {
+        OPEN.with_borrow_mut(|open| open.retain(|candidate| *candidate != token));
+        REJECTED.with_borrow_mut(|faults| { faults.remove(&token); });
+    }
+    pub fn fault(token: u64) -> Option<IconExportAssetFault> { REJECTED.with_borrow_mut(|faults| faults.remove(&token)) }
+    pub fn reject(token: u64, fault: IconExportAssetFault) { REJECTED.with_borrow_mut(|faults| { faults.insert(token, fault); }); }
+    #[derive(Debug)]
+    pub struct Owner(u64);
+    impl Owner {
+        pub fn token(&self) -> u64 { self.0 }
+        pub fn begin_close(&mut self) {}
+    }
+    pub fn take_next_renderer_asset() -> Option<Owner> { OPEN.with_borrow_mut(|open| open.pop_front().map(Owner)) }
+    pub fn return_renderer_asset(_: Owner) -> Result<(), Owner> { Ok(()) }
+    pub fn retire_cancelled_renderer_asset_step() -> bool { true }
+}

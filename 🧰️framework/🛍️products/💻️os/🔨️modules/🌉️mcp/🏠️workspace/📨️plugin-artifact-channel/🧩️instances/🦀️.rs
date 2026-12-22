@@ -1,7 +1,7 @@
 //! 🧩️ Instances of the plugin artifact channel: instance discard, open and scoped open, the real exchange entry and the sequence counter. See [`super`].
 
 use super::*;
-use super::native_poll::{close_poll, open_poll, poll_turn, PollPurpose};
+use super::native_poll::{abandon_poll, close_poll, open_poll, poll_turn, PollPurpose};
 use semio_framework::kernel::{ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt, ActorInstanceOpenRequest, Event, TurnStatus};
 
 enum InstanceOpenProgress {
@@ -36,12 +36,11 @@ mod tests;
 //#region 🔖️ArtifactChannel
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
-    /// ♻️ Returns the guest to the original Source that opened it.
+    /// ♻️ Closes the guest within [`INSTANCE_CLOSE_WALL_BUDGET`] and abandons it when it does not settle, so the next command starts on a fresh instance.
     pub(super) fn discard_instance(&mut self, instance: u32) {
-        if let Some(guest) = self.instances.get_mut(&instance) {
+        if let Some(mut guest) = self.instances.remove(&instance) {
             self.closing_instances.insert(instance);
-            if !close_poll(guest) { return; }
-            self.instances.remove(&instance);
+            if !close_poll(&mut guest) { abandon_poll(guest); }
             self.closing_instances.remove(&instance);
             self.session_documents.remove(&instance);
             self.backbone_bindings.remove(&instance);

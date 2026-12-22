@@ -78,3 +78,48 @@ async fn documentless_app_identity_abi_returns_authoritative_null_without_revisi
     drop(context);
     caller.retire(fuel).unwrap();
 }
+
+
+/// 📦️ A large command retains its paged parent through the real exchange and document admission.
+#[semio_framework_async_macros::async_test]
+async fn paged_archive_parent_reaches_real_exchange_admission() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🔣️.json")).unwrap();
+    let case = fixture["largeArchiveParent"]["cases"].as_array().unwrap().iter().find(|row| row["packBytes"] == 1049216 && row["sprBytes"] == 260).unwrap();
+    let pack = vec![1; case["packBytes"].as_u64().unwrap() as usize];
+    let spr = vec![2; case["sprBytes"].as_u64().unwrap() as usize];
+    let policy = artifact_app_laws::fixture_mounted_policy();
+    let mut identity = artifact_app_laws::fixture_identity();
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();
+    let mut context = caller.context();
+    let mut app = contract_app_raw(policy, &mut identity).await;
+    let instance_id = 1;
+    app.bind_instance_id(instance_id).await;
+    let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new(policy).unwrap();
+    runtime.instances.borrow_mut().insert_admitted(instance_id, std::sync::Arc::new(
+        semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(
+            AppInstance { id: instance_id, app, surface_contexts: Default::default() }, policy)));
+    let seq = 15;
+    let archive = protocol::DocumentArchivePack { parent_pack: pack, parent_spr: spr, members: Vec::new() };
+    let encoded = protocol::encode_app_command(&protocol::AppCommand::LoadDocumentArchive { seq, archive }).await.unwrap();
+    let mut command = Some((seq, semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Encoded(encoded)));
+    let mut state = semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState::empty();
+    let mut done = false;
+    for _ in 0..100_000 {
+        let output = semio_plugin_runtime_exchange::exch_plugin_exchange::plugin_exchange(
+            &runtime, instance_id, &mut command, &mut state, &mut identity, &mut context).await.unwrap();
+        for frame in output.frames {
+            if matches!(protocol::decode_app_frame(&frame).await.unwrap(), protocol::AppFrame::Done { in_reply_to } if in_reply_to == seq) { done = true; }
+        }
+        if command.is_none() && done { break; }
+    }
+    assert!(done && command.is_none(), "paged parent must be admitted by the actual exchange");
+    let cell = runtime.instances.borrow_mut().take(instance_id).unwrap();
+    let mut instance = cell.host_instance().unwrap();
+    artifact_app_laws::close_registered_fixture_app(&mut instance.app, policy, &mut context).unwrap();
+    drop(instance);
+    drop(cell);
+    drop(runtime);
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).unwrap();
+}

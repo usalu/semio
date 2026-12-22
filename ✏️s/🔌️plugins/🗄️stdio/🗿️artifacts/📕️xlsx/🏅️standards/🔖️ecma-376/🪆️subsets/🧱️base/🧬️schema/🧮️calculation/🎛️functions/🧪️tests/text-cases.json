@@ -1,0 +1,115 @@
+[
+  {
+    "formula": "LEFT(\"Semio\",3)",
+    "result": "Sem"
+  },
+  {
+    "formula": "LEFT(\"Semio\")",
+    "result": "S"
+  },
+  {
+    "formula": "LEFT(\"Semio\",0)",
+    "result": ""
+  },
+  {
+    "formula": "RIGHT(\"Semio\",2)",
+    "result": "io"
+  },
+  {
+    "formula": "RIGHT(\"Semio\",12)",
+    "result": "Semio"
+  },
+  {
+    "formula": "MID(\"Semio\",2,3)",
+    "result": "emi"
+  },
+  {
+    "formula": "MID(\"Semio\",6,2)",
+    "result": ""
+  },
+  {
+    "formula": "MID(\"abc\",1,9)",
+    "result": "abc"
+  },
+  {
+    "formula": "REPLACE(\"Semio\",2,2,\"A\")",
+    "result": "SAio"
+  },
+  {
+    "formula": "REPLACE(\"abc\",4,0,\"d\")",
+    "result": "abcd"
+  },
+  {
+    "formula": "SUBSTITUTE(\"aba aba\",\"aba\",\"x\")",
+    "result": "x x"
+  },
+  {
+    "formula": "SUBSTITUTE(\"aba aba\",\"aba\",\"x\",2)",
+    "result": "aba x"
+  },
+  {
+    "formula": "SUBSTITUTE(\"aaa\",\"a\",\"b\",4)",
+    "result": "aaa"
+  },
+  {
+    "formula": "SUBSTITUTE(\"aaa\",\"A\",\"b\")",
+    "result": "aaa"
+  },
+  {
+    "formula": "TRIM(\"  alpha   beta  \")",
+    "result": "alpha beta",
+    "oracleFormula": "SUBSTITUTE(SUBSTITUTE(TRIM(\"  alpha   beta  \"),\"  \",\" \"),\"  \",\" \")"
+  },
+  {
+    "formula": "CLEAN(\"ab\"&UNICHAR(9)&\"c\")",
+    "result": "abc"
+  },
+  {
+    "formula": "REPT(\"ab\",3)",
+    "result": "ababab"
+  },
+  {
+    "formula": "REPT(\"ab\",0)",
+    "result": ""
+  },
+  {
+    "formula": "EXACT(\"Alpha\",\"alpha\")",
+    "result": false
+  },
+  {
+    "formula": "EXACT(\"same\",\"same\")",
+    "result": true
+  },
+  {
+    "formula": "PROPER(\"hELLO-woRLD42nAME\")",
+    "result": "Hello-World42Name"
+  },
+  {
+    "formula": "FIND(\"b\",\"abc\",1)",
+    "result": 2
+  },
+  {
+    "formula": "FIND(\"bc\",\"abcdefbc\",4)",
+    "result": 7
+  },
+  {
+    "formula": "FIND(\"A\",\"abc\")",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "UNICHAR(8364)",
+    "result": "€"
+  },
+  {
+    "formula": "UNICODE(\"€com\")",
+    "result": 8364
+  },
+  {
+    "formula": "T(\"text\")",
+    "result": "text"
+  },
+  {
+    "formula": "T(123)",
+    "result": ""
+  }
+]

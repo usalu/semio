@@ -1,0 +1,7 @@
+[
+  {"argv":["dev","playground","draw","native","prototype","--draw-authored-raster"],"request":{"variant":"draw","renderer":"native","profile":"prototype","drawAuthoredRaster":true},"valid":true},
+  {"argv":["dev","playground","draw","native","prototype","--draw-authored-raster","--app","s.draw.drawing@1/*#viewer"],"request":{"variant":"draw","renderer":"native","profile":"prototype","drawAuthoredRaster":true,"nativeApp":"s.draw.drawing@1/*#viewer"},"valid":true},
+  {"argv":["dev","playground","draw","native","prototype","--app","s.draw.drawing@1/*#viewer"],"request":{"variant":"draw","renderer":"native","profile":"prototype","nativeApp":"s.draw.drawing@1/*#viewer"},"valid":false},
+  {"argv":["dev","playground","shooting","native","prototype","--draw-authored-raster"],"request":{"variant":"shooting","renderer":"native","profile":"prototype","drawAuthoredRaster":true},"valid":false},
+  {"argv":["dev","playground","draw","react","prototype","--draw-authored-raster"],"request":{"variant":"draw","renderer":"react","profile":"prototype","drawAuthoredRaster":true},"valid":false}
+]

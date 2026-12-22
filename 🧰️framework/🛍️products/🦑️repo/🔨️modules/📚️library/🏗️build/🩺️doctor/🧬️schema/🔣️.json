@@ -634,7 +634,8 @@
           "required": [
             "implementationRoots",
             "implementationSkip",
-            "walkEntries"
+            "walkEntries",
+            "provisionCommands"
           ],
           "properties": {
             "implementationRoots": {
@@ -656,6 +657,12 @@
               "type": "integer",
               "minimum": 100,
               "maximum": 100000
+            },
+            "provisionCommands": {
+              "description": "EN: The command that publishes the missing partition images, per platform (`default` for any other); `repo setup native` only supports Linux and Windows, macOS provisions through the tool setup that births its compiler partition. DE: Der Befehl, der die fehlenden Partitions-Images veröffentlicht, je Plattform (`default` für jede andere); `repo setup native` unterstützt nur Linux und Windows, macOS richtet über das Werkzeug-Setup ein, das seine Compiler-Partition anlegt.",
+              "type": "object",
+              "required": ["default"],
+              "additionalProperties": {"type": "string", "pattern": "^repo "}
             }
           }
         },
@@ -1785,6 +1792,14 @@
             "null"
           ],
           "minimum": 0
+        },
+        "missingImages": {
+          "description": "EN: The partitions whose published image a graph read needs and this machine lacks (the graph partition and every essential one); empty when every needed image is published. DE: Die Partitionen, deren veröffentlichtes Image ein Graph-Lesen braucht und die diese Maschine nicht hat (die Graph-Partition und jede unverzichtbare); leer, wenn jedes benötigte Image veröffentlicht ist.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },

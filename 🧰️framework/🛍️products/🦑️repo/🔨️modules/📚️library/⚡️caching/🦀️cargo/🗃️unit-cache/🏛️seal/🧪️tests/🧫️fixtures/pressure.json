@@ -1,0 +1,15 @@
+{
+  "minimumIdleHours": 1,
+  "keepNewest": 4,
+  "snapshots": [
+    {"ageHours": 12, "pinned": false, "leased": false},
+    {"ageHours": 11, "pinned": true, "leased": false},
+    {"ageHours": 10, "pinned": false, "leased": true},
+    {"ageHours": 9, "pinned": false, "leased": false},
+    {"ageHours": 8, "pinned": false, "leased": false},
+    {"ageHours": 7, "pinned": false, "leased": false},
+    {"ageHours": 6, "pinned": false, "leased": false},
+    {"ageHours": 0.1, "pinned": true, "leased": false}
+  ],
+  "eligible": [0, 3]
+}

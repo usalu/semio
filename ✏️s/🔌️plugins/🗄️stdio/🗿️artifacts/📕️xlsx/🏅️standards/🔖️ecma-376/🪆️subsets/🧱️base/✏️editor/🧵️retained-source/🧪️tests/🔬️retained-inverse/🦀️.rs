@@ -14,7 +14,7 @@ fn snapshot<'a>(root:RetainedCloneRef<'a,Originals>)->RetainedCloneRef<'a,XlsxSn
 fn fixture(revision:&str)->Originals{
  let snapshot=XlsxSnapshot::default();
  let address=cell_address::XlsxWorksheetAddress{part_path:"xl/worksheets/sheet1.xml".into(),node_path:vec![0],namespace_uri:"http://schemas.openxmlformats.org/spreadsheetml/2006/main".into(),local_name:"sheetData".into(),revision:revision.into()};
- Originals{mutation:XlsxMutation::CreateArrayFormula(CreateArrayFormula{worksheet:address,first_row:1,first_col:0,last_row:1,last_col:0,formula:"1".into()}),snapshot}
+ Originals{mutation:XlsxMutation::CreateArrayFormula(CreateArrayFormula{dynamic:false,worksheet:address,first_row:1,first_col:0,last_row:1,last_col:0,formula:"1".into()}),snapshot}
 }
 fn grant(d:RetirementDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth}}
 #[derive(Clone,Copy,PartialEq,Eq)]

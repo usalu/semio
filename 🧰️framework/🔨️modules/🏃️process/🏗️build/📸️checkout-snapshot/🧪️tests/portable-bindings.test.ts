@@ -1,9 +1,42 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {existsSync,mkdirSync,mkdtempSync,readlinkSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {captureCheckoutSnapshotV1,checkoutSnapshotBaseV1,checkoutSnapshotProtocolV1,observeCheckoutSourceDigestV1,withCheckoutSnapshotV1,withExistingCheckoutSnapshotV1} from "../🟦️.ts";
 import fixture from "./portable-bindings.json" with {type:"json"};
+
+test("an ordinary capture can reuse an exact immutable checkout held by a reader",async()=>{
+ const output=process.env.SEMIO_TEST_ARTIFACT_DIR;
+ if(!output)throw Error("Ticket output required");
+ const base=realpathSync(mkdtempSync(join(output,"held-"))),workspace=join(base,"live"),previous=process.env.SEMIO_LAND_CACHE;
+ process.env.SEMIO_LAND_CACHE=base;
+ try{
+  using db=new Database(":memory:");
+  const oracle=db.query<{matches:number},[string,string]>("SELECT ?1=?2 AS matches");
+  mkdirSync(workspace);
+  writeFileSync(join(workspace,"source"),fixture.files.source);
+  const request={workspace,entries:["source"],settle:false as const,observation:{settleMilliseconds:0}};
+  const first=await captureCheckoutSnapshotV1(request);
+  await withExistingCheckoutSnapshotV1(workspace,first.root,new AbortController().signal,async held=>{
+   const state=join(held.root,checkoutSnapshotProtocolV1().stateDirectory);
+   mkdirSync(state);
+   writeFileSync(join(state,"active"),fixture.files.fixture);
+   const next=await captureCheckoutSnapshotV1({...request,signal:AbortSignal.timeout(3000)});
+   expect(next.reused).toBe(true);
+   expect(next.root).toBe(held.root);
+   expect(next.digest).toBe(held.digest);
+   expect(oracle.get(readFileSync(join(next.root,"source"),"utf8"),fixture.files.source)?.matches).toBe(1);
+  });
+  const moved=join(base,"moved");
+  renameSync(first.root,moved);
+  symlinkSync(moved,first.root,"dir");
+  await expect(captureCheckoutSnapshotV1(request)).rejects.toThrow();
+  expect(realpathSync(first.root)).toBe(moved);
+ }finally{
+  if(previous===undefined)delete process.env.SEMIO_LAND_CACHE;else process.env.SEMIO_LAND_CACHE=previous;
+  rmSync(base,{recursive:true,force:true});
+ }
+});
 
 test("portable checkout omits only the proved local dependency binding",async()=>{
  const output=process.env.SEMIO_TEST_ARTIFACT_DIR;

@@ -2,7 +2,7 @@
   "nodes": 30,
   "meshes": 24,
   "primitives": 37,
-  "triangles": 12048,
+  "triangles": 4604,
   "materials": 7,
   "kinds": {
     "beam": 2,
@@ -19,7 +19,7 @@
   "storeys": {
     "st-ground": {
       "elements": 16,
-      "triangles": 11104
+      "triangles": 3660
     },
     "st-first": {
       "elements": 7,
@@ -41,7 +41,7 @@
     "o-win-arc": 0.04715993960655253,
     "s-1": 0.2601413324793179,
     "sl-ground": 11.749999999999995,
-    "w-arc": 1.7702389350358354,
+    "w-arc": 1.7701645812642561,
     "w-east": 5.256003301061701,
     "w-free": 1.0800006859749565,
     "w-north": 6.840004180222688,

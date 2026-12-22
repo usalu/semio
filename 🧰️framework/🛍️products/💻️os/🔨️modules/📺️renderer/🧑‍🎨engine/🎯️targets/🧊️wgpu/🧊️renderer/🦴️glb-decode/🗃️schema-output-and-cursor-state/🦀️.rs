@@ -9,6 +9,115 @@ impl Default for GlbPrimitiveSchema {
     }
 }
 
+#[cfg(test)]
+mod asset_tests {
+    use super::*;
+
+    #[test]
+    fn mirrored_instances_preserve_front_face_winding() {
+        for row in include_str!("../🧪️tests/🔣️mirrored-transform.csv").lines().skip(1) {
+            let fields: Vec<_> = row.split(',').collect();
+            let [x, y, z] = std::array::from_fn(|index| fields[index].parse::<f32>().unwrap());
+            let matrix = [[x, 0.0, 0.0, 0.0], [0.0, y, 0.0, 0.0], [0.0, 0.0, z, 0.0], [0.0, 0.0, 0.0, 1.0]];
+            let expected: Vec<_> = fields[3].bytes().map(|value| u32::from(value - b'0')).collect();
+            let actual: Vec<_> = (0..3).map(|index| glb_oriented_index(glb_reflected(matrix), index)).collect();
+            assert_eq!(actual, expected, "{row}");
+        }
+    }
+
+    #[test]
+    fn authored_base_schema_fits_and_validates() {
+        let relative = "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🎨️representation/🧱️bases/⬛️plain-shape/🧊️base.glb";
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().map(|root| root.join(relative)).find(|path| path.is_file()).expect("authored base mesh");
+        let bytes = std::fs::read(path).expect("read authored base mesh");
+        assert_eq!(&bytes[..4], b"glTF");
+        let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let mut cursor = GlbSchemaCursor::new();
+        cursor.output.json_bytes = len as u32;
+        for &byte in &bytes[20..20 + len] {
+            if let Some(token) = cursor.lexer.replay().unwrap() { cursor.apply_token(token).unwrap(); }
+            if let Some(token) = cursor.lexer.feed(byte).unwrap() { cursor.apply_token(token).unwrap(); }
+        }
+        if let Some(token) = cursor.lexer.finish().unwrap() { cursor.apply_token(token).unwrap(); }
+        assert_eq!(cursor.depth, 0);
+        assert_eq!(cursor.output.accessor_len, 1095);
+        assert_eq!(cursor.output.view_len, 1095);
+        assert_eq!(cursor.output.primitive_len, 459);
+        cursor.output.validate().expect("authored base mesh schema");
+        let mut plan = GlbInstancePlanCursor::new(&cursor.output);
+        let mut done = false;
+        for _ in 0..10_000 {
+            if plan.step(&cursor.output).expect("authored base mesh plan") { done = true; break; }
+        }
+        assert!(done);
+        assert_eq!(plan.instance_len, 212);
+        assert_eq!(plan.line_len, 247);
+        assert!(plan.line_segments >= u32::from(plan.line_len));
+    }
+
+    fn parse_asset_json(json: &str) -> Result<GlbSchemaOutput, &'static str> {
+        let mut cursor = GlbSchemaCursor::new();
+        for byte in json.bytes() {
+            if let Some(token) = cursor.lexer.replay()? { cursor.apply_token(token)?; }
+            if let Some(token) = cursor.lexer.feed(byte)? { cursor.apply_token(token)?; }
+        }
+        if let Some(token) = cursor.lexer.finish()? { cursor.apply_token(token)?; }
+        cursor.output.validate()?;
+        Ok(cursor.output)
+    }
+
+    #[test]
+    fn embedded_brep_extension_resolves_one_exact_view() {
+        let asset = |extensions| format!(r#"{{"asset":{{"version":"2.0"}},"extensions":{{{extensions}}},"bufferViews":[{{"buffer":0,"byteLength":24}},{{"buffer":0,"byteOffset":24,"byteLength":99}}],"accessors":[{{"bufferView":0,"componentType":5126,"type":"VEC3","count":2}}],"meshes":[{{"primitives":[{{"attributes":{{"POSITION":0}},"mode":3}}]}}]}}"#);
+        let source = parse_asset_json(&asset(r#""other":{"SEMIO_brep":{"bufferView":0}},"SEMIO_brep":{"bufferView":1}"#)).expect("embedded BRep view");
+        assert_eq!(source.brep_view, Some(1));
+        let mut plan = GlbInstancePlanCursor::new(&source);
+        while !plan.step(&source).expect("line-only primitive plan") {}
+        assert_eq!((plan.index_count, plan.line_len, plan.line_segments), (0, 1, 1));
+        for malformed in [
+            r#""SEMIO_brep":{"bufferView":2}"#,
+            r#""SEMIO_brep":null"#,
+            r#""SEMIO_brep":{"bufferView":"1"}"#,
+            r#""SEMIO_brep":{"bufferView":1,"bufferView":0}"#,
+            r#""SEMIO_brep":{"typo":1}"#,
+            r#""SEMIO_brep":{"bufferView":1},"SEMIO_brep":{"bufferView":0}"#,
+        ] {
+            assert!(parse_asset_json(&asset(malformed)).is_err(), "{malformed}");
+        }
+    }
+
+    #[test]
+    fn exact_outline_preserves_tiny_coplanar_triangle_boundaries() {
+        let identity = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]];
+        let [a, b, c, d] = [[0.0; 3], [1e-8, 0.0, 0.0], [1e-8, 1e-8, 0.0], [0.0, 1e-8, 0.0]];
+        let mut outline = GlbOutlineAccumulator::new(6, 0).unwrap();
+        outline.push_triangle(0, identity, [a, b, c]).unwrap();
+        outline.push_triangle(0, identity, [a, d, c]).unwrap();
+        while !outline.flush_step().unwrap() {}
+        assert_eq!(outline.segments.len(), 4);
+        for [start, end] in [[a,b], [b,c], [c,d], [d,a]] {
+            assert!(outline.segments.contains(&[start,end]) || outline.segments.contains(&[end,start]));
+        }
+    }
+
+    #[test]
+    fn accessor_and_view_capacity_refuse_without_overflow() {
+        let mut cursor = GlbSchemaCursor::new();
+        for _ in 0..GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY {
+            cursor.current_accessor = Some(GlbAccessorSchema { component: 5126, count: 1, kind: 3, ..Default::default() });
+            cursor.finish_accessor().unwrap();
+            cursor.current_view = Some(GlbViewSchema { byte_length: 12, ..Default::default() });
+            cursor.finish_view().unwrap();
+        }
+        cursor.current_accessor = Some(GlbAccessorSchema { component: 5126, count: 1, kind: 3, ..Default::default() });
+        assert_eq!(cursor.finish_accessor(), Err("GLB accessor count exceeded fixed item credits"));
+        cursor.current_view = Some(GlbViewSchema { byte_length: 12, ..Default::default() });
+        assert_eq!(cursor.finish_view(), Err("GLB bufferView count exceeded fixed item credits"));
+        assert_eq!(usize::from(cursor.output.accessor_len), GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY);
+        assert_eq!(usize::from(cursor.output.view_len), GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY);
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum GlbSchemaSection {
     None,
@@ -21,11 +130,14 @@ pub(super) enum GlbSchemaSection {
     Textures,
     Images,
     Samplers,
+    Extensions,
 }
 
+pub(super) const GLB_BREP_SOURCE_CAPACITY: u32 = 256 * 1024;
+
 pub(super) struct GlbSchemaOutput {
-    pub(super) accessors: Box<[Option<GlbAccessorSchema>; GLB_SCHEMA_ITEM_CAPACITY]>,
-    pub(super) views: Box<[Option<GlbViewSchema>; GLB_SCHEMA_ITEM_CAPACITY]>,
+    pub(super) accessors: Box<[Option<GlbAccessorSchema>; GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY]>,
+    pub(super) views: Box<[Option<GlbViewSchema>; GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY]>,
     pub(super) primitives: Box<[Option<GlbPrimitiveSchema>; GLB_SCHEMA_ITEM_CAPACITY]>,
     pub(super) materials: Box<[Option<GlbMaterialSchema>; GLB_SCHEMA_ITEM_CAPACITY]>,
     pub(super) textures: Box<[Option<GlbTextureSchema>; GLB_SCHEMA_ITEM_CAPACITY]>,
@@ -49,6 +161,7 @@ pub(super) struct GlbSchemaOutput {
     pub(super) node_edge_len: u16,
     pub(super) scene_root_len: u16,
     pub(super) default_scene: Option<u16>,
+    pub(super) brep_view: Option<u16>,
     pub(super) json_bytes: u32,
     pub(super) output_bytes: usize,
 }
@@ -81,12 +194,19 @@ impl GlbSchemaOutput {
             node_edge_len: 0,
             scene_root_len: 0,
             default_scene: None,
+            brep_view: None,
             json_bytes: 0,
             output_bytes: 0,
         }
     }
 
     fn validate(&mut self) -> Result<(), &'static str> {
+        if let Some(index) = self.brep_view {
+            let view = self.views.get(usize::from(index)).and_then(Option::as_ref).ok_or("GLB BRep source referenced a missing bufferView")?;
+            if view.byte_length == 0 || view.byte_length > GLB_BREP_SOURCE_CAPACITY || view.byte_stride != 0 {
+                return Err("GLB BRep source exceeded its unstrided byte credits");
+            }
+        }
         if let Some(scene) = self.default_scene {
             if usize::from(scene) >= usize::from(self.scene_len) {
                 return Err("GLB default scene referenced a missing scene");
@@ -111,10 +231,23 @@ impl GlbSchemaOutput {
         }
         let mut output_bytes = 0usize;
         for primitive in self.primitives[..usize::from(self.primitive_len)].iter().flatten() {
-            if !matches!(primitive.mode, 4..=6) {
+            if !(1..=6).contains(&primitive.mode) {
                 continue;
             }
             let position = self.accessor(primitive.position)?;
+            if position.component != 5126 || position.kind != 3 {
+                return Err("GLB POSITION accessor was not FLOAT VEC3");
+            }
+            self.validate_accessor_span(position)?;
+            let source_indices = self.primitive_source_count(primitive, position)?;
+            if primitive.mode < 4 {
+                let segments = glb_line_segment_count(primitive.mode, source_indices)? as usize;
+                output_bytes = output_bytes.checked_add(segments.checked_mul(24).ok_or("GLB line bytes overflowed")?).ok_or("GLB line bytes overflowed")?;
+                if output_bytes > GLB_SCHEMA_OUTPUT_BYTES {
+                    return Err("GLB semantic output exceeded fixed byte credits");
+                }
+                continue;
+            }
             if primitive.material.is_some_and(|material| material >= self.material_len) {
                 return Err("GLB primitive referenced a missing material");
             }
@@ -123,10 +256,6 @@ impl GlbSchemaOutput {
                     if reference.is_some() && primitive.uv_sets[usize::from(material.texture_coordinates[role])].is_none(){return Err("GLB texture references an absent UV set");}
                 }
             }
-            if position.component != 5126 || position.kind != 3 {
-                return Err("GLB POSITION accessor was not FLOAT VEC3");
-            }
-            self.validate_accessor_span(position)?;
             let position_bytes = usize::try_from(position.count).ok().and_then(|count| count.checked_mul(3)).and_then(|count| count.checked_mul(size_of::<f32>())).ok_or("GLB vertex output bytes overflowed")?;
             output_bytes = output_bytes.checked_add(position_bytes).ok_or("GLB vertex output bytes overflowed")?;
             if let Some(normal) = primitive.normal {
@@ -165,17 +294,6 @@ impl GlbSchemaOutput {
                 }
                 self.validate_accessor_span(id)?;
             }
-            let source_indices = match primitive.indices {
-                Some(indices) => {
-                    let indices = self.accessor(indices)?;
-                    if !matches!(indices.component, 5121 | 5123 | 5125) || indices.kind != 1 || indices.normalized {
-                        return Err("GLB index accessor used an unsupported component or shape");
-                    }
-                    self.validate_accessor_span(indices)?;
-                    indices.count
-                }
-                None => position.count,
-            };
             let triangle_indices = match primitive.mode {
                 4 => source_indices,
                 5 | 6 => source_indices.saturating_sub(2).checked_mul(3).ok_or("GLB triangle expansion overflowed")?,
@@ -217,10 +335,20 @@ impl GlbSchemaOutput {
             glb_min_filter(sampler.min_filter)?;
         }
         if output_bytes == 0 {
-            return Err("GLB schema contained no triangle primitive output");
+            return Err("GLB schema contained no triangle or line geometry");
         }
         self.output_bytes = output_bytes;
         Ok(())
+    }
+
+    pub(super) fn primitive_source_count(&self, primitive: &GlbPrimitiveSchema, position: &GlbAccessorSchema) -> Result<u32, &'static str> {
+        let Some(index) = primitive.indices else { return Ok(position.count) };
+        let accessor = self.accessor(index)?;
+        if !matches!(accessor.component, 5121 | 5123 | 5125) || accessor.kind != 1 || accessor.normalized {
+            return Err("GLB index accessor used an unsupported component or shape");
+        }
+        self.validate_accessor_span(accessor)?;
+        Ok(accessor.count)
     }
 
     pub(super) fn accessor(&self, index: u16) -> Result<&GlbAccessorSchema, &'static str> {
@@ -260,6 +388,7 @@ pub struct GlbSchemaCursor {
     lexer: GlbJsonTokenCursor,
     pub(super) depth: u16,
     pub(super) section: GlbSchemaSection,
+    pub(super) brep_open: bool,
     pub(super) last_string: Option<GlbJsonAtom>,
     pub(super) pending_key: Option<GlbJsonAtom>,
     pub(super) expecting_value: bool,
@@ -293,6 +422,7 @@ impl GlbSchemaCursor {
             lexer: GlbJsonTokenCursor::new(),
             depth: 0,
             section: GlbSchemaSection::None,
+            brep_open: false,
             last_string: None,
             pending_key: None,
             expecting_value: false,

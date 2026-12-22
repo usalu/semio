@@ -29,7 +29,7 @@ export class ReservationTurnEffects {
    * `unsupported host effect publish-event`, hub 7800, ticket 26/09/23 C10). An app command's invocation projects the
    * OPERATION envelopes it sent; history transitions (undo, redo, checkpoint commit — `HISTORY_TRANSITION_DIFF_SCHEMA`)
    * are framework records no invocation projects, so a checkpoint's transition is routed without a projection. */
-  async routeTurnEffects(value: BrowserActorChildValue, mode: "ordinary" | "control" | BrowserActorActionPublication = "ordinary", receiveReply?: (payload: Uint8Array) => boolean, source: boolean | { child: NonNullable<ReservationSession["child"]>; assertCurrent: () => void } = false): Promise<Readonly<{ receipts: readonly Uint8Array[]; mutations: number; publications: number; refusals: readonly string[]; hostEffects: readonly (readonly number[])[]; historyPatches: readonly (readonly number[])[]; jobs: readonly BrowserActorSpawnedJob[]; acknowledgements: readonly BrowserActorChildValue[]; controlOutbound: readonly Uint8Array[] }>> {
+  async routeTurnEffects(value: BrowserActorChildValue, mode: "ordinary" | "control" | BrowserActorActionPublication = "ordinary", receiveReply?: (payload: Uint8Array) => boolean, source: boolean | { child: NonNullable<ReservationSession["child"]>; assertCurrent: () => void } = false, receiveRespond?: (effect: BrowserActorChildValue) => boolean): Promise<Readonly<{ receipts: readonly Uint8Array[]; mutations: number; publications: number; refusals: readonly string[]; hostEffects: readonly (readonly number[])[]; historyPatches: readonly (readonly number[])[]; jobs: readonly BrowserActorSpawnedJob[]; acknowledgements: readonly BrowserActorChildValue[]; controlOutbound: readonly Uint8Array[] }>> {
     const retiring = source === true;
     const result = browserActorTurnResult(value),
       effects = result.effects;
@@ -52,6 +52,7 @@ export class ReservationTurnEffects {
     const completions: Extract<BrowserActorCommandPublicationV1, { readonly kind: "completion" }>[] = [];
     for (const raw of (effects ?? []) as BrowserActorChildValue[]) {
       const effect = browserActorRecord(raw, "document browser actor: invalid effect");
+      if (effect.tag === "respond" && receiveRespond?.(raw)) continue;
       if (effect.tag === "publish-event") continue;
       if (effect.tag === "link-resolve") { this.hub.links.schedule(effect.val); continue; }
       if (typeof effect.tag === "string" && effect.tag.startsWith("document-original-")) {

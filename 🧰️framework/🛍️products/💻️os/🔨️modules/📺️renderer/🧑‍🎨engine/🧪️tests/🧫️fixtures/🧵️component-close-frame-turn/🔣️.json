@@ -33,5 +33,42 @@
     ],
     "closingHostPublications": [],
     "sameGenerationReadmitted": true
-  }
+  },
+  "browserScheduling": [
+    {
+      "runnableFrame": true,
+      "closePending": true,
+      "continueFrame": true,
+      "requestFrame": true,
+      "closeOccupied": true
+    },
+    {
+      "runnableFrame": false,
+      "closePending": true,
+      "continueFrame": false,
+      "requestFrame": true,
+      "closeOccupied": true
+    },
+    {
+      "runnableFrame": false,
+      "closePending": true,
+      "continueFrame": false,
+      "requestFrame": true,
+      "closeOccupied": true
+    },
+    {
+      "runnableFrame": false,
+      "closePending": false,
+      "continueFrame": false,
+      "requestFrame": true,
+      "closeOccupied": true
+    },
+    {
+      "runnableFrame": false,
+      "closePending": false,
+      "continueFrame": false,
+      "requestFrame": false,
+      "closeOccupied": false
+    }
+  ]
 }

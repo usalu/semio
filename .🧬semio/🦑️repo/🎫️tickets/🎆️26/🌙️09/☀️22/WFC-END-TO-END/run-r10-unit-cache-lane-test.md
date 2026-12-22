@@ -1,0 +1,5 @@
+# Unit Cache Lane Test
+
+Managed run `20261221T033719285Z-78823-fav1gt` reported one failure: a previous-lane-to-current-lane cache test expected exactly one matching `.rmeta` basename. Instrumented reproduction `20261221T033909945Z-84341-jh6ovi` found two different suffixes in the same current `debug/deps` directory. The production `linkCargoNamesV1` contract intentionally keeps a canonical name and links or copies the name Cargo expects before forwarding the unit's announcement.
+
+Updated the test to retain full file paths, require one or two current metadata names, and compare the actual bytes of every original and restored name. Existing assertions also require no additional cache misses and run the actual consumer with result `7`. The focused test passed 13 assertions (`20261221T033945085Z-85957-a1mtzw`); the complete owning Bun file passed 10 tests and 107 assertions (`20261221T033954737Z-86583-wwbjg2`), including its independent Python and compiler output oracle. This corrects the test contract; no production code or managed cache was changed.

@@ -167,6 +167,7 @@ pub fn check_full_seismic_scoped(document: &En1998Snapshot, scope: Scope<'_>, st
         if !step(0.0) {
             return report;
         }
+        check_frp_association(&mut report, document, annex, case);
         report.extend(crate::case_catalogue::evaluate_design_case(
             &semio_s_plugin_norm_compliance::design_case::DesignCase::from(case),
             annex,

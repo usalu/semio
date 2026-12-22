@@ -38,7 +38,7 @@ export function hostTreeResidentMegabytesV1(rows:readonly Pick<HostProcessRowV1,
 
 /** 🖥️ Reads the process table of this machine: the native process walk on Windows (a blind walk is an empty table), the command of the schema elsewhere. */
 export function readHostProcessRowsV1(platform:NodeJS.Platform=process.platform,windows?:WindowsMemoryPortV1):Promise<readonly HostProcessRowV1[]>{
- if(platform==="win32"){const table=(windows??systemWindowsMemoryPortV1()).processes();return Promise.resolve(table.known?table.rows.map(row=>{const birth=(row as typeof row&{birthEpochMs?:number|null}).birthEpochMs;return {pid:row.pid,ppid:row.parent,kilobytes:Math.floor((row.privateBytes??row.workingSetBytes??0)/1024),name:row.name,command:row.commandLine??row.name,...row.workingSetBytes!=null?{residentKilobytes:Math.floor(row.workingSetBytes/1024)}:{},...birth!=null?{birthEpochMs:birth}:{}};}):[]);}
+ if(platform==="win32"){const table=(windows??systemWindowsMemoryPortV1()).processes();return Promise.resolve(table.known?table.rows.map(row=>({pid:row.pid,ppid:row.parent,kilobytes:Math.floor((row.privateBytes??row.workingSetBytes??0)/1024),name:row.name,command:row.commandLine??row.name,...typeof row.workingSetBytes!=="number"?{}:{residentKilobytes:Math.floor(row.workingSetBytes/1024)},...typeof row.birthEpochMs!=="number"?{}:{birthEpochMs:row.birthEpochMs}})):[]);}
  const row=RULES.table.unix;
  return new Promise(done=>execFile(row.command,[...row.arguments],{maxBuffer:64*1048576,windowsHide:true},(error,stdout)=>done(error?[]:parseHostProcessRowsV1(stdout))));
 }

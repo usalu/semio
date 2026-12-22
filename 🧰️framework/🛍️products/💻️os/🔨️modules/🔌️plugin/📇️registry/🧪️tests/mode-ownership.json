@@ -1,0 +1,19 @@
+{
+  "directories": [
+    {
+      "name": "📦️packages",
+      "mode": false
+    },
+    {
+      "name": "✏️edit",
+      "mode": true
+    }
+  ],
+  "required": [
+    "🪟️windows",
+    "🎮️commands",
+    "🎚️config",
+    "👥️presence",
+    "🫧️transient"
+  ]
+}

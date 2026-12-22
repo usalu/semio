@@ -60,6 +60,11 @@ impl Mesh3dLease {
         self.revision
     }
 
+    /// 🪪️ Identifies this physical owner across all slots in the process mesh arena.
+    pub fn cache_allocation_epoch(self) -> u64 {
+        self.epoch
+    }
+
     pub fn schema(self) -> Result<Mesh3dSchema, Mesh3dFault> {
         Ok(mesh3d_authority().try_lock().map_err(|_| Mesh3dFault::Busy)?.ready(self)?.schema)
     }

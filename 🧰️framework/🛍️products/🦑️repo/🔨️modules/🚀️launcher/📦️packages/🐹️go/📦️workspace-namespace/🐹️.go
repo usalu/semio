@@ -2,6 +2,8 @@ package launcher
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -20,9 +22,9 @@ type WorkspaceNamespaceClassification struct {
 }
 
 type workspaceManagedContract struct {
-	generationRoot, neutralRoot, physicalNeutralRoot, receiptName, rootEndpoint, rootScope, readyPurpose                                                                                string
-	prefixUnits, readyVersion, maximumMembers, maximumBindings, maximumReferences, maximumSingletons, maximumSlot, maximumNameUnits, maximumPathUnits int
-	maximumReceiptBytes                                                                                                                               int64
+	generationRoot, neutralRoot, physicalNeutralRoot, receiptName, rootEndpoint, rootScope, readyPurpose, declaredState, storeLayout, consumerDirectory, neutralName, consumerSuffix string
+	prefixUnits, readyVersion, maximumMembers, maximumBindings, maximumReferences, maximumSingletons, maximumSlot, maximumNameUnits, maximumPathUnits, consumerIDUnits               int
+	maximumReceiptBytes                                                                                                                                                              int64
 }
 
 type workspaceManagedReady struct {
@@ -223,6 +225,8 @@ func readWorkspaceManagedContract(root string, policy WorkspaceLinksPolicy) (wor
 					Version     int    `json:"version"`
 					Directory   string `json:"directory"`
 					NeutralRoot string `json:"neutralRoot"`
+					Suffix      string `json:"suffix"`
+					IDUnits     int    `json:"idUnits"`
 				} `json:"const"`
 			} `json:"Protocol"`
 		} `json:"$defs"`
@@ -231,13 +235,20 @@ func readWorkspaceManagedContract(root string, policy WorkspaceLinksPolicy) (wor
 		return contract, err
 	}
 	c := consumer.Defs.Protocol.Const
-	if c.Version != 1 || !workspaceAtom(c.Directory) || !workspaceAtom(c.NeutralRoot) {
+	if c.Version != 1 || !workspaceAtom(c.Directory) || !workspaceAtom(c.NeutralRoot) || !workspaceAtom(c.Suffix) || c.IDUnits < 1 || c.IDUnits > 2*sha256.Size {
 		return contract, fmt.Errorf("declared dependency consumer classification required")
 	}
 	storeRoot := MachinePath(os.Getenv, root, append(strings.Split(directory, "/"), mount)...)
 	contract.generationRoot = filepath.Join(storeRoot, manager.GenerationDirectory)
 	contract.neutralRoot = filepath.Join(storeRoot, c.Directory, c.NeutralRoot)
 	contract.physicalNeutralRoot = filepath.Join(canonicalRoot(storeRoot), c.Directory, c.NeutralRoot)
+	contract.consumerDirectory, contract.neutralName, contract.consumerSuffix, contract.consumerIDUnits = c.Directory, c.NeutralRoot, c.Suffix, c.IDUnits
+	contract.declaredState = MachinePath(os.Getenv, root, ".cache")
+	layout, err := filepath.Rel(contract.declaredState, contract.generationRoot)
+	if err != nil {
+		return contract, err
+	}
+	contract.storeLayout = layout
 	return contract, nil
 }
 
@@ -294,6 +305,74 @@ func workspaceDeclaredGenerationShape(target string, contract workspaceManagedCo
 	return !(filepath.Base(target) != contract.rootEndpoint || len(generation) != contract.prefixUnits || !shaPattern.MatchString(generation+strings.Repeat("0", 64-len(generation))) || !workspacePathEqual(canonicalRoot(filepath.Dir(filepath.Dir(target))), canonicalRoot(contract.generationRoot)) || len(utf16.Encode([]rune(target))) > contract.maximumPathUnits)
 }
 
+// 🧾️readWorkspaceReady reads the ready receipt beside an attached generation and answers it only when it has the declared shape and names that generation.
+func readWorkspaceReady(target string, contract workspaceManagedContract) (workspaceManagedReady, bool) {
+	var ready workspaceManagedReady
+	var raw json.RawMessage
+	if err := readWorkspaceManifest(filepath.Join(filepath.Dir(target), contract.receiptName), contract.maximumReceiptBytes, &raw); err != nil {
+		return ready, false
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&ready); err != nil {
+		return ready, false
+	}
+	return ready, workspaceReadyShape(ready, contract) && strings.HasPrefix(ready.Generation, filepath.Base(filepath.Dir(target)))
+}
+
+// 🔗️workspaceReadyBinding counts the bindings of a receipt that name the endpoint or a neutral consumer root and tells whether all of them lead to the target and whether one names the endpoint itself.
+func workspaceReadyBinding(ready workspaceManagedReady, endpoint, target string, neutralRoots []string, rootEndpoint string) (matches int, direct, exact bool) {
+	for _, binding := range ready.Bindings {
+		named := workspacePathEqual(binding.Source, endpoint)
+		shared := false
+		for _, neutral := range neutralRoots {
+			shared = shared || workspacePathEqual(binding.Source, filepath.Join(neutral, rootEndpoint))
+		}
+		if named || shared {
+			actual, err := workspaceCanonicalDirectory(binding.Target)
+			if err != nil || !workspacePathEqual(actual, target) {
+				return matches, direct, false
+			}
+			matches, direct = matches+1, direct || named
+		}
+	}
+	return matches, direct, true
+}
+
+// 🏘️foreignWorkspaceState recognizes a generation this checkout published under another machine state: the declared store layout, a ready receipt, and a binding of the endpoint itself or of the neutral consumer root of a store whose consumer record names this checkout.
+func foreignWorkspaceState(root, endpoint, target string, contract workspaceManagedContract) (string, bool) {
+	generation := filepath.Base(filepath.Dir(target))
+	store := filepath.Dir(filepath.Dir(target))
+	state := store
+	for range strings.Split(contract.storeLayout, string(filepath.Separator)) {
+		state = filepath.Dir(state)
+	}
+	if filepath.Base(target) != contract.rootEndpoint || len(generation) != contract.prefixUnits || !shaPattern.MatchString(generation+strings.Repeat("0", 64-len(generation))) || !workspacePathEqual(filepath.Join(state, contract.storeLayout), store) || len(utf16.Encode([]rune(target))) > contract.maximumPathUnits {
+		return "", false
+	}
+	ready, proven := readWorkspaceReady(target, contract)
+	if !proven {
+		return "", false
+	}
+	consumers := filepath.Join(filepath.Dir(store), contract.consumerDirectory)
+	matches, direct, exact := workspaceReadyBinding(ready, endpoint, target, []string{filepath.Join(consumers, contract.neutralName)}, contract.rootEndpoint)
+	if !exact || matches != 1 {
+		return "", false
+	}
+	if direct {
+		return state, true
+	}
+	digest := sha256.Sum256([]byte(root))
+	var record struct {
+		Root string `json:"root"`
+	}
+	path := filepath.Join(consumers, hex.EncodeToString(digest[:])[:contract.consumerIDUnits]+contract.consumerSuffix)
+	if err := readWorkspaceManifest(path, contract.maximumReceiptBytes, &record); err != nil || !workspacePathEqual(record.Root, root) {
+		return "", false
+	}
+	return state, true
+}
+
 // 🔌️classifyDetachedWorkspaceNamespace recognizes a managed link whose store is not attached, so that its existing owner attaches the store again; a link that names anything but a generation of the declared store is refused with its remedy.
 func classifyDetachedWorkspaceNamespace(endpoint string, contract workspaceManagedContract) (WorkspaceNamespaceClassification, error) {
 	target, err := os.Readlink(endpoint)
@@ -305,7 +384,7 @@ func classifyDetachedWorkspaceNamespace(endpoint string, contract workspaceManag
 	}
 	target = filepath.Clean(target)
 	if !workspaceDeclaredGenerationShape(target, contract) {
-		return WorkspaceNamespaceClassification{}, Failure{ID: "namespaceDangling", Values: map[string]string{"path": endpoint, "target": target, "command": "repo dependencies sync --all"}}
+		return WorkspaceNamespaceClassification{}, Failure{ID: "namespaceDangling", Values: map[string]string{"path": endpoint, "target": target, "command": RepairCommand}}
 	}
 	return WorkspaceNamespaceClassification{Kind: "detached"}, nil
 }
@@ -346,14 +425,19 @@ func ClassifyWorkspaceNamespace(root string, policy WorkspaceLinksPolicy) (Works
 	}
 	generation := filepath.Base(filepath.Dir(target))
 	store, err := workspaceCanonicalDirectory(contract.generationRoot)
-	if os.IsNotExist(err) {
-		if !workspaceDeclaredGenerationShape(target, contract) {
-			return classification, Failure{ID: "namespaceDangling", Values: map[string]string{"path": endpoint, "target": target, "command": "repo dependencies sync --all"}}
+	if err != nil && !os.IsNotExist(err) {
+		return classification, err
+	}
+	if err != nil || !workspacePathEqual(filepath.Dir(filepath.Dir(target)), store) {
+		if state, foreign := foreignWorkspaceState(root, endpoint, target, contract); foreign {
+			return classification, Failure{ID: "namespaceForeignState", Values: map[string]string{"path": endpoint, "target": target, "state": state, "declared": contract.declaredState, "command": RepairCommand}}
 		}
-		return WorkspaceNamespaceClassification{Kind: "detached"}, nil
 	}
 	if err != nil {
-		return classification, err
+		if !workspaceDeclaredGenerationShape(target, contract) {
+			return classification, Failure{ID: "namespaceDangling", Values: map[string]string{"path": endpoint, "target": target, "command": RepairCommand}}
+		}
+		return WorkspaceNamespaceClassification{Kind: "detached"}, nil
 	}
 	if filepath.Base(target) != contract.rootEndpoint || len(generation) != contract.prefixUnits || !shaPattern.MatchString(generation+strings.Repeat("0", 64-len(generation))) || !workspacePathEqual(filepath.Dir(filepath.Dir(target)), store) {
 		return classification, fmt.Errorf("exact declared managed workspace generation path required")
@@ -365,32 +449,10 @@ func ClassifyWorkspaceNamespace(root string, policy WorkspaceLinksPolicy) (Works
 	if _, err := os.Lstat(receiptPath); os.IsNotExist(err) {
 		return WorkspaceNamespaceClassification{Kind: "detached"}, nil
 	}
-	drifted := WorkspaceNamespaceClassification{Kind: "drifted"}
-	var raw json.RawMessage
-	if err := readWorkspaceManifest(receiptPath, contract.maximumReceiptBytes, &raw); err != nil {
-		return drifted, nil
-	}
-	var ready workspaceManagedReady
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&ready); err != nil {
-		return drifted, nil
-	}
-	if !workspaceReadyShape(ready, contract) || !strings.HasPrefix(ready.Generation, generation) {
-		return drifted, nil
-	}
-	matches := 0
-	for _, binding := range ready.Bindings {
-		if workspacePathEqual(binding.Source, endpoint) || workspacePathEqual(binding.Source, filepath.Join(contract.neutralRoot, contract.rootEndpoint)) || workspacePathEqual(binding.Source, filepath.Join(contract.physicalNeutralRoot, contract.rootEndpoint)) {
-			actual, err := workspaceCanonicalDirectory(binding.Target)
-			if err != nil || !workspacePathEqual(actual, target) {
-				return drifted, nil
-			}
-			matches++
-		}
-	}
-	if matches != 1 {
-		return drifted, nil
+	ready, proven := readWorkspaceReady(target, contract)
+	matches, _, exact := workspaceReadyBinding(ready, endpoint, target, []string{contract.neutralRoot, contract.physicalNeutralRoot}, contract.rootEndpoint)
+	if !proven || !exact || matches != 1 {
+		return WorkspaceNamespaceClassification{Kind: "drifted"}, nil
 	}
 	classification.Kind = "managed"
 	return classification, nil

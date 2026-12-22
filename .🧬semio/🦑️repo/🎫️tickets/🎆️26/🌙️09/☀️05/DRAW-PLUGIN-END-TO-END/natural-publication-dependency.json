@@ -1,0 +1,9 @@
+{
+  "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🎟️natural-publication/📦️packages/🦀️rust/Cargo.toml",
+  "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📦️packages/🦀️rust/Cargo.toml",
+  "source": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🎟️natural-publication/🎟️picker/🦀️.rs",
+  "ownerSource": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs",
+  "package": "semio-plugin-document-media",
+  "reference": "semio_plugin_document_media::OriginalDocumentArchiveAdmission",
+  "declaration": "OriginalDocumentArchiveAdmission"
+}

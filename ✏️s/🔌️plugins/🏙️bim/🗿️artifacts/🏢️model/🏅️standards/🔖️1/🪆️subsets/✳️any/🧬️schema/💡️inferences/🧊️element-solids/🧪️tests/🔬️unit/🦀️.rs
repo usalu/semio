@@ -154,10 +154,11 @@ const MESH_LIMIT: usize = 2000;
 
 const FIXTURES_ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🧊️element-solids");
 
+/// 🧫️ The welded mesh of a solid as committed: positions rounded to twelve digits like the measures of the case tables, so that a third party measuring the committed triangles stays within the 1e-9 tolerance of the live measures (nine digits drifted the area by a few 1e-9).
 fn welded_row(solid: &ElementSolid) -> serde_json::Value {
     let mesh = solid.mesh().welded();
     assert_eq!(mesh.triangle_count(), solid.triangle_count(), "welding must not drop a triangle");
-    let round = |value: f64| (value * 1e9).round() / 1e9;
+    let round = |value: f64| (value * 1e12).round() / 1e12;
     serde_json::json!({ "positions": mesh.positions.iter().flatten().map(|v| round(*v)).collect::<Vec<f64>>(), "indices": mesh.indices.iter().flatten().collect::<Vec<_>>() })
 }
 

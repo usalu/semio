@@ -1,0 +1,83 @@
+[
+  {
+    "argv": [
+      "--tool=semio",
+      "dependencies",
+      "sync",
+      "--scope",
+      "."
+    ],
+    "source": "retained",
+    "cwd": "origin",
+    "expected": "origin"
+  },
+  {
+    "argv": [
+      "--tool=semio",
+      "dependencies",
+      "sync",
+      "--scope",
+      "✏️s",
+      "--scope",
+      "🌎️hub"
+    ],
+    "source": "retained",
+    "cwd": "origin",
+    "expected": "origin"
+  },
+  {
+    "argv": [
+      "dependencies",
+      "sync",
+      "--scope",
+      "."
+    ],
+    "source": "retained",
+    "cwd": "foreign",
+    "expected": "refused"
+  },
+  {
+    "argv": [
+      "dependencies",
+      "sync",
+      "--scope",
+      "."
+    ],
+    "source": "ordinary",
+    "cwd": "origin",
+    "expected": "source"
+  },
+  {
+    "argv": [
+      "dependencies",
+      "lock",
+      "--scope",
+      "."
+    ],
+    "source": "retained",
+    "cwd": "origin",
+    "expected": "source"
+  },
+  {
+    "argv": [
+      "dependencies",
+      "ensure"
+    ],
+    "source": "retained",
+    "cwd": "origin",
+    "expected": "source"
+  },
+  {
+    "argv": [
+      "exec",
+      "--",
+      "dependencies",
+      "sync",
+      "--scope",
+      "."
+    ],
+    "source": "retained",
+    "cwd": "origin",
+    "expected": "source"
+  }
+]

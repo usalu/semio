@@ -1,0 +1,9 @@
+# Dynamic worksheet references
+
+OFFSET returns a typed, bounded local reference from a reference anchor without reading the anchor cell. INDIRECT parses A1-style references to local or internal cross-sheet cells/ranges and stable defined names. It also parses local and internal cross-sheet R1C1 ranges with absolute, relative, and mixed axes against the current formula origin. Both participate as reference operands in scalar and aggregate functions and always reject cached-result reuse. Dynamic target discovery was added to the explicit dependency-chain scheduler; the scheduler currently has no call sites in the shared tree, so active formula evaluation follows the existing recursive path. Dynamic recursion stops at 128 visited formulas to avoid uncontrolled stack growth.
+
+The schema fixture covers local and cross-sheet references, aggregate/range use, invalid targets, and invalid dimensions. Additional Rust tests cover changed target cells, changed address strings, and an OFFSET anchor equal to the formula cell. LibreOffice agreed on fifteen shared cases; it returns #VALUE! for two invalid OFFSET bounds where [Microsoft specifies #REF!](https://support.microsoft.com/en-us/excel/functions/offset-function). A standalone Rust harness compiled and exercised the actual parser and reference module; integration tests remain queued by the main worker.
+
+R1C1 named references, external workbooks and 3D sources remain unsupported. A direct multi-cell result still requires an array/spill path; this scalar lane supports ranges as operands to consuming functions.
+
+R1C1 additions include source-address resize and cross-sheet edit regressions. A standalone Rust harness compiled and passed on the actual R1C1 parser, including bounds and escaped sheet names. Full native integration remains queued.

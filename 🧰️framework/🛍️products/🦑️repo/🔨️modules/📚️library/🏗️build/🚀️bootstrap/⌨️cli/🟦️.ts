@@ -1,5 +1,5 @@
 /** ⌨️ Closed native frontend recovery before JavaScript implementation or graph admission. */
-import {captureBoundedSourceRevisionV1,captureWorkspaceProjectRevisionV1} from "../../📥️inputs/🔏️revision/🟨️.mjs";
+import {captureMatchingSourceRevisionV1,captureWorkspaceProjectRevisionV1,capturedPhysicalSourceRootV1} from "../../📥️inputs/🔏️revision/🟨️.mjs";
 import {join} from "node:path";
 import {laneBoundPathV1} from "../../📸️snapshot/🧲️lane-bound/🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -55,7 +55,7 @@ export function readNativeRepoRecoveryPlanV1(root:string,args:readonly string[])
   if(!protocol.options.includes(flag)&&!(frontend&&target[1]==="build"&&protocol.buildOnlyOptions.includes(flag)))return undefined;
  }
  if(skipBuild&&mode!==undefined&&mode!=="release")return undefined;
- const owner=join(root,reset?protocol.reset.owner:maintenance?protocol.maintenance.owner:protocol.owner),captured=captureBoundedSourceRevisionV1(laneBoundPathV1(join(owner,"📋️project.json")),protocol.maximumOwnerBytes,true),manifest=JSON.parse(captured.text!);
+ const ownerPath=reset?protocol.reset.owner:maintenance?protocol.maintenance.owner:protocol.owner,owner=join(root,ownerPath),manifestPath=laneBoundPathV1(join(owner,"📋️project.json")),capturedRoot=capturedPhysicalSourceRootV1(),capturedPath=capturedRoot===undefined?manifestPath:join(capturedRoot,ownerPath,"📋️project.json"),captured=captureMatchingSourceRevisionV1(manifestPath,capturedPath,protocol.maximumOwnerBytes,true),manifest=JSON.parse(captured.text!);
  if(validateJsonSchemaSubset(reset?schema.$defs.ResetOwner:maintenance?schema.$defs.MaintenanceOwner:schema.$defs.Owner,manifest).length)throw Error("Exact authored native recovery owner and dependencies required");
  return reset?Object.freeze({kind:"cache-reset",target:protocol.reset.targets[target[1] as keyof typeof protocol.reset.targets] as "graph"|"nx"|"rust"|"products",owner:join(root,protocol.reset.scriptRoot)}):maintenance?Object.freeze({kind:"maintenance",target:protocol.maintenance.targets[target[1] as keyof typeof protocol.maintenance.targets] as "preview"|"retire",owner:join(root,protocol.maintenance.scriptRoot)}):Object.freeze({kind:"frontend",target:target[1] as "build"|"install",owner,...mode===undefined?{}:{mode:mode as "prototype"|"release"},...skipBuild?{skipBuild:true as const}:{}});
 }

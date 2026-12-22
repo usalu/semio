@@ -1,0 +1,145 @@
+[
+  {
+    "formula": "CEILING(2.5,2)",
+    "result": 4
+  },
+  {
+    "formula": "CEILING(-2.5,2)",
+    "result": -2
+  },
+  {
+    "formula": "CEILING(-2.5,-2)",
+    "result": -4
+  },
+  {
+    "formula": "CEILING(2.5,-2)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "CEILING(2.5,0)",
+    "result": 0
+  },
+  {
+    "formula": "CEILING(0,-2)",
+    "result": 0
+  },
+  {
+    "formula": "CEILING(0.3,0.1)",
+    "result": 0.3
+  },
+  {
+    "formula": "FLOOR(2.5,2)",
+    "result": 2
+  },
+  {
+    "formula": "FLOOR(-2.5,2)",
+    "result": -4
+  },
+  {
+    "formula": "FLOOR(-2.5,-2)",
+    "result": -2
+  },
+  {
+    "formula": "FLOOR(2.5,-2)",
+    "result": "#NUM!"
+  },
+  {
+    "formula": "FLOOR(2.5,0)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "FLOOR(0,0)",
+    "result": 0
+  },
+  {
+    "formula": "FLOOR(0.3,0.1)",
+    "result": 0.3
+  },
+  {
+    "formula": "ADDRESS(1048576,16384)",
+    "result": "$XFD$1048576"
+  },
+  {
+    "formula": "ADDRESS(1048576,16385)",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "CELL(\"address\",A2:B3)",
+    "result": "$A$2"
+  },
+  {
+    "formula": "CELL(\"address\",XFD1048576)",
+    "result": "$XFD$1048576"
+  },
+  {
+    "formula": "CELL(\"row\",A2:B3)",
+    "result": 2
+  },
+  {
+    "formula": "CELL(\"col\",AB2)",
+    "result": 28
+  },
+  {
+    "formula": "CELL(\"type\",A1)",
+    "result": "v"
+  },
+  {
+    "formula": "CELL(\"type\",A2)",
+    "result": "l"
+  },
+  {
+    "formula": "CELL(\"type\",A4)",
+    "result": "b"
+  },
+  {
+    "formula": "CELL(\"contents\",A2)",
+    "result": "x"
+  },
+  {
+    "formula": "CELL(\"contents\",A1:A3)",
+    "result": 2
+  },
+  {
+    "formula": "CELL(\"contents\",A4)",
+    "result": 0
+  },
+  {
+    "formula": "CELL(\"unknown\",A1)",
+    "result": "#VALUE!"
+  },
+  {
+    "formula": "ENCODEURL(\"\")",
+    "result": "",
+    "oracleFormula": "_xlfn.ENCODEURL(\"\")"
+  },
+  {
+    "formula": "ENCODEURL(\"abcXYZ012-._~\")",
+    "result": "abcXYZ012-._~",
+    "oracleFormula": "_xlfn.ENCODEURL(\"abcXYZ012-._~\")"
+  },
+  {
+    "formula": "ENCODEURL(\"a b+c%=?&/\")",
+    "result": "a%20b%2Bc%25%3D%3F%26%2F",
+    "oracleFormula": "_xlfn.ENCODEURL(\"a b+c%=?&/\")"
+  },
+  {
+    "formula": "ENCODEURL(\"#£€\")",
+    "result": "%23%C2%A3%E2%82%AC",
+    "oracleFormula": "_xlfn.ENCODEURL(\"#£€\")"
+  },
+  {
+    "formula": "ENCODEURL(\"Straße 東京 😀\")",
+    "result": "Stra%C3%9Fe%20%E6%9D%B1%E4%BA%AC%20%F0%9F%98%80",
+    "oracleFormula": "_xlfn.ENCODEURL(\"Straße 東京 😀\")"
+  },
+  {
+    "formula": "ENCODEURL(\"http://contoso.sharepoint.com/Finance/Profit and Loss Statement.xlsx\")",
+    "result": "http%3A%2F%2Fcontoso.sharepoint.com%2FFinance%2FProfit%20and%20Loss%20Statement.xlsx",
+    "oracleFormula": "_xlfn.ENCODEURL(\"http://contoso.sharepoint.com/Finance/Profit and Loss Statement.xlsx\")"
+  },
+  {
+    "formula": "ENCODEURL(\"!()*'[]:@\")",
+    "result": "%21%28%29%2A%27%5B%5D%3A%40",
+    "oracleFormula": "_xlfn.ENCODEURL(\"!()*'[]:@\")"
+  }
+]

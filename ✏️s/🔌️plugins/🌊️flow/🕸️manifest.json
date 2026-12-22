@@ -4,16 +4,14 @@
   "name": "Flow DAG",
   "axes": { "portModel": "ported", "directedness": "directed" },
   "nodeKinds": [
-    { "id": "computation", "name": "Computation" },
-    { "id": "slider", "name": "Slider" },
-    { "id": "select", "name": "Select" },
-    { "id": "screen", "name": "Screen" },
-    { "id": "note", "name": "Note" },
-    { "id": "image", "name": "Image" },
-    { "id": "preview", "name": "Preview" },
-    { "id": "action", "name": "Action" },
-    { "id": "export", "name": "Export" },
-    { "id": "cluster", "name": "Cluster" },
-    { "id": "appInstance", "name": "App Instance" }
+    { "id": "neuron", "name": "Neuron" },
+    { "id": "inputSlider", "name": "Slider" },
+    { "id": "inputNote", "name": "Note" },
+    { "id": "inputImage", "name": "Image" },
+    { "id": "variable", "name": "Variable" },
+    { "id": "outputPreview", "name": "Preview" },
+    { "id": "outputAction", "name": "Action" },
+    { "id": "outputExport", "name": "Export" },
+    { "id": "cluster", "name": "Cluster" }
   ]
 }

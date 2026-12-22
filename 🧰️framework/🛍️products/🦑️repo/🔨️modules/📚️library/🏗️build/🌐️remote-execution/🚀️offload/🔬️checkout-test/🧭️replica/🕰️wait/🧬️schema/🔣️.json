@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "intervalMilliseconds": 5000,
+  "maximumDetailCharacters": 300,
+  "messages": {
+    "en": "Waiting for replica: {detail} ({waited} ms elapsed, {left} ms remaining)",
+    "de": "Warte auf Replikat: {detail} ({waited} ms vergangen, {left} ms verbleibend)"
+  }
+}

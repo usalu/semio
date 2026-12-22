@@ -9,7 +9,7 @@ use std::path::Path;
 pub fn run(root: &Path, subcommand: &str) -> i32 {
     match subcommand {
         "check" => {
-            let problems = match configured_catalog_root(){Ok(output)=>check_generated_plugin_registry(output.as_deref()),Err(error)=>vec![error]};
+            let problems = match configured_catalog_root(root){Ok(output)=>check_generated_plugin_registry(output.as_deref()),Err(error)=>vec![error]};
             if problems.is_empty() {
                 println!("plugin registry catalog is fresh.");
                 0

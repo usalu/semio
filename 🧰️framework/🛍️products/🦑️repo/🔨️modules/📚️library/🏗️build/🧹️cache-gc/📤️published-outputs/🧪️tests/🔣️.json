@@ -1,0 +1,130 @@
+{
+ "cases": [
+  {
+   "name": "a name that is no key or no mode stays",
+   "facts": {
+    "present": [
+     {"key": "notes", "mode": "release", "owner": "o", "published": true, "ageMs": 2592000000},
+     {"key": "aaaaaaaaaaaaaaaaaaaa", "mode": "debug", "owner": "o", "published": true, "ageMs": 2592000000}
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "keep": {"notes/release": "foreign", "aaaaaaaaaaaaaaaaaaaa/debug": "foreign"}
+   }
+  },
+  {
+   "name": "the newest builds of one tool and mode stay and older ones are retired",
+   "facts": {
+    "present": [
+     {"key": "aaaaaaaaaaaaaaaaaaaa", "mode": "release", "owner": "repo", "published": true, "ageMs": 86400000},
+     {"key": "bbbbbbbbbbbbbbbbbbbb", "mode": "release", "owner": "repo", "published": true, "ageMs": 172800000},
+     {"key": "cccccccccccccccccccc", "mode": "release", "owner": "repo", "published": true, "ageMs": 259200000}
+    ]
+   },
+   "expected": {
+    "retire": ["cccccccccccccccccccc/release"],
+    "keep": {"aaaaaaaaaaaaaaaaaaaa/release": "newest", "bbbbbbbbbbbbbbbbbbbb/release": "newest"}
+   }
+  },
+  {
+   "name": "tools and modes are judged apart",
+   "facts": {
+    "present": [
+     {"key": "aaaaaaaaaaaaaaaaaaaa", "mode": "prototype", "owner": "x", "published": true, "ageMs": 2592000000},
+     {"key": "bbbbbbbbbbbbbbbbbbbb", "mode": "release", "owner": "x", "published": true, "ageMs": 2592000000},
+     {"key": "cccccccccccccccccccc", "mode": "prototype", "owner": "y", "published": true, "ageMs": 2592000000}
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "keep": {"aaaaaaaaaaaaaaaaaaaa/prototype": "newest", "bbbbbbbbbbbbbbbbbbbb/release": "newest", "cccccccccccccccccccc/prototype": "newest"}
+   }
+  },
+  {
+   "name": "a build within the declared age stays although it is superseded",
+   "facts": {
+    "present": [
+     {"key": "aaaaaaaaaaaaaaaaaaaa", "mode": "release", "owner": "z", "published": true, "ageMs": 1000},
+     {"key": "bbbbbbbbbbbbbbbbbbbb", "mode": "release", "owner": "z", "published": true, "ageMs": 2000},
+     {"key": "cccccccccccccccccccc", "mode": "release", "owner": "z", "published": true, "ageMs": 1800000},
+     {"key": "dddddddddddddddddddd", "mode": "release", "owner": "z", "published": true, "ageMs": 90000000}
+    ]
+   },
+   "expected": {
+    "retire": ["dddddddddddddddddddd/release"],
+    "keep": {"aaaaaaaaaaaaaaaaaaaa/release": "newest", "bbbbbbbbbbbbbbbbbbbb/release": "newest", "cccccccccccccccccccc/release": "young"}
+   }
+  },
+  {
+   "name": "a publication without a readable owner marker stays",
+   "facts": {
+    "present": [
+     {"key": "aaaaaaaaaaaaaaaaaaaa", "mode": "release", "owner": null, "published": true, "ageMs": 2592000000},
+     {"key": "bbbbbbbbbbbbbbbbbbbb", "mode": "release", "owner": null, "published": true, "ageMs": 3456000000}
+    ]
+   },
+   "expected": {
+    "retire": [],
+    "keep": {"aaaaaaaaaaaaaaaaaaaa/release": "unowned", "bbbbbbbbbbbbbbbbbbbb/release": "unowned"}
+   }
+  },
+  {
+   "name": "a pinned copy without its publication goes once old and never counts as a build",
+   "facts": {
+    "present": [
+     {"key": "aaaaaaaaaaaaaaaaaaaa", "mode": "release", "owner": null, "published": false, "ageMs": 90000000},
+     {"key": "bbbbbbbbbbbbbbbbbbbb", "mode": "release", "owner": null, "published": false, "ageMs": 1800000},
+     {"key": "cccccccccccccccccccc", "mode": "release", "owner": "t", "published": true, "ageMs": 8640000000}
+    ]
+   },
+   "expected": {
+    "retire": ["aaaaaaaaaaaaaaaaaaaa/release"],
+    "keep": {"bbbbbbbbbbbbbbbbbbbb/release": "young", "cccccccccccccccccccc/release": "newest"}
+   }
+  },
+  {
+   "name": "equal ages are ranked by key",
+   "facts": {
+    "present": [
+     {"key": "cccccccccccccccccccc", "mode": "release", "owner": "q", "published": true, "ageMs": 432000000},
+     {"key": "aaaaaaaaaaaaaaaaaaaa", "mode": "release", "owner": "q", "published": true, "ageMs": 432000000},
+     {"key": "bbbbbbbbbbbbbbbbbbbb", "mode": "release", "owner": "q", "published": true, "ageMs": 432000000}
+    ]
+   },
+   "expected": {
+    "retire": ["cccccccccccccccccccc/release"],
+    "keep": {"aaaaaaaaaaaaaaaaaaaa/release": "newest", "bbbbbbbbbbbbbbbbbbbb/release": "newest"}
+   }
+  },
+  {
+   "name": "at most the declared number is retired per run and the rest is deferred",
+   "facts": {
+    "present": [
+     {"key": "00000000000000000000", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000001", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000002", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000003", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000004", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000005", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000006", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000007", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000008", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000009", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "0000000000000000000a", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "0000000000000000000b", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "0000000000000000000c", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "0000000000000000000d", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "0000000000000000000e", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "0000000000000000000f", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000010", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000},
+     {"key": "00000000000000000011", "mode": "prototype", "owner": null, "published": false, "ageMs": 2592000000}
+    ]
+   },
+   "expected": {
+    "retire": ["00000000000000000000/prototype", "00000000000000000001/prototype", "00000000000000000002/prototype", "00000000000000000003/prototype", "00000000000000000004/prototype", "00000000000000000005/prototype", "00000000000000000006/prototype", "00000000000000000007/prototype", "00000000000000000008/prototype", "00000000000000000009/prototype", "0000000000000000000a/prototype", "0000000000000000000b/prototype", "0000000000000000000c/prototype", "0000000000000000000d/prototype", "0000000000000000000e/prototype", "0000000000000000000f/prototype"],
+    "keep": {"00000000000000000010/prototype": "deferred", "00000000000000000011/prototype": "deferred"}
+   }
+  }
+ ]
+}

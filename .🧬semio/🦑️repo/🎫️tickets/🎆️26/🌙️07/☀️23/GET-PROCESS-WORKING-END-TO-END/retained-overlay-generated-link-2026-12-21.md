@@ -1,0 +1,7 @@
+# Retained overlay generated link
+
+The held `ad0a4581cf26` Norm DIN 4108 TypeScript `dist` link contains an absolute, currently dangling products path. Its owner-relative SHA-256 prefix `e6e47bd925ccef535dc6774fe84e3921` matches the `a/ts/<owner>/prototype/out` target exactly. Existing `generatedTypescriptLinkV1` recognizes this narrow owner-derived products alias; overlay materialization already removes it only after the copied snapshot passes strict verification. Preflight previously rejected it before reaching that existing removal.
+
+Changed `🎛️commands/🛠️dev/📸️cut/🪟️overlay/📏️preflight/🟦️.ts` to recognize only the same generated alias using the same workspace-derived products roots. Before accepting it, preflight reads the actual held node and requires its raw link bytes to equal the authenticated row, then checks cancellation. Other links continue through existing escape checks. The copy verifier, held checkout and removal behavior are unchanged. Added focused regression to `…/📸️cut/🔗️dependencies/🧪️tests/🟦️.test.ts` for exact dangling alias, forged owner target, altered actual link and existing arbitrary escape refusal.
+
+TDD red: `20261221T010440527Z-58589-61p4f3`; focused light Bun tests: `20261221T010517297Z-60260-wveiv7`, 2 passed. Owner hash independently checked with Python `20261221T010532814Z-61184-sgnxed`. No production launch or held-checkout mutation was performed.

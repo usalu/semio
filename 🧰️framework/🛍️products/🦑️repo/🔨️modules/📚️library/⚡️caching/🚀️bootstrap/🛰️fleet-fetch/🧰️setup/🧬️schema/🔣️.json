@@ -4,6 +4,10 @@
   "title": "Fleet setup outputs: what `workspace:setup` produces is restored from the fleet when a machine of the same class already produced it, keyed by the content of its real inputs",
   "description": "A setup task writes into a host store (dependency store, cargo home, tools partition). Its output is a function of (a) the real inputs: lockfiles, pins, tool versions, toolchain channel, (b) the class of the host that built it: `neutral` (text that is byte-identical everywhere), `posix` (the class of graph-state/platform-class: darwin and linux share it; only for trees that hold no native code) and `host` (OS, architecture and libc: anything that holds a native binary). A record is stored beside the install packs of the group store (space `setup`), signed by the publishing origin, verified by digest and by the per-file fingerprint when restored, and placed into the real directory by rename, so a restore is complete or a miss.",
   "definitions": {
+    "StagedVerification": {
+      "description": "A restored candidate must pass its declared staging verification before replacing existing output; a refused candidate leaves that output available to the fallback producer.",
+      "const": ["restore", "verify-staged", "place", "verify-published"]
+    },
     "Policy": {
       "const": {
         "version": 1,

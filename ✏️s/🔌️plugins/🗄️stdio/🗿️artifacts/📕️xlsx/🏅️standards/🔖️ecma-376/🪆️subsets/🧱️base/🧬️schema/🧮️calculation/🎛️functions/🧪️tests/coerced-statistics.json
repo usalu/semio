@@ -1,0 +1,74 @@
+[
+  {
+    "formula": "AVERAGEA(A1:A4)",
+    "result": 2
+  },
+  {
+    "formula": "AVERAGEA(TRUE,FALSE,5)",
+    "result": 2
+  },
+  {
+    "formula": "AVERAGEA(A1:A3,TRUE)",
+    "result": 1.75
+  },
+  {
+    "formula": "AVERAGEA(B1:B4)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "AVERAGEA(5,#N/A)",
+    "result": "#N/A"
+  },
+  {
+    "formula": "MAXA(-3,A2)",
+    "result": 0
+  },
+  {
+    "formula": "MINA(A1:A4)",
+    "result": 0
+  },
+  {
+    "formula": "MAXA(B1:B4)",
+    "result": 0
+  },
+  {
+    "formula": "MINA(TRUE,5)",
+    "result": 1
+  },
+  {
+    "formula": "STDEVA(A1:A4)",
+    "result": 2
+  },
+  {
+    "formula": "STDEVPA(A1:A4)",
+    "result": 1.632993161855452
+  },
+  {
+    "formula": "STDEVA(A3)",
+    "result": "#DIV/0!"
+  },
+  {
+    "formula": "STDEVPA(A3)",
+    "result": 0
+  },
+  {
+    "formula": "VARA(A1:A4)",
+    "result": 4
+  },
+  {
+    "formula": "VARPA(A1:A4)",
+    "result": 2.6666666666666665
+  },
+  {
+    "formula": "VARPA(A3)",
+    "result": 0
+  },
+  {
+    "formula": "VARA(1,TRUE)",
+    "result": 0
+  },
+  {
+    "formula": "VARPA(3,FALSE)",
+    "result": 2.25
+  }
+]

@@ -49,6 +49,16 @@
       "maximum": 16383,
       "x-semio-ui": {"label": {"en": "Last column", "de": "Letzte Spalte"}}
     },
+    "metadataCell": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295,
+      "x-semio-ui": {"label": {"en": "Cell metadata index", "de": "Zellmetadatenindex"}, "widget": "hidden"}
+    },
+    "metadataEdit": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/dynamic-array-metadata/schema.json",
+      "x-semio-ui": {"label": {"en": "Dynamic array metadata change", "de": "Metadatenänderung der dynamischen Matrix"}, "widget": "hidden"}
+    },
     "formula": {
       "type": "string",
       "minLength": 1,

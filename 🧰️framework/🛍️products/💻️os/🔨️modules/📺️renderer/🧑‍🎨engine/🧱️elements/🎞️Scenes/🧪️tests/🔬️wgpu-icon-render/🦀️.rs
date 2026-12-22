@@ -269,7 +269,7 @@ fn icon_subject_transform_matches_neutral_fixture() {
         let maximum = serde_json::from_value(case["localBounds"]["maximum"].clone()).expect("maximum");
         let (minimum, maximum) = super::icon_render_subject_bounds(&request, (minimum, maximum));
         for (actual, field) in [(minimum, "minimum"), (maximum, "maximum")] {
-            let expected: [f32; 3] = serde_json::from_value(case["worldBounds"][field].clone()).expect("world bounds");
+            let expected: [f64; 3] = serde_json::from_value(case["worldBounds"][field].clone()).expect("world bounds");
             for (actual, expected) in actual.iter().zip(expected) { assert!((actual - expected).abs() < 1e-4, "{}", case["id"]); }
         }
     }

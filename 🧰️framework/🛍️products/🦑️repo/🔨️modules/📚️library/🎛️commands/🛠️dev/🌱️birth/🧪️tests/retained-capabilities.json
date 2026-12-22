@@ -73,6 +73,28 @@
         "--source-cut=invalid"
       ],
       "generated": null
+    },
+    {
+      "name": "wgpu",
+      "argv": [
+        "dev",
+        "playground",
+        "stdio-pdf-1-7",
+        "wgpu",
+        "prototype"
+      ],
+      "generated": true
+    },
+    {
+      "name": "native",
+      "argv": [
+        "dev",
+        "playground",
+        "stdio-pdf-1-7",
+        "native",
+        "prototype"
+      ],
+      "generated": true
     }
   ]
 }

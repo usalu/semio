@@ -73,3 +73,11 @@ pub fn with_command_ingress(
 pub fn take_extension_invocation(index: usize) -> Option<RetainedExtensionInvocation> {
     RETAINED_EXTENSION_INVOCATIONS.with(|owners| owners.borrow_mut()[index].take())
 }
+
+/// 🧮️ Exercises guest output funding with the integration test heap witness.
+pub fn fund_query_output(
+    cx: &mut semio_framework_job::StepContext<'_>,
+    answer: &[u8],
+) -> Result<Option<Vec<u8>>, semio_framework_job::OriginalTurnFailure> {
+    super::fund_document_query_output(cx, answer)
+}

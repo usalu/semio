@@ -10,7 +10,8 @@
     "steps",
     "variants",
     "controlCoverage",
-    "setupTimeoutMs"
+    "setupTimeoutMs",
+    "acceptance"
   ],
   "properties": {
     "schema": {
@@ -58,7 +59,9 @@
           "workload",
           "reloadSurfaces",
           "previewWindow",
-          "projection"
+          "projection",
+          "examples",
+          "history"
         ],
         "properties": {
           "variant": {
@@ -240,6 +243,64 @@
               "grid3d",
               "wfc3d"
             ]
+          },
+          "examples": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "directory",
+              "ids"
+            ],
+            "properties": {
+              "directory": {
+                "type": "string",
+                "pattern": "^✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/[^/]+/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples$",
+                "maxLength": 200
+              },
+              "ids": {
+                "type": "array",
+                "minItems": 2,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                }
+              }
+            }
+          },
+          "history": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "form"
+            ],
+            "properties": {
+              "form": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "action",
+                  "args"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "args": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "window": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
           }
         },
         "dependencies": {
@@ -276,6 +337,23 @@
       "type": "integer",
       "minimum": 5000,
       "maximum": 900000
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps"
+      ],
+      "properties": {
+        "steps": {
+          "const": [
+            106,
+            101,
+            107,
+            102
+          ]
+        }
+      }
     }
   }
 }

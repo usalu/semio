@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-plugin-energy-engine-schedule",
+ "family": "tests",
+ "workspace": "✏️s/🔌️plugins/🔋️energy/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261221T0000",
+ "origin": "g1-m02",
+ "atMs": 1797825922456,
+ "digest": "5484ca3692958674",
+ "firstError": {
+  "code": "E0576",
+  "target": "lib:semio_s_plugin_energy_engine_schedule",
+  "message": "cannot find method or associated constant `read_work_demand` in trait `NativeScalarValue`",
+  "file": "🔨️modules/⚡️simulation/⚙️engine/🗓️schedule/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 49
+ }
+}

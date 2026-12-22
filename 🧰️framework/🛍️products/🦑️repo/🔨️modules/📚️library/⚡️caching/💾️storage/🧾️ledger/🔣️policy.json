@@ -466,7 +466,8 @@
       "collect": {
         "unusedAgeMs": 3600000,
         "quietMs": 3600000,
-        "custody": "quiet"
+        "custody": "quiet",
+        "guard": "snapshot"
       },
       "writers": [
         "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🟦️.ts"

@@ -77,6 +77,16 @@
           "de": "[compiler] Der Compiler-Elternteil-Überrest {path} wird gehalten von {holders}; es wird bis zu {seconds} s auf das Ende des Halters gewartet."
         }
       }
+    },
+    "Holders": {
+      "const": {
+        "pollMilliseconds": 1000,
+        "waitMilliseconds": 120000,
+        "notice": {
+          "en": "Compiler image {path} is held by {holders}.",
+          "de": "Das Compiler-Abbild {path} wird von {holders} gehalten."
+        }
+      }
     }
   }
 }

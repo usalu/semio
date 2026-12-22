@@ -1,0 +1,7 @@
+# Native wrapper ENOENT audit
+
+The finite native history rebuild's `🗑️generated/native-note-history-fix.err:5366–5373` reports that Cargo could not execute the wrapper for `semio-plugin-reactor-lifecycle`, with OS error 2. It reports no Rust diagnostic for that unit.
+
+At a later read-only sample, the exact `.cache/b/r/m/u/bin/rustc-wrapper-6aaa9b7030236229-f03df042` existed, was executable, had a `#!/bin/sh` interpreter line and an old 04:06:50 local modification time. Its device was the mounted compiler volume `/dev/disk13s1` at `.cache/b/r/m`, with about 9.8 GiB available. This is a later observation and cannot prove which path, interpreter or working directory existed at the earlier failed spawn. The old file modification time does not support a simple claim that this file was newly written after the error.
+
+The normal wrapper owner `⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts:99–110` atomically publishes a digest-addressed POSIX wrapper and removes wrappers only for seal digests reported retired. The sealing owner leases active snapshots and checks live leases before retirement (`🏛️seal/🟦️.ts:106–140,212–219`). A later retry can restore a missing seal, but the observed ENOENT alone does not establish a reaper race, a mount transition, a missing interpreter, or a missing current working directory. No matching digest was found in the accessible sealed retirement text logs. No process or mount was changed by this audit.

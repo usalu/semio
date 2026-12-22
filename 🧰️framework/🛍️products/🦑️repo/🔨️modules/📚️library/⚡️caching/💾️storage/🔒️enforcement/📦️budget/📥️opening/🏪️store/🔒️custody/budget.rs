@@ -109,6 +109,12 @@ pub(crate) fn needs_image(id: &str, charge: Charge) -> bool {
     RepositoryBudget::essential_partitions().any(|essential| essential == id) || id == match charge { Charge::Graph => "graph", Charge::Diagnostics => "diagnostics", Charge::Products => "products" }
 }
 
+/// 🎯️ The missing image a refusal names: the partition the read is about when it is among them, else the first missing essential one, so a graph read never blames an unrelated partition while its own store is unborn.
+pub(crate) fn blamed_image(missing: &[&'static str], charge: Charge) -> Option<&'static str> {
+    let own = match charge { Charge::Graph => "graph", Charge::Diagnostics => "diagnostics", Charge::Products => "products" };
+    missing.iter().copied().find(|id| *id == own).or_else(|| missing.first().copied())
+}
+
 pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant,
     cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str), settled_boot: bool, charge:Charge, journal:JournalCustody,
     body: impl FnOnce(&GraphStoreRead<'_>) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
@@ -119,11 +125,12 @@ pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreB
     let root = directory.root_identity().map_err(observation_error)?;
     let mut capacities = BTreeMap::new();
     let mut records = Vec::new();
+    let mut missing = Vec::new();
     for (id, partition) in RepositoryBudget::partition_directories() {
         let path = format!("{}/image.json", partition.strip_prefix(".cache/b/").ok_or(Invalid)?);
         progress(&path);
         let Some(facts) = directory.entry_facts(&path, &cancelled).map_err(observation_error)? else {
-            if needs_image(id, charge) { return Err(GraphReservationError::ImageMissing(id)); }
+            if needs_image(id, charge) { missing.push(id); }
             continue;
         };
         if facts.directory || facts.link_count() != 1 || facts.byte_length() > 4096 { return Err(Unavailable(semio_framework_repo_cache_store::UnavailableCheck::ImageReceiptShape)); }
@@ -134,6 +141,7 @@ pub(crate) fn read_repository_charge<R>(budget_root: &Path, backend: GraphStoreB
         capacities.insert(id.to_owned(), receipt["maximumPhysicalBytes"].as_u64().ok_or(Invalid)?);
         records.push((path, facts));
     }
+    if let Some(id) = blamed_image(&missing, charge) { return Err(GraphReservationError::ImageMissing(id)); }
     let budget = RepositoryBudget::for_existing_partitions(&capacities, &cancelled)
         .map_err(|error| match error { BudgetError::Invalid => Invalid, BudgetError::Cancelled => Cancelled })?;
     let result = crate::request::read_budgeted_repository_charge(&budget, charge, journal, budget_root, backend, deadline, &cancelled, progress, settled_boot, body)?;
@@ -158,5 +166,13 @@ mod image_need_tests {
         assert!(needs_image("graph", Charge::Graph) && needs_image("rust", Charge::Graph) && needs_image("leases", Charge::Graph));
         assert!(!needs_image("products", Charge::Graph) && !needs_image("diagnostics", Charge::Graph));
         assert!(needs_image("products", Charge::Products) && !needs_image("graph", Charge::Products));
+    }
+
+    #[test]
+    fn a_refusal_blames_the_partition_of_the_read_before_an_unrelated_essential_one() {
+        assert_eq!(blamed_image(&["rust", "graph"], Charge::Graph), Some("graph"));
+        assert_eq!(blamed_image(&["rust", "leases"], Charge::Graph), Some("rust"));
+        assert_eq!(blamed_image(&["rust", "products"], Charge::Products), Some("products"));
+        assert_eq!(blamed_image(&[], Charge::Graph), None);
     }
 }

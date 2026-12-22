@@ -1,9 +1,10 @@
 import {constants,closeSync,fstatSync,lstatSync,openSync,readdirSync} from "node:fs";
 import {isAbsolute,join,resolve} from "node:path";
 import schema from "./🔣️schema.json" with {type:"json"};
+import commandSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 export type PersistentFundedRetirementRosterV1=readonly Readonly<{name:string;kind:"file"|"directory";device:string;inode:string;mode:number}>[];
-const protocol=schema.definitions.Protocol.const,order=["fixed.dmg","image.json","substrate-birth.json","m",""] as const;
+const protocol=schema.definitions.Protocol.const,order=["fixed.dmg","image.json",commandSchema.definitions.FundedStageReceiptProtocol.const.filename,commandSchema.definitions.ImageCustodyRecordProtocol.const.filename,"m",""] as const;
 
 /** 📏️ Checks every original and quarantine path before any retirement transition. */
 export function requirePersistentFundedRetirementProjectedPathsV1(directory:string,names:readonly string[]):void{

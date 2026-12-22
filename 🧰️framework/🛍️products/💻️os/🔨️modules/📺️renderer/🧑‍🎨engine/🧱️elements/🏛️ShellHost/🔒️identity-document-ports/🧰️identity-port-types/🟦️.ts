@@ -1,3 +1,4 @@
+import type { BrowserDocumentQueryMailbox } from "@semio-tech/framework/browser-bundle/document-query";
 /** 🧰️ The shared identity and document port types: the open document session, background index session and retained browser actor records. */
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1, LatestDocumentReplacementV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { type ArtifactCreationCatalogMountV1 } from "../../🌱️artifact-creation/🚪️ready-opening/🟦️.ts";
@@ -61,4 +62,4 @@ export type BackgroundSpaceIndexSession = {
 
 export type MountedInferenceHistoryV1 = Readonly<{ historyEpoch: number; clientInstanceId: string; scope: DocumentScope; sessionInstanceId: number; status: InstalledServiceHistoryStatusV1; owner: string; serviceId: string; order: number; authority: DirectorySessionAuthorityV1 }>;
 
-export type RetainedBrowserActorUiV1 = { readonly clientInstanceId: string; readonly activationGeneration: string; readonly verifiedSurfaceId: string; readonly scope: DocumentScope; readonly sessionInstanceId: number; readonly windows: Map<string, UiDocumentStore>; readonly panels: Map<string, UiDocumentStore>; readonly sections: Map<string, UiDocumentStore>; readonly identity: BrowserActorUiMountedV1 | null; readonly actions: BrowserActorActionMailboxV1 };
+export type RetainedBrowserActorUiV1 = { readonly clientInstanceId: string; readonly activationGeneration: string; readonly verifiedSurfaceId: string; readonly scope: DocumentScope; readonly sessionInstanceId: number; readonly windows: Map<string, UiDocumentStore>; readonly panels: Map<string, UiDocumentStore>; readonly sections: Map<string, UiDocumentStore>; readonly identity: BrowserActorUiMountedV1 | null; readonly actions: BrowserActorActionMailboxV1; readonly queries: BrowserDocumentQueryMailbox };

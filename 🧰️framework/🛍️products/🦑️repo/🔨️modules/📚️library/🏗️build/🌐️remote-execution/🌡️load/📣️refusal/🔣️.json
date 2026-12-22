@@ -1,0 +1,28 @@
+{
+ "agent": "fleet-load-reporter",
+ "category": "tooling",
+ "severity": "blocking",
+ "scope": "fleet",
+ "suggestionKind": "fix",
+ "area": "fleet load report",
+ "statuses": [400, 422],
+ "maximumFields": 4,
+ "texts": {
+  "summary": {
+   "en": "the scheduler refuses the load report of a worker: it does not know {fields}",
+   "de": "der Scheduler weist den Lastbericht eines Workers ab: er kennt {fields} nicht"
+  },
+  "detail": {
+   "en": "{origin} sent a load report with {fields} to {scheduler} and was answered {status}. The scheduler validates the report closed; the schema and the scheduler have to accept a field before any worker sends it. Until the scheduler accepts it this worker is unknown to the placement and gets no work.",
+   "de": "{origin} schickte einen Lastbericht mit {fields} an {scheduler} und bekam die Antwort {status}. Der Scheduler prüft den Bericht geschlossen; Schema und Scheduler müssen ein Feld kennen, bevor ein Worker es sendet. Solange der Scheduler es nicht kennt, ist dieser Worker der Platzierung unbekannt und bekommt keine Arbeit."
+  },
+  "suggestion": {
+   "en": "Land the schema step and the scheduler step of the admission APPLY.md first, restart the scheduler on g1-server, check that `/v1/fleet/load` accepts a report with {fields}, then let the workers run the new code.",
+   "de": "Zuerst Schema-Schritt und Scheduler-Schritt des Admission-APPLY.md einspielen, den Scheduler auf g1-server neu starten, prüfen, dass `/v1/fleet/load` einen Bericht mit {fields} annimmt, dann die Worker den neuen Code ausführen lassen."
+  },
+  "say": {
+   "en": "the scheduler answered {status} to the load report with {fields}; a blocker is reported",
+   "de": "der Scheduler antwortete {status} auf den Lastbericht mit {fields}; ein Blocker wird gemeldet"
+  }
+ }
+}

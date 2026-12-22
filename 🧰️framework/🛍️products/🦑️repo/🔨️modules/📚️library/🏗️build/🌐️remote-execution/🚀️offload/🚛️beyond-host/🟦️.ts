@@ -8,11 +8,12 @@ export type BeyondHostQueueV1=Readonly<{queued?:number;holders?:readonly string[
 export type BeyondHostAttemptV1=Readonly<{kind:"done"}>|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string}>;
 
 /** 🔌️ Everything the wait touches, so a test drives it with a fake clock and a fake scheduler. */
-export type BeyondHostPortsV1<T extends BeyondHostAttemptV1>=Readonly<{crate:string;attempt:(remainingMilliseconds:number)=>Promise<T>;queue:()=>Promise<BeyondHostQueueV1|undefined>;report:(text:string)=>void;signal?:AbortSignal;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;claimMilliseconds?:number;claimMaximumMilliseconds?:number;localWaitMilliseconds?:()=>number|undefined;budget?:boolean;progressMilliseconds?:number;retryMilliseconds?:number}>;
+export type BeyondHostPortsV1<T extends BeyondHostAttemptV1>=Readonly<{crate:string;attempt:(remainingMilliseconds:number)=>Promise<T>;queue:()=>Promise<BeyondHostQueueV1|undefined>;report:(text:string)=>void;signal?:AbortSignal;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;claimMilliseconds?:number;claimMaximumMilliseconds?:number;localWaitMilliseconds?:()=>number|undefined|Promise<number|undefined>;budget?:boolean;progressMilliseconds?:number;retryMilliseconds?:number}>;
 
-/** ⏳️ How long a unit would wait on this machine for the memory it needs, as the claim window reads it: nothing while the free memory (`availableBytes`, `undefined` when unknown) less the margin of the admission policy reaches its estimate, else `drainMilliseconds` (the time the running work needs to give its memory back). The claim window follows it, so a worker that may take the unit is not abandoned for a local wait that is longer than the fleet's.
+/** ⏳️ How long a unit would wait on this machine for the memory it needs, as the claim window reads it: `drainMilliseconds` when the broker says admission would wait, or physical free memory less the margin falls short; otherwise nothing (the time the running work needs to give its memory back). The claim window follows it, so a worker that may take the unit is not abandoned for a local wait that is longer than the fleet's.
  * @see ../🧬️schema/🔣️.json (`Policy.beyondHost.localDrainMilliseconds`) */
-export function expectedLocalWaitMillisecondsV1(input:Readonly<{peakMegabytes:number|undefined;availableBytes:number|undefined;totalBytes:number;marginBasisPoints:number;drainMilliseconds:number}>):number{
+export function expectedLocalWaitMillisecondsV1(input:Readonly<{peakMegabytes:number|undefined;availableBytes:number|undefined;totalBytes:number;marginBasisPoints:number;drainMilliseconds:number;brokerWait?:boolean}>):number{
+ if(input.brokerWait===true)return input.drainMilliseconds;
  if(input.peakMegabytes===undefined||input.availableBytes===undefined)return 0;
  return input.peakMegabytes*1048576<=input.availableBytes-Math.floor(input.totalBytes*input.marginBasisPoints/10000)?0:input.drainMilliseconds;
 }
@@ -24,8 +25,13 @@ const RETRYABLE:ReadonlySet<OffloadReasonV1>=new Set(["infrastructure","no-idle-
  * @see ./🧪️tests/🟦️.ts */
 export async function awaitBeyondHostV1<T extends BeyondHostAttemptV1>(ports:BeyondHostPortsV1<T>):Promise<T|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string}>>{
  const rules=OFFLOAD_POLICY_V1.beyondHost,now=ports.now??Date.now,claim=ports.claimMilliseconds??rules.claimMilliseconds,maximum=Math.max(claim,ports.claimMaximumMilliseconds??rules.claimMaximumMilliseconds),suffix=ports.budget===true?"Budget":"",progress=ports.progressMilliseconds??rules.progressMilliseconds,retry=ports.retryMilliseconds??rules.retryMilliseconds,sleep=ports.sleep??sleepUnlessAborted;
- const started=now();let known=false;
- const window=():number=>known?Math.min(maximum,Math.max(claim,ports.localWaitMilliseconds?.()??0)):claim,extended=():boolean=>window()>claim,remaining=():number=>Math.max(0,started+window()-now());
+ const started=now();let known=false,localWait=0;
+ const window=():number=>known?Math.min(maximum,Math.max(claim,localWait)):claim,extended=():boolean=>window()>claim,remaining=():number=>Math.max(0,started+window()-now());
+ const refresh=async():Promise<void>=>{
+  if(!ports.localWaitMilliseconds||ports.signal?.aborted)return;
+  let abort:(()=>void)|undefined;
+  try{const value=await Promise.race([Promise.resolve().then(()=>ports.localWaitMilliseconds!()),new Promise<undefined>(resolve=>{abort=()=>resolve(undefined);ports.signal?.addEventListener("abort",abort,{once:true});})]);localWait=typeof value==="number"&&Number.isFinite(value)&&value>0?value:0;}catch{localWait=0;}finally{if(abort)ports.signal?.removeEventListener("abort",abort);}
+ };
  const aborted=():boolean=>ports.signal?.aborted===true;
  const fallBack=(reason:string)=>{ports.report(offloadTextsV1(`beyondHost.fallback${suffix}`,{crate:ports.crate,reason,seconds:Math.ceil((now()-started)/1000)}));return{kind:"local" as const,reason:"beyond-host-local" as const,detail:reason};};
  const say=async():Promise<void>=>{
@@ -41,6 +47,8 @@ export async function awaitBeyondHostV1<T extends BeyondHostAttemptV1>(ports:Bey
   if(outcome.kind==="done")return outcome;
   if(outcome.reason==="cancelled"||aborted())return{kind:"local",reason:"cancelled",detail:""};
   if(outcome.reason==="no-idle-machine"||outcome.reason==="queue-timeout")known=true;
+  if(known)await refresh();
+  if(aborted())return{kind:"local",reason:"cancelled",detail:""};
   if(!RETRYABLE.has(outcome.reason)&&!(outcome.reason==="queue-timeout"&&extended()))return fallBack(`${outcome.reason}${outcome.detail===""?"":` ${outcome.detail}`}`);
   if(remaining()<=retry)return fallBack(`${outcome.reason}${outcome.detail===""?"":` ${outcome.detail}`}`);
   await say();

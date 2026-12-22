@@ -1,0 +1,51 @@
+[
+  {
+    "input": {
+      "signal": "SIGTERM",
+      "pid": 21,
+      "ppid": 12,
+      "journal": "repo warden #37",
+      "parent": "shell"
+    },
+    "notices": [
+      "signalSenderJournal",
+      "signalSenderJournal"
+    ],
+    "languages": [
+      "en",
+      "de"
+    ],
+    "expected": "Process 21 received SIGTERM. The repository journal identifies repo warden #37 as the sender.\nProzess 21 hat SIGTERM empfangen. Das Repository-Journal nennt repo warden #37 als Absender.\n"
+  },
+  {
+    "input": {
+      "signal": "SIGHUP",
+      "pid": 42,
+      "ppid": 11,
+      "parent": "launch worker"
+    },
+    "notices": [
+      "signalSenderParent"
+    ],
+    "languages": [
+      "en"
+    ],
+    "expected": "Process 42 received SIGHUP. The sender is unrecorded. Parent process 11 is launch worker.\n"
+  },
+  {
+    "input": {
+      "signal": "SIGTERM",
+      "pid": 67,
+      "ppid": 1
+    },
+    "notices": [
+      "signalSenderUnknown",
+      "signalSenderUnknown"
+    ],
+    "languages": [
+      "de",
+      "en"
+    ],
+    "expected": "Prozess 67 hat SIGTERM empfangen. Der Absender ist nicht aufgezeichnet. Übergeordneter Prozess ist 1.\nProcess 67 received SIGTERM. The sender is unrecorded. The parent process is 1.\n"
+  }
+]

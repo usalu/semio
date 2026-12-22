@@ -3,7 +3,7 @@
   "emoji": "🎛️",
   "status": "closed",
   "description": "Ensure the repo dashboard Dev surface shows launch entries for all artifacts. Verify against the authored inventory without launching the dashboard.",
-  "summary": "Wired the dashboard launcher to the workspace-owned playground catalog so Dev receives every declared variant. Verified all 158 variants across 49 standalone plugins, including Process3D, and passed four focused launch-environment tests with an independent SQLite oracle.",
+  "summary": "Restored workspace-owned playground discovery in the native dashboard, using the registered publication when no explicit catalog is supplied. The Dev inventory loads the published editors and refreshes the projection off the terminal thread with the selected language. Catalog generation succeeded in English and German. SQLite confirmed 158 entries across all 49 standalone editor plugins, including Raster. TypeScript parity tests and final Rust syntax checks passed. Managed Rust tests and activation of the replacement native executable were blocked by the stale installed Cargo contract and capacity; the shared reinstall remains separate. See the verification report.",
   "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-REPO",
   "interactions": [
     {
@@ -35,6 +35,80 @@
         },
         {
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/SHOW-DEV-FOR-ALL-ARTIFACTS-IN-THE-DASHBOARD/📓️verification.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-21 00:56:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "Investigate why Dev Raster is absent from Repo dashboard and ensure every artifact editor is discoverable in the dashboard Dev launch inventory. Verify parity against the authored catalog."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-21 01:25:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "summary": "Restored workspace-owned playground discovery in the native dashboard, using the registered publication when no explicit catalog is supplied. The Dev inventory loads the published editors and refreshes the projection off the terminal thread with the selected language. Catalog generation succeeded in English and German. SQLite confirmed 158 entries across all 49 standalone editor plugins, including Raster. TypeScript parity tests and final Rust syntax checks passed. Managed Rust tests and activation of the replacement native executable were blocked by the stale installed Cargo contract and capacity; the shared reinstall remains separate. See the verification report.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧱️invocation-catalog/🏠️workspace/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧱️invocation-catalog/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧱️invocation-catalog/🧪️tests/🔬️unit/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧱️invocation-catalog/🧪️tests/🔬️unit/workspace-playgrounds.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📚️inventory/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📚️inventory/🌱️catalog-refresh/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📚️inventory/🧪️tests/🔬️unit/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🔌️plugin-registry/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📡️sessions/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🎮️registry/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🗂️catalog/🔄️refresh/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🧪️tests/catalog.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🧪️tests/catalog.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/SHOW-DEV-FOR-ALL-ARTIFACTS-IN-THE-DASHBOARD/📓️verification.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/SHOW-DEV-FOR-ALL-ARTIFACTS-IN-THE-DASHBOARD/native-check.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/SHOW-DEV-FOR-ALL-ARTIFACTS-IN-THE-DASHBOARD/native-projection.rs"
         }
       ]
     }

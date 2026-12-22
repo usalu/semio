@@ -1,0 +1,7 @@
+# Retained Browser Source Cut
+
+The previous attempt used cut fa9f35ea92454895c7d7b79f890f6eb3e5591f5598fefd2ecda81492518f6eb9 under /Users/ueli/.l/3f08/c/fa9f35ea9245 and Cargo lane pc8a788. The snapshot directory and lane existed at inspection. SHA-256 comparison confirmed its WFC3D connection mirror, Grid3D settings mirror, Grid2D create-tile mirror, and native image admission fix each match live bytes. This is a scoped comparison, not a whole-cut identity assertion.
+
+The actual request parser accepts grid2d React prototype with the exact source-cut digest (20261221T000401826Z-52620-7ze608), even though CLI help omits WFC from its examples. However the source-cut request uses the held prepared component plan, emitter verification, and demand driver rather than the ordinary prior launch. Parsing does not establish that the exact original compiler lane or its reusable cache keys will be selected. The new ordinary retry uses p848bd1; it was left running and no second build was launched.
+
+The component watchdog source differs: old fa9f35ea9245 lacks the hostDevice attribution fix, while active f4297e2afd70 matches current live source and includes it. Reusing the older cut would also omit that later recovery correction. The actual component-lane owner keys warm acquisition by physical sourceRoot, crate set, session, and flavour; an exact digest is only one part of selection, and a prepared source-cut can have a different held source or plan. No reuse verdict can be established solely from the old snapshot.

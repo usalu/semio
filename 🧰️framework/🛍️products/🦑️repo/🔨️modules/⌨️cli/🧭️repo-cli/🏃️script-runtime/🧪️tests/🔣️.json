@@ -112,6 +112,15 @@
     ]
   },
   "registryHandoff": [
+    {"name":"fleet run reader","kind":"build","args":["fleet","run","--on","g1-m03","cargo","build"],"supported":true,"provider":false,"fleetReader":true},
+    {"name":"prefixed fleet run reader","kind":"build","args":["--language=en","build","fleet","run","--on=g1-m03","cargo","build"],"supported":true,"provider":false,"fleetReader":true},
+    {"name":"fleet selector before run","kind":"build","args":["fleet","--on","g1-m03","run","cargo","build"],"supported":true,"provider":false,"fleetReader":true},
+    {"name":"unknown fleet selector","kind":"build","args":["fleet","--unknown","run"],"supported":true,"provider":false,"fleetReader":false},
+    {"name":"missing fleet selector value","kind":"build","args":["fleet","--on","--","run"],"supported":true,"provider":false,"fleetReader":false},
+    {"name":"fleet status has no run reader","kind":"build","args":["fleet","status"],"supported":true,"provider":false,"fleetReader":false},
+    {"name":"unsupported fleet registry","kind":"build","args":["fleet","run","--on=g1-m03"],"supported":false,"provider":false,"fleetReader":false},
+    {"name":"script cannot acquire fleet reader","kind":"script","args":["fleet","run","--on=g1-m03"],"supported":true,"provider":false,"fleetReader":false},
+    {"name":"fleet child operand is not a route","kind":"build","args":["tools","exec","--","fleet","run"],"supported":true,"provider":false,"fleetReader":false},
     {
       "name": "tested Cargo route",
       "kind": "build",

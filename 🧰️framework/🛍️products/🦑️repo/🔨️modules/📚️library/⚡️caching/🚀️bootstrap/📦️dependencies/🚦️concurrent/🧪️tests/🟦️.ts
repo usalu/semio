@@ -267,6 +267,25 @@ test("concurrent ensure: callers coalesce on one build",async()=>{
  rmSync(directory,{recursive:true,force:true});
 },30000);
 
+/** 🤝️ Separate owner and follower processes exercise coalescence, failed-owner retry and cancellation over real build leases. */
+for(const scenario of ["ready","failure","cancel"] as const)test("concurrent ensure: another process handles "+scenario,async()=>{
+ const directory=scratch(),start=(role:string)=>spawn(process.execPath,[here("./writer.ts"),directory,role],{stdio:["ignore","ignore","pipe"]});
+ const owner=start(scenario==="failure"?"owner-fail":"owner");let follower:ReturnType<typeof start>|undefined;
+ const wait=async(name:string)=>{const end=performance.now()+15000;while(!existsSync(join(directory,name))){if(performance.now()>end)throw Error("Timed out waiting for "+name);await sleep(20);}};
+ const result=(child:ReturnType<typeof start>)=>new Promise<number|null>((resolve,reject)=>{child.once("error",reject);child.once("close",resolve);});
+ const ownerDone=result(owner);let followerDone:Promise<number|null>|undefined;
+ try{
+  await wait("owned");follower=start(scenario==="failure"?"successor":"follower");followerDone=result(follower);
+  await wait("checked");
+  if(scenario==="ready")writeFileSync(join(directory,"ready"),"yes");
+  else if(scenario==="failure")writeFileSync(join(directory,"release"),"yes");
+  else writeFileSync(join(directory,"cancel"),"yes");
+  expect(await followerDone).toBe(scenario==="cancel"?130:0);
+  expect(existsSync(join(directory,scenario==="ready"?"coalesced":scenario==="failure"?"acquired":"cancelled"))).toBe(true);
+  writeFileSync(join(directory,"release"),"yes");expect(await ownerDone).toBe(scenario==="failure"?1:0);
+ }finally{owner.kill();follower?.kill();await ownerDone;await followerDone;rmSync(directory,{recursive:true,force:true});}
+},30000);
+
 /** 🚪️ A waiting publisher never queues: new readers keep being served while it waits for a long reader, and it gets the gate as soon as the readers drain. */
 test("concurrent publish: a waiting publisher does not block new readers and takes the gate once readers drain",async()=>{
  const directory=scratch(),workspace="/w/publish",pin=generation("b");

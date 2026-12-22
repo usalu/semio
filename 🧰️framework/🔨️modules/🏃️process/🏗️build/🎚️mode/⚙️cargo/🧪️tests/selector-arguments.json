@@ -1,0 +1,36 @@
+[
+  {
+    "args": [
+      "build",
+      "--",
+      "--config=opaque"
+    ],
+    "selectors": [
+      "profile.prototype.opt-level=\"s\"",
+      "profile.prototype.lto=\"off\""
+    ],
+    "expected": [
+      "build",
+      "--config=profile.prototype.opt-level=\"s\"",
+      "--config=profile.prototype.lto=\"off\"",
+      "--",
+      "--config=opaque"
+    ]
+  },
+  {
+    "args": [
+      "build",
+      "--config",
+      "build.jobs=1"
+    ],
+    "selectors": [
+      "profile.prototype.package.\"café\".opt-level=1"
+    ],
+    "expected": [
+      "build",
+      "--config",
+      "build.jobs=1",
+      "--config=profile.prototype.package.\"café\".opt-level=1"
+    ]
+  }
+]

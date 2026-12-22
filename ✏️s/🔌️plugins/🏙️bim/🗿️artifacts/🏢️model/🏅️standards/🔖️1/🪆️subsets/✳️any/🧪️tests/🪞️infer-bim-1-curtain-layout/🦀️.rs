@@ -16,7 +16,6 @@ const CASES: [&str; 2] = ["curtain-grid", "curtain-overrides"];
 mod subject {
     use super::CASES;
     use semio_repo_test_host::{parse_json, Context, Outcome};
-    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
     use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::decode_model_snapshot_json;
 
     fn number(value: f64) -> String {
@@ -40,7 +39,7 @@ mod subject {
             let text = String::from_utf8(ctx.input_bytes(uri)?).map_err(|error| format!("the committed case {case} is not UTF-8: {error}"))?;
             let document = parse_json(&text)?;
             let snapshot = decode_model_snapshot_json(&document.get("snapshot").ok_or_else(|| format!("the case {case} has no snapshot"))?.to_string())?;
-            let inferred = ModelInference::infer(&snapshot).map_err(|error| error.to_string())?;
+            let inferred = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::try_with_inference(None, &snapshot, |inferred| inferred.clone()).map_err(|error| error.to_string())?;
             let rows: Vec<String> = inferred
                 .curtain_layout
                 .iter()

@@ -1,0 +1,7 @@
+# Shared checkout cut audit
+
+The existing shared-reuse branch validates origin, full digest, selection, strict links, immutable file modes, extras, and the captured directory set before recording the holder inside a shared generation lease. Retirement uses the exclusive generation lease and checks live holder records, so an exact immutable cut can be borrowed concurrently without replacement. A plain PID holder is process-lifetime; scoped token holders have independent release. A scoped release must not delete the bare PID holder.
+
+Keep writable requests outside the immutable shared-reuse branch: existing tests issue readOnly:false captures, and these must not silently acquire a read-only generation. The reuse decision must remain after actual settled digest and selection have been verified; failed shared validation must retain the exclusive path and its live-holder refusal.
+
+React source-cut issuance requires its issued invocation, matching checkout and profile. withOwnedPlaygroundSourceCutV1 rejects sourceCutDigest without held preparation. The retained digest path verifies managed origin/digest and strict links, and compares root selection unless explicitly borrowed. withHeldRunSourceCutV1 is currently a WGPU route and requires an issued RunSourceV1; it is not proof that React may bypass its held Cargo preparation. A bare root/digest is not by itself a React authority. No source was edited and no build was launched.

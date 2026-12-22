@@ -12,3 +12,17 @@ test("the narrow preparation preserves the full CLI generator contract",()=>{
  try{for(const row of fixture.cases){let calls=0,completed=0;const api=new Function("prepareSemioConversionDefinitionV1","completeCargoPreparationObservationV1","console",source)((workspace:string,artifact:string)=>{expect(workspace).toBe("/workspace");expect(artifact).toBe("/artifact");calls++;return 7;},()=>completed++,{log:()=>{}});let allowed=true;try{api(row.args,"/workspace","/artifact");}catch{allowed=false;}const oracle=db.query("select json_array_length(?1)=1 and json_extract(?1,'$[0]')='prepare' allowed").get(JSON.stringify(row.args)) as {allowed:number};expect(allowed).toBe(row.allowed);expect(allowed).toBe(Boolean(oracle.allowed));expect(calls).toBe(Number(row.allowed));expect(completed).toBe(Number(row.allowed));}}finally{db.close();}
  expect(narrow).not.toContain("🧪️tests/");expect(readFileSync(new URL("../../../../📦️packages/🦀️rust/Cargo.toml",import.meta.url),"utf8")).toContain('script = "../../🧩️composition/🔗️conversions/📜️script.ts"');
 });
+
+import featureFixture from "./feature-fixture.json" with {type:"json"};
+import {renderConversionDependenciesV1} from "../../🟦️.ts";
+
+test("conversion dependencies retain authored options and feature-gated dependencies",()=>{
+ const conversion={subset:"mesh",direction:"export" as const,package:"mesh-export",manifest:"Cargo.toml",targets:featureFixture.targets};
+ const output=renderConversionDependenciesV1(conversion,featureFixture.manifest),parsed=Bun.TOML.parse("[dependencies]\n"+output) as {dependencies:Record<string,{workspace:boolean;optional?:boolean;features?:string[]}>};
+ for(const name of featureFixture.targets){expect(parsed.dependencies[name]?.workspace).toBe(true);expect(parsed.dependencies[name]?.optional===true).toBe(featureFixture.optional.includes(name));}
+ expect(parsed.dependencies["codec-png"]?.features).toEqual(["fast"]);
+ expect(new Ajv().validate({type:"object",required:featureFixture.targets,properties:Object.fromEntries(featureFixture.targets.map(name=>[name,{type:"object",required:["workspace"],properties:{workspace:{const:true},optional:{type:"boolean"}},additionalProperties:true}]))},parsed.dependencies)).toBe(true);
+ expect((parsed.dependencies["codec-dxf"] as Record<string,unknown>)["default-features"]).toBe(false);
+ const second=featureFixture.manifest.replace(/(# 🧩️ Capability Dependencies\n)[\s\S]*?(# \/🧩️ Capability Dependencies)/u,`$1${output}\n$2`);
+ expect(renderConversionDependenciesV1(conversion,second)).toBe(output);
+});

@@ -10,7 +10,6 @@ use semio_repo_test_host::Adapter;
 #[cfg(feature = "sut")]
 mod subject {
     use semio_repo_test_host::{parse_json, Context, Outcome};
-    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
     use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::decode_model_snapshot_json;
 
     fn number(value: f64) -> String {
@@ -30,7 +29,7 @@ mod subject {
         for uri in ctx.step_input_uris() {
             let Some(case) = case_of(&uri) else { continue };
             let snapshot = decode_model_snapshot_json(&String::from_utf8(ctx.input_bytes(&uri)?).map_err(|error| format!("the committed snapshot {case} is not UTF-8: {error}"))?)?;
-            let inferred = ModelInference::infer(&snapshot).map_err(|error| error.to_string())?;
+            let inferred = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::try_with_inference(None, &snapshot, |inferred| inferred.clone()).map_err(|error| error.to_string())?;
             let mut storeys = Vec::new();
             for (storey_id, storey) in &snapshot.storeys {
                 let Some(drawn) = inferred.plan_linework.get(storey_id) else { continue };

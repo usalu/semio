@@ -121,7 +121,8 @@ impl RemodelingCommand {
         match self {
             Self::ImportFramePayload(payload) => Some(import_frame_payload::handle_in_window(payload, doc, cfg, window, view)),
             Self::ImportVideoFramePayload(payload) => Some(import_video_frame_payload::handle_in_window(payload, doc, window)),
-            Self::ImportVideoDone(payload) => Some(import_video_done::handle_in_window(payload, doc, window)),
+            Self::ImportVideoDone(payload) => Some(import_video_done::handle_in_window(payload, doc, window, view)),
+            Self::ImportVideoBytesPayload(payload) => Some(import_video_bytes_payload::handle_viewed(payload, doc, view).map(|emit| (emit, window.clone()))),
             Self::ImportAbort(payload) => Some(import_abort::handle_in_window(payload, doc, window)),
             _ => None,
         }

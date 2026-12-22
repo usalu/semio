@@ -19,8 +19,8 @@ if (origin.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes
 
 const browser = await chromium.launch({ executablePath: chromium.executablePath(), headless: true });
 const languages = [
-  { locale: "en-US", example: "Drilled Plate", alternate: "Timber Beam Joinery" },
-  { locale: "de-DE", example: "Gebohrte Platte", alternate: "Holzbalkenverbindung" },
+  { locale: "en-US", example: "Drilled Plate", alternate: "Demo" },
+  { locale: "de-DE", example: "Gebohrte Platte", alternate: "Demo" },
 ] as const;
 try {
   for (const { locale, example, alternate } of languages) {
@@ -32,7 +32,7 @@ try {
       await page.goto(origin.href, { waitUntil: "domcontentloaded", timeout: 120_000 });
       const canvas = page.locator("canvas:visible").first();
       await canvas.waitFor({ timeout: 180_000 });
-      const combo = page.getByRole("combobox").filter({ visible: true }).first();
+      const combo = page.locator('[id="playground.navbar.fixture"][role="combobox"]');
       await combo.waitFor({ timeout: 180_000 });
       const originalLabel = (await combo.innerText()).trim();
       const desired = originalLabel === example ? alternate : example;
@@ -40,14 +40,17 @@ try {
       const tree = page.locator('[data-tree-window-key="process3d-play-document.tree"]:visible');
       if (!(await tree.isVisible())) await artifact.click();
       await tree.waitFor({ timeout: 60_000 });
-      const state = () => tree.getByRole("treeitem").evaluateAll(items => items.map(item => item.id));
+      const rows = tree.locator('[role="treeitem"][id]');
+      await rows.first().waitFor({ timeout: 60_000 });
+      const state = () => rows.evaluateAll(items => items.map(item => item.id));
       const before = await state();
       if (before.length === 0) throw Error(`${locale}: initial Process tree has no stock row`);
       await combo.click();
       await page.getByRole("option", { name: desired, exact: true }).click();
-      await page.getByRole("combobox").filter({ hasText: desired }).waitFor({ timeout: 90_000 });
+      await combo.filter({ hasText: desired }).waitFor({ timeout: 90_000 });
       await page.waitForFunction(previous => {
-        const tree = document.querySelector('[data-tree-window-key="process3d-play-document.tree"]');
+        const windows = [...document.querySelectorAll('[data-tree-window-key="process3d-play-document.tree"]')];
+        const tree = windows.find(window => window.getClientRects().length > 0);
         const rows = [...(tree?.querySelectorAll('[role="treeitem"][id]') ?? [])].map(item => item.id);
         return rows.length > 0 && JSON.stringify(rows) !== JSON.stringify(previous);
       }, before, { timeout: 90_000 });

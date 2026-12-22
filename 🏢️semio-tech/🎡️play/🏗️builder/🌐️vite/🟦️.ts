@@ -2,6 +2,8 @@ import {frameworkOsEngineDeliveriesV1} from "../../../../🧰️framework/🛍�
 import {managedWasmPackagesVitePluginV1} from "../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🕸️wasm/📦️delivery/🟦️.ts";
 import { repositoryCachePartitionRootDataV1 } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import {flowBrowserDeliveryV1} from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/📦️publication/📋️contract/🟦️.ts";
+import {frameworkOsViteServeAllowV1} from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🌐️allow/🟦️.ts";
+import {playFlowSelectionV1} from "../../🔨️modules/🧩️runtime/🌊️flow/🟦️.ts";
 import {defineOwnedBuildConfigFactory,uiReactBuildPlugin,uiTailwindBuildPlugins} from "../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
 import {runtimeAssetDeliveries} from "../../../../🧰️framework/🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔌️runtime-assets/🟦️.ts";
 import { canonicalWasmBuildVitePlugin } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/⚡️caching/🌐️vite/🕸️wasm/🟦️.ts";
@@ -64,6 +66,7 @@ export const playViteConfig = (replay?: PlayComponentReplay) => defineOwnedBuild
   const pluginModulesDir = replay?.moduleRoot ?? builtPluginModulesRootIn(repoRoot, readBuildMode(mode));
   const installedExtensionsDir = development?.extensionsDirectory ?? pluginModulesDir;
   const extensionDir = (name: string): string => playExtensionDirectory(name, pluginModulesDir, development?.extensionDirectories);
+  const productsRoot=repositoryCachePartitionRootDataV1(repoRoot,"products"),engineDeliveries=frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:readBuildMode(mode),facet:engineFacet}),flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:readBuildMode(mode),command}),flowSelected=playFlowSelectionV1(runtimeTargets).flowBrowser===true;
   return {
     root: playDir,
     base: "./",
@@ -95,16 +98,16 @@ export const playViteConfig = (replay?: PlayComponentReplay) => defineOwnedBuild
     server: {
       port: Number(process.env.SEMIO_TECH_PLAY_PORT ?? 6033),
       strictPort: true,
-      fs: { allow: [repoRoot, pluginModulesDir, installedExtensionsDir, ...extensionModuleDirNames.map(extensionDir)] },
+      fs: { allow: frameworkOsViteServeAllowV1([repoRoot, pluginModulesDir, installedExtensionsDir, ...extensionModuleDirNames.map(extensionDir)],flowSelected?engineDeliveries:[],flowSelected?flowDelivery:undefined) },
       watch: process.env.SEMIO_TECH_PLAY_FROZEN === "true" ? null : { ignored: ["**/📇️registry/🤖️generated/**", "**/🤖️generated/**"] },
     },
     plugins: [
-      managedWasmPackagesVitePluginV1(frameworkOsEngineDeliveriesV1(repositoryCachePartitionRootDataV1(repoRoot,"products"),{version:1,mode:readBuildMode(mode),facet:engineFacet}).map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))),
+      managedWasmPackagesVitePluginV1(engineDeliveries.map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))),
       canonicalWasmBuildVitePlugin(repoRoot, readBuildMode(mode)),
       semioServeCloseVitePlugin(),
       ...semioHostHtmlVitePlugin(repoRoot, { title: "semio · Play", entry: "./🟦️.tsx", bodyClass: "h-screen w-screen overflow-hidden bg-background text-foreground", cnameHost: PLAY_HOST }),
       semioEmojiIndexHtmlVitePlugin(playDir),
-      playgroundFlowWasmDevStubPlugin(repoRoot,flowBrowserDeliveryV1(repoRoot,repositoryCachePartitionRootDataV1(repoRoot,"products"),{version:1,mode:readBuildMode(mode),command})),
+      playgroundFlowWasmDevStubPlugin(repoRoot,flowDelivery),
       semioBackboneVitePlugin(),
       semioBlobVitePlugin(),
       semioAgentBridgeRendezvousVitePlugin({ shellKind: "react" }),

@@ -1,0 +1,5 @@
+[
+  {"source":"green-only","select":true,"refuse":true,"sameCapability":true},
+  {"source":"live","select":false,"refuse":false,"sameCapability":true},
+  {"source":"","select":false,"refuse":false,"sameCapability":true}
+]

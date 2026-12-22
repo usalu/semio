@@ -126,11 +126,11 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         state.eventSeq += 1;
         const lease = shardClient.captureInstanceLifecycle(actorId, instanceId);
         const activation = lease.activation;
-        jobs.registerHostCancellation(instanceId, actorId);
+        const unregisterCancellation = jobs.registerHostCancellation(instanceId, actorId);
         const live = () => { if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) return false; try { activation.assertActive(); return true; } catch { return false; } };
         const timers = createMountedActorTimerOwner(actorId, hostContinuations, live, id => jobs.deliverTimer(instanceId, actorId, activation, id), error => turnOutcomes.push({ instanceId, error }));
         const unregisterOpeningLoss = registerOpeningLoss(actorId, () => disposeActorTimers(instanceId, actorId));
-        actorTimers.set(instanceId, { actorId, dispose: () => { unregisterOpeningLoss(); timers.dispose(); } });
+        actorTimers.set(instanceId, { actorId, dispose: () => { unregisterOpeningLoss(); unregisterCancellation(); timers.dispose(); } });
         lifecycleByInstance.set(instanceId, lease);
         registry.touch(actorId);
         const opened = await submitPluginLifecycleTurn(
@@ -160,10 +160,10 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         unregisterOpeningLoss();
         requireOpening();
         await withTypedOperationCall(actorId, `open#${instanceId}`, async (call) => {
-          for (const turn of openingTurns) jobs.publishOpeningTurn(instanceId, await settlePluginTurn(actorId, turn, "Interactive", new Set(), next => acceptUiPatches(instanceId, next), false, undefined, call));
+          for (const turn of openingTurns) jobs.publishOpeningTurn(instanceId, await settlePluginTurn(actorId, turn, "Interactive", new Set(), next => acceptUiPatches(instanceId, next), false, activation, call), activation);
           requireOpening();
           const acknowledged = await submitPluginLifecycleTurn(lease, { kind: "receipt-ack", receipt: captured }, "Interactive");
-          jobs.publishOpeningTurn(instanceId, await settlePluginTurn(actorId, acknowledged.turn, "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), false, undefined, call));
+          jobs.publishOpeningTurn(instanceId, await settlePluginTurn(actorId, acknowledged.turn, "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), false, activation, call), activation);
         });
         requireOpening();
         await timers.mount();
@@ -329,7 +329,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
     requireActorId(instanceId);
     activation.assertActive();
     const response = await hopTrace.timeAsync("refresh.project", { instanceId, windows: (request.windows ?? []).length, panels: (request.panels ?? []).length }, () =>
-      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort)),
+      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort, "other", activation)),
     );
     if (unfinished) void drainTypedOperations(instanceId);
     return response;
@@ -384,7 +384,7 @@ export function createExtensionCompletionCapture(scope: PluginHandleScope, insta
         assertActive();
         const frames: Uint8Array[] = [];
         const effects: WireVariant[] = [];
-        for (const effect of routeHostEffects(instanceId, settled.effects, documentPort)) {
+        for (const effect of routeHostEffects(instanceId, settled.effects, documentPort, "other", activation)) {
           const frame = shellFrameBytes(effect, instanceId);
           if (frame) frames.push(frame);
           else effects.push(effect);
@@ -537,7 +537,7 @@ function createDocumentPortBinder(scope: PluginHandleScope, instances: ReturnTyp
       deliver: async payload => {
         const result = await settle([{ kind: "message", payload: { source: { tag: "backbone", val: binding.port.uri }, payload: Array.from(documentPortHotBytes(payload)) } }]);
         if (!current()) return;
-        const frames = routeHostEffects(instanceId, result.effects, binding.port).flatMap(effect => {
+        const frames = routeHostEffects(instanceId, result.effects, binding.port, "other", activation).flatMap(effect => {
           const bytes = shellFrameBytes(effect, instanceId);
           return bytes ? [bytes] : [];
         });
@@ -558,6 +558,44 @@ function createDocumentPortBinder(scope: PluginHandleScope, instances: ReturnTyp
     });
   };
   return bindDocumentPort;
+}
+
+/** 📥️ Sends a read request to the mounted actor while retaining its normal turn effects. */
+function createInstanceQuery(
+  scope: PluginHandleScope,
+  instances: ReturnType<typeof createInstanceTable>,
+  ui: ReturnType<typeof createRetainedUiIntake>,
+  jobs: ReturnType<typeof createSpawnedJobDriver>,
+): NonNullable<PluginWasmHandle["queryInstance"]> {
+  const { shardClient, state, documentBindings } = scope;
+  const { requireActorId, submitTurn } = instances;
+  return async (instanceId, capability, payload, signal) => {
+    if (signal.aborted || capability.length === 0 || payload.byteLength > GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES) return undefined;
+    const actorId = requireActorId(instanceId);
+    const activation = shardClient.captureActorActivation(actorId);
+    const req = ++state.extensionRequestSeq;
+    return serializeCommandIngressForActor(actorId, async () => {
+      if (signal.aborted || requireActorId(instanceId) !== actorId) return undefined;
+      const port = documentBindings.get(instanceId)?.port.acquireTurn();
+      try {
+        const answer = await driveInboundRequest({
+          req, capability, payload, originInstanceId: instanceId, signal,
+          submit: (events) => withTypedOperationCall(actorId, `document-query#${instanceId}`, async (call) => {
+            activation.assertActive();
+            const initial = await submitTurn(actorId, events, { lane: "UserVisible", activation });
+            const settled = await settlePluginTurn(actorId, initial, "UserVisible", new Set(), (turn) => ui.acceptUiPatches(instanceId, turn), false, activation, call);
+            jobs.publishBackgroundTurn(instanceId, settled.effects.filter((effect) => effect.tag !== "respond"), port ?? undefined, "document-query", false, activation);
+            return settled;
+          }, false),
+        });
+        activation.assertActive();
+        if (signal.aborted || answer.status !== "answered" || !("ok" in answer.result)) return undefined;
+        return answer.result.ok.byteLength <= GUEST_HOST_ANSWER_CEILING_BYTES ? answer.result.ok : undefined;
+      } finally {
+        port?.release();
+      }
+    }, "UserVisible");
+  };
 }
 
 /** 🐚️ Acquires a real actor through `ActivationRegistry`/`ShardClient` (replacing the deleted
@@ -601,7 +639,8 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
   const captureExtensionCompletion = createExtensionCompletionCapture(scope, instances, ui, jobs, turns.drainTypedOperations);
   const { invoke } = inbound;
   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);
+  const queryInstance = createInstanceQuery(scope, instances, ui, jobs);
 
-  return { ...richHandle, importAppMedia: importMedia, openOriginalMediaIngress: turns.openOriginalMediaIngress, acknowledgeHostDocumentOutcome: turns.acknowledgeHostDocumentOutcome, hostDocumentCancellationSignal: jobs.hostDocumentCancellationSignal, refreshUi, captureExtensionCompletion, invoke, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress, subscribeUnsolicitedHostEffects: scope.unsolicitedHostEffects.subscribe,acquireOwnedUiSurface:ui.acquireOwnedUiSurface };
+  return { ...richHandle, importAppMedia: importMedia, openOriginalMediaIngress: turns.openOriginalMediaIngress, hostDocumentCancellationSignal: jobs.hostDocumentCancellationSignal, refreshUi, captureExtensionCompletion, invoke, queryInstance, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress, subscribeUnsolicitedHostEffects: scope.unsolicitedHostEffects.subscribe,acquireOwnedUiSurface:ui.acquireOwnedUiSurface };
 }
 //#endregion 🔖️plugin-runtime

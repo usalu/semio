@@ -490,12 +490,12 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
  await step("start");signal.throwIfAborted();
  await step("read-current");let current=usable();
  await step("drift-check");let drift=fresh(current);
- if(current&&drift?.fresh&&(!dependencies.current||sealedExactSourceV1(workspace,current.receipt,policy,environment,dependencies.commandStartedMs)))return result("fresh",current);
+ if(current&&drift?.fresh&&(!dependencies.current||sealedExactSourceV1(workspace,current.receipt,policy,environment)))return result("fresh",current);
  const holds=(record:SealedBlockedV1)=>record.transient||record.rows.some(row=>(row.path==="(load)"||row.path==="(self-check)")&&missingLockedBootstrapV1(workspace,row.message))?false:record.tree?sealedTreeDriftV1(workspace,record.tree).fresh:now()-record.atMs<policy.blockedRetryMilliseconds,known=readSealedBlockedV1(entry);
  if(known&&holds(known))return refusedOrBehind(known.rows,0,"blocked",current);
  let captures=0;
  const commandStartedMs=dependencies.commandStartedMs??now(),demanding=dependencies.current===true||dependencies.stage===true,bound=demanding?policy.lock.currentMaximumMilliseconds:policy.lock.followerMaximumMilliseconds;
- const adopts=(value:{receipt:SealedReceiptV1|undefined}|undefined)=>dependencies.current===true?sealedExactSourceV1(workspace,value?.receipt,policy,environment,dependencies.commandStartedMs):promotionAdoptsV1({fresh:fresh(value)?.fresh===true,capturedAtMs:dependencies.stage===true?undefined:value?.receipt?.capturedAtMs,startedAtMs:commandStartedMs});
+ const adopts=(value:{receipt:SealedReceiptV1|undefined}|undefined)=>dependencies.current===true?sealedExactSourceV1(workspace,value?.receipt,policy,environment):promotionAdoptsV1({fresh:fresh(value)?.fresh===true,capturedAtMs:dependencies.stage===true?undefined:value?.receipt?.capturedAtMs,startedAtMs:commandStartedMs});
  const served=()=>{const value=usable();return value!==undefined&&adopts(value);};
  const outcome=await withPromotionLockV1<SealedResolutionV1>(entry,{policy,signal,sleep,now,step,served,demanding,since:commandStartedMs,waiting:(pid,seconds)=>{if(seconds===0||seconds%10===0)say("waiting",{pid:pid??0,seconds,limit:Math.round(bound/1000)});}},async()=>{for(let round=1;;round++){const done=await(async():Promise<SealedResolutionV1|typeof promotionRetryV1>=>{
   await step("reread");

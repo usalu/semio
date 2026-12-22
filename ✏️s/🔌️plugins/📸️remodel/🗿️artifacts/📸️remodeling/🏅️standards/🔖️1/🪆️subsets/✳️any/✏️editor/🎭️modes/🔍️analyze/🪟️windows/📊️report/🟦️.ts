@@ -1,11 +1,11 @@
 /** 📊️ Remodeling editor — Report window: typed twin of `🦀️.rs`'s view-model. Mirrors the
  * pane's `render(scene: &RemodelingSnapshot, config: &RemodelingReportWindowConfig)` boundary — a `TableScene` over
- * whichever reconstruction dataset `config.report_table` selects (`report_table_json`'s own six
- * dataset shapes, camera/tracks/gcps/qcStages/matches/frames). The read-only viewer has no
+ * whichever reconstruction dataset `config.report_table` selects (`report_table_json`'s own five
+ * dataset shapes, camera/tracks/gcps/qcStages/frames). The read-only viewer has no
  * mutation-capable twin for this window (the model window is the only one the viewer ports today). */
 
-/** 📊️ Which dataset `report_table_json` renders — mirrors the six branches of that Rust `match`. */
-export type RemodelingReportTableName = "frames" | "cameras" | "tracks" | "gcps" | "qcStages" | "matches";
+/** 📊️ Which dataset `report_table_json` renders — mirrors the five branches of that Rust `match`. */
+export type RemodelingReportTableName = "frames" | "cameras" | "tracks" | "gcps" | "qcStages";
 
 export interface RemodelingReportColumn {
   id: string;

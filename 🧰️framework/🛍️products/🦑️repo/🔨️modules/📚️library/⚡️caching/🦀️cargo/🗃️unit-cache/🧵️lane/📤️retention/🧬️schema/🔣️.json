@@ -6,10 +6,16 @@
       "const": {
         "version": 1,
         "recipeDirectory": "t",
-        "ledgerStates": ["missing", "empty"],
+        "ledgerStates": [
+          "missing",
+          "empty"
+        ],
         "targetPattern": "^[a-f0-9]{32}$",
         "recipe": "recipe.json",
-        "newTargetEntries": [".cargo-store.json", "recipe.json"],
+        "newTargetEntries": [
+          ".cargo-store.json",
+          "recipe.json"
+        ],
         "maximumRecipeBytes": 262144,
         "profiles": [
           "prototype",
@@ -23,7 +29,12 @@
         "emptyProfileDirectory": "examples",
         "timingDirectory": "cargo-timings",
         "timingPattern": "^cargo-timing(?:-[A-Za-z0-9._-]+)?\\.html$",
-        "maximumTimingFiles": 256
+        "maximumTimingFiles": 256,
+        "targetTriples": [
+          "wasm32-unknown-unknown"
+        ],
+        "cacheTag": "CACHEDIR.TAG",
+        "cacheTagContents": "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by cargo.\n# For information about cache directory tags see https://bford.info/cachedir/\n"
       }
     }
   }

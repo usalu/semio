@@ -130,6 +130,10 @@ pub(super) const COMMAND_RESUME_WALL_BUDGET: std::time::Duration = std::time::Du
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) const DOCUMENT_LOAD_WALL_BUDGET: std::time::Duration = std::time::Duration::from_secs(150);
 
+/// ⏱️ How long closing one guest instance may take before it is abandoned instead of unwound, so no discard can freeze the MCP server.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) const INSTANCE_CLOSE_WALL_BUDGET: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// ⏱️ How long a cold open may keep taking turns. Larger than [`headless_open_budget`] because an
 /// open is at least two turns — the `Event::InstanceOpen` itself and the `InstanceLifecycleAck` for
 /// the receipt it publishes — and well under the MCP client's own 240 s per-call budget, so a guest

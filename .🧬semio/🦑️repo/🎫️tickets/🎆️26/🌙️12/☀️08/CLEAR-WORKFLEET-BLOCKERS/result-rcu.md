@@ -390,18 +390,3 @@ Real reclaim freed about 0 bytes: all 7 lanes held by running compilers, product
 
 ## Round 15 flight-87 items
 Applied gc-measure, run-records byte budget (8 GiB), test-scratch area, mesh declarations. Rust apply tests blocked by stale installed repo (ledger format 10). See coordination.md.
-
-### Round 10/11 after table (read by T/🧰️rcu/after-watch.py at 2026-12-15 13:58, 720 min after arming; windows 5 min / 1 h / 24 h, all origins)
-
-| counter | before | after |
-|---|---|---|
-| exec.decline.local-slot | 0/717/3215 | 126/1612/21804 |
-| exec.decline.local-slot.fleet-idle | n/a (new) | 0/0/0 |
-| exec.decline.local-slot.fleet-busy | n/a (new) | 0/0/0 |
-| exec.offload.out | 0/196/407 | 0/0/1 |
-| exec.decline.cheap | 2/97/1443 | 37/2217/33372 |
-| exec.decline.no-idle-machine | 0/7/15 | 0/0/0 |
-| exec.offload.fellback | n/a (new) | 90/351/4769 |
-| build.units.compiled | n/a (new) | 175/3960/60544 |
-
-The new local-slot fleet-state counters stayed at 0 for the whole watch: the promoted script has not run in a build yet (or no build ran); read again later.

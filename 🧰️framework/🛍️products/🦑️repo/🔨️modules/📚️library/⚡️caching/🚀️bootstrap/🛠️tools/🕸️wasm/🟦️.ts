@@ -81,6 +81,19 @@ export function preparedBinaryen(workspace: string): string {
   return join(directory, executable);
 }
 
+/** 🌐️ Follows the pinned GitHub release to its asset host without forwarding credentials. */
+export async function binaryenReleaseFetchV1(url:string,signal:AbortSignal,ask:typeof fetch=fetch):Promise<Response> {
+  if (!manifest.platforms.some(row => url === `${manifest.release}/${row.archive}`)) throw new Error("Declared Binaryen release required");
+  const response = await ask(url, { signal, redirect: "manual" });
+  if (response.status < 300 || response.status >= 400) return response;
+  const location = response.headers.get("location");
+  await response.body?.cancel();
+  if (!location) throw new Error("Binaryen release redirect missing");
+  const target = new URL(location, url);
+  if (target.origin !== "https://release-assets.githubusercontent.com" || target.username || target.password) throw new Error("Binaryen release redirect refused");
+  return ask(target.href, { signal, redirect: "error" });
+}
+
 /** 📥️ Acquires one pinned optimizer in an isolated directory and publishes it atomically. */
 export async function prepareBinaryen(workspace: string, store:RepositoryToolingStoreV1): Promise<string> {
   requireNativeStorageReservationV1(store.storage,store.control);await store.recheck();if(store.root!==repositoryCacheStorePartitionRootV1(store,workspace,"tools"))throw new Error("Original declared Binaryen tools partition required");const signal=store.control.signal;signal.throwIfAborted();
@@ -94,7 +107,9 @@ export async function prepareBinaryen(workspace: string, store:RepositoryTooling
     const progress = setInterval(() => console.log(`Preparing Binaryen ${manifest.version}…`), 10000);
     try {
       console.log(`Downloading pinned Binaryen ${manifest.version} for ${row.platform}/${row.architecture}…`);
-      const response = await pinnedFetchV1(fleetFetchContextV1(process.env, workspace), {url:`${manifest.release}/${row.archive}`, sha256:row.sha256, bytes:row.bytes}, { signal });
+      const url = `${manifest.release}/${row.archive}`, context = fleetFetchContextV1(process.env, workspace);
+      const upstream = ((input: RequestInfo | URL, init?: RequestInit) => String(input) === url ? binaryenReleaseFetchV1(url, signal) : context.fetch(input, init)) as typeof fetch;
+      const response = await pinnedFetchV1({ ...context, fetch: upstream }, {url, sha256:row.sha256, bytes:row.bytes}, { signal });
       if (!response.ok || !response.body) throw new Error(`Binaryen download failed: ${response.status}`);
       const archive = join(temporary, "binaryen.tar.gz"), file = await open(archive, "wx"), hash = createHash("sha256");
       let bytes = 0;

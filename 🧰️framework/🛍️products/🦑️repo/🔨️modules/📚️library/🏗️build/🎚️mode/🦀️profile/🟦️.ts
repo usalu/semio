@@ -53,6 +53,9 @@ export function usesLeanCargoComponentProfileV1(mode:CargoProfilePolicyRequestV1
  return links.default==="lean"?!listed:listed;
 }
 
+/** 🪶 Selects only authored prototype components requiring local ThinLTO. */
+export function usesLocalCargoComponentProfileV1(mode:CargoProfilePolicyRequestV1["mode"],name:string):boolean{return mode==="prototype"&&(protocol.componentLinks.prototype.local as readonly string[]).includes(name);}
+
 const cargoProfileRoleV1=(request:CargoProfilePolicyRequestV1):CargoProfilePolicyPlanV1["role"]=>
  (request.producer==="artifact"&&request.target==="wasm32-wasip2"?"component":request.producer==="artifact"&&request.target==="wasm32-unknown-unknown"?"browser":protocol.producers[request.producer]) as CargoProfilePolicyPlanV1["role"];
 
@@ -61,7 +64,8 @@ function cargoProfileTargetKeyV1(request:CargoProfilePolicyRequestV1,role:CargoP
  const lean=role==="component"&&request.compositions!==undefined&&request.compositions.every(name=>usesLeanCargoComponentProfileV1(request.mode,name));
  const browserManifests:readonly string[]=request.producer==="browser-module"?protocol.browserLeanManifests:request.producer==="browser-canvas"?protocol.browserLeanCanvasManifests:[];
  const browserLean=workspaceKind==="repository"&&request.mode==="release"&&request.operation==="build"&&request.target==="wasm32-unknown-unknown"&&request.compositions===undefined&&request.selectedManifest!==undefined&&browserManifests.includes(request.selectedManifest);
- return lean||browserLean?"component-lean":(request.mode+"-"+targetRole) as keyof typeof protocol.settings;
+ const local=workspaceKind==="repository"&&role==="component"&&request.target==="wasm32-wasip2"&&request.compositions?.length===1&&usesLocalCargoComponentProfileV1(request.mode,request.compositions[0]!);
+ return local?"component-local":lean||browserLean?"component-lean":(request.mode+"-"+targetRole) as keyof typeof protocol.settings;
 }
 
 /** 🏷️ Forecasts the artifact LTO used in unit history without issuing compiler configuration. */

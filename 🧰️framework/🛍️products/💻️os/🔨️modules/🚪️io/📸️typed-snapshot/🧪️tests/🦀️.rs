@@ -7,7 +7,7 @@ use std::{cell::Cell,mem::size_of};
 struct OriginalAllocationFrame{prefix:Vec<u8>}
 #[derive(Clone,Copy)]
 struct OriginalAllocationProbe{refused:bool,born:usize,released:usize,unchanged:bool,capacity:usize,cause_pointer:usize}
-fn primary(failure:&semio_os_io::control::NativeSnapshotFailure)->&ValueError{match failure.cause(){Some(semio_os_io::control::NativeSnapshotCause::Value(error))=>error,Some(semio_os_io::control::NativeSnapshotCause::Receiving(error))=>error.primary.as_ref().unwrap(),Some(semio_os_io::control::NativeSnapshotCause::Retirement(_))|None=>panic!("native failure carries a value cause")}}
+fn primary(failure:&semio_os_io::control::NativeSnapshotFailure)->&ValueError{failure.primary_error().expect("native failure carries a value cause")}
 fn borrowed(failure:&semio_os_io::control::NativeSnapshotFailure)->bool{matches!(primary(failure).message,std::borrow::Cow::Borrowed(_))}
 fn loaned_decode<R>(native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->R)->R{semio_framework_value_native_owned::native_decoding::OriginalWorkAuthority::new(crate::original_close::WorkStock(u64::MAX)).with_loan(&mut (),|loan|native.with_work_recipient(loan,|native|Ok::<R,ValueError>(operation(native)))).unwrap().unwrap()}
 fn loaned_encode<R>(native:&mut semio_framework_value::NativeEncodeControl<'_>,operation:impl FnOnce(&mut semio_framework_value::NativeEncodeControl<'_>)->R)->R{operation(native)}

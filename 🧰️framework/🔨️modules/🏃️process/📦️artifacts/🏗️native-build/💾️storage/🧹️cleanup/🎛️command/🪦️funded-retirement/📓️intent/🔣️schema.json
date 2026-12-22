@@ -58,7 +58,7 @@
         },
         "roster": {
           "type": "array",
-          "maxItems": 5,
+          "maxItems": 6,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -76,7 +76,8 @@
                   "m",
                   "fixed.dmg",
                   "image.json",
-                  "substrate-birth.json"
+                  "substrate-birth.json",
+                  "custody.json"
                 ]
               },
               "kind": {

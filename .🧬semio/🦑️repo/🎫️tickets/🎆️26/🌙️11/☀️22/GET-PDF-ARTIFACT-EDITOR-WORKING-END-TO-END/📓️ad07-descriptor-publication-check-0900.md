@@ -1,0 +1,3 @@
+# Exact ad07 descriptor publication check, 21 December 09:00 UTC
+
+The bounded native product directory `.cache/b/p/m/ep/darwin` contained four descriptor product directories. Their successful Cargo provenance receipts recorded source roots `25ce71868f82`, `2aba05853cf2`, `3ff6142d1d6b`, and `cc14e7412596`; none recorded the requested held cut `ad07e5bacfa81b53365b83afde734ff0e9e4efbd962c3daa9a305381ab6f46cd`. Checked alternate paths `/Users/ueli/.l/o/3f08/x/p/m/ep/darwin` and `/Users/ueli/.l/3f08/x/p/m/ep/darwin` did not exist. No independently published matching descriptor was established. Run `20261221T090037939Z-63482-05f8p9`.

@@ -1,0 +1,9 @@
+# Note folder-history alias fix
+
+The failed official SDK fixture selected folder key `sdk-note`, record schema `note.document`, and a guest-created SPR whose internal document UUID was `01a29743-3734-7c87-aa2b-8c0bc130d11a`. Artifact creation persists the guest’s Pack/SPR unchanged under the external caller-selected folder key; that key is not the guest’s internal UUID. The old history reader compared the two distinct identifiers, so it rejected a valid selected pair before folding.
+
+The reader now requires the decoded internal document identifier to be nonempty and its schema to equal the selected schema. Source authority is unchanged: the folder reader selects the exact external key and schema, hashes both fields, the paid ingress verifies the exact SPR, and publication still reopens and compares the complete pair seal. No equality is asserted between two unrelated identities.
+
+A neutral JSON fixture covers distinct valid alias/internal UUID, empty internal UUID and wrong schema; the adjacent Rust unit test runs the production identity predicate against it. Independent Ajv validation passed all three fixture rows. A read-only structural check confirmed key/schema source selection and full current-seal recheck remain present. A standalone Rust test attempt through the repository tool was queued for a 3584 MB reservation and was canceled to avoid competing with the coordinated native build; the authored Rust test and live end-to-end rerun therefore remain unverified here. Existing archive-source tests separately cover wrong folder schema and stale pair seals. A successful native compile and resumed official SDK history/undo/redo are still required.
+
+Changed source paths: `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📖️folder-pair/📜️history/🦀️.rs` and its `🔣️identity.json` fixture. No separate native build was started.

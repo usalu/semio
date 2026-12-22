@@ -95,7 +95,13 @@ pub fn build_engine_params(params: &ReconstructionParams) -> remodeling_engine::
     engine_params.mesh.hole_fill_max_boundary_verts = params.mesh.hole_fill_max_boundary_verts as usize;
     engine_params.mesh.self_intersection_check = params.mesh.self_intersection_check;
     engine_params.texture_enabled = params.mesh.texture_enabled;
-    engine_params.motion_enabled = params.motion.enabled;
+    engine_params.motion = params.motion.enabled.then(|| remodeling_engine::MotionConfig {
+        max_tracks: params.motion.max_tracks as usize,
+        window_px: params.motion.track_window_px,
+        min_quality: params.motion.min_track_quality,
+        min_length: params.motion.min_track_length_frames as usize,
+        static_threshold_px: f64::from(params.sfm.ransac_threshold_px),
+    });
     engine_params.geo_enabled = params.geo.enabled;
     engine_params.geo_cell_size = f64::from(params.geo.dsm_cell_m);
     engine_params

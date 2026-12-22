@@ -42,4 +42,5 @@ test("the opener remounts an inactive image inside one operation: the source hol
  const releaseAt=gate.indexOf("receiver.guard.release();receiver.guard=undefined;");
  expect(throwAt).toBeGreaterThan(-1);expect(sayAt).toBeGreaterThan(throwAt);expect(releaseAt).toBeGreaterThan(sayAt);
  expect(source).toContain('mountedOnly=receiver.existingOnly==="mounted"||receiver.existingOnly==="remounting"&&receiver.stage==="reserved"');
+
 });

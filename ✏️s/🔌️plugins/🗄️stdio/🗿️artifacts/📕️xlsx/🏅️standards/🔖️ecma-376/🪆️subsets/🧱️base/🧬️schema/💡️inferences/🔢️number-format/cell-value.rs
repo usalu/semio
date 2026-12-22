@@ -1,6 +1,7 @@
 //! ✍️ XLSX cell draft spelling and formatted presentation.
 use super::{Locale,XlsxCellNumberFormat,format_standard_number};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::formula::{formula_editor_expression,workbook_storage_formula};
 
 /// 🔢️ The decimal separator a session locale types and reads; `None` is the canonical invariant OOXML spelling used by agents and stored values.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -52,7 +53,7 @@ pub fn render_xlsx_cell_value(value: &XlsxCellValue, shared_strings: &[String], 
         XlsxCellValue::InlineString(text) => spell_xlsx_text(text, locale),
         XlsxCellValue::Boolean(flag) => flag.to_string(),
         XlsxCellValue::Error(error) => error.clone(),
-        XlsxCellValue::Formula { expr, .. } => format!("={expr}"),
+        XlsxCellValue::Formula { expr, .. } => format!("={}", formula_editor_expression(expr)),
         XlsxCellValue::Empty => String::new(),
     }
 }
@@ -89,7 +90,7 @@ pub fn parse_xlsx_cell_value(text: &str, locale: Option<Locale>) -> XlsxCellValu
         return XlsxCellValue::InlineString(literal.to_string());
     }
     if let Some(expr) = text.strip_prefix('=') {
-        return XlsxCellValue::Formula { expr: expr.to_string(), cached: None };
+        return XlsxCellValue::Formula { expr: workbook_storage_formula(expr).into_owned(), cached: None };
     }
     if let Some(flag) = parse_xlsx_boolean(text, locale) {
         return XlsxCellValue::Boolean(flag);

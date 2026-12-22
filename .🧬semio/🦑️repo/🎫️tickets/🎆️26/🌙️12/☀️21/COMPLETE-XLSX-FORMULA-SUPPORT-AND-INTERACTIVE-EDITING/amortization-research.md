@@ -1,0 +1,7 @@
+# Depreciation and ACCRINT research
+
+[Microsoft ACCRINT documentation](https://support.microsoft.com/en-us/excel/functions/accrint-function) states that FALSE accrues from first_interest when settlement follows it. A [published desktop Excel measurement](https://formulafluent.com/functions/accrint/) instead reports 116.6666667 for issue 2024-03-01, first_interest 2024-08-31, settlement 2025-05-01, rate 0.1, par 1000, frequency 2, basis 0 and FALSE: the result reflects issue-to-settlement rather than first_interest-to-settlement. ACCRINT remains unimplemented pending reliable disambiguation of the discrepancy and partial-coupon rules.
+
+The fallback AMORLINC and AMORDEGRC support 6–7 arguments and bases 0, 1, 3 and 4. Their two-epoch neutral fixtures include [Microsoft's AMORDEGRC example](https://support.microsoft.com/en-us/excel/functions/amordegrc-function), several periods and asset-life coefficients. LibreOffice matches all 72 numeric cases. Python formulas matches 70, excluding two representations of a half-rounding tie where Python rounds to even and LibreOffice rounds away from zero. The real Rust module passed a standalone harness using a mocked calendar; the full evaluator fixture still requires its coordinated native run.
+
+The shared US 30/360 February edge convention remains subject to direct Excel validation. The declining-depreciation traversal charges its work and is bounded to 40000 periods.

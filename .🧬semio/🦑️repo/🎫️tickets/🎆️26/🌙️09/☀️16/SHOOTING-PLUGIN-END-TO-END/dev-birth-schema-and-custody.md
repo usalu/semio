@@ -1,0 +1,7 @@
+# Dev launcher schema and custody
+
+The playground request schema used `required` inside conditional subschemas without declaring those properties in the same subschemas. Ajv strict mode rejected the schema before testing requests. Adding permissive local property declarations preserves the existing conditional requirements, including the Draw-only native authored-raster restriction and the requirement that a native app be accompanied by that flag. An independent Ajv test compares the native request parser with valid and invalid language-neutral cases.
+
+The cold-start custody AST check had combined mutually exclusive paths: a source-cut branch imports a separate playground entry and returns, while the cold branch imports under the dependency and product stores; two alternatives then call the same serve function. The fixture now checks the non-source-cut branch's original runtime and store nesting and verifies both actual serve alternatives independently. The SQL ordering oracle and its negative cases remain unchanged.
+
+The previously masked caller-refusal assertion also expected an obsolete message. It now checks the current structured refusal code. Initial full-suite rerun passed the three previously failing Ajv tests and the custody test; the typed refusal assertion was the only failure in that run. The new authored-raster fixture passed independently. The final exact two-file suite passed all 22 tests and 426 assertions in 145.89 seconds.

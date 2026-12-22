@@ -80,7 +80,7 @@ export function interpretUiNode(store: UiDocumentStore, context: UiInterpreterCo
  * handled entirely by `UiNodeView`'s own per-id subscription several levels down, never by
  * re-rendering from here.
  */
-export const InterpretedUiNode = memo(function InterpretedUiNode({ store, windowId, guestWindowId = windowId, windowUtilityId, readWindowUtility, readTool, localDocumentOwner = null, onAction, onIntent, requestContextMenu }: { readonly store: UiDocumentStore; readonly windowId?: string; readonly guestWindowId?: string; readonly windowUtilityId?: string | null; readonly readWindowUtility?: () => ActiveInputReadV1<string | null>; readonly readTool?: () => ActiveInputReadV1<string | null>; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null } & Pick<UiInterpreterContext, "onAction" | "onIntent" | "requestContextMenu">): ReactNode {
+export const InterpretedUiNode = memo(function InterpretedUiNode({ store, windowId, guestWindowId = windowId, windowUtilityId, readWindowUtility, readTool, localDocumentOwner = null, onAction, onIntent, requestContextMenu, queryDraft }: { readonly store: UiDocumentStore; readonly windowId?: string; readonly guestWindowId?: string; readonly windowUtilityId?: string | null; readonly readWindowUtility?: () => ActiveInputReadV1<string | null>; readonly readTool?: () => ActiveInputReadV1<string | null>; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null } & Pick<UiInterpreterContext, "onAction" | "onIntent" | "requestContextMenu" | "queryDraft">): ReactNode {
   const surfaceActions = usePluginSurfaceActions();
   const root = useUiDocumentRoot(store);
   const ownedAction = useCallback((action: ShellInputActionV1, lifecycle?: ActionDispatchLifecycleV1) => onAction(windowId === undefined ? action : inputActionWithWindowV1(action, windowId), lifecycle), [onAction, windowId]);
@@ -97,7 +97,7 @@ export const InterpretedUiNode = memo(function InterpretedUiNode({ store, window
   }, [onIntent, treeWindows, windowId]);
   if (root === null) return null;
   const windowUtility = windowId === undefined ? null : { surfaceId: String(store.getState().surface), utilityId: windowUtilityId, read: readWindowUtility, readTool };
-  return <LocalDocumentOwnerContext.Provider value={localDocumentOwner}><LocalDocumentWindowContext.Provider value={windowId ?? null}><GuestDocumentWindowContext.Provider value={guestWindowId ?? null}><WindowActiveUtilityContext.Provider value={windowUtility}><UiNodeView store={store} id={root} context={{ store, localDocumentOwner, onAction: ownedAction, onIntent: ownedIntent, requestContextMenu: requestContextMenu ?? surfaceActions }} /></WindowActiveUtilityContext.Provider></GuestDocumentWindowContext.Provider></LocalDocumentWindowContext.Provider></LocalDocumentOwnerContext.Provider>;
+  return <LocalDocumentOwnerContext.Provider value={localDocumentOwner}><LocalDocumentWindowContext.Provider value={windowId ?? null}><GuestDocumentWindowContext.Provider value={guestWindowId ?? null}><WindowActiveUtilityContext.Provider value={windowUtility}><UiNodeView store={store} id={root} context={{ store, localDocumentOwner, onAction: ownedAction, onIntent: ownedIntent, queryDraft, requestContextMenu: requestContextMenu ?? surfaceActions }} /></WindowActiveUtilityContext.Provider></GuestDocumentWindowContext.Provider></LocalDocumentWindowContext.Provider></LocalDocumentOwnerContext.Provider>;
 });
 //#endregion 🔖️UiInterpreter
 

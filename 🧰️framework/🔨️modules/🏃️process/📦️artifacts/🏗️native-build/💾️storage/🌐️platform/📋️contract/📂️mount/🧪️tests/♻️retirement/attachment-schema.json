@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "mapping",
+      "expected",
+      "failure"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "mapping": {
+        "enum": [
+          "none",
+          "orphan",
+          "residual"
+        ]
+      },
+      "expected": {
+        "type": "boolean"
+      },
+      "failure": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "id": "information-reference",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "=1+2",
+            "A2": "text",
+            "A3": "=1/0",
+            "A4": "=NOPE(1)",
+            "B1": "=ISFORMULA(A1)",
+            "B2": "=ISFORMULA(A2)",
+            "B3": "=ISFORMULA(A4)",
+            "B4": "=FORMULATEXT(A1)",
+            "B5": "=FORMULATEXT(A2)",
+            "B6": "=ISREF(A1:A3)",
+            "B7": "=ISREF(1/0)",
+            "B8": "=ISODD(-3.9)",
+            "B9": "=ISEVEN(\"2.1\")",
+            "B10": "=ISODD(TRUE)",
+            "B11": "=TYPE(A3)",
+            "B12": "=TYPE(A2)",
+            "B13": "=TYPE(TRUE)",
+            "B14": "=N(\"3\")",
+            "B15": "=N(TRUE)",
+            "B16": "=N(A3)",
+            "B17": "=ERROR.TYPE(A3)",
+            "B18": "=ERROR.TYPE(1)",
+            "B19": "=ERROR.TYPE(#N/A)",
+            "B20": "=FORMULATEXT(A4)"
+          }
+        }
+      ],
+      "expected": {
+        "S!B1": true,
+        "S!B2": false,
+        "S!B3": true,
+        "S!B4": "=1+2",
+        "S!B5": {
+          "error": "#N/A"
+        },
+        "S!B6": true,
+        "S!B7": false,
+        "S!B8": true,
+        "S!B9": true,
+        "S!B10": {
+          "error": "#VALUE!"
+        },
+        "S!B11": 16,
+        "S!B12": 2,
+        "S!B13": 4,
+        "S!B14": 0,
+        "S!B15": 1,
+        "S!B16": {
+          "error": "#DIV/0!"
+        },
+        "S!B17": 2,
+        "S!B18": {
+          "error": "#N/A"
+        },
+        "S!B19": 7,
+        "S!B20": "=NOPE(1)"
+      }
+    }
+  ]
+}

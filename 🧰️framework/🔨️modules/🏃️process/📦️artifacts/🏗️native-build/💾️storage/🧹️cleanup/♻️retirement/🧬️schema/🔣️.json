@@ -18,7 +18,7 @@
         "mountedVerificationMaximumChecks": 16,
         "censusAttempts": 6,
         "censusBackoffMilliseconds": 500,
-        "maximumDisposableAllocations": 1,
+        "maximumDisposableAllocations": 1, "maximumInactiveCapsuleEntries": 5,
         "fundedTerminalRelease": "after-charge-retirement"
       }
     },

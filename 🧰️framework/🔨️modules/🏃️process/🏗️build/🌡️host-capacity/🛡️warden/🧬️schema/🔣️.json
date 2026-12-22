@@ -623,12 +623,15 @@
         "../⌨️main/🟦️.ts",
         "../⏸️pause/🟦️.ts",
         "../📖️process/🟦️.ts",
+        "../../../../../📁️filesystem/🧾️observation/📋️record/🟦️.ts",
         "../⏸️pause/🧬️schema/🔣️.json",
         "../🪓️memory-safety/🟦️.ts",
         "../🚨️runaway/🟦️.ts",
         "../🌊️pressure/🟦️.ts",
         "../📸️pressure-checkpoint/🟦️.ts",
         "../📣️notice/🟦️.ts",
+        "../📓️alarms/🟦️.ts",
+        "../../../../📥️capture/📄️lines/🟦️.ts",
         "../🤝️recovery/🟦️.ts",
         "../../../../🔒️leases/📁️physical/🟦️.ts",
         "../🧬️schema/🔣️.json",
@@ -647,6 +650,7 @@
         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json",
         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts",
         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts",
+        "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🗂️directory-count/🟦️.ts",
         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/📬️relief/🟦️.ts",
         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json",
     "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts",
@@ -665,6 +669,9 @@
         "../../../../📖️texts/🟦️.ts",
         "../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts",
         "../../../../🔖️identity/🟦️.ts",
+        "../../../../🔖️identity/🐧️linux/🟦️.ts",
+        "../../../../🔖️identity/🧬️schema/🔣️.json",
+        "../../../../🔖️identity/🫀️pid-existence/🟦️.ts",
         "../../🎫️gate/📖️status/🟦️.ts",
         "../../../📜️run-record/🟦️.ts",
         "../../../../🪓️termination/🟦️.ts",
@@ -739,6 +746,8 @@
         "critical"
       ]
     },
+    "ClaimPublicationPolicy": {"const": {"maximumBytes": 4096}},
+    "StatePublicationPolicy": {"const": {"maximumBytes": 1048576}},
     "UncoveredPressure": {
       "description": "EN: The host pressure levels at which new heavy work waits while no fresh enforcing warden covers the host (no state, a stale or future state, or an observing warden): nobody sheds memory, so nobody may add to it. A calm host still bootstraps the first warden. DE: Die Druckstufen des Rechners, bei denen neue schwere Arbeit wartet, solange kein frischer durchsetzender Speicherwaechter den Rechner abdeckt (kein Zustand, ein veralteter oder zukuenftiger Zustand oder ein nur beobachtender Waechter): niemand gibt Speicher frei, also darf niemand mehr belegen. Ein ruhiger Rechner startet den ersten Waechter weiterhin.",
       "const": [
@@ -1643,7 +1652,7 @@
       "type": "object", "additionalProperties": false, "required": ["count", "megabytes", "relevant", "omitted"],
       "properties": {
         "count": {"type": "integer", "minimum": 0},
-        "megabytes": {"type": "integer", "minimum": 0},
+        "megabytes": {"type": "integer", "minimum": 0, "description": "Sum of the observed independent booking amounts. Borrowed nested leases remain in the row count but add no megabytes of their own. Retained grants use the Warden projection, which can include decay; this is not the host decision’s instantaneous effective charge."},
         "omitted": {"type": "integer", "minimum": 0},
         "relevant": {"type": "array", "maxItems": 32, "items": {"type": "object", "additionalProperties": false, "required": ["id", "pid", "reservedMegabytes"], "properties": {"id": {"type": "string", "maxLength": 256}, "pid": {"type": "integer", "minimum": 1}, "reservedMegabytes": {"type": "integer", "minimum": 0}, "startMs": {"type": "number", "minimum": 0}}}}
       }
@@ -2233,7 +2242,7 @@
             "count",
             "megabytes"
           ],
-          "description": "The live grants of the capacity gate the warden saw and the megabytes they reserve; the warden does not end while one is live.",
+          "description": "The live grant rows the Warden saw and the sum of their independent booking amounts. Nested leases count as rows but their ancestor already supplies their megabytes. Retained grants use the Warden projection, which can include decay; this is not the host decision’s instantaneous effective charge. The Warden does not end while a grant row is live.",
           "properties": {
             "count": {
               "type": "integer",
@@ -2466,6 +2475,7 @@
             "danger": "critical"
           },
           "triggerNone": "no trigger",
+          "uncovered": "[warden] {operation} waits: no fresh report from an enforcing memory guard (memory pressure: {pressure}).",
           "held": "[warden] {operation} waits: host memory is {level} ({trigger}); nothing heavy starts until it is calm (available {available} MB, swap in use {swap} MB, compressed {compressed} MB)",
           "status": "Memory guard: {level} ({mode}), {trigger}; available {available} of {total} MB, swap in use {swap} MB, compressed {compressed} MB, pressure {pressure}; suspended {suspended}, resumed {resumed}, cancelled {cancelled}",
           "statusOthers": "Memory guard: largest consumers it does not own: {others}",
@@ -2577,6 +2587,7 @@
             "danger": "kritisch"
           },
           "triggerNone": "kein Auslöser",
+          "uncovered": "[Wächter] {operation} wartet: Keine aktuelle Meldung eines eingreifenden Speicherwächters (Speicherdruck: {pressure}).",
           "held": "[Wächter] {operation} wartet: der Hostspeicher ist {level} ({trigger}); nichts Schweres startet, bis er wieder ruhig ist (verfügbar {available} MB, Swap belegt {swap} MB, komprimiert {compressed} MB)",
           "status": "Speicherwächter: {level} ({mode}), {trigger}; verfügbar {available} von {total} MB, Swap belegt {swap} MB, komprimiert {compressed} MB, Druck {pressure}; angehalten {suspended}, fortgesetzt {resumed}, abgebrochen {cancelled}",
           "statusOthers": "Speicherwächter: größte fremde Verbraucher: {others}",

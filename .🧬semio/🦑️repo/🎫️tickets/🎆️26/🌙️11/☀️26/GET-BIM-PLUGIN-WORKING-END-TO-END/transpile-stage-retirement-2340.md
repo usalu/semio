@@ -1,0 +1,5 @@
+# Transpile stage retirement
+
+The observed 5ba68de29afb4588ef6a010a73cb1b69c37934d09d6e909e85ab7e0ce587932e directory is a stageCacheV1 entry, containing three WASM cores, JS glue, declarations, interfaces and the schema-backed entry manifest. The main core is 203772132 logical bytes. The local stage owner validates the key and manifest, copies outputs to a fresh destination and rechecks file digests; a miss runs the actual producer and publishes by atomic rename.
+
+The public StageCacheV1 interface provides run and stats, not archive, targeted retire, externally issued reader custody or import from an external archive. Its local store explicitly ignores supersession; the existing shared-cache supersession description does not establish a local exact-entry retirement route. A verified outer copy can be evidence but does not confer authority to remove the source or restore the copy as an issued entry. No sanctioned archive-and-retire path was identified. No group, artifact or process was changed.

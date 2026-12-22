@@ -1,0 +1,4 @@
+[
+  {"name":"older monolithic cut","inputs":["owner.rs"]},
+  {"name":"newer split cut","inputs":["owner.rs","child.rs"]}
+]

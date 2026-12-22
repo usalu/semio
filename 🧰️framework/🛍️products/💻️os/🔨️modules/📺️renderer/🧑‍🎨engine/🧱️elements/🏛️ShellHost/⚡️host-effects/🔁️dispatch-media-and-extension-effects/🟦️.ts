@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
 import { SemioFaultError, resolveWindowActions, type Effect } from "@semio-tech/framework";
 import { DOCUMENT_LOADING_CODE_V1, dispatchAfterDocumentLoadV1 } from "../../⏳️document-load-gate/🟦️.ts";
+import { startedTypedOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { TIME_TRAVEL_VERBS } from "../../../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { makeEffectDispatchOne, ownedEffectInvocationV1, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
@@ -60,7 +61,16 @@ export async function applyRequestMediaFramesEffect({ loadedPlugins, isCurrentEf
   if (pluginEntry && source) {
     const task = core.documentTransferRef.current.trackDocumentTransfer(source.name, baseSession.pluginId);
     try {
-      const dispatchOne = makeEffectDispatchOne(pluginEntry, baseSession, applyDeferredResponse, () => isCurrentEffectOwner(effectOwner), resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null });
+      const current = () => isCurrentEffectOwner(effectOwner);
+      const applyMediaResponse: EffectInvocationSink = async (response, target) => {
+        await applyDeferredResponse(response, target);
+        const started = startedTypedOperationV1(response.output);
+        if (started === undefined) return;
+        const completion = await core.awaitOperationSettle(pluginEntry.handle, target.instanceId, started.operation);
+        if (completion?.fault) throw completion.fault;
+        if (completion === null && current()) throw new Error("Media callback completion could not be confirmed");
+      };
+      const dispatchOne = makeEffectDispatchOne(pluginEntry, baseSession, applyMediaResponse, current, resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null });
       const outcome = await runMediaFramesV1({ frameAction, doneAction, fallbackAction, sampleStride: sampleStride ?? 0, maxFrames: maxFrames ?? 0, maxLongEdgePx: maxLongEdgePx ?? 0, fpsHint: fpsHint ?? 0, args: args as Record<string, unknown> | undefined }, source, dispatchOne, baseSession.app, task.signal, task.progress);
       if (outcome === "cancelled") core.documentTransferRef.current.notifyDocumentTransfer("import-cancelled", source.name, "info");
     } finally {

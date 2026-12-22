@@ -1,0 +1,1 @@
+[{"name":"matching","fault":"none","accepted":true},{"name":"different pin bytes","fault":"bytes","accepted":false},{"name":"extra pin file","fault":"extra","accepted":false},{"name":"wrong publication owner","fault":"owner","accepted":false},{"name":"wrong pin owner","fault":"pin-owner","accepted":false},{"name":"missing published file","fault":"missing","accepted":false}]

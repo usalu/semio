@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 /** 🪶️ Removes DWARF custom sections and optionally core names while preserving executable code and data. @see https://github.com/bytecodealliance/jco */
 export function stripWasmDebugSectionsV1(bytes: Uint8Array, stripNames = false): Uint8Array {
@@ -45,4 +47,34 @@ export function wasmTranspileInputIdentityV1(raw: Uint8Array): { rawBytes: numbe
   const rawSha256 = createHash("sha256").update(raw).digest("hex");
   const strippedSha256 = stripped === raw ? rawSha256 : createHash("sha256").update(stripped).digest("hex");
   return { rawBytes: raw.byteLength, rawSha256, strippedSha256 };
+}
+
+/** 🧳️ Holds the unchanged input or a private debug-stripped file through the transpiler callback. */
+export async function withDebugStrippedTranspileInputV1<T>(artifact: string, scratchRoot: string, use: (path: string) => Promise<T>): Promise<T> {
+  const source = resolve(artifact);
+  const before = statSync(source, { bigint: true });
+  const checkSource = () => {
+    const now = statSync(source, { bigint: true });
+    if (now.dev !== before.dev || now.ino !== before.ino || now.size !== before.size || now.mtimeNs !== before.mtimeNs || now.ctimeNs !== before.ctimeNs) {
+      throw new Error("Wasm transpile input changed");
+    }
+  };
+  let scratch: string | undefined;
+  const stageInput = () => {
+    const raw = readFileSync(source);
+    const stripped = stripWasmDebugSectionsV1(raw);
+    checkSource();
+    if (stripped === raw) return source;
+    scratch = mkdtempSync(join(resolve(scratchRoot), ".transpile-"));
+    const input = join(scratch, "component.wasm");
+    writeFileSync(input, stripped, { flag: "wx" });
+    return input;
+  };
+  try {
+    const result = await use(stageInput());
+    if (!scratch) checkSource();
+    return result;
+  } finally {
+    if (scratch) rmSync(scratch, { recursive: true, force: true });
+  }
 }

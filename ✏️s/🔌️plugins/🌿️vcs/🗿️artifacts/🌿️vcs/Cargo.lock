@@ -3556,7 +3556,6 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
  "semio-os-channel-archive-ingress",
- "semio-os-channel-projection",
  "serde",
  "serde_json",
 ]
@@ -3583,10 +3582,6 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-os-channel-archive",
 ]
-
-[[package]]
-name = "semio-os-channel-projection"
-version = "0.1.0"
 
 [[package]]
 name = "semio-os-command"
@@ -9902,6 +9897,7 @@ dependencies = [
  "semio-s-artifact-stdio-xlsx-base-io",
  "semio-s-artifact-stdio-xlsx-base-model",
  "semio-s-artifact-stdio-xlsx-base-mutations",
+ "semio-s-artifact-stdio-xlsx-base-number-format",
  "semio-s-artifact-stdio-xlsx-base-reference-work",
  "semio-s-artifact-stdio-xlsx-base-store-preparation",
  "semio-s-artifact-stdio-xlsx-worksheet-pin",
@@ -9917,6 +9913,8 @@ version = "0.1.0"
 dependencies = [
  "semio-s-artifact-stdio-xlsx-base-model",
  "semio-s-artifact-stdio-xlsx-base-vocabulary",
+ "semio-s-artifact-stdio-xml",
+ "serde_json",
 ]
 
 [[package]]
@@ -10040,6 +10038,17 @@ dependencies = [
  "semio-s-artifact-stdio-xlsx-base-retained-relationship",
  "semio-s-artifact-stdio-xlsx-base-retained-remove",
  "semio-s-artifact-stdio-xlsx-base-retained-store",
+ "semio-s-artifact-stdio-xml",
+ "semio-s-artifact-stdio-zip",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-xlsx-base-number-format"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-stdio-xlsx-base-inferences",
+ "semio-s-artifact-stdio-xlsx-base-model",
  "semio-s-artifact-stdio-xml",
  "semio-s-artifact-stdio-zip",
  "semio-ui-locale",

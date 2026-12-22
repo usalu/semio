@@ -1,0 +1,7 @@
+# StdIO Feature Audit
+
+A read-only `tomllib` scan of all live StdIO Cargo manifests, collecting all target, build, normal and dev dependency declarations, found zero `dep:` references lacking any optional declaration (`20261221T025100706Z-42202-5t0ypg`). The two mesh manifests were being repaired concurrently, so this is a live observation rather than proof of the earlier failed cut. No Cargo compilation was run.
+
+A separate search of every StdIO Rust source found only two files using `cfg(feature = "dwg")` or `cfg(feature = "png")`: `🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🦀️.rs` and its `📤️export/🦀️.rs` sibling. Their owning Cargo manifests now declare the used features. Comparison with immutable cut `5d8eb54827f6` shows neither feature declared there; the live export declares `png = []` and a DWG feature selecting three optional dependencies, while import declares DWG selecting its three optional dependencies (`20261221T025137468Z-43546-ycf7cl`). This establishes feature declarations only, not behavioral correctness or all downstream call-site compatibility. Those owners remain with the concurrent repair agent.
+
+A framework-wide initial scan identified possible unrelated references, but it merged duplicate dependency sections incorrectly; it cannot establish Cargo errors and is not a basis for edits. No files outside this report were changed by this audit.

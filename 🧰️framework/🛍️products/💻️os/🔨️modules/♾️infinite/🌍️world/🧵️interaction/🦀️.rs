@@ -65,15 +65,35 @@ impl WorldAuthorityState {
 ///
 /// Bounded by the mesh registry's own capacity and id budget — an id that could never publish a mesh
 /// is not worth a ledger row, and the ledger never outgrows the table it indexes.
-pub fn declare_scene_mesh_source(session_state: &mut WorldSessionState, authority_state: &mut WorldAuthorityState, retirement_state: &mut WorldRetirementState, scene_state: &mut WorldSceneState, id: &str, url: Option<&str>, kind: Option<&str>) {
+pub fn declare_scene_mesh_source(session_state: &mut WorldSessionState, authority_state: &mut WorldAuthorityState, retirement_state: &mut WorldRetirementState, scene_state: &mut WorldSceneState, assets_state: &mut WorldAssetsState, id: &str, url: Option<String>, kind: Option<&str>) {
     if let Some(url) = url {
-        if id.len() > WORLD_DYNAMIC_ID_BYTE_CAPACITY || url.len() > WORLD_DYNAMIC_ID_BYTE_CAPACITY {
+        if id.len() > WORLD_DYNAMIC_ID_BYTE_CAPACITY || (!url.starts_with("data:") && url.len() > WORLD_DYNAMIC_ID_BYTE_CAPACITY) {
             return;
         }
         if scene_state.mesh_source_urls.len() >= WORLD_DYNAMIC_MESH_CAPACITY && !scene_state.mesh_source_urls.contains_key(id) {
             return;
         }
-        scene_state.mesh_source_urls.insert(id.to_owned(), url.to_owned());
+        let previous = scene_state.mesh_source_urls.get(id).cloned();
+        let (source, changed) = if url.starts_with("data:") {
+            let handle = format!("asset:inline:{id}");
+            match assets_state.asset_io.retain_inline_source(&handle, url) {
+                Ok(changed) => (handle, changed),
+                Err(_) => { session_state.snapshot_fault = Some(World3dSnapshotFault::Capacity); return; }
+            }
+        } else {
+            let changed = previous.as_deref() != Some(url.as_str());
+            (url, changed)
+        };
+        if changed || previous.as_deref() != Some(source.as_str()) {
+            if let Some(old) = previous.as_deref().filter(|old| *old != source.as_str()) {
+                assets_state.asset_io.forget_inline_source(old);
+                assets_state.pending_glb_urls.remove(old);
+            }
+            assets_state.pending_glb_urls.remove(&source);
+            assets_state.asset_url_misses.remove(&source);
+            if scene_state.meshes.contains_key(id) { let _ = retire_world_mesh(scene_state, id); }
+        }
+        scene_state.mesh_source_urls.insert(id.to_owned(), source);
         return;
     }
     if let Some(kind) = kind {

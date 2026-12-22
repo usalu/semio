@@ -125,10 +125,13 @@
         "fillOpacity": 1.0,
         "visibleLines": true,
         "hiddenLines": true,
+        "outlineLines": true,
         "visibleColor": "#000000",
         "hiddenColor": "#808080",
+        "outlineColor": "#0b7",
         "visibleWidth": 2.5,
         "hiddenWidth": 1.0,
+        "outlineWidth": 3.0,
         "lineEasing": 0.0,
         "mergeLines": true
       }

@@ -1,0 +1,10 @@
+{
+ "root": "/r",
+ "contents": {"a": "const a=1;\n", "b": "export const b=2;\n", "c": "{\"c\":3}\n", "d": "bad syntax {{\n", "e2": "const a=2;\n"},
+ "entries": [
+  {"entry": "door", "files": [["b.ts", "b", {}], ["a.ts", "a", {"./b.ts": "b.ts"}]], "held": []},
+  {"entry": "k1", "files": [["a.ts", "a", {}], ["c.json", "c", {}], ["b.ts", "b", {"x": "y", "a": "b"}]], "held": []},
+  {"entry": "k2", "files": [["a.ts", "a", {}]], "held": [["held.ts", "d", "a"]]}
+ ],
+ "next": {"entry": "k1", "files": [["a.ts", "e2", {}]]}
+}

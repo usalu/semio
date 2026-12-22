@@ -1,0 +1,9 @@
+# WASI Rust entry-point check
+
+Read-only scan of 2,309 Rust files under the Process plugin and OS plugin found no `from_paged_parent` reference. Current archive production callers use `new`, `new_paged`, or `transfer_command_step`; their observed argument counts match the live definitions. This is static evidence only, not a Rust typecheck or runtime proof.
+
+The literal include scan found two definite absent test-only inputs: `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.json` and `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🎟️typed-operation-slots/projection-birth.json`. These affect their tests, with no established production WASI impact. Other apparent missing path matches are string examples or nested test-module paths whose Rust path resolution was not established. No production source changed and no compiler was started.
+
+Scan runs: `20261220T162041381Z-76515-5pihj6`, `20261220T162050378Z-76626-abtyzd`, `20261220T162058202Z-76759-51g0jh`.
+
+Both files were missing from fleet peers m02, m21, and m04 and sampled local source cuts and lost sweep roots (runs `20261220T162125430Z-77085-sgwoui`, `20261220T162125730Z-77086-myxnsj`, `20261220T162125380Z-77084-ifzel5`, `20261220T162142681Z-77390-qxsb44`). A bounded search found no matching fixture names elsewhere in the OS plugin. The consumers provide field names but no authoritative complete fixture schema or values: cadence requires measured checkpoint and preview counts for the actual asynchronous job, and projection birth requires a meaningful custody/close budget. Thus the original test contracts cannot be recovered or independently validated from the available evidence without executing the relevant managed Rust tests; no guessed vectors were written.

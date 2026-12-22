@@ -5,7 +5,7 @@ use semio_framework_value::retained_clone::{OriginalEffectAuthority, OriginalEff
 use semio_framework_value::retirement::{RetirementCursor, RetirementStep};
 use semio_framework_value::{retirement::RetireOwned, OriginalRetirementFailure, DslValue, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ToValue, ValueError, ValueRefusalKind};
 use semio_framework_value_native_receiving_original::{NativeReceivingOriginal, StagedProjection};
-use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl, NativeReceivingEffect, NativeReceivingEffectPhase, NativeReceivingEffectPoll, NativeReceivingFailure, NativeReceive, OriginalReceivingPrimary};
+use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl, NativeReceivingEffect, NativeReceivingEffectPhase, NativeReceivingEffectPoll, NativeReceive};
 
 const TURN_UNITS: usize = 1024;
 
@@ -17,6 +17,7 @@ fn spent(resumable: bool, body: &NativeSnapshotBodyWallet, error: NativeSnapshot
 /// ⏸️ An unfunded effect suspends a resumable receive: its frame parks and the next turn funds it.
 fn unfunded_in(resumable: bool) -> NativeSnapshotFailure { if resumable { NativeSnapshotFailure::suspended() } else { unfunded() } }
 fn pending() -> NativeSnapshotFailure { ValueError::literal(ValueRefusalKind::WorkLimit, "presence receiving effect stayed pending on a synchronous recipient").into() }
+fn receiving_turn_progress(resumable:bool,work:u128,progress:RetainedCloneProgress)->Result<(),NativeSnapshotFailure>{if work==0&&progress==RetainedCloneProgress::default(){Err(unfunded_in(resumable))}else{Ok(())}}
 type EffectFrame = NativeReceivingEffect<ValueError>;
 fn effect_step<E: Into<NativeSnapshotFailure>>(native: &mut NativeDecodeControl<'_>, frame: &mut EffectFrame, work: &mut NativeSnapshotWork, body: &NativeSnapshotBodyWallet, resumable: bool, demand: RetirementDemand, operation: impl FnOnce(&mut NativeDecodeControl<'_>, &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<RetainedCloneStep, E>) -> Result<Option<RetainedCloneStep>, NativeSnapshotFailure> {
     admit_turn(body, demand).map_err(|error| spent(resumable, body, error.into()))?;
@@ -47,7 +48,6 @@ fn effect_poll<E: Into<NativeSnapshotFailure>>(native: &mut NativeDecodeControl<
 }
 
 /// 🧯️ A control-driven receiver failure keeps its complete native primary for the snapshot failure.
-fn primary_of(failure:NativeReceivingFailure)->OriginalReceivingPrimary{match failure{NativeReceivingFailure::Primary(primary)=>primary,NativeReceivingFailure::ValueEffect(effect)=>{let mut receiving=effect.receiving;receiving.allocation_refusal=effect.child;receiving.work_refusal=effect.work_refusal;receiving},NativeReceivingFailure::RetirementEffect(effect)=>{let mut receiving=effect.receiving;receiving.retirement_failure=effect.child;receiving.work_refusal=effect.work_refusal;receiving},NativeReceivingFailure::ReceivingEffect(effect)=>{let mut receiving=effect.receiving;receiving.work_refusal=effect.work_refusal;receiving}}}
 /// ♻️ Closes the receiver as the genuine producer invocation of its original action: its close start once, then its reply-shaped retirement cursor.
 struct ReceiverClose<P>(std::marker::PhantomData<P>);
 impl<P: NativeReceive<DslValue>> OriginalEffectProducer for ReceiverClose<P> {
@@ -98,7 +98,7 @@ pub fn decode_presence_json<P:semio_framework_value_native_owned::native_decodin
     let resumable=owner.is_resumable();
     let mut output=None;
     let turn=owner.receive::<Receiving<P>,P,NativeSnapshotFailure>(&mut output,&mut |slot,result,_marker,_failure,native,body:&mut NativeSnapshotBodyWallet|native_snapshot_turn(|work|{
-        if slot.is_none(){admit_inline::<Receiving<P>>(body)?;*slot=Some((JsonGrammarCursor::new(JsonMemberPolicy::Reject),None,None,None,None,EffectFrame::default(),None));record_inline::<Receiving<P>>(body)?;}
+        if slot.is_none(){admit_inline::<Receiving<P>>(body).map_err(|error|spent(resumable,body,error.into()))?;*slot=Some((JsonGrammarCursor::new(JsonMemberPolicy::Reject),None,None,None,None,EffectFrame::default(),None));record_inline::<Receiving<P>>(body)?;}
         let(cursor,tree,refusal,receiving,source,effects,staged)=slot.as_mut().ok_or_else(||ValueError::invariant("slot absent"))?;
         if tree.is_none()&&staged.is_none()&&source.is_none()&&receiving.is_none()&&result.is_none(){
             loop{
@@ -126,7 +126,7 @@ pub fn decode_presence_json<P:semio_framework_value_native_owned::native_decodin
             let witness=native.source_witness()?;let poll=native.scoped_maximum::<_,ValueError>(limit,|native|Ok(frame.advance(native,witness,logical_body,TURN_UNITS as u64,grant)))?;
             match poll{
                 RetainedWorkPoll::Pending{work:pending}=>{if pending==0{return Err(if resumable{NativeSnapshotFailure::suspended()}else{pending_refusal()})}work.take(RetainedWorkOutcome{result:Ok::<(),ValueError>(()),work:pending})?;},
-                RetainedWorkPoll::Complete(turn)=>match work.take(RetainedWorkOutcome{result:turn.result.map_err(|failure|NativeSnapshotFailure::from(primary_of(failure))),work:turn.work}){Ok(step)=>body.record_progress(step.progress())?,Err(failure)=>return Err(failure)},
+                RetainedWorkPoll::Complete(turn)=>{let performed=turn.work;let step=work.take(RetainedWorkOutcome{result:turn.result.map_err(|failure|NativeSnapshotFailure::from(failure)),work:performed})?;let progress=step.progress();body.record_progress(progress)?;receiving_turn_progress(resumable,performed,progress)?;},
             }
         }
         if result.is_none(){

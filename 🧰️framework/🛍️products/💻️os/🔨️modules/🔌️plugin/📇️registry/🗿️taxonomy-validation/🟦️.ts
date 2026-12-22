@@ -4,7 +4,6 @@ import { isDeepStrictEqual } from "node:util";
 import { discoverPackages, inspectRustModuleGraph, inspectRustModuleGraphFacts, isDiscoverySkipDirectory, schemaFacetFormatEntries } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
 import { findWorkspaceRoot } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { BundleScript } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { registrySchemaValidator } from "../✅️catalog-verification/🎯️native-selection/🟦️.ts";
 import { EXAMPLES_DIRNAME, EXAMPLE_ASSETS_DIRNAME, EXAMPLE_RUST_LEAF, EXAMPLE_TESTS_DIRNAME, EXAMPLE_TS_LEAF, FORBIDDEN_EXAMPLE_PLURAL_DIRS, PLUGIN_AREAS, RUST_LANG, TAXONOMY, isExampleSlugName, primaryFilenameForKind, requiredRegistryEntryV1 } from "../🔎️discovery/🟦️.ts";
 import type { PlaygroundEntry } from "../🎮️playground/📋️contract/🟦️.ts";
 import type { SemanticFacetPrimaryFileProjectionContract } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
@@ -489,7 +488,7 @@ export function validateTaxonomyTree(pluginRoot: string, pluginId: string): stri
 
   for (const { abs: surfaceAbs, label } of surfaceDirs) {
     const modesDir = join(surfaceAbs, TAXONOMY.modesDirName);
-    for (const mode of listDirs(modesDir)) {
+    for (const mode of listDirs(modesDir).filter((name) => name !== TAXONOMY.packagesDirName)) {
       for (const child of TAXONOMY_MODE_CHILDREN) {
         if (existsSync(join(modesDir, mode, child))) continue;
         findings.push(`${pluginId}: mode "${label}/${mode}" is missing required child "${child}"`);

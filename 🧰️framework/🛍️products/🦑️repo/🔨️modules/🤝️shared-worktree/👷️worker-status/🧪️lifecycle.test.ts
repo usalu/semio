@@ -4,11 +4,12 @@ import {appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileS
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {readTopologyV1} from "../🗺️topology/🟦️.ts";
-import {drainWorkerStatusV1, installWorkerStatusV1, pickWorkerStatusProgramV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, withWorkerStatusProgramV1, workerStatusClientDigestV1, workerStatusProgramsV1, workerStatusStateV1, type WorkerStatusPortsV1} from "./🍎️macos/🟦️.ts";
+import {drainWorkerStatusV1, installWorkerStatusV1, pickWorkerStatusProgramV1, renderWorkerStatusAgentV1, rollbackWorkerStatusV1, startWorkerStatusV1, stopWorkerStatusV1, withWorkerStatusProgramV1, workerStatusClientDigestV1, workerStatusHostReadyV1, workerStatusProgramsV1, workerStatusStateV1, type WorkerStatusPortsV1} from "./🍎️macos/🟦️.ts";
 import {workerStatusImplementationV1} from "./🟨️status.mjs";
+import hostCases from "./🧪️host-preflight.json" with {type: "json"};
 import cancellations from "./🧪️install-cancellation.json" with {type: "json"};
 
-type Fake = {ports: WorkerStatusPortsV1; calls: string[]; launchd: {loaded: boolean; running: boolean; startedAtMs: number}; options: {buildFails?: boolean; selfTestFails?: boolean; neverAnswers?: boolean; staleAnswers?: boolean; refused?: string[]; agentLog?: string}; dispose: () => void};
+type Fake = {ports: WorkerStatusPortsV1; calls: string[]; launchd: {loaded: boolean; running: boolean; startedAtMs: number}; options: {buildFails?: boolean; selfTestFails?: boolean; neverAnswers?: boolean; staleAnswers?: boolean; refused?: string[]; agentLog?: string; hostReady?: boolean}; dispose: () => void};
 
 const fake = (options: Fake["options"] = {}): Fake => {
   const root = mkdtempSync(join(tmpdir(), "worker-status-lifecycle-")), calls: string[] = [], launchd = {loaded: false, running: false, startedAtMs: 0};
@@ -34,7 +35,7 @@ const fake = (options: Fake["options"] = {}): Fake => {
     const out = spawnSync(command, [...args], {encoding: "utf8"});
     return {status: out.status ?? 1, stdout: out.stdout ?? "", stderr: out.stderr ?? ""};
   };
-  const ports: WorkerStatusPortsV1 = {uid: 501, user: "worker", home: join(root, "home"), directory: join(root, "home", "status"), run,
+  const ports: WorkerStatusPortsV1 = {uid: 501, user: "worker", home: join(root, "home"), directory: join(root, "home", "status"), run, hostExecutable: () => options.hostReady !== false,
     identity: async () => launchd.running && !options.neverAnswers ? {pid: 4242, startedAtMs: options.staleAnswers ? 0 : launchd.startedAtMs, implementation: workerStatusImplementationV1(), client: {state: "running", pid: 4343, restarts: 0}, draining: false} : undefined,
     drain: async () => {if (!launchd.running) return false; launchd.running = false; return true;},
     probe: async () => `${join(root, "home", "status", "status.sock")} probe failed: ENOENT`,
@@ -65,7 +66,7 @@ for (const fixture of cancellations) test(`an interrupted install offers no succ
     },
     sleep: async () => {
       actions.push("poll");
-      if (fixture.cancelAt === "during-silence") controller.abort(interrupted);
+      if (fixture.cancelAt === "during-silence") {controller.abort(interrupted); controller.signal.throwIfAborted();}
     },
     identity: async () => {
       const identity = await original.identity();
@@ -190,7 +191,7 @@ test("a client that fails to build or to prove itself changes nothing, and rollb
   }
 });
 
-const vectors = JSON.parse(readFileSync(join(import.meta.dir, "🧪️program.json"), "utf8")) as {pick: {name: string; statuses: Record<string, number>; expected: string | null}[]; replace: {plist: string; program: string; expected: string}[]};
+const vectors = JSON.parse(readFileSync(join(import.meta.dir, "🧪️program.json"), "utf8")) as {pick: {name: string; statuses: Record<string, number>; expected: string | null}[]; replace: {name: string; plist: string; program: string; link: string; expected: string}[]};
 
 test("the program of the agent is the first candidate that runs, by the shared vectors and an independent shell oracle", () => {
   const root = mkdtempSync(join(tmpdir(), "worker-status-program-"));
@@ -207,8 +208,8 @@ test("the program of the agent is the first candidate that runs, by the shared v
       if (row.expected === null) expect("error" in picked ? candidates.every(candidate => picked.error.includes(candidate)) : false).toBe(true);
     }
     for (const row of vectors.replace) {
-      expect(withWorkerStatusProgramV1(row.plist, row.program)).toBe(row.expected);
-      const other = spawnSync("python3", ["-I", "-c", "import re,sys\nplist,program=sys.argv[1:3]\nprint(re.sub(r'(<key>ProgramArguments</key><array><string>)[^<]*(</string>)',lambda m:m.group(1)+program.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')+m.group(2),plist,count=1),end='')", row.plist, row.program], {encoding: "utf8"});
+      expect(withWorkerStatusProgramV1(row.plist, row.program, row.link)).toBe(row.expected);
+      const other = spawnSync("python3", ["-I", "-c", "import re,sys\nplist,program,link=sys.argv[1:4]\ne=lambda s:s.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')\nprint(re.sub(r'(<key>ProgramArguments</key><array>)(.*?)(</array>)',lambda m:m.group(1)+m.group(2).replace('<string>'+e(link)+'</string>','<string>'+e(program)+'</string>',1)+m.group(3),plist,count=1,flags=re.S),end='')", row.plist, row.program, row.link], {encoding: "utf8"});
       if (other.error === undefined) expect(other.stdout).toBe(row.expected);
     }
   } finally {rmSync(root, {recursive: true, force: true});}
@@ -281,4 +282,36 @@ test("deferred launchd provisioning accepts the generation without polling for r
     expect(refused).toMatchObject({action: "failed", loaded: false, identity: null});
     expect(refused.notice.en).toContain("refused");
   } finally {machine.dispose();}
+});
+
+test("missing required host never touches the running service or previous rollback slot",async()=>{
+ const machine=fake();
+ try{
+  expect((await installWorkerStatusV1(machine.ports,plist("en"),"en")).action).toBe("installed");
+  const previous=join(machine.ports.directory,"previous");mkdirSync(previous,{recursive:true});writeFileSync(join(previous,"keep"),"untouched");
+  const before=readFileSync(target(machine.ports),"utf8"),calls=machine.calls.length;machine.options.hostReady=false;
+  const result=await installWorkerStatusV1(machine.ports,plist("de"),"de");
+  expect(result.action).toBe("failed");expect(result.notice.en).toContain("identity/📜️script.ts");
+  expect(machine.launchd.running).toBe(true);expect(readFileSync(target(machine.ports),"utf8")).toBe(before);
+  expect(readFileSync(join(previous,"keep"),"utf8")).toBe("untouched");expect(machine.calls.slice(calls)).not.toContain("launchctl bootout");
+ }finally{machine.dispose();}
+});
+
+test("the first rendered host must be executable",()=>{
+ for(const row of hostCases){
+  const paths:string[]=[];
+  expect(workerStatusHostReadyV1(row.plist,path=>{paths.push(path);return row.ready;}),row.name).toBe(row.allow);
+  if(row.name==="host-ready")expect(paths[0]).toContain("/Users/A & B/");
+ }
+});
+
+test("host readiness checks real file type and execute permissions",()=>{
+ const root=mkdtempSync(join(tmpdir(),"worker-status-host-"));
+ try{
+  const path=join(root,"SemioFleetHost.app","Contents","MacOS","SemioFleetHost"),agent=`<key>ProgramArguments</key><array><string>${path}</string></array>`;
+  expect(workerStatusHostReadyV1(agent)).toBe(false);
+  mkdirSync(dirname(path),{recursive:true});writeFileSync(path,"host");chmodSync(path,0o644);
+  expect(workerStatusHostReadyV1(agent)).toBe(false);
+  chmodSync(path,0o755);expect(workerStatusHostReadyV1(agent)).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

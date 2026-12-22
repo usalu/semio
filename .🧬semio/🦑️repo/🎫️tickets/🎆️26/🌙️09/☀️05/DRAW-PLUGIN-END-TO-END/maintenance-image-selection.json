@@ -1,0 +1,46 @@
+[
+  {
+    "platform": "darwin",
+    "registered": true,
+    "refused": false,
+    "events": [
+      "registered",
+      "adopt",
+      "body"
+    ],
+    "result": "/adopted"
+  },
+  {
+    "platform": "darwin",
+    "registered": false,
+    "refused": false,
+    "events": [
+      "registered",
+      "open",
+      "body",
+      "close"
+    ],
+    "result": "/rust"
+  },
+  {
+    "platform": "linux",
+    "registered": false,
+    "refused": false,
+    "events": [
+      "open",
+      "body",
+      "close"
+    ],
+    "result": "/rust"
+  },
+  {
+    "platform": "darwin",
+    "registered": true,
+    "refused": true,
+    "events": [
+      "registered",
+      "adopt"
+    ],
+    "result": null
+  }
+]

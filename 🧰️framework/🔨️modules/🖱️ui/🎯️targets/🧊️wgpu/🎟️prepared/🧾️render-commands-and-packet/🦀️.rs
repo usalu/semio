@@ -103,16 +103,21 @@ impl Default for PreparedRenderCommandPage {
 pub struct PreparedRenderCommandPages {
     directories: [Option<Box<PreparedRenderCommandDirectory>>; PREPARED_RENDER_COMMAND_DIRECTORIES],
     page_count: usize,
+    page_limit: usize,
     pub(super) len: usize,
 }
 
 impl Default for PreparedRenderCommandPages {
     fn default() -> Self {
-        Self { directories: std::array::from_fn(|_| None), page_count: 0, len: 0 }
+        Self::with_page_limit(PREPARED_RENDER_COMMAND_PAGES)
     }
 }
 
 impl PreparedRenderCommandPages {
+    pub(super) fn with_page_limit(page_limit: usize) -> Self {
+        Self { directories: std::array::from_fn(|_| None), page_count: 0, page_limit, len: 0 }
+    }
+
     pub(super) fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> {
         Ok(if self.len != 0 { 0 } else if self.page_count != 0 { size_of::<PreparedRenderCommandPage>() } else if self.directories.iter().any(Option::is_some) { size_of::<PreparedRenderCommandDirectory>() } else { 0 })
     }
@@ -127,7 +132,7 @@ impl PreparedRenderCommandPages {
     pub fn try_push(&mut self, command: PreparedRenderCommand) -> Result<(), PreparedRenderCommand> {
         let page = self.len / PREPARED_RENDER_COMMAND_PAGE_ITEMS;
         let scalar = self.len % PREPARED_RENDER_COMMAND_PAGE_ITEMS;
-        if page >= PREPARED_RENDER_COMMAND_PAGES {
+        if page >= self.page_limit {
             return Err(command);
         }
         let directory_index = page / PREPARED_RENDER_COMMAND_DIRECTORY_ITEMS;
@@ -229,6 +234,7 @@ pub struct PreparedRenderPacket {
 pub struct PreparedRasterKeepCursorV1 {
     pub(super) owner: u8,
     pub(super) draw: semio_ui_draw_contract::RasterKeepCursorV1,
+    upload: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -374,7 +380,16 @@ impl PreparedRenderPacket {
         let draw = match cursor.owner {
             0 => Some(&self.draw),
             1 => self.overlay.as_ref(),
-            _ => return PreparedRasterKeepStepV1::Complete,
+            _ => {
+                let Some(upload) = self.uploads.get(cursor.upload) else { return PreparedRasterKeepStepV1::Complete };
+                cursor.upload += 1;
+                return match upload {
+                    #[cfg(any(test, feature = "testkit"))]
+                    PreparedRenderUpload::Raster { key, .. } => PreparedRasterKeepStepV1::Key(key),
+                    PreparedRenderUpload::RasterPages { key, .. } | PreparedRenderUpload::SceneRaster { key, .. } => PreparedRasterKeepStepV1::Key(key),
+                    _ => PreparedRasterKeepStepV1::Pending,
+                };
+            }
         };
         let Some(draw) = draw else {
             cursor.owner += 1;

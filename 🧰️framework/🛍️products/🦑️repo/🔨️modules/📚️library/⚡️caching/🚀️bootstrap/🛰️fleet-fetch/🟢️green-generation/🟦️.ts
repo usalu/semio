@@ -14,6 +14,18 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 export const GREEN_GENERATION_POLICY_V1=schema.definitions.Policy.const;
 const policy=GREEN_GENERATION_POLICY_V1,texts=schema.definitions.Texts.const,reasons=schema.definitions.Reasons.const;
 
+/** 🎛️ The selection, healing, compatibility and refusal policy of one install source. */
+export function greenInstallSourcePolicyV1(source:string):Readonly<{select:boolean;heal:boolean;waive:boolean;refuse:boolean;replay:boolean}>{
+ return {select:source===policy.sourceGreen||source===policy.sourceGreenOnly||source===policy.sourceAdopt||source===policy.sourceHeal,heal:source===policy.sourceGreen||source===policy.sourceAdopt,waive:source===policy.sourceAdopt,refuse:source===policy.sourceAdopt||source===policy.sourceGreenOnly,replay:source!==policy.sourceGreenOnly};
+}
+
+/** 🚦️ Dispatches selection and optional healing before the authorized build fallback. */
+export async function runGreenInstallSourceV1<A extends Readonly<{state:string}>>(source:string,ports:Readonly<{adopt:()=>Promise<A>;heal:(adoption:A)=>Promise<A>;accept:(adoption:A)=>boolean|Promise<boolean>;build:()=>Promise<void>}>):Promise<void>{
+ const policy=greenInstallSourcePolicyV1(source);
+ if(policy.select){let adoption=await ports.adopt();if(adoption.state==="build"&&policy.heal)adoption=await ports.heal(adoption);if(await ports.accept(adoption))return;}
+ await ports.build();
+}
+
 /** 🧾️ What a successful install binds: the source cut, the host class, the toolchain, the generation, the digests of the payload, the smoke it passed and who published when. */
 export type GreenArtifactV1=Readonly<{name:string;sha256:string;bytes:number}>;
 export type GreenReceiptV1=Readonly<{version:1;triple:string;kind:"native-repo";name:string;sourceClosure:string;identity:string;toolchain:string;generation:string;binary:GreenArtifactV1;release:GreenArtifactV1;dispatcher?:GreenArtifactV1;smoke:Readonly<{help:boolean;toolDispatch:boolean}>;contracts:Readonly<Record<string,string>>;publishedAtMs:number;publisher:string;signature:Readonly<{origin:string;value:string}>}>;
@@ -70,8 +82,8 @@ export const GREEN_PREDICATES_V1=schema.definitions.PredicateOrder.const as read
 
 const greenStagesV1=(input:Readonly<{receipts:readonly GreenReceiptV1[];verified:ReadonlySet<string>;triple:string;installedBinary?:string;installedStale?:boolean;need?:GreenNeedV1;nowMs:number;waive?:readonly GreenPredicateV1[]}>):readonly (readonly [GreenPredicateV1,(row:GreenReceiptV1)=>boolean])[]=>{
  const need=input.need??{},floor=need.notBeforeMs??0,installedAt=input.installedStale===true&&input.installedBinary!==undefined?Math.max(0,...input.receipts.filter(row=>row.triple===input.triple&&row.binary.sha256===input.installedBinary&&greenReceiptVerifiedV1(row,input.verified)).map(row=>row.publishedAtMs)):0;
- const stages:readonly (readonly [GreenPredicateV1,(row:GreenReceiptV1)=>boolean])[]=[["none",row=>row.triple===input.triple],["notGreen",usable],["badSignature",row=>greenReceiptVerifiedV1(row,input.verified)],["tooOld",row=>input.nowMs-row.publishedAtMs<=policy.maximumAgeMilliseconds],["notAfter",row=>row.publishedAtMs>=floor],["incompatible",row=>need.contracts===undefined||Object.entries(need.contracts).every(([path,digest])=>row.contracts[path]===digest||need.accepts?.[path]?.includes(row.contracts[path]!)===true)],["noNewer",row=>input.installedStale!==true||(row.binary.sha256!==input.installedBinary&&row.publishedAtMs>installedAt)]];
- return stages.map(([name,keep])=>[name,input.waive?.includes(name)===true?()=>true:keep] as const);
+ const stages:readonly (readonly [GreenPredicateV1,(row:GreenReceiptV1)=>boolean])[]=[["none",row=>row.triple===input.triple],["notGreen",usable],["badSignature",row=>greenReceiptVerifiedV1(row,input.verified)],["tooOld",row=>input.nowMs-row.publishedAtMs<=policy.maximumAgeMilliseconds],["notAfter",row=>row.publishedAtMs>=floor],["incompatible",row=>need.contracts===undefined||Object.entries(need.contracts).every(([path,digest])=>row.contracts[path]===digest||input.waive?.includes("incompatible")!==true&&need.accepts?.[path]?.includes(row.contracts[path]!)===true)],["noNewer",row=>input.installedStale!==true||(row.binary.sha256!==input.installedBinary&&row.publishedAtMs>installedAt)]];
+ return stages.map(([name,keep])=>[name,name!=="incompatible"&&input.waive?.includes(name)===true?()=>true:keep] as const);
 };
 
 /** 🧾️ Why one green candidate was left out: the first predicate it failed (`predicate`, its text is `Predicates` of the schema) and, for `incompatible`, the contract files whose digest differs from the checkout's. */
@@ -84,7 +96,7 @@ export function greenExclusionsV1(input:Parameters<typeof greenSelectV1>[0]):rea
  for(const row of [...input.receipts].sort(newest)){
   const failed=stages.find(([,keep])=>!keep(row));
   if(failed===undefined)continue;
-  const paths=failed[0]==="incompatible"&&contracts!==undefined?Object.entries(contracts).filter(([path,digest])=>row.contracts[path]!==digest&&input.need?.accepts?.[path]?.includes(row.contracts[path]!)!==true).map(([path])=>path).sort():[];
+  const paths=failed[0]==="incompatible"&&contracts!==undefined?Object.entries(contracts).filter(([path,digest])=>row.contracts[path]!==digest&&(input.waive?.includes("incompatible")===true||input.need?.accepts?.[path]?.includes(row.contracts[path]!)!==true)).map(([path])=>path).sort():[];
   rows.push({generation:row.generation,binary:row.binary.sha256,publishedAtMs:row.publishedAtMs,publisher:row.publisher,predicate:failed[0],paths});
  }
  return Object.freeze(rows);

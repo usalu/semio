@@ -1,0 +1,38 @@
+[
+  {
+    "name": "every step succeeds",
+    "fails": null,
+    "cancels": null,
+    "ran": [
+      "reload",
+      "boot",
+      "openSpace",
+      "findDocument",
+      "openDocument",
+      "awaitMounted",
+      "awaitBound"
+    ],
+    "ok": true
+  },
+  {
+    "name": "a failed step stops the sequence",
+    "fails": "openSpace",
+    "cancels": null,
+    "ran": [
+      "reload",
+      "boot",
+      "openSpace"
+    ],
+    "ok": false
+  },
+  {
+    "name": "cancellation stops the sequence",
+    "fails": null,
+    "cancels": "boot",
+    "ran": [
+      "reload",
+      "boot"
+    ],
+    "ok": false
+  }
+]

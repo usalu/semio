@@ -1,1 +1,6 @@
-{"version":1,"cases":[{"stdout":["{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"semio-build-scheduler\"},\"executable\":\"/tmp/scheduler\"}","{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"library\"},\"executable\":null}"],"stderr":["compiling"],"executables":{"semio-build-scheduler":"/tmp/scheduler"},"overflow":false},{"stdout":["{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"tool\"},\"executable\":\"/one\"}","{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"tool\"},\"executable\":\"/two\"}"],"stderr":[],"executables":{"tool":"/one"},"overflow":true},{"stdout":["not json"],"stderr":[],"executables":{},"overflow":false}]}
+{
+  "stdout": ["{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"semio-build-scheduler\"},\"executable\":\"/owned/scheduler\"}", "not json"],
+  "stderr": ["warning: fixture"],
+  "executables": [["semio-build-scheduler", "/owned/scheduler"]],
+  "diagnostics": ["not json", "warning: fixture"]
+}

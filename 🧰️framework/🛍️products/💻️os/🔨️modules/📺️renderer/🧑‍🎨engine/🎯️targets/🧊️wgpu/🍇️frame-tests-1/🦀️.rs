@@ -8,7 +8,7 @@
 extern crate semio_os_kernel as store;
 use semio_framework_job::RetainedCloneGrant;
 use semio_os_kernel::os_directory::identity::Identity;
-use semio_renderer_wgpu_asset_decode::{GLB_OUTLINE_SCALE, GlbMatrix, GlbOutlineAccumulator};
+use semio_renderer_wgpu_asset_decode::{GlbMatrix, GlbOutlineAccumulator, glb_line_segment_count, glb_line_vertices};
 use semio_renderer_wgpu_canvas2d_host::begin;
 use semio_renderer_wgpu_frame_actions::{FrameActionOwners, FrameDeferredCursor, FrameDeferredWork, FrameInputActionStep, RuntimeDispatchCursor, RuntimeDispatchSource, transfer_frame_input_action};
 use semio_renderer_wgpu_frame_presentation::{APP_PRESENT_STALL_STEPS, AppPresentInputWait, AppPresentPhase, AppPresentProgress, AppPresentStallWatch, note_present_stall_signature};

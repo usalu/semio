@@ -44,20 +44,19 @@ fn decide_in(fixture: &Value, row: &Value, charges:bool) -> Value {
 fn decide(fixture: &Value, row: &Value) -> Value { decide_in(fixture,row,false) }
 
 #[test]
-fn charge_detail_identifies_a_prospective_lane_grant() {
+fn charge_detail_excludes_the_prospective_lane_grant() {
     let fixture:Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    let mut lanes=0;
     for row in fixture["cases"].as_array().unwrap() {
         let mut detailed=decide_in(&fixture,row,true);
         let charges=detailed.as_object_mut().unwrap().remove("grantCharges").unwrap();
         assert_eq!(detailed,decide(&fixture,row));
-        let admitted=ids(&detailed,true);
-        if !admitted.is_empty(){
-            let prospective=charges["rows"].as_array().unwrap().iter().filter(|row| row["basis"]=="light-lane").count();
-            assert!(prospective>0);
-            return;
-        }
+        lanes+=ids(&detailed,true).len();
+        let roots=row["grants"].as_array().unwrap().iter().filter(|grant|grant["nested"]!=true).count();
+        assert_eq!(charges["rows"].as_array().unwrap().len(),roots);
+        assert!(charges["rows"].as_array().unwrap().iter().all(|row|row["basis"]=="grant"));
     }
-    panic!("expected a light lane admission fixture");
+    assert!(lanes>0);
 }
 
 fn ids(evaluation: &Value, only_lane: bool) -> Vec<String> {

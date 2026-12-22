@@ -1,0 +1,7 @@
+# Array sorting, trimming and text splitting
+
+SORTBY uses stable, shared worksheet comparisons and validates that all sort keys share the row or column axis. TRIMRANGE applies independent leading/trailing trim modes, regards genuine blanks as empty, preserves error/text values, and returns #CALC! when enabled trimming removes the entire range; with both modes 0 it preserves the original rectangle. This all-empty policy is fixture-covered and follows the [published Excel behavior](https://dfwexcel.com/excel-trimrange-function/); [Microsoft documents the trim modes](https://support.microsoft.com/en-us/excel/functions/trimrange-function/).
+
+TEXTSPLIT accepts scalar or array delimiters, case-insensitive matching, row and column boundaries, ignored empty fields and error/custom padding. Literal matching is bounded by one million weighted scan units and the existing output-cell budget. Unicode matching uses lowercase comparison rather than locale-specific Excel collation.
+
+A standalone Rust test compiled and exercised the actual split core, including Unicode and work limits. Python checked four sort/split/trim results; LibreOffice agreed on 10/10 common cases. LibreOffice does not support TRIMRANGE and differs on an empty TEXTSPLIT delimiter, so those cases are excluded from its oracle; the fixture retains Excel behavior. Full integration tests are queued by the main worker; syntax parsing passed.

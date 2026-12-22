@@ -12,15 +12,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {defaultPlaygroundSourceCutArgumentsV1,sourceCutOptionV1} from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📸️cut-flag/🟦️.ts";
 
-import {rootDevPlaygroundRequestV1} from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📨️playground-request/🟦️.ts";
-
 const WORKSPACE_ROOT = dirname(fileURLToPath(import.meta.url));
-
-/** 🎟️ Holds the root reservation before a fresh React source-cut birth and through its dispatch. */
-export function withRootPlaygroundBirthCapacityV1<T>(argv:readonly string[],environment:NodeJS.ProcessEnv,guard:(body:(admitted:Readonly<Record<string,string>>)=>Promise<T>)=>Promise<T>,body:(admitted:Readonly<Record<string,string>>,guarded:boolean)=>Promise<T>):Promise<T>{
- const request=rootDevPlaygroundRequestV1(argv);
- return environment[SCRIPT_PROCESS_INVOCATION_ENV]===undefined&&request?.renderer==="react"&&request.sourceCut===true&&!request.serveExisting?guard(admitted=>body(admitted,true)):body({},false);
-}
 
 //#region 🔖️Dispatch
 const registry = rootCommandRegistryV1();
@@ -30,15 +22,64 @@ const router = registerRootCommandsV1(new ScriptRouter(WORKSPACE_ROOT, WORKSPACE
   dev: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🛠️dev/🟦️.ts")).DevScript,
   verify: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/✅️verify/🌳️root/🟦️.ts")).RootVerifyScript,
   test: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🧪️test/🚦️root/🟦️.ts")).RootTestScript,
+  components: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🚀️release/🟦️.ts")).ComponentsScript,
   bench: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🧪️test/🟦️.ts")).BenchScript,
 }, async (command, segments, invocation) => {
   if (command.id === "dev" && sourceCutOptionV1(segments.at(-1))) {
-    const {admitRootReceivedPlaygroundDependenciesV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
-    if (admitRootReceivedPlaygroundDependenciesV1(invocation)) return;
+    const {admitRootReceivedPlaygroundDependenciesV1,admitRootBoundPlaygroundDependenciesV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
+    if (admitRootReceivedPlaygroundDependenciesV1(invocation) || await admitRootBoundPlaygroundDependenciesV1(WORKSPACE_ROOT,["dev",...segments],invocation)) return;
   }
   await provision(command, segments, invocation);
 });
 //#endregion 🔖️Dispatch
+
+/** 🧷️ Issues only the verified origin's exact playground capability for its held code root. */
+async function heldPlaygroundCapabilitiesV1(origin:string,codeRoot:string,args:readonly string[],environment:NodeJS.ProcessEnv){
+ const {rootCommandFreshCapabilitiesV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
+ return {...await rootCommandFreshCapabilitiesV1(origin,args,environment),codeRoot};
+}
+
+/** 🎟️ Starts a verified held-runtime parent under ordinary root capacity and Original. */
+async function runHeldPlaygroundParentV1(args:readonly string[],bootstrap:typeof import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🌱️bootstrap/🟦️.ts")):Promise<void>{
+ if(process.env[SCRIPT_PROCESS_INVOCATION_ENV]!==undefined)throw Error("Fresh held playground invocation required");
+ const stop=new AbortController(),{onTerminationV1}=await import("./🧰️framework/🔨️modules/⚙️runtime/🏁️main/🟦️.ts");
+ const release=onTerminationV1(signal=>{process.exitCode=signal==="SIGHUP"?129:signal==="SIGTERM"?143:130;stop.abort(new Error("Held playground interrupted: "+signal));});
+ try{await bootstrap.withHeldRuntimePlaygroundBootstrapV1(WORKSPACE_ROOT,args,stop.signal,async(token,facts)=>{
+  const [{runRootCommandWithRestartV1,runWorkspaceScriptMain},{withRootCommandCapacityV1,BUILD_HOST_CAPACITY_POLICY_V1},{residentBuildReservationV1,residentRootReservationV1},{hostCapacityDirectoryV1,readHostEstimateStoreV1},{createIssuedResourceControlV1,withScriptInvocationSignalV1}]=await Promise.all([
+   import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧭️entrypoints/🟦️.ts"),
+   import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts"),
+   import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts"),
+   import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts"),
+   import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),
+  ]);
+  const estimates=readHostEstimateStoreV1(hostCapacityDirectoryV1(process.env)),megabytes=residentRootReservationV1(args,BUILD_HOST_CAPACITY_POLICY_V1,estimates,Date.now());
+  const outcome=await runRootCommandWithRestartV1(()=>withRootCommandCapacityV1("root:"+args.slice(0,3).join(" "),(environment,pending)=>runWorkspaceScriptMain(router,{
+   argv:args,capacityEnvironment:environment,capacityPending:pending,retryFreshBuild:true,
+   freshCapabilities:()=>heldPlaygroundCapabilitiesV1(facts.origin,facts.executionRoot,args,process.env),
+   withReceivedInvocation:invocation=>withScriptInvocationSignalV1(invocation,stop.signal,actual=>bootstrap.withHeldRuntimeBootstrapInvocationV1(token,actual,()=>bootstrap.withHeldRuntimeBoundCloneV1(actual,createIssuedResourceControlV1(actual,"dev:playground:runtime-overlay",0),facts.executionRoot,facts.origin,args))),
+  }),{signal:stop.signal,retainReservation:residentBuildReservationV1(args),...megabytes===undefined?{}:{megabytes}}));
+  if(outcome.status!=="completed")process.exitCode=outcome.code;
+ });}catch(error){if(!Object.is(error,stop.signal.reason))throw error;}finally{release();}
+}
+
+/** 🪟️ Runs the verified bound clone as the prepared playground parent under a fresh scoped Original. */
+async function runHeldPlaygroundBoundV1(args:readonly string[],bootstrap:typeof import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🌱️bootstrap/🟦️.ts"),token:import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🌱️bootstrap/🟦️.ts").HeldRuntimeBootstrapV1,origin:string,signal:AbortSignal):Promise<void>{
+ const environment={...process.env},wire=process.env[SCRIPT_PROCESS_INVOCATION_ENV];
+ delete process.env[SCRIPT_PROCESS_INVOCATION_ENV];
+ try{
+  const [{runRootCommandWithRestartV1,runWorkspaceScriptMain},{withScriptInvocationSignalV1}]=await Promise.all([
+   import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧭️entrypoints/🟦️.ts"),
+   import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),
+  ]);
+  const capacityEnvironment=Object.fromEntries(Object.entries(environment).filter((entry):entry is [string,string]=>entry[0]!==SCRIPT_PROCESS_INVOCATION_ENV&&typeof entry[1]==="string"));
+  const outcome=await runRootCommandWithRestartV1(()=>runWorkspaceScriptMain(router,{
+   argv:args,capacityEnvironment,retryFreshBuild:true,
+   freshCapabilities:()=>heldPlaygroundCapabilitiesV1(origin,WORKSPACE_ROOT,args,process.env),
+   withReceivedInvocation:(invocation,dispatch)=>withScriptInvocationSignalV1(invocation,signal,actual=>bootstrap.withHeldRuntimeBootstrapInvocationV1(token,actual,()=>dispatch(actual))),
+  }),{environment});
+  if(outcome.status!=="completed")process.exitCode=outcome.code;
+ }finally{if(wire!==undefined)process.env[SCRIPT_PROCESS_INVOCATION_ENV]=wire;}
+}
 
 /** ⚖️ The Wave 4 app-plugin consistency lint the policy runner loads from this script (`repo ./📜️script.ts policy`). */
 export const policy = async (_l: TechnologyLinter): Promise<BreachRecord[]> => {
@@ -60,6 +101,13 @@ if (import.meta.main) {
           await receiveHeldMcpModelV1(WORKSPACE_ROOT,args[1]!,digest,signal,bindingDigest,parent,birth);
         }));
       } finally { birth.emitDestroy(); }
+    } else if (bootstrap.heldRuntimePlaygroundEntryV1(args, false, true) === "bound") {
+      const {AsyncResource} = await import("node:async_hooks"), birth = new AsyncResource("held-playground-child");
+      try {
+        await bootstrap.receiveHeldRuntimeFrameV1((digest, signal, bindingDigest) => receiveScriptProcessInvocation(process.env, parent =>
+          bootstrap.withHeldBoundRuntimePlaygroundV1(WORKSPACE_ROOT,args,digest,signal,bindingDigest,parent,(token,facts) =>
+            birth.runInAsyncScope(() => runHeldPlaygroundBoundV1(args,bootstrap,token,facts.origin,signal)))));
+      } finally { birth.emitDestroy(); }
     } else {
       const { AsyncResource } = await import("node:async_hooks");
       const birth = new AsyncResource("held-exec-child");
@@ -78,6 +126,7 @@ if (import.meta.main) {
   const args = defaultPlaygroundSourceCutArgumentsV1(rawArgs);
   const help = args[0] === "repo" || args[0] === "policy" ? undefined : rootCommandHelpV1(registry, args, process.env);
   if (help !== undefined) console.log(help);
+  else if (bootstrap.heldRuntimePlaygroundRequestV1(args) && bootstrap.heldRuntimePlaygroundEntryV1(args,(await import("node:fs")).existsSync(new URL(".snapshot.json",import.meta.url)),false)==="parent") await runHeldPlaygroundParentV1(args,bootstrap);
   else if (args[0] === "repo") {
     const { runBuildCliV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️build/📜️script/🟦️.ts");
     const { existsSync } = await import("node:fs");
@@ -91,7 +140,7 @@ if (import.meta.main) {
     try {
     const { dispatchPolicyArgv, runRootCommandWithRestartV1, runWorkspaceScriptMain } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧭️entrypoints/🟦️.ts");
     if (!(await dispatchPolicyArgv(args, import.meta.url))) {
-      const {prepareRootPlaygroundBirthV1,rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
+      const {prepareRootPlaygroundBirthV1,rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1,rootPlaygroundDefersCapacityV1,rootDevMcpBuildRequestV1,rootDevMcpModelBuildRequestV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
       const { withLazyRootCommandCapacityV1, withRootCommandCapacityV1, BUILD_HOST_CAPACITY_POLICY_V1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
       const { residentServerV1, residentBuildReservationV1, residentServiceReservationV1, residentRootReservationV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
       const { hostCapacityDirectoryV1, readHostEstimateStoreV1 } = await import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts");
@@ -102,12 +151,8 @@ if (import.meta.main) {
         : undefined;
       const rootMegabytes = matrixMegabytes ?? residentRootReservationV1(args, BUILD_HOST_CAPACITY_POLICY_V1, estimates, now);
       const outcome = await runRootCommandWithRestartV1(async () => {
-        const label = "root:" + args.slice(0, 3).join(" ");
-        const reservation = { ...early ? {signal:early.signal} : {}, retainReservation: residentBuildReservationV1(args), ...serviceMegabytes !== undefined ? { service: true, megabytes: serviceMegabytes } : rootMegabytes !== undefined ? { megabytes: rootMegabytes } : {} };
-        return withRootPlaygroundBirthCapacityV1(args,process.env,body=>withRootCommandCapacityV1(label,admitted=>body(admitted),reservation),async (birthCapacity,birthGuarded)=>{
         early?.signal.throwIfAborted();
-        const birthEnvironment = {...process.env,...birthCapacity};
-        const prepared = await prepareRootPlaygroundBirthV1(args, birthEnvironment, () => rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,birthEnvironment));
+        const prepared = await prepareRootPlaygroundBirthV1(args, process.env, () => rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,process.env));
         early?.signal.throwIfAborted();
         type Options = NonNullable<Parameters<typeof runWorkspaceScriptMain>[1]>;
         const dispatch = async (capacityEnvironment: Readonly<Record<string, string>>, capacityPending: Options["capacityPending"], serviceCapacity?: Options["serviceCapacity"]) => {
@@ -128,10 +173,10 @@ if (import.meta.main) {
           }
           return run(args);
         };
-        if (birthGuarded) return dispatch(birthCapacity, undefined);
-        if (args[0] === "dev" && args[1] === "playground" && args[3] === "react") return withLazyRootCommandCapacityV1(label, dispatch, reservation);
+        const label = "root:" + args.slice(0, 3).join(" ");
+        const reservation = { ...early ? {signal:early.signal} : {}, retainReservation: residentBuildReservationV1(args), ...serviceMegabytes !== undefined ? { service: true, megabytes: serviceMegabytes } : rootMegabytes !== undefined ? { megabytes: rootMegabytes } : {} };
+        if (rootPlaygroundDefersCapacityV1(args) || rootDevMcpBuildRequestV1(args) || rootDevMcpModelBuildRequestV1(args)!==null) return withLazyRootCommandCapacityV1(label, dispatch, reservation);
         return withRootCommandCapacityV1(label, dispatch, { ...reservation, background: residentServerV1(args) });
-        });
       });
       if (outcome.status !== "completed") process.exitCode = outcome.code;
     }

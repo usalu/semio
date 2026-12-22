@@ -1,35 +1,29 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { dashboardCatalogEnvironmentV1 } from "../🟦️.ts";
-import rows from "./catalog.json" with { type: "json" };
+import { retainedCatalogRootFromDataV1 } from "../../../../../🎛️commands/🛠️dev/🎮️playground/🗂️catalog/🟦️.ts";
+import fixture from "../../../../../../🎛️dashboard/🧱️invocation-catalog/🧪️tests/🔬️unit/workspace-playgrounds.json" with { type: "json" };
 
-for (const row of rows) test(row.name, async () => {
-  const root = mkdtempSync(join(tmpdir(), "dashboard-catalog-"));
+test("the dashboard and playground tools select the same authored owner projection", () => {
+  const provider = fixture.providers[0]!;
+  const makePorts = (outputRoot: string) => {
+    const publication = JSON.stringify({ ...fixture.publication, outputRoot });
+    const files = new Map([
+      [provider.sourcePath, ""],
+      [provider.sourcePath.replace("🟦️.ts", "🔣️.json"), publication],
+      [outputRoot + "/📣️publication.json", publication],
+    ]);
+    return {
+      kind: (path: string) => files.has(path) ? "file" : path === provider.ownerRoot ? "directory" : null,
+      readText: (path: string) => files.get(path)!,
+    };
+  };
   const db = new Database(":memory:");
   try {
-    const catalog = join(root, "published");
-    const provider = { ownerRoot: "app", sourcePath: "app/catalog/🟦️.ts", consumerRoots: ["app"] };
-    if (row.registry) writeFileSync(join(root, "📋️build-owners.json"), JSON.stringify({
-      version: 1,
-      owners: [{ name: "app", root: "app", manifest: "app/📋️project.json", packages: [] }],
-      catalogProviders: row.provider ? [provider] : [],
-    }));
-    const environment = row.configured === null ? { KEEP: "yes" } : { KEEP: "yes", SEMIO_PLUGIN_CATALOG: row.configured };
-    let resolved = false;
-    const result = await dashboardCatalogEnvironmentV1(root, environment, async workspace => {
-      expect(workspace).toBe(root);
-      resolved = true;
-      return catalog;
-    });
-    const oracle = db.query("SELECT coalesce(?1, CASE WHEN ?2 AND ?3 THEN ?4 END) AS catalog").get(row.configured, Number(row.registry), Number(row.provider), catalog) as { catalog: string | null };
-    expect(result.SEMIO_PLUGIN_CATALOG ?? null).toBe(oracle.catalog);
-    expect(resolved).toBe(row.resolved);
-    expect(result.KEEP).toBe("yes");
-  } finally {
-    db.close();
-    rmSync(root, { recursive: true, force: true });
-  }
+    const withinOwner = db.query("SELECT CASE WHEN substr(?1, 1, length(?2) + 1) = ?2 || '/' THEN ?1 ELSE NULL END AS path");
+    for (const candidate of [fixture.publication.outputRoot, fixture.foreignOutput]) {
+      const expected = withinOwner.get(candidate, fixture.publication.ownerRoot) as { path: string | null };
+      if (expected.path === null) expect(() => retainedCatalogRootFromDataV1(fixture.providers, makePorts(candidate))).toThrow();
+      else expect(retainedCatalogRootFromDataV1(fixture.providers, makePorts(candidate))).toBe(expected.path);
+    }
+  } finally { db.close(); }
 });

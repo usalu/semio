@@ -1,0 +1,11 @@
+# Native Startup Pressure Checkpoint and Handover Repair
+
+Native task startup encountered a missing `createPressureCheckpointsV2` export after the storage owner repair. The Warden loop already passes its current observation and process census to that export. The Warden schema already defines the version 2 checkpoint, exact grant association fields, bounded ownership links and resident memory categories.
+
+The restored V2 publisher uses the existing bounded slot writer and transition scheduler. The projection limits subjects, grants, links, depth and serialized bytes under the authored policy. Associations require the same sampled process birth and verified ancestry. The separate memory aggregation totals known resident working sets by category and reports missing measurements and overflow. The Windows sampler projects working sets separately from private admission charge and forwards the sampled birth when its process provider supplies it.
+
+The original V2 memory test reproduced the missing export in `20261220T153258355Z-73814-1my9db`. All six memory cases passed in `20261220T153524416Z-76122-x9rh3r`. The original pressure scheduling suite passed three tests and 33 assertions in `20261220T153404472Z-74991-wjxnzl`. Nine ancestry and ownership tests passed with 73 assertions in `20261220T153539796Z-76343-trczos`, including the real Darwin and Windows checkpoint tick harness.
+
+The next startup error came from the Warden handover consumer importing undeclared `OwnerClaim`, `Arm` and `Armed` definitions. The wire catalog now declares the closed claim, readiness, release and acknowledgement frames used on the private IPC channel. Tests exercise exact successor identity, receipt ordering, source and birth changes, cancellation and competing locks. The mounted red run `20261220T153448176Z-75618-08yia2` reproduced the error. Both suites passed 17 tests and 127 assertions in `20261220T153514677Z-75970-j1k8i7`.
+
+The live root script and Warden loop imported together in `20261220T153540242Z-76364-mp7nva`. A separate missing `sealedExactSourceV1` export was observed in live CLI promotion, which fell back to the stored implementation. The signed acceptance and dedicated MCP smoke were resubmitted in `20261220T153609995Z-76984-t1l7yj` and `20261220T153609983Z-76985-zv1vqy`.

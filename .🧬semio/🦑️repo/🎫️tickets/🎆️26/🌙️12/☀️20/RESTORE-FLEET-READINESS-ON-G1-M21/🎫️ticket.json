@@ -1,0 +1,21 @@
+{
+  "title": "Restore fleet readiness on g1-m21",
+  "emoji": "🎫",
+  "status": "open",
+  "description": "Join g1-m21 safely, preserving local and remote work, and verify fleet readiness.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2852"
+  },
+  "goal": "🎯repobinary",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-20 21:04:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "cb12bded8d0083ad14dce89b9628eaa74f723e46",
+      "prompt": "Join g1-m21 safely, preserving local and remote work, and verify fleet readiness."
+    }
+  ]
+}

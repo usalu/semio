@@ -1,0 +1,178 @@
+[
+  {
+    "mutation": "valid",
+    "accepted": true,
+    "proof": {
+      "original": true,
+      "scope": true,
+      "generation": true,
+      "members": true,
+      "slots": true,
+      "bindings": true,
+      "unique": true,
+      "resolver": true,
+      "receipt": true,
+      "closed": true
+    }
+  },
+  {
+    "mutation": "foreign",
+    "accepted": false,
+    "proof": {
+      "original": false,
+      "scope": true,
+      "generation": true,
+      "members": true,
+      "slots": true,
+      "bindings": true,
+      "unique": true,
+      "resolver": true,
+      "receipt": true,
+      "closed": true
+    }
+  },
+  {
+    "mutation": "scope",
+    "accepted": false,
+    "proof": {
+      "original": true,
+      "scope": false,
+      "generation": true,
+      "members": true,
+      "slots": true,
+      "bindings": true,
+      "unique": true,
+      "resolver": true,
+      "receipt": true,
+      "closed": true
+    }
+  },
+  {
+    "mutation": "generation",
+    "accepted": false,
+    "proof": {
+      "original": true,
+      "scope": true,
+      "generation": false,
+      "members": true,
+      "slots": true,
+      "bindings": true,
+      "unique": true,
+      "resolver": true,
+      "receipt": true,
+      "closed": true
+    }
+  },
+  {
+    "mutation": "member",
+    "accepted": false,
+    "proof": {
+      "original": true,
+      "scope": true,
+      "generation": true,
+      "members": false,
+      "slots": true,
+      "bindings": true,
+      "unique": true,
+      "resolver": true,
+      "receipt": true,
+      "closed": true
+    }
+  },
+  {
+    "mutation": "slot",
+    "accepted": false,
+    "proof": {
+      "original": true,
+      "scope": true,
+      "generation": true,
+      "members": true,
+      "slots": false,
+      "bindings": true,
+      "unique": true,
+      "resolver": true,
+      "receipt": true,
+      "closed": true
+    }
+  },
+  {
+    "mutation": "binding",
+    "accepted": false,
+    "proof": {
+      "original": true,
+      "scope": true,
+      "generation": true,
+      "members": true,
+      "slots": true,
+      "bindings": false,
+      "unique": true,
+      "resolver": true,
+      "receipt": true,
+      "closed": true
+    }
+  },
+  {
+    "mutation": "duplicate",
+    "accepted": false,
+    "proof": {
+      "original": true,
+      "scope": true,
+      "generation": true,
+      "members": true,
+      "slots": true,
+      "bindings": true,
+      "unique": false,
+      "resolver": true,
+      "receipt": true,
+      "closed": true
+    }
+  },
+  {
+    "mutation": "resolver",
+    "accepted": false,
+    "proof": {
+      "original": true,
+      "scope": true,
+      "generation": true,
+      "members": true,
+      "slots": true,
+      "bindings": true,
+      "unique": true,
+      "resolver": false,
+      "receipt": true,
+      "closed": true
+    }
+  },
+  {
+    "mutation": "missing",
+    "accepted": false,
+    "proof": {
+      "original": true,
+      "scope": true,
+      "generation": true,
+      "members": true,
+      "slots": true,
+      "bindings": true,
+      "unique": true,
+      "resolver": true,
+      "receipt": false,
+      "closed": true
+    }
+  },
+  {
+    "mutation": "unknown",
+    "accepted": false,
+    "proof": {
+      "original": true,
+      "scope": true,
+      "generation": true,
+      "members": true,
+      "slots": true,
+      "bindings": true,
+      "unique": true,
+      "resolver": true,
+      "receipt": true,
+      "closed": false
+    }
+  }
+]

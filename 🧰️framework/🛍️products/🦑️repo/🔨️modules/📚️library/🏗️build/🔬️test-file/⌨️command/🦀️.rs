@@ -148,6 +148,10 @@ fn metadata(workspace: &Workspace, path: &str, cancelled: &dyn Fn() -> bool) -> 
     }
 }
 
+fn go_manifest_present(workspace:&Workspace,path:&str,cancelled:&dyn Fn()->bool)->Option<bool>{
+    workspace.observe_optional_file_facts(path,MAXIMUM_METADATA,cancelled).ok().map(|facts|facts.is_some())
+}
+
 fn cargo_directory(workspace: &Workspace, path: &str, cancelled: &dyn Fn() -> bool) -> Option<Vec<(String, bool)>> {
     if cancelled() { return None; }
     if matches!(workspace.observe_optional_bytes(path, 0, cancelled, &mut |_| {}), Ok(false)) { return Some(Vec::new()); }
@@ -450,7 +454,15 @@ fn empty_run(bail: bool, json: bool, language: &str) -> Option<String> {
     serde_json::to_string_pretty(&RunResult { version: 1, status: "passed", seconds: 0, bail, counts: Counts::default(), files: [] }).ok()
 }
 
-fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->bool,notices:&mut Vec<String>) -> Option<Outcome> {
+fn below_table_root<'a>(file:&'a str,root:&str)->Option<&'a str>{
+    file.strip_prefix(root)?.strip_prefix('/')
+}
+
+fn read_suite_table(root:&str,files:&[String],whole_selection:bool)->bool{
+    whole_selection||files.iter().any(|file|below_table_root(file,root).is_some())
+}
+
+fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->bool,notices:&mut Vec<String>,on_table:&mut dyn FnMut(&str)) -> Option<Outcome> {
     let options=arguments(args)?;
     let workspace=Workspace::new(root).ok()?;
     for (file,wanted) in [("🧬️schema/🔣️.json",DOCUMENT_SCHEMA),("📖️texts/🔣️.json",TEXT_SOURCE)] {
@@ -475,7 +487,7 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
     let oracle_extensions = oracle["extensions"].as_array()?;
     let is_oracle = |file: &str| oracle_extensions.iter().any(|ext| ext.as_str().is_some_and(|suffix| file.ends_with(suffix)));
     let table_path = |file: &str| table_policies.iter().filter_map(|row| row["root"].as_str())
-        .any(|root| file.strip_prefix(root).is_some_and(|tail| tail.starts_with('/')));
+        .any(|root| below_table_root(file,root).is_some());
     let bun = POLICY["runners"].as_array()?.iter().find(|row| row["id"] == "bun-test")?;
     let tests = POLICY["affected"]["testDirectory"].as_str()?;
     if !options.affected && explicit.iter().any(|file| {
@@ -485,8 +497,12 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
     if metadata(&workspace,SUITE_SCHEMA_PATH,cancelled)?? != SUITE_SCHEMA { return None; }
     let mut tables = Vec::new();
     for row in table_policies.iter() {
-        let table = read_table(&workspace, row["table"].as_str()?, cancelled)?;
-        tables.push((row["root"].as_str()?, row, table));
+        let table_root=row["root"].as_str()?;
+        if !read_suite_table(table_root,&explicit,options.affected||options.subtree){continue;}
+        let path=row["table"].as_str()?;
+        let table=read_table(&workspace,path,cancelled)?;
+        on_table(path);
+        tables.push((table_root,row,table));
     }
     let files = if options.subtree {
         match subtree::select(root, cwd, options.files[0], &workspace, &tables, cancelled) {
@@ -522,6 +538,7 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
     let mut declared_files = HashSet::new();
     let mut suite_planner = suites::Planner::new(root, &workspace, cancelled);
     let mut cargo_evidence = runner::workspace::Evidence::default();
+    let mut go_manifests=runner::GoManifestObservations::default();
     let mut output = Plan { version: 1, files: Vec::new() };
     for file in files {
         if cancelled() { return Some(Outcome::Cancelled); }
@@ -553,7 +570,7 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
             }
         }
         if let Some((owner, table, module)) = tables.iter().find_map(|(root, id, table)| {
-            file.strip_prefix(*root)?.strip_prefix('/').map(|module| (*id, table, module))
+            below_table_root(&file,root).map(|module| (*id, table, module))
         }) {
             match table_ownership(table, module) {
                 TableOwnership::Helper => {
@@ -604,14 +621,15 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
             continue;
         }
         let unresolved = |reason| text(language, reason, &[("file", &file)]);
-        let mut read=|name:&str|metadata(&workspace,name,cancelled);
         let (mode,runner,preparation,selection)=if file.ends_with(".go"){
-            let Some(selection)=runner::go(&file,POLICY["native"]["go"]["manifest"].as_str()?,&mut read)? else {refuse_file(unresolved("runner.go-module")); continue;};
+            let mut observe=|path:&str|go_manifest_present(&workspace,path,cancelled);
+            let Some(selection)=go_manifests.select(&file,POLICY["native"]["go"]["manifest"].as_str()?,&mut observe,cancelled)? else {refuse_file(unresolved("runner.go-module")); continue;};
             ("go","go-test",None,selection)
         }else if file.ends_with(".rs"){
+            let mut read=|name:&str|metadata(&workspace,name,cancelled);
             let rules=&POLICY["native"]["cargo"];
             if rules["uncompiled"].as_array()?.iter().any(|path|path==&file) {refuse_file(unresolved("runner.cargo-uncompiled")); continue;}
-            let selection = match runner::cargo(&file,rules,&mut read,&|path| fs::symlink_metadata(root.join(path)).is_err_and(|e| e.kind()==std::io::ErrorKind::NotFound),cancelled) {
+            let selection = match runner::cargo(&file,rules,&mut cargo_evidence,&mut read,&|path| fs::symlink_metadata(root.join(path)).is_err_and(|e| e.kind()==std::io::ErrorKind::NotFound),cancelled) {
                 Some(Some(selection)) => selection,
                 Some(None) => { refuse_file(unresolved("runner.cargo-manifest")); continue; }
                 None => match cargo_evidence.select(&file,rules,&mut read,&mut |path| cargo_directory(&workspace,path,cancelled),cancelled)? {
@@ -643,8 +661,12 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
 
 /// 🤲️ Plans when the live policy, suite contracts and native runner selection can all be proven in-process.
 pub fn direct_plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->bool)->Option<Outcome>{
+    direct_plan_with_table_reads(root,cwd,args,language,cancelled,&mut |_|{})
+}
+
+fn direct_plan_with_table_reads(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->bool,on_table:&mut dyn FnMut(&str))->Option<Outcome>{
     let mut notices = Vec::new();
-    let result = plan(root,cwd,args,language,cancelled,&mut notices);
+    let result = plan(root,cwd,args,language,cancelled,&mut notices,on_table);
     if cancelled() { return Some(Outcome::Cancelled); }
     if result.is_none() && arguments(args).is_some_and(|options| options.is_ok_and(|options| options.subtree)) {
         return Some(Outcome::Refused(text(language, "subtree.unavailable", &[])));

@@ -326,17 +326,25 @@ impl<A: ArtifactApp> PendingLatestWinsCommand<A> {
         else{begun(cx,d,|effect|self.metadata_retirement.begin_granted(&mut self.context_view,effect))?;}
         Ok(false)
     }
-    pub fn metadata_close_demands(&self)->Result<RetirementDemand,ValueError>{if !self.context_metadata_is_empty(){return self.context_metadata_close_demands()}if !self.metadata_retirement.is_empty(){return self.metadata_retirement.demands(self.original_body)}if self.original_context.is_some(){return self.metadata_retirement.next_owner_demands::<semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobContext<A>>(true,&None,self.original_body)}if self.sealed_context.is_some(){return self.metadata_retirement.next_owner_demands::<semio_plugin_decl_app::ArtifactOwnedContextHandle<A>>(true,&None,self.original_body)}if self.original_read_authority.is_some(){return self.metadata_retirement.next_owner_demands::<semio_plugin_decl_original_read::DocumentOriginalReadAuthority>(true,&None,self.original_body)}if self.original_read_wake.is_some(){return self.metadata_retirement.next_owner_demands::<semio_plugin_decl_original_read::DocumentOriginalReadWake>(true,&None,self.original_body)}if self.meta.is_some(){return self.metadata_retirement.next_owner_demands::<ActionMeta>(true,&None,self.original_body)}if let Some(caller)=self.original_caller.as_ref(){return Ok(caller.retirement_demands())}Ok(Default::default())}
-    pub fn close_metadata(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-        self.validate_original(cx)?;if !self.context_metadata_is_empty(){self.close_context_metadata(cx)?;return Ok(false)}
-        if self.meta.is_none()&&self.original_read_wake.is_none()&&self.original_read_authority.is_none()&&self.original_context.is_none()&&self.sealed_context.is_none()&&self.metadata_retirement.is_empty(){if let Some(caller)=self.original_caller.as_mut(){caller.close_step(cx.original_source_parent()?,cx)?;if caller.terminal_is_empty(){self.original_caller.take();}return Ok(false)}return unbuilt(cx,&mut self.construction)}
-        let d=self.metadata_close_demands()?;let body=self.original_body;
+    /// 🛂️ Whether every original context, read and view authority the pending command borrowed from its original metadata has been retired; the metadata and caller owners themselves transfer to the mounted publication.
+    pub fn authorities_are_empty(&self)->bool{self.context_metadata_is_empty()&&self.original_read_wake.is_none()&&self.original_read_authority.is_none()&&self.original_context.is_none()&&self.sealed_context.is_none()&&self.metadata_retirement.is_empty()}
+    pub fn authority_close_demands(&self)->Result<RetirementDemand,ValueError>{if !self.context_metadata_is_empty(){return self.context_metadata_close_demands()}if !self.metadata_retirement.is_empty(){return self.metadata_retirement.demands(self.original_body)}if self.original_context.is_some(){return self.metadata_retirement.next_owner_demands::<semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobContext<A>>(true,&None,self.original_body)}if self.sealed_context.is_some(){return self.metadata_retirement.next_owner_demands::<semio_plugin_decl_app::ArtifactOwnedContextHandle<A>>(true,&None,self.original_body)}if self.original_read_authority.is_some(){return self.metadata_retirement.next_owner_demands::<semio_plugin_decl_original_read::DocumentOriginalReadAuthority>(true,&None,self.original_body)}if self.original_read_wake.is_some(){return self.metadata_retirement.next_owner_demands::<semio_plugin_decl_original_read::DocumentOriginalReadWake>(true,&None,self.original_body)}Ok(Default::default())}
+    pub fn close_authorities(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        self.validate_original(cx)?;if self.authorities_are_empty(){return Ok(true)}
+        if !self.context_metadata_is_empty(){self.close_context_metadata(cx)?;return Ok(false)}
+        let d=self.authority_close_demands()?;let body=self.original_body;
         if !self.metadata_retirement.is_empty(){retired_poll(cx,d,|effect|self.metadata_retirement.step_granted(body,effect))?;}
         else if self.original_context.is_some(){begun(cx,d,|effect|self.metadata_retirement.begin_granted(&mut self.original_context,effect))?;}
         else if self.sealed_context.is_some(){begun(cx,d,|effect|self.metadata_retirement.begin_granted(&mut self.sealed_context,effect))?;}
         else if self.original_read_authority.is_some(){begun(cx,d,|effect|self.metadata_retirement.begin_granted(&mut self.original_read_authority,effect))?;}
         else if self.original_read_wake.is_some(){begun(cx,d,|effect|self.metadata_retirement.begin_granted(&mut self.original_read_wake,effect))?;}
-        else if self.meta.is_some(){begun(cx,d,|effect|self.metadata_retirement.begin_granted(&mut self.meta,effect))?;}
+        Ok(false)
+    }
+    pub fn metadata_close_demands(&self)->Result<RetirementDemand,ValueError>{if !self.authorities_are_empty(){return self.authority_close_demands()}if self.meta.is_some(){return self.metadata_retirement.next_owner_demands::<ActionMeta>(true,&None,self.original_body)}if let Some(caller)=self.original_caller.as_ref(){return Ok(caller.retirement_demands())}Ok(Default::default())}
+    pub fn close_metadata(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        self.validate_original(cx)?;if !self.authorities_are_empty(){self.close_authorities(cx)?;return Ok(false)}
+        if self.meta.is_none(){if let Some(caller)=self.original_caller.as_mut(){caller.close_step(cx.original_source_parent()?,cx)?;if caller.terminal_is_empty(){self.original_caller.take();}return Ok(false)}return unbuilt(cx,&mut self.construction)}
+        let d=self.metadata_close_demands()?;begun(cx,d,|effect|self.metadata_retirement.begin_granted(&mut self.meta,effect))?;
         Ok(false)
     }
     pub fn metadata_is_empty(&self)->bool{self.context_metadata_is_empty()&&self.meta.is_none()&&self.original_read_wake.is_none()&&self.original_read_authority.is_none()&&self.original_context.is_none()&&self.sealed_context.is_none()&&self.metadata_retirement.is_empty()&&self.original_caller.is_none()&&self.construction.terminal_is_empty()}

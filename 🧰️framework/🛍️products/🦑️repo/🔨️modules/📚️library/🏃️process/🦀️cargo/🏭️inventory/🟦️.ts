@@ -34,7 +34,7 @@ export async function runRepositoryMutationBridgeV1(workspace:string,manifest:st
  const result=await captureNativeCargoWordsV1(["cargo","--store=shared","--configuration="+mode,"--",...args],dirname(path),{...process.env,SEMIO_BUILD_MODE:mode},{limits:{maximumBytes:16777216,maximumLines:65536},signal:phaseControl.signal,maximumMilliseconds:request.collector?.maximumMilliseconds??0});
  checkResourceLeaseControl(phaseControl);
  if(result.stderr)await deliver("stderr",result.stderr,phaseControl);
- if(result.status!==0||result.signal!==null)throw Error("Production mutation bridge failed: "+JSON.stringify({status:result.status,signal:result.signal}));
+ if(result.status!==0||result.signal!==null){if(result.stdout)await deliver("stderr",result.stdout,phaseControl);throw Error("Production mutation bridge failed: "+JSON.stringify({status:result.status,signal:result.signal}));}
  const inventory:unknown=JSON.parse(result.stdout);validateRepositoryMutationInventoryV1(inventory,request);
  await deliver("stdout",result.stdout,phaseControl);
 }

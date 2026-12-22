@@ -1,0 +1,7 @@
+# Sealed f23 guest and stage headroom, 03:47 UTC
+
+The active `wXUJ1VF/r/provenance/cargo-unit-provenance-release-cd748154c08292a91d92f138c2025127.json` is Cargo provenance v1 with cwd `/Users/ueli/.l/3f08/c/f23dd7c8314c`, status 0 and cancelled false. Its single `semio_hub_bim_component` wasm artifact records SHA-256 `2aded7c671bb8ac7fbf19b873ef09777346b50e810a23c2805f2108c88992aa2` for both original and staged file. At 03:47:26 independent direct hashes of those two recorded files matched the receipt. This proves neither browser publication nor acceptance.
+
+At 03:47:32 the active owner reported it was waiting on `repo:compiler-writer:headroom`, requiring 4.00 GiB and observing 3.99 GiB. Statfs on the exact compiler mount `/Users/ueli/.l/3f08/x/p-16c1dec9/m` reported 4,290,170,880 bytes available: 4,796,416 bytes short of 4,294,967,296 bytes. The parent owner was running its ordinary cache scan/retry, and the log showed 1/1 component staged with one stage running. The owner can change requirements or free space between samples.
+
+At 03:47:40 only the active browser lane `p2ab775` and shared memo `d` remained under `u/l`; no independently eligible idle compiler lane was established. Existing older component-run units ledgers are evidence, and no authority for their selective retirement was established by this check. Do not remove staged wasm, its original, receipts, old run evidence or memo manually. The canonical collector’s rechecks remain authoritative. No mutation, collection, launch or process action was performed.

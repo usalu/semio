@@ -1,0 +1,74 @@
+[
+  {
+    "priority": false,
+    "beyond": false,
+    "broker": "wait",
+    "reason": "final"
+  },
+  {
+    "priority": false,
+    "beyond": false,
+    "broker": "admit",
+    "reason": "final"
+  },
+  {
+    "priority": false,
+    "beyond": false,
+    "broker": "unknown",
+    "reason": "final"
+  },
+  {
+    "priority": false,
+    "beyond": true,
+    "broker": "wait",
+    "reason": "final-beyond-host"
+  },
+  {
+    "priority": false,
+    "beyond": true,
+    "broker": "admit",
+    "reason": "final"
+  },
+  {
+    "priority": false,
+    "beyond": true,
+    "broker": "unknown",
+    "reason": "final"
+  },
+  {
+    "priority": true,
+    "beyond": false,
+    "broker": "wait",
+    "reason": "final"
+  },
+  {
+    "priority": true,
+    "beyond": false,
+    "broker": "admit",
+    "reason": "final"
+  },
+  {
+    "priority": true,
+    "beyond": false,
+    "broker": "unknown",
+    "reason": "final"
+  },
+  {
+    "priority": true,
+    "beyond": true,
+    "broker": "wait",
+    "reason": "final-beyond-host"
+  },
+  {
+    "priority": true,
+    "beyond": true,
+    "broker": "admit",
+    "reason": "final"
+  },
+  {
+    "priority": true,
+    "beyond": true,
+    "broker": "unknown",
+    "reason": "final"
+  }
+]

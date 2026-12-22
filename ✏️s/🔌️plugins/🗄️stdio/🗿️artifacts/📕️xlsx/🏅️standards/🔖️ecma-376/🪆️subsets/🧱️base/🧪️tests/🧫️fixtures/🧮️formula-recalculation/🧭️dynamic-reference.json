@@ -1,0 +1,72 @@
+{
+  "cases": [
+    {
+      "id": "dynamic-references",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": 1,
+            "B1": 5,
+            "A2": 2,
+            "B2": 7,
+            "C1": "=SUM(OFFSET(A1,0,0,2,2))",
+            "C2": "=OFFSET(A1,1,1)",
+            "C3": "=ROWS(OFFSET(A1,0,0,2,2))",
+            "C4": "=SUM(INDIRECT(\"A1:B2\"))",
+            "C5": "=INDIRECT(\"'Other'!A1\")",
+            "C6": "=OFFSET(A1,-1,0)",
+            "C7": "=INDIRECT(\"Missing!A1\")",
+            "C8": "=INDIRECT(\"XFE1\")",
+            "C9": "=SUM(OFFSET(A1,0,0,0,1))",
+            "C10": "=INDIRECT(\"A\"&2)",
+            "C11": "=INDIRECT(\"R1C1\",FALSE)",
+            "C12": "=INDIRECT(\"R[-10]C[-1]\",FALSE)",
+            "C13": "=SUM(INDIRECT(\"R1C1:R2C2\",FALSE))",
+            "C14": "=INDIRECT(\"'Other'!R1C1\",FALSE)",
+            "C15": "=INDIRECT(\"R0C1\",FALSE)",
+            "C16": "=INDIRECT(\"R1C[1]\",FALSE)",
+            "C17": "=INDIRECT(\"R[-17]C1\",FALSE)"
+          }
+        },
+        {
+          "name": "Other",
+          "cells": {
+            "A1": 9
+          }
+        }
+      ],
+      "expected": {
+        "S!C1": 15,
+        "S!C2": 7,
+        "S!C3": 2,
+        "S!C4": 15,
+        "S!C5": 9,
+        "S!C6": {
+          "error": "#REF!"
+        },
+        "S!C7": {
+          "error": "#REF!"
+        },
+        "S!C8": {
+          "error": "#REF!"
+        },
+        "S!C9": {
+          "error": "#REF!"
+        },
+        "S!C10": 2,
+        "S!C11": 1,
+        "S!C12": 7,
+        "S!C13": 15,
+        "S!C14": 9,
+        "S!C15": {
+          "error": "#REF!"
+        },
+        "S!C16": 0,
+        "S!C17": {
+          "error": "#REF!"
+        }
+      }
+    }
+  ]
+}

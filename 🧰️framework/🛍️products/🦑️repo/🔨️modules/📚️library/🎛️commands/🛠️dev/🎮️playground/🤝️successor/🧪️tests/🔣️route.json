@@ -1,6 +1,73 @@
 [
- {"argv":["dev","playground","stdio-pdf-1-7","react","prototype","--serve-existing","--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"cold":true},
- {"argv":["dev","playground","stdio-pdf-1-7","react","prototype","--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"cold":false},
- {"argv":["dev","playground","stdio-pdf-1-7","react","release","--serve-existing","--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"cold":false},
- {"argv":["dev","playground","stdio-pdf-1-7","react","prototype","--serve-existing","--source-cut"],"cold":false}
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-pdf-1-7",
+      "react",
+      "prototype",
+      "--serve-existing",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "cold": true
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-pdf-1-7",
+      "react",
+      "prototype",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "cold": false
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-pdf-1-7",
+      "react",
+      "release",
+      "--serve-existing",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "cold": false
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-pdf-1-7",
+      "react",
+      "prototype",
+      "--serve-existing",
+      "--source-cut"
+    ],
+    "cold": false
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "generation2d",
+      "react",
+      "prototype",
+      "--serve-existing",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "cold": true
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "generation3d",
+      "react",
+      "prototype",
+      "--serve-existing",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "cold": true
+  }
 ]

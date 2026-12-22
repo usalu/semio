@@ -19,19 +19,31 @@ const release = process.argv.includes('--release')
 const surface = process.argv.includes('--surface')
 const inventoryOnly = process.argv.includes('--inventory-only')
 const noteHistory = process.argv.includes('--note-history')
+const noteExport = process.argv.includes('--note-export')
 const note = Boolean(modelEnvironment) || process.argv.includes('--note')
+function noteTimeoutMs(name, fallback, minimum) {
+ const raw=process.env[name]
+ if(raw===undefined) return fallback
+ assert.ok(/^[0-9]+$/.test(raw),`${name} must be an integer in milliseconds`)
+ const value=Number(raw)
+ assert.ok(Number.isSafeInteger(value) && value>=minimum && value<=2_147_483_647,`${name} is out of range`)
+ return value
+}
+const noteRpcTimeout = noteTimeoutMs('SEMIO_SDK_NOTE_RPC_TIMEOUT_MS',240000,1)
+const noteModelRetry = noteTimeoutMs('SEMIO_SDK_NOTE_MODEL_RETRY_MS',120000,0)
 const startupTimeout = Number(process.env.SEMIO_SDK_LAUNCHER_TIMEOUT_MS || 0)
 const expectedDigest = process.env.SEMIO_SDK_EXPECTED_DIGEST
 const previousDigest = process.env.SEMIO_SDK_PREVIOUS_DIGEST
 const waitForPublication = expectedDigest || previousDigest
 assert(Number.isSafeInteger(startupTimeout) && startupTimeout >= 0 && startupTimeout <= 2_147_483_647)
 assert(!release || configured, '--release requires --configured')
+assert(!noteExport || configured && process.argv.includes('--note') && !inventoryOnly, '--note-export requires --configured and --note without --inventory-only')
 assert(!noteHistory || configured && note && !inventoryOnly, '--note-history requires --configured and --note')
 assert(!(expectedDigest && previousDigest), 'Choose one publication digest check')
 assert(!waitForPublication || configured && !process.env.SEMIO_OS_MCP_BIN && /^[a-f0-9]{64}$/.test(waitForPublication), 'A publication digest requires the configured gateway without a binary override')
 const ref = {artifactId:note?'sdk-note':fixture.artifactId}
 const seed = note?{kind:'note.document'}:{kind:fixture.kind,initial:fixture.initial}
-const rpcOptions = note?{timeout:240000}:undefined
+const rpcOptions = note?{timeout:noteRpcTimeout}:undefined
 
 function verifySnapshot(snapshot) {
  const {content,provenance}=snapshot.untrusted
@@ -39,6 +51,20 @@ function verifySnapshot(snapshot) {
  const spr=Buffer.from(content.sprBase64,'base64')
  assert.equal(provenance.revision.contentSha256,createHash('sha256').update(pack).update(spr).digest('hex'))
  return content
+}
+
+function verifyNoteExport(exported) {
+ assert.equal(exported.artifactId,ref.artifactId)
+ assert.equal(exported.pluginId,'note')
+ assert.ok(typeof exported.format === 'string' && exported.format.length > 0)
+ assert.ok(typeof exported.jobHandle === 'string' && exported.jobHandle.length > 0)
+ const {content,provenance}=exported.untrusted
+ assert.equal(typeof content.contentBase64,'string')
+ const bytes=Buffer.from(content.contentBase64,'base64')
+ assert.ok(bytes.length > 0)
+ assert.equal(bytes.toString('base64'),content.contentBase64)
+ assert.equal(exported.contentBytes,bytes.length)
+ assert.equal(provenance.revision.contentSha256,createHash('sha256').update(bytes).digest('hex'))
 }
 
 async function readHistory(client) {
@@ -55,15 +81,23 @@ async function verifyNoteHistory(client,call) {
   target:{artifactRef:ref.artifactId,pluginId:'note',appId:'s.note.note@1/*#editor'},
   input:{}
  })
+ console.log('Prepared the Note setGridVisible action')
  const applied = await call('action_invoke',{preparedActionHandle:prepared.preparedHandle,expectedRevision:prepared.expectedRevision})
  const after = await readHistory(client)
- assert.equal(after.length,before.length+1)
- assert.ok(before.every(id=>after.includes(id)))
+ const edits = applied.postconditions.filter(condition=>condition.startsWith('edit:'))
+ assert.equal(edits.length,1)
+ const editId = edits[0].slice('edit:'.length)
+ assert.ok(editId && !before.includes(editId))
+ assert.equal(after.filter(id=>id===editId).length,1)
+ assert.deepEqual(after.filter(id=>id!==editId),before)
  assert.ok(applied.undoToken)
+ console.log('Applied the Note action and verified edit ID',editId)
  await call('history_undo',{undoToken:applied.undoToken})
  assert.deepEqual(await readHistory(client),before)
+ console.log('Undid the Note edit and verified the original history')
  await call('history_redo',{undoToken:applied.undoToken})
  assert.deepEqual(await readHistory(client),after)
+ console.log('Redid the Note edit and verified the applied history')
  return after
 }
 
@@ -155,14 +189,15 @@ for(const write of inventoryOnly ? [false] : [true,false]){
   console.log(JSON.stringify({tools:toolNames}))
   if(inventoryOnly) continue
   const call=async(name,args=ref)=>{
-   const retryUntil=note && name==='artifact_create' ? Date.now()+120000 : 0
+   const retryUntil=note && name==='artifact_create' ? Date.now()+noteModelRetry : 0
    let answer
    while(true){
     answer=await client.callTool({name,arguments:args},undefined,rpcOptions)
     if(!answer.isError || Date.now()>=retryUntil) break
     const error=answer.structuredContent
     if(error?.retryable!==true || error.details?.cause!=='model-missing') break
-    await delay(5000)
+    await delay(Math.min(5000,Math.max(0,retryUntil-Date.now())))
+    if(Date.now()>=retryUntil) break
    }
    assert.ok(!answer.isError,JSON.stringify(answer))
    console.log(name)
@@ -188,6 +223,16 @@ for(const write of inventoryOnly ? [false] : [true,false]){
    }
    await call('artifact_open')
    assert.equal((await call('artifact_validate')).valid,true)
+   if(noteExport) {
+    const exported=await call('artifact_export')
+    verifyNoteExport(exported)
+    const job=await call('job_get',{jobHandle:exported.jobHandle})
+    assert.equal(job.kind,'artifact.export')
+    assert.equal(job.status,'SUCCEEDED')
+    assert.equal(job.result?.artifactId,ref.artifactId)
+    assert.equal(job.result?.jobHandle,exported.jobHandle)
+    console.log('Verified Note export bytes and session-owned job')
+   }
    if(noteHistory) editedHistory=await verifyNoteHistory(client,call)
    else await readHistory(client)
    original=verifySnapshot(await call('artifact_snapshot'))

@@ -1,0 +1,8 @@
+[
+  {"location":"live","expected":"matching"},
+  {"location":"configured","expected":"matching"},
+  {"location":"default","expected":"matching"},
+  {"location":"foreignConfigured","expected":"foreign"},
+  {"location":"foreignDefault","expected":"foreign"},
+  {"location":"arbitrary","expected":"foreign"}
+]

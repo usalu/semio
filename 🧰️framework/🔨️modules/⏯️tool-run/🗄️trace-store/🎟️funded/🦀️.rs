@@ -19,6 +19,8 @@ pub struct ToolRunTraceApplyCursor {
 semio_framework_value::artifact_retire_leaf!(ToolRunTraceApplyCursor);
 
 impl ToolRunTraceApplyCursor {
+    /// 📍️ Current original page and operation admitted by the trace recipient.
+    pub fn diagnostic_position(&self) -> (usize, usize) { (self.page, self.op) }
     pub fn new() -> Self { Self::default() }
 
     fn check(&self, pages: &[ToolRunTracePage], current: ToolRunIdentity) -> Result<(), ValueError> {
@@ -192,6 +194,8 @@ fn close(data: &mut TraceBacking, stage: Close, demand: RetirementDemand, effect
 }
 
 impl ToolRunTraceStore {
+    /// 🔎️ Current bounded compaction frontier, for host diagnostics.
+    pub fn diagnostic_compaction(&self) -> (usize, usize) { self.compaction.first().map_or((0, 0), |c| (c.rank, c.group.len())) }
     fn compaction_birth_demand() -> RetirementDemand {
         RetirementDemand { capacity_bytes: size_of::<Compaction>(), ..fixed(size_of::<Compaction>()) }
     }

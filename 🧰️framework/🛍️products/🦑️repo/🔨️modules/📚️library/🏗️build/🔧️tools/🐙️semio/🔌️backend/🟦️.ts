@@ -9,7 +9,7 @@ import {advanceScriptInvocation,readIssuedScriptProcessEnvelopeV1,withRequestedI
 import {checkResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {readBuildMode} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import {repositoryCachePartitionRootV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
-import {withExistingRepositoryCacheStoreV1,withRepositoryCacheStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+import {withRemovalOnlyRepositoryCacheStoreV1,withRepositoryCacheStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import budgetPolicy from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
 import ledgerPolicy from "../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json" with {type:"json"};
 import type {BackendContextV1,BackendExecutionContextV1,BuildBackendV1} from "../../../🔌️backends/🟦️.ts";
@@ -57,7 +57,7 @@ async function openStore<T>(context:BackendContextV1,body:StoreBodyV1<T>):Promis
 }
 /** 🫥️ Reads or collects the products store only when its image is born (`undefined` otherwise, nothing created), for status and gc. */
 async function openExistingStore<T>(context:BackendContextV1,body:StoreBodyV1<T>):Promise<T|undefined>{
- return withExistingRepositoryCacheStoreV1(context.root,"products",context.invocation,context.phase,productsBodyV1(context,body));
+ return withRemovalOnlyRepositoryCacheStoreV1(context.root,"products",context.invocation,context.phase,productsBodyV1(context,body));
 }
 
 const cache:BuildCacheToolV1=Object.freeze({

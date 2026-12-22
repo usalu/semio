@@ -12,7 +12,7 @@ import {offloadDeclaredThreadsV1,readFamilyPeakV1,readUnitPeakV1,writeUnitPeakV1
 import {placementChargeMegabytesV1} from "../../🗓️scheduler/⚖️placement/🟦️.ts";
 import {RemoteExecutionSchedulerV1} from "../../🗓️scheduler/🟦️.ts";
 import {startRemoteExecutionServerV1} from "../../🖥️server/🟦️.ts";
-import {createRemoteExecutionMeterV1,remoteExecutionGroupMegabytesV1,remoteExecutionProcessTableV1} from "../../👷️worker/📏️task-memory/🟦️.ts";
+import {createRemoteExecutionMeterV1,remoteExecutionTreeFootprintV1} from "../../👷️worker/📏️task-memory/🟦️.ts";
 
 const here=import.meta.dir,scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
@@ -30,15 +30,11 @@ test("without a measurement the declared peak is reserved until a load report ar
  for(const row of oracle.ramps)expect(placementChargeMegabytesV1({declaredMegabytes:row.declared,...row.measured===null?{}:{measuredMegabytes:row.measured},startedAtMs:row.startedAtMs},row.reportAtMs??undefined,row.rampMs),JSON.stringify(row)).toBe(row.charge);
 });
 
-test("the resident megabytes of a process group are the sum of its rows of a ps table, equal to the Python oracle on 60 random tables",()=>{
- for(const row of oracle.tables)expect(Object.fromEntries(remoteExecutionGroupMegabytesV1(row.table,new Set(row.groups))),JSON.stringify(row.groups)).toEqual(row.megabytes);
-});
-
 test("the meter keeps the current and the peak megabytes of an attached task, reports only sampled tasks and forgets a finished one",async()=>{
- let table="",calls=0;const meter=createRemoteExecutionMeterV1(async()=>{calls++;return table;},5);
- table="500 1024\n500 1024\n600 4096\n";meter.attach("a.1",500);meter.attach("b.1",700);
+ let reading:Record<number,number|null>={},calls=0;const meter=createRemoteExecutionMeterV1(async pid=>{calls++;return reading[pid]??null;},5);
+ reading={500:2,600:4};meter.attach("a.1",500);meter.attach("b.1",700);
  await Bun.sleep(40);expect(meter.usage()).toEqual([{task:"a.1",megabytes:2}]);
- table="500 8192\n";await Bun.sleep(40);table="500 2048\n";await Bun.sleep(40);
+ reading={500:8};await Bun.sleep(40);reading={500:2};await Bun.sleep(40);
  expect(meter.usage()).toEqual([{task:"a.1",megabytes:2}]);
  expect(meter.finish("a.1")).toBe(8);expect(meter.finish("b.1")).toBeUndefined();expect(meter.usage()).toEqual([]);
  const before=calls;await Bun.sleep(40);expect(calls,"no sampling while nothing is attached").toBe(before);meter.close();
@@ -126,9 +122,9 @@ test("the idle route counts only workers that jointly fit the linked final",asyn
  }finally{await server.stop();}
 });
 
-test("the real process table measures the group of a spawned child, and the closed heartbeat shape admits the usage rows and nothing else",async()=>{
+test("the real footprint observer measures a spawned child, and the closed heartbeat shape admits the usage rows and nothing else",async()=>{
  if(process.platform!=="win32"){
-  const child=spawn("sleep",["3"],{detached:true,stdio:"ignore"}),meter=createRemoteExecutionMeterV1(remoteExecutionProcessTableV1,50);
+  const child=spawn(process.execPath,["-e","setInterval(()=>{},1000)"],{detached:true,stdio:"ignore"}),meter=createRemoteExecutionMeterV1(remoteExecutionTreeFootprintV1,50);
   try{meter.attach("t.1",child.pid!);await Bun.sleep(400);expect(meter.usage()[0]?.megabytes??0).toBeGreaterThanOrEqual(1);expect(meter.finish("t.1")).toBeGreaterThanOrEqual(1);}
   finally{try{process.kill(-child.pid!,"SIGKILL");}catch{}meter.close();}
  }

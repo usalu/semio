@@ -1,0 +1,7 @@
+# SPR original-frame ownership
+
+The Wasm document actor handles only `decode_server_frame` binary messages. The current Rust binary decoder maps server tags 0–12 to the existing `ServerFrame` enum and rejects unknown tags. Its two match arms naming absent original-read/upload variants could never be reached and caused 29 E0599 errors. Those arms have been removed; malformed binary frames still follow the existing bootstrap-failure path. The current separate original-read/upload JSON codecs and dedicated TypeScript worker custody, request identifiers, cancellation and authorization remain unchanged.
+
+The read and upload JSON codecs consumed all 18 authored client/server fixture cases and rejected duplicate keys under Node’s native TypeScript runtime. SQLite independently validated the original fixture JSON and identified its six older binary server tags as 13–18. The still-present `original-wire` binary fixture and mjs interoperability test assert those tags, while both current Rust and TypeScript binary codecs omit them and the live original workers use the strict JSON codecs. That conflict requires a separate protocol migration decision; no binary variants or compatibility transport were added.
+
+The Shell `📥️original-read.rs` also names the old binary variants and a missing `OriginalRequest`, but no module or caller references that file in the current Shell tree. It was not changed or revived. No Cargo build was launched for this change.

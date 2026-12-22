@@ -31,7 +31,8 @@ def run(case):
             continue
         if drains and waited >= wait["bypassMilliseconds"]:
             if waited < (wait.get("farHeadMilliseconds", wait["starvedMilliseconds"]) if far else wait["starvedMilliseconds"]) or need > extra:
-                continue
+                if not (far and waited >= wait["deadlineBatchMilliseconds"] and len(ahead) < wait["maximumBypasses"]):
+                    continue
         ahead.append(index)
         free_available -= need
         free_budget -= need

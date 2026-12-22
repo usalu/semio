@@ -5,15 +5,78 @@
   "birthMiB": 4096,
   "overheadMiB": 3584,
   "cases": [
-    {"id": "declared capacity of the policy", "declaredMiB": 98305},
-    {"id": "declared capacity just above the lane", "declaredMiB": 11777},
-    {"id": "declared capacity equal to the lane", "declaredMiB": 11776},
-    {"id": "declared capacity below the lane", "declaredMiB": 8192},
-    {"id": "tiny declared capacity", "declaredMiB": 64}
+    {
+      "id": "declared capacity of the policy",
+      "declaredMiB": 98305
+    },
+    {
+      "id": "declared capacity just above the lane",
+      "declaredMiB": 11777
+    },
+    {
+      "id": "declared capacity equal to the lane",
+      "declaredMiB": 11776
+    },
+    {
+      "id": "declared capacity below the lane",
+      "declaredMiB": 8192
+    },
+    {
+      "id": "tiny declared capacity",
+      "declaredMiB": 64
+    }
   ],
   "parents": [
-    {"id": "declared parent of the policy", "parentMiB": 16384, "chargeMiB": 11777, "artifactMiB": 32},
-    {"id": "parent pinned just able to fund", "parentMiB": 12560, "chargeMiB": 11777, "artifactMiB": 32},
-    {"id": "parent pinned too small", "parentMiB": 8192, "chargeMiB": 11777, "artifactMiB": 32}
+    {
+      "id": "declared parent of the policy",
+      "parentMiB": 16384,
+      "chargeMiB": 11777,
+      "artifactMiB": 32
+    },
+    {
+      "id": "parent pinned just able to fund",
+      "parentMiB": 12560,
+      "chargeMiB": 11777,
+      "artifactMiB": 32
+    },
+    {
+      "id": "parent pinned too small",
+      "parentMiB": 8192,
+      "chargeMiB": 11777,
+      "artifactMiB": 32
+    }
+  ],
+  "componentMiB": 6144,
+  "sized": [
+    {
+      "id": "parent funds the whole component room",
+      "declaredMiB": 98305,
+      "fundableMiB": 65536
+    },
+    {
+      "id": "parent funds part of the component room",
+      "declaredMiB": 98305,
+      "fundableMiB": 15360
+    },
+    {
+      "id": "parent funds exactly the base lane",
+      "declaredMiB": 98305,
+      "fundableMiB": 11776
+    },
+    {
+      "id": "parent funds less than the base lane",
+      "declaredMiB": 98305,
+      "fundableMiB": 8192
+    },
+    {
+      "id": "parent funds one unit above the base lane",
+      "declaredMiB": 98305,
+      "fundableMiB": 11777
+    },
+    {
+      "id": "declared capacity below the sized lane",
+      "declaredMiB": 14000,
+      "fundableMiB": 65536
+    }
   ]
 }

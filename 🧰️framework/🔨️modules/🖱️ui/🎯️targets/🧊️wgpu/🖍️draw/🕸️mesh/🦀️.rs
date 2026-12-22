@@ -314,6 +314,7 @@ struct MeshGpuUploadCursor {
 enum MeshGpuRetirementSelector {
     Exact { key: MeshGpuKey, version: u64 },
     KeyExcept { key: MeshGpuKey, versions: [u64; MESH_GPU_KEEP_VERSION_CAPACITY], len: u16 },
+    RetiredSource,
     All,
 }
 
@@ -322,6 +323,7 @@ impl MeshGpuRetirementSelector {
         match self {
             Self::Exact { key, version } => entry.key == key && entry.version == version,
             Self::KeyExcept { key, versions, len } => entry.key == key && !versions[..usize::from(len)].contains(&entry.version),
+            Self::RetiredSource => false,
             Self::All => true,
         }
     }
@@ -352,12 +354,21 @@ impl MeshGpuTable {
         if self.closing {
             return Err("mesh GPU table is closing");
         }
+        if self.pressure_retirement_active() {
+            if !self.finish_pressure_retirement_step() {
+                return Ok(false);
+            }
+            if self.meshes.is_full() {
+                return Err("mesh GPU table capacity exhausted");
+            }
+        }
         if let Some(cached)=self.meshes.get(key, version) {
             return if cached.source==lease{Ok(true)}else{Err("mesh GPU cache differs from its original source")};
         }
         if self.upload.is_none() {
             if self.meshes.is_full() {
-                return Err("mesh GPU table capacity exhausted");
+                self.begin_retirement(MeshGpuRetirementSelector::RetiredSource)?;
+                return Ok(false);
             }
             let key = MeshGpuKey::new(key)?;
             let schema = lease.schema().map_err(|_| "mesh upload lease was stale")?;
@@ -407,6 +418,9 @@ impl MeshGpuTable {
     }
 
     pub fn close_upload_step(&mut self) -> bool {
+        if !self.finish_pressure_retirement_step() {
+            return false;
+        }
         let Some(cursor) = self.upload.as_mut() else { return true };
         if let Some(buffer) = cursor.vertex_buffer.take() {
             buffer.destroy();
@@ -421,7 +435,7 @@ impl MeshGpuTable {
     }
 
     pub fn upload_terminal_is_empty(&self) -> bool {
-        self.upload.is_none()
+        self.upload.is_none() && !self.pressure_retirement_active()
     }
 
     /// 🐕️ How far the in-flight mesh upload has walked its lease: `(vertex, index)`, `(0, 0)` when no
@@ -438,6 +452,14 @@ impl MeshGpuTable {
         Ok(())
     }
 
+    fn pressure_retirement_active(&self) -> bool {
+        self.retirement.as_ref().is_some_and(|cursor| cursor.selector == MeshGpuRetirementSelector::RetiredSource)
+    }
+
+    fn finish_pressure_retirement_step(&mut self) -> bool {
+        !self.pressure_retirement_active() || self.retirement_step()
+    }
+
     fn retirement_step(&mut self) -> bool {
         let Some(cursor) = self.retirement.as_mut() else { return true };
         if let Some(owner) = cursor.owner.as_mut() {
@@ -450,7 +472,7 @@ impl MeshGpuTable {
                 return false;
             }
             cursor.owner = None;
-            if matches!(cursor.selector, MeshGpuRetirementSelector::Exact { .. }) {
+            if matches!(cursor.selector, MeshGpuRetirementSelector::Exact { .. } | MeshGpuRetirementSelector::RetiredSource) {
                 cursor.scan = MESH_GPU_TABLE_CAPACITY;
             }
             return false;
@@ -460,8 +482,15 @@ impl MeshGpuTable {
             return true;
         }
         let index = cursor.scan;
+        let selected = match self.meshes.slots[index].as_ref() {
+            Some(entry) if cursor.selector == MeshGpuRetirementSelector::RetiredSource => {
+                let Ok(retired) = crate::kernel_3d_scene::mesh3d_try_terminal_is_empty(entry.value.source) else { return false };
+                retired
+            }
+            Some(entry) => cursor.selector.selects(entry),
+            None => false,
+        };
         cursor.scan += 1;
-        let selected = self.meshes.slots[index].as_ref().is_some_and(|entry| cursor.selector.selects(entry));
         if selected {
             let entry = self.meshes.take(index).expect("selected mesh GPU entry");
             cursor.owner = Some(MeshGpuRetirementOwner { vertex_buffer: entry.value.vertex_buffer, index_buffer: entry.value.index_buffer });
@@ -470,6 +499,9 @@ impl MeshGpuTable {
     }
 
     pub fn retire_exact_step(&mut self, key: &str, version: u64) -> Result<bool, &'static str> {
+        if !self.finish_pressure_retirement_step() {
+            return Ok(false);
+        }
         self.begin_retirement(MeshGpuRetirementSelector::Exact { key: MeshGpuKey::new(key)?, version })?;
         Ok(self.retirement_step())
     }
@@ -477,9 +509,10 @@ impl MeshGpuTable {
     /// 🏁️ Original pages remain borrowed until their real upload and exact GPU buffers close.
     pub fn retire_original_source_step(&mut self,key:&str,source:&crate::kernel_3d_scene::Mesh3dResourceLoan)->Result<Option<MeshGpuSourceReturn>,&'static str>{
         let identity=source.identity();let lease=source.lease().ok_or("original native mesh source has returned")?;let original_key=MeshGpuKey::new(key)?;
-        if let Some(upload)=self.upload.as_ref(){if upload.key==original_key&&upload.version==identity.cache_epoch{if upload.lease!=lease{return Err("native GPU upload differs from its original source")};self.close_upload_step();return Ok(None)}}
-        if self.meshes.get(key,identity.cache_epoch).is_some_and(|cached|cached.source!=lease){return Err("native GPU cache differs from its original source")}
-        if !self.retire_exact_step(key,identity.cache_epoch)?{return Ok(None)}
+        let version = lease.cache_allocation_epoch();
+        if let Some(upload)=self.upload.as_ref(){if upload.key==original_key&&upload.version==version{if upload.lease!=lease{return Err("native GPU upload differs from its original source")};self.close_upload_step();return Ok(None)}}
+        if self.meshes.get(key,version).is_some_and(|cached|cached.source!=lease){return Err("native GPU cache differs from its original source")}
+        if !self.retire_exact_step(key,version)?{return Ok(None)}
         Ok(Some(MeshGpuSourceReturn{key:original_key,identity,source:lease}))
     }
 
@@ -490,6 +523,9 @@ impl MeshGpuTable {
     pub fn evict_mesh_except_step(&mut self, key: &str, keep_versions: &[u64]) -> Result<bool, &'static str> {
         if keep_versions.len() > MESH_GPU_KEEP_VERSION_CAPACITY {
             return Err("mesh GPU eviction keep-version credits exhausted");
+        }
+        if !self.finish_pressure_retirement_step() {
+            return Ok(false);
         }
         let mut versions = [0; MESH_GPU_KEEP_VERSION_CAPACITY];
         versions[..keep_versions.len()].copy_from_slice(keep_versions);
@@ -505,10 +541,7 @@ impl MeshGpuTable {
         if self.retirement.is_none() {
             let _ = self.begin_retirement(MeshGpuRetirementSelector::All);
         }
-        if !self.retirement_step() {
-            return false;
-        }
-        true
+        self.retirement_step() && self.meshes.is_empty()
     }
 
     pub fn terminal_is_empty(&self) -> bool {

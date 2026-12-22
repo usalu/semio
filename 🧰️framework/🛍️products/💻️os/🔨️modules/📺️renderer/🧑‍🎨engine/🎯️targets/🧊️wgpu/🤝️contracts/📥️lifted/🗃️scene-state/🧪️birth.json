@@ -1,0 +1,17 @@
+[
+  {
+    "name": "no-credit",
+    "steps": 0,
+    "ready": false
+  },
+  {
+    "name": "partial-close",
+    "steps": 4,
+    "ready": false
+  },
+  {
+    "name": "full-transfer",
+    "steps": 1024,
+    "ready": true
+  }
+]

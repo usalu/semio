@@ -1,0 +1,1 @@
+{"cases":[{"state":"denied","prepareCalls":0,"result":"pending"},{"state":"fault","prepareCalls":1,"result":"fault"},{"state":"existing","prepareCalls":0,"result":"ready"}]}

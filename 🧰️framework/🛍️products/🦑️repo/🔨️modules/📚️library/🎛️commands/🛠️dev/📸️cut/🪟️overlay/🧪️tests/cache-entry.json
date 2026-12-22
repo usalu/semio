@@ -1,0 +1,14 @@
+[
+  {
+    "name": "checkout state",
+    "selectedState": false,
+    "cacheCopied": false,
+    "nestedCopied": true
+  },
+  {
+    "name": "separate machine state",
+    "selectedState": true,
+    "cacheCopied": false,
+    "nestedCopied": true
+  }
+]

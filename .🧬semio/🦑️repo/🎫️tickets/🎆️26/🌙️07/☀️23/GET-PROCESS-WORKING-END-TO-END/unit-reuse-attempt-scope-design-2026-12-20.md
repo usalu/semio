@@ -1,0 +1,11 @@
+# Unit reuse attempt scoping
+
+`🧩️component-pass/🟦️.ts:1153–1161` issues a fresh random attempt for every pass execution and retry and passes it to Cargo as `SEMIO_UNIT_CACHE_ATTEMPT`. The progress tally is created once for the component driver. Correct multi-component scoping therefore requires it to register every owned attempt before spawn and retain the set over parallel passes and retries; a single attempt string is insufficient. Event producer already records this attempt on cache events.
+
+`🧮️phase-ledger/🟦️.ts:152–168` tails a shared lane and resets its offset on shrink. `unit-cache/🧹️gc/🟦️.ts:164–166` can rewrite that very file in place, preserving a tail. Replaying a tail counts previously observed events twice; checking only file length can miss a truncate followed by regrowth. The producer `unit-cache/💾️store/🟦️.ts:86–88` has no unique event identity, so identical retained records cannot generally be distinguished from distinct byte-identical same-millisecond events. A set of serialized lines would silently undercount such distinct events. The existing rotation test instead explicitly expects the same line to be counted again, and must be revised along with a language-agnostic fixture and independent oracle when the contract is fixed.
+
+A complete fix needs a producer-side unique event identity and schema, or a synchronized log cursor/rotation protocol, in addition to the owned-attempt registry. Those changes extend outside the assigned phase-ledger/progress owner files. No source or test was edited and no test or build was launched; the narrow fix was withheld because it cannot guarantee both isolation and correct replay.
+
+## Narrow implementation
+
+The coordinator directed attempt isolation while preserving existing replay semantics. The tally now registers all issued pass and retry IDs before spawn and counts events only for registered attempts. A language-agnostic JSON fixture and Python oracle cover simultaneous owned attempts, foreign attempt exclusion, retained-tail reread, and partial lines. Existing retained current-attempt replay can still count twice; this behavior deliberately remains unchanged. The focused phase-ledger test passed via `repo tools exec --light bun -- test ./…/🧮️phase-ledger/🧪️tests/🟦️.ts --test-name-pattern "unit reuse tally"` (run `20261220T231005849Z-79387-ddwpvz`, one pass).

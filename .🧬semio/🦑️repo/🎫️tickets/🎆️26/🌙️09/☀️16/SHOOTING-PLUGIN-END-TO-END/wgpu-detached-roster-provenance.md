@@ -1,0 +1,5 @@
+# Detached roster provenance
+
+Detached surface results carry an optional authored body key and a separately verified component digest. Window refresh now rechecks that body, the current exact Draw authorization, the producing bridge instance and the current component pin before recording the successful document’s real lease identity. The document owner additionally binds the stored scope to its surface, slot epoch, generation, revision and instance. Ordinary and panel documents clear any reused roster provenance. Unexpected authored claims on panels, and changed detached window body claims, are refused before their effects are applied. Direct fallback renders receive the same pre/post authority checks.
+
+Native scene resource advertisement now receives the existing exact Canvas2d authorization argument. The initial Rust check identified three surface-kind enum mismatches in this change; these comparisons now use the declaration surface type. The next Rust check is pending. SQLite independently validated six neutral body, digest, missing-claim and revocation cases; a Rust consumer was added.

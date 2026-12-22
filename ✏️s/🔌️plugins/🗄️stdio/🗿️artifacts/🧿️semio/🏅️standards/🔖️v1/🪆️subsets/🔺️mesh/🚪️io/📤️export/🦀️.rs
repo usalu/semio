@@ -33,6 +33,7 @@ extern crate semio_os_kernel as store;
                     }
                 }
             }
+            #[cfg(feature = "png")]
             #[path = "."]
             pub mod png {
                 #[path = "."]
@@ -81,6 +82,7 @@ extern crate semio_os_kernel as store;
                     }
                 }
             }
+            #[cfg(feature = "dwg")]
             #[path = "."]
             pub mod dwg {
                 #[path = "."]
@@ -96,6 +98,7 @@ extern crate semio_os_kernel as store;
         }
     }
 
+#[cfg(all(feature = "dwg", feature = "png"))]
 use semio_s_artifact_stdio_semio_mesh::io::SemioMeshFormat;
 use semio_s_artifact_stdio_semio_base::SemioConversion;
 use semio_plugin::{serializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
@@ -103,7 +106,7 @@ use semio_plugin::{serializer_entry_of, io::{register_composer_entries, Composer
 /// 🧾️ This direction's composer rows, built once.
 pub fn entries() -> &'static [ComposerEntry] {
     static ENTRIES: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
-    ENTRIES.get_or_init(|| vec![serializer_entry_of::<serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf>(), serializer_entry_of::<serializers::artifacts::stl::v_ascii::any::SemioMeshToStl>(), serializer_entry_of::<serializers::artifacts::png::v1_2::any::SemioMeshToPng>(), serializer_entry_of::<serializers::artifacts::obj::v3_0::any::SemioMeshToObj>(), serializer_entry_of::<serializers::artifacts::ply::v1_0::any::SemioMeshToPly>(), serializer_entry_of::<serializers::artifacts::las::v1_0::any::SemioMeshToLas>()]).as_slice()
+    ENTRIES.get_or_init(|| vec![serializer_entry_of::<serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf>(), serializer_entry_of::<serializers::artifacts::stl::v_ascii::any::SemioMeshToStl>(), #[cfg(feature = "png")] serializer_entry_of::<serializers::artifacts::png::v1_2::any::SemioMeshToPng>(), serializer_entry_of::<serializers::artifacts::obj::v3_0::any::SemioMeshToObj>(), serializer_entry_of::<serializers::artifacts::ply::v1_0::any::SemioMeshToPly>(), serializer_entry_of::<serializers::artifacts::las::v1_0::any::SemioMeshToLas>()]).as_slice()
 }
 
 /// 🔌️ Registers and declares this direction's composer rows; consumers name it in `register` / `declaration`.
@@ -121,6 +124,7 @@ fn register() {
 /// 📄️ The file bytes of `mesh` in `format` — the one call every domain artifact that projects into a
 /// mesh makes, so each standard format has exactly one writer in the repository.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+#[cfg(all(feature = "dwg", feature = "png"))]
 pub fn encode_mesh(mesh: &semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot, format: SemioMeshFormat) -> Result<Vec<u8>, String> {
     use {crate::serializers::artifacts::dwg::v_ac1024::any::SemioMeshToDwg, crate::serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf, crate::serializers::artifacts::las::v1_0::any::SemioMeshToLas, crate::serializers::artifacts::obj::v3_0::any::SemioMeshToObj, crate::serializers::artifacts::ply::v1_0::any::SemioMeshToPly, crate::serializers::artifacts::png::v1_2::any::SemioMeshToPng, crate::serializers::artifacts::stl::v_ascii::any::SemioMeshToStl};
     use semio_plugin::{ ArtifactSerializer};

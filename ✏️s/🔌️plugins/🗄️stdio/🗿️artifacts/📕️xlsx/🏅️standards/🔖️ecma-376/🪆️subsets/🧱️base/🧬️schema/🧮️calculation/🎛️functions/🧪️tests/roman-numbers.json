@@ -1,0 +1,75 @@
+[
+  {
+    "formula": "ROMAN(499,0)",
+    "result": "CDXCIX"
+  },
+  {
+    "formula": "ROMAN(499,1)",
+    "result": "LDVLIV"
+  },
+  {
+    "formula": "ROMAN(499,2)",
+    "result": "XDIX"
+  },
+  {
+    "formula": "ROMAN(499,3)",
+    "result": "VDIV"
+  },
+  {
+    "formula": "ROMAN(499,4)",
+    "result": "ID"
+  },
+  {
+    "formula": "ROMAN(999,1)",
+    "result": "LMVLIV"
+  },
+  {
+    "formula": "ROMAN(999,4)",
+    "result": "IM"
+  },
+  {
+    "formula": "ROMAN(3999)",
+    "result": "MMMCMXCIX"
+  },
+  {
+    "formula": "ROMAN(0)",
+    "result": ""
+  },
+  {
+    "formula": "ROMAN(73.9)",
+    "result": "LXXIII"
+  },
+  {
+    "formula": "ROMAN(499,FALSE)",
+    "result": "ID",
+    "oracleFormula": "ROMAN(499,4)"
+  },
+  {
+    "formula": "ROMAN(499,TRUE)",
+    "result": "CDXCIX"
+  },
+  {
+    "formula": "ARABIC(\"iv\")",
+    "result": 4
+  },
+  {
+    "formula": "ARABIC(\"VL\")",
+    "result": 45
+  },
+  {
+    "formula": "ARABIC(\"IIV\")",
+    "result": 3
+  },
+  {
+    "formula": "ARABIC(\"-XI\")",
+    "result": -11
+  },
+  {
+    "formula": "ARABIC(\"\")",
+    "result": 0
+  },
+  {
+    "formula": "ARABIC(\"M I\")",
+    "result": "#VALUE!"
+  }
+]

@@ -1,0 +1,74 @@
+[
+  {
+    "name": "every condition holds",
+    "independent": true,
+    "bound": true,
+    "rendered": true,
+    "archivesEqual": true,
+    "reload": "keeps",
+    "expected": "passed"
+  },
+  {
+    "name": "a shared control",
+    "independent": false,
+    "bound": true,
+    "rendered": true,
+    "archivesEqual": true,
+    "reload": "keeps",
+    "expected": "failed"
+  },
+  {
+    "name": "no viewer bound",
+    "independent": true,
+    "bound": false,
+    "rendered": true,
+    "archivesEqual": true,
+    "reload": "keeps",
+    "expected": "failed"
+  },
+  {
+    "name": "an empty viewer",
+    "independent": true,
+    "bound": true,
+    "rendered": false,
+    "archivesEqual": true,
+    "reload": "keeps",
+    "expected": "failed"
+  },
+  {
+    "name": "different archives",
+    "independent": true,
+    "bound": true,
+    "rendered": true,
+    "archivesEqual": false,
+    "reload": "keeps",
+    "expected": "failed"
+  },
+  {
+    "name": "configuration lost by the reload",
+    "independent": true,
+    "bound": true,
+    "rendered": true,
+    "archivesEqual": true,
+    "reload": "forgets",
+    "expected": "failed"
+  },
+  {
+    "name": "no reload capability",
+    "independent": true,
+    "bound": true,
+    "rendered": true,
+    "archivesEqual": true,
+    "reload": "absent",
+    "expected": "unexecuted"
+  },
+  {
+    "name": "a failing reload",
+    "independent": true,
+    "bound": true,
+    "rendered": true,
+    "archivesEqual": true,
+    "reload": "throws",
+    "expected": "unexecuted"
+  }
+]

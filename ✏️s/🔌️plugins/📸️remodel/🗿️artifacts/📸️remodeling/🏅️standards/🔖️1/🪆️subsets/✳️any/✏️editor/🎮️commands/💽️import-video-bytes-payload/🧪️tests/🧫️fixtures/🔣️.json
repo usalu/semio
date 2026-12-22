@@ -1,0 +1,57 @@
+{
+  "malformed": [
+    {
+      "id": "no-comma",
+      "payload": "not-a-data-url",
+      "notice": {
+        "en": "Cannot import clip.mp4: unsupported or corrupt image or video data.",
+        "de": "„clip.mp4“ kann nicht importiert werden: nicht unterstützte oder beschädigte Bild- oder Videodaten."
+      }
+    },
+    {
+      "id": "bad-base64",
+      "payload": "data:video/mp4;base64,%%%",
+      "notice": {
+        "en": "Cannot import clip.mp4: unsupported or corrupt image or video data.",
+        "de": "„clip.mp4“ kann nicht importiert werden: nicht unterstützte oder beschädigte Bild- oder Videodaten."
+      }
+    }
+  ],
+  "videos": [
+    {
+      "id": "all-decodable",
+      "frames": [
+        "jpeg",
+        "jpeg",
+        "jpeg"
+      ],
+      "imported": 3,
+      "notice": null
+    },
+    {
+      "id": "one-undecodable",
+      "frames": [
+        "jpeg",
+        "corrupt",
+        "jpeg"
+      ],
+      "imported": 2,
+      "notice": {
+        "en": "1 of 3 frames of clip.mp4 could not be decoded and were skipped.",
+        "de": "1 von 3 Frames aus „clip.mp4“ konnten nicht dekodiert werden und wurden übersprungen."
+      }
+    },
+    {
+      "id": "all-undecodable",
+      "frames": [
+        "corrupt",
+        "corrupt"
+      ],
+      "imported": 0,
+      "notice": {
+        "en": "Cannot import clip.mp4: none of its frames could be decoded.",
+        "de": "„clip.mp4“ kann nicht importiert werden: Kein Frame konnte dekodiert werden."
+      }
+    }
+  ]
+}

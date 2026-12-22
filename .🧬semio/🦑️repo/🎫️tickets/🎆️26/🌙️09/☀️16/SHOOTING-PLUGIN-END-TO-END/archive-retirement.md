@@ -1,0 +1,5 @@
+# Archive Retirement
+
+The instance app's abandoned archive close called a missing operation on `LadderCtx`. The existing ladder already owns archive retirement, including the bounded quote, exact registry slot, original turn, terminal-empty witness, and retained receipt. The new operation-specific entry rejects a missing or nonterminal owner, refuses an item-starved turn before mutation, and delegates to that same slot driver while restoring the detached registry on both success and refusal. It reports completion only once the named operation has left the registry.
+
+A neutral JSON vector supplies distinct operation IDs to a real Shooting app regression in its document-command test module. The test exercises a cancelled terminal owner, a live second owner, missing and nonterminal rejection, an item-starved loan, exact funded retirement, and preservation of the live document and second owner. Node's independent JSON parser validated the vector; the Rust test uses `serde_json`. The broader native Shooting run recorded this regression as passing. A duplicate isolated run was canceled after that evidence, preserving capacity for the real playgrounds.

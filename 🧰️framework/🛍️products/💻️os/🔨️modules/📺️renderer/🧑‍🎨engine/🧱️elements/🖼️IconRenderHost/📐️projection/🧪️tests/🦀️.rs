@@ -79,3 +79,50 @@ fn assemble_projected_linework_through_corners_cycles_and_junctions() {
         }
     }
 }
+
+#[test]
+fn smooth_silhouette_supplements_crease_edges() {
+    let fixture = fixture();
+    let case = &fixture["silhouette"];
+    let mut topology = super::silhouette::SmoothSilhouettes::default();
+    let mut edges = Vec::new();
+    for (index, triangle) in case["triangles"].as_array().unwrap().iter().enumerate() {
+        let points = std::array::from_fn(|corner| point(&triangle[corner]));
+        edges.extend(topology.add(points, case["facing"][index].as_f64().unwrap()));
+    }
+    assert_eq!(edges, vec![std::array::from_fn(|endpoint| point(&case["expected"][endpoint]))]);
+    let mut tangent = super::silhouette::SmoothSilhouettes::default();
+    let mut tangent_edges = Vec::new();
+    for (index, triangle) in case["triangles"].as_array().unwrap().iter().enumerate() {
+        tangent_edges.extend(tangent.add(std::array::from_fn(|corner| point(&triangle[corner])), if index == 0 { 0.0 } else { -1.0 }));
+    }
+    assert_eq!(tangent_edges, edges);
+}
+
+#[test]
+fn silhouette_handles_nonmanifold_and_inconsistent_winding() {
+    for case in fixture()["silhouetteTopology"].as_array().unwrap() {
+        let mut topology = super::silhouette::SmoothSilhouettes::default();
+        let mut actual = Vec::new();
+        for (index, triangle) in case["triangles"].as_array().unwrap().iter().enumerate() {
+            actual.extend(topology.add(std::array::from_fn(|corner| point(&triangle[corner])), case["facing"][index].as_f64().unwrap()));
+        }
+        let expected: Vec<[[f32; 3]; 2]> = case["expected"].as_array().unwrap().iter().map(|edge| std::array::from_fn(|endpoint| point(&edge[endpoint]))).collect();
+        assert_eq!(actual, expected, "{}", case["id"]);
+    }
+}
+
+#[test]
+fn silhouette_high_valence_is_incremental() {
+    let fixture = fixture();
+    let case = &fixture["silhouette"];
+    let a = std::array::from_fn(|i| point(&case["triangles"][0][i]));
+    let b = std::array::from_fn(|i| point(&case["triangles"][1][i]));
+    let mut topology = super::silhouette::SmoothSilhouettes::default();
+    for _ in 0..65 { topology.add(b, 1.0); }
+    topology.add(a, 1.0);
+    assert!(topology.begin(b, -1.0));
+    assert!(topology.step().is_none());
+    let edges = loop { if let Some(edges) = topology.step() { break edges; } };
+    assert_eq!(edges, vec![std::array::from_fn(|i| point(&case["expected"][i]))]);
+}

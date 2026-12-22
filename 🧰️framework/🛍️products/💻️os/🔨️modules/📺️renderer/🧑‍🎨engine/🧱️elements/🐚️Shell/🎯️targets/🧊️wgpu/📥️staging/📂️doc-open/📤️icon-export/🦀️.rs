@@ -189,14 +189,17 @@ impl IconExportBatch {
         self.cancel = group.cancel.clone();
         self.cancelled = false;
         self.filename = item.filename;
-        self.request = super::dsl_value_as_json(&item.request).to_string();
-        self.format = match IconExportScenePreparation::request_format(&self.request) {
+        let input = match semio_renderer_wgpu_icon_host::icon_export::IconExportAssetInput::from_request(std::sync::Arc::new(super::dsl_value_as_json(&item.request).to_string())) {
+            Ok(input) => input,
+            Err(fault) => return self.fail(fault),
+        };
+        self.format = match IconExportScenePreparation::request_format(input.settings()) {
             Ok(format) => format,
             Err(fault) => return self.fail(fault),
         };
-        match IconExportScenePreparation::asset_url(&self.request).and_then(|url| IconExportAssetRequest::new(&url).map_err(|fault| fault.to_string())) {
-            Ok(asset) => { self.asset = Some(asset); self.phase = Phase::Load; }
-            Err(fault) => self.fail(fault),
+        match input.open() {
+            Ok(asset) => { self.request = input.into_settings(); self.asset = Some(asset); self.phase = Phase::Load; }
+            Err(fault) => self.fail(fault.to_string()),
         }
     }
 

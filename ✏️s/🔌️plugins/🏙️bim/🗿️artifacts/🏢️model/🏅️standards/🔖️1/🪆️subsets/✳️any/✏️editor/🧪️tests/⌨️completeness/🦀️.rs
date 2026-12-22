@@ -332,6 +332,63 @@ async fn every_modify_utility_is_armed_by_its_own_key_in_the_plan_and_the_3d_win
 }
 //#endregion 🔖️Keyboard
 
+//#region 🔖️Bridge
+const FRAMEWORK_VERBS: [&str; 2] = ["undo", "redo"];
+
+#[semio_framework_async_macros::async_test]
+async fn every_arm_action_and_every_keybinding_action_resolves_through_the_args_bridge() {
+    use semio_s_artifact_bim_model_kit::editor::bim::utilities::UTILITIES;
+    let arms: Vec<(&str, &str)> = UTILITIES.iter().filter_map(|row| row.arm.map(|arm| (row.id, arm))).collect();
+    assert_eq!(arms.len(), UTILITIES.len(), "every utility is armed by an action");
+    for (id, arm) in arms {
+        BimModelApp::command_from_action(arm, &mut None, &mut None).unwrap_or_else(|error| panic!("utility {id}: {arm}: {}", error.message));
+    }
+    for (keys, action) in all_keybindings().into_iter().filter(|(_, action)| !FRAMEWORK_VERBS.contains(action)) {
+        BimModelApp::command_from_action(action, &mut None, &mut None).unwrap_or_else(|error| panic!("key {keys}: {action}: {}", error.message));
+    }
+    let unknown = BimModelApp::command_from_action("noSuchAction", &mut None, &mut None).err().expect("an unknown action is refused");
+    assert_eq!(unknown.code.0, "app.command.unsupported");
+}
+//#endregion 🔖️Bridge
+
+//#region 🔖️Notices
+fn raised_codes(dir: &std::path::Path, found: &mut std::collections::BTreeSet<String>) {
+    for entry in std::fs::read_dir(dir).expect("readable source folder").flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            if !path.file_name().is_some_and(|name| name.to_string_lossy().ends_with("tests")) {
+                raised_codes(&path, found);
+            }
+        } else if path.extension().is_some_and(|extension| extension == "rs") {
+            let source = std::fs::read_to_string(&path).expect("readable source file");
+            for opener in ["ok_or(\"", "fault(\"", "Err(\"", "FaultCode::new(\"", "map_err(|_| \""] {
+                for (at, _) in source.match_indices(opener) {
+                    let code = source[at + opener.len()..].split('"').next().unwrap_or_default();
+                    if code.starts_with("bim.") {
+                        found.insert(code.to_string());
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn every_refusal_code_raised_in_the_editor_sources_has_a_bilingual_notice_row() {
+    let here = std::path::Path::new(file!());
+    let root = std::env::current_dir().expect("working directory").ancestors().find(|dir| dir.join(here).is_file()).expect("an ancestor of the working directory holds this test file").to_path_buf();
+    let editor = root.join(here).ancestors().nth(3).expect("the editor folder").to_path_buf();
+    let mut raised = std::collections::BTreeSet::new();
+    raised_codes(&editor, &mut raised);
+    assert!(raised.len() > 100, "the scan finds the raised codes: {}", raised.len());
+    let notices: Vec<&str> = bim_fault_notices().iter().map(|(code, _)| *code).collect();
+    let unique: std::collections::BTreeSet<&str> = notices.iter().copied().collect();
+    assert_eq!(unique.len(), notices.len(), "no code has two notice rows");
+    let missing: Vec<&String> = raised.iter().filter(|code| !unique.contains(code.as_str())).collect();
+    assert!(missing.is_empty(), "raised codes without a notice row: {missing:?}");
+}
+//#endregion 🔖️Notices
+
 //#region 🔖️Mounted
 #[semio_framework_async_macros::async_test]
 async fn splitting_and_flipping_walls_are_single_undoable_rows_of_the_mounted_app() {

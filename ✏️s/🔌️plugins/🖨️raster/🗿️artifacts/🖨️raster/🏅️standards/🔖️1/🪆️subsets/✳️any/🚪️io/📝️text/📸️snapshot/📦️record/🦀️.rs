@@ -1,4 +1,8 @@
 //! 🖨️ Literal Raster native forest and complete intrinsic parameter entities.
+#[cfg(test)]
+#[path = "🪄️paged-transform/🦀️.rs"]
+pub mod paged_transform;
+
 use crate::snapshot::RasterSnapshot;
 use crate::{RasterLayerNode, RasterLayerMask, RasterOwnedMap, RasterAssetChild};
 use semio_framework_value::NativeEncodeControl;
@@ -8,7 +12,7 @@ use crate::layer_model::RasterTransform;
 use semio_s_artifact_stdio_semio_image::schema::snapshot::{SemioColorspace, SemioImageFrame, SemioImageMetadataEntry, SemioImageSnapshot};
 fn invalid(message:impl Into<String>)->ValueError{ValueError::new(ValueRefusalKind::InvalidValue,message)}
 fn limit(kind:ValueRefusalKind,message:&str)->ValueError{ValueError::new(kind,message)}
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 #[dsl(extension="raster")]
 pub struct RasterNativeDocument{
  schema:String,
@@ -20,7 +24,7 @@ pub struct RasterNativeDocument{
  items:Vec<RasterNativeItem>,
  members:Vec<RasterNativeMember>,
 }
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 struct RasterNativeAsset {
     key: String,
     child: RasterAssetChild,
@@ -28,7 +32,7 @@ struct RasterNativeAsset {
     image: Option<RasterNativeImage>,
 }
 
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 struct RasterNativeImage {
     schema: String,
     width: u32,
@@ -41,14 +45,14 @@ struct RasterNativeImage {
     metadata: Vec<SemioImageMetadataEntry>,
 }
 
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 struct RasterNativeImageFrame {
     delay_ms: u32,
     #[dsl(base64)]
     rgba8: Vec<u8>,
 }
 
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 struct RasterNativeColorProfile {
     #[dsl(base64)]
     bytes: Vec<u8>,
@@ -117,7 +121,7 @@ fn validate_image_child_id(child_id: &str, image: &SemioImageSnapshot, control: 
     }
     Ok(())
 }
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 struct RasterNativeLayer{
  parent:Option<u64>,
  ordinal:u64,
@@ -138,9 +142,9 @@ struct RasterNativeLayer{
  adjustment:Option<String>,
  parameters:Vec<RasterNativeParameter>,
 }
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 struct RasterNativeParameter{key:String,root:u64}
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 struct RasterNativeValue{
  kind:String,
  boolean:Option<bool>,
@@ -151,9 +155,9 @@ struct RasterNativeValue{
  #[dsl(base64)]
  bytes:Option<Vec<u8>>,
 }
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 struct RasterNativeItem{array:u64,ordinal:u64,value:u64}
-#[derive(semio_framework_dsl_record_derive::DslRecord)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, semio_framework_value::RetireOwned)]
 struct RasterNativeMember{object:u64,ordinal:u64,key:String,value:u64}
 #[derive(Default)]
 struct Plan{layers:usize,values:usize,items:usize,members:usize,parameters:usize,rows:usize}

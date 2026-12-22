@@ -1,0 +1,7 @@
+# Retained scoped sync root review
+
+Live `🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts:127–137,149,290–310` routes only a validated `dependencies sync --scope` request through `withSealedCaptureSourceV1`. For a genuinely authenticated retained checkout the helper holds `withExistingCheckoutSnapshotV1` across the awaited child, requires the process cwd to equal its original workspace, and hands that origin to the child. Ordinary non-retained roots use the supplied root. Other verbs and the tool argument boundary remain outside this branch.
+
+For a cold invocation with no inherited partition token, `pinRoot` is the trampoline's root; the selected door and acquired group use that store and its pin is released there. `runSealedDoorV1` sets the child's workspace root to the helper's workspace separately from the partition pin root and retains the exact snapshot descriptor. For an inherited valid token, the existing inherited-group checks precede adoption. No concrete root mismatch in the requested cold route was established by this read-only source review.
+
+The focused fixture exercises ordinary and retained roots, one and several scopes, wrong cwd and unrelated operations. It tests the helper directly; it does not demonstrate a real native launcher plus sealed child, cross-root pin propagation, or managed dependency publication. Those require the actual scoped sync and its authoritative run record. No command, source, pin or store was changed.

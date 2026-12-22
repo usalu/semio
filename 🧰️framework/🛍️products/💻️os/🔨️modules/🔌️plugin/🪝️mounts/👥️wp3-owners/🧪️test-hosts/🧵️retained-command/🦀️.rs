@@ -22,6 +22,41 @@ use semio_plugin_window_kits::AppActionRegistry;
     use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
     use semio_plugin_reactor_app::PluginApp;
     use semio_plugin_retained_command_operation::typed_operation::PendingPublicationOutcome;
+    /// 🧪️ A foreign original turn cannot take custody from a pending command before publication.
+    #[doc(hidden)]
+    pub async fn test_pending_foreign_context_custody<A: ArtifactApp + Default>(registry: AppActionRegistry, verb: &str, command: fn(&str, i32) -> A::Command, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
+        let expected: Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🪪️pending-ownership-failure.json")).unwrap();
+        let mut original_scope = artifact_app_laws::OriginalFixtureScope::admit();
+        let cx = original_scope.cx();
+        let mut app = VcsArtifactApp::<A>::with_registry(A::default(), registry, protocol::ActorId("fixture".into()), mounted_policy, identity).await.expect("reference snapshot");
+        app.bind_instance_id(7).await;
+        let meta = ActionMeta { expected_document_revision: None, actor: "fixture".into(), instance_id: 7, view_state: None };
+        admit_fixture_typed_action(&mut app, verb, Box::new(command("foreign-context", 1)), &meta, identity, cx).await;
+        let id = *app.tools.latest_wins_order.items.front().expect("pending command");
+        app.tools.latest_wins_commands.get_mut(id).unwrap().lease.as_ref().unwrap().cancel();
+        for _ in 0..100_000 {
+            let ready = app.tools.latest_wins_commands.get(id).is_some_and(|p| p.closing && p.command_owners_are_empty() && p.authorities_are_empty() && p.receipt.is_none() && p.construction.terminal_is_empty());
+            if ready { break; }
+            app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.unwrap();
+            if let Some((_, grant, progress, _)) = app.take_typed_operation_preparation_receipt() { assert!(progress.fits(grant)); }
+        }
+        let pending = app.tools.latest_wins_commands.get(id).expect("pre-publication pending owner");
+        assert!(pending.closing && pending.command_owners_are_empty() && pending.authorities_are_empty() && pending.receipt.is_none() && pending.construction.terminal_is_empty());
+        let mut foreign_scope = artifact_app_laws::OriginalFixtureScope::admit();
+        let foreign = foreign_scope.cx();
+        let result = app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, foreign).await;
+        assert_eq!(serde_json::json!({"pendingOwned":app.tools.latest_wins_commands.get(id).is_some(),"mountedOwned":app.tools.tool_operations.get(id).is_some(),"refused":result.is_err()}), expected["prePublication"]);
+        foreign_scope.retire_failure(result.unwrap_err().into());
+        for _ in 0..100_000 {
+            if app.tools.latest_wins_commands.get(id).is_none() { break; }
+            app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.unwrap();
+            if let Some((_, grant, progress, _)) = app.take_typed_operation_preparation_receipt() { assert!(progress.fits(grant)); }
+        }
+        assert_eq!(serde_json::json!({"pendingOwned":app.tools.latest_wins_commands.get(id).is_some(),"mountedOwned":app.tools.tool_operations.get(id).is_some()}), expected["afterOriginalRetry"]);
+        drive_host_typed_continuations(&mut app, 7, 100_000, mounted_policy, identity, cx).await;
+        close_fixture_app_to_terminal_emptiness(&mut app, mounted_policy, cx).await;
+    }
+
     #[doc(hidden)]
 pub async fn test_retained_keyed_dispatch<A, F, R>(
         mut registry: F,

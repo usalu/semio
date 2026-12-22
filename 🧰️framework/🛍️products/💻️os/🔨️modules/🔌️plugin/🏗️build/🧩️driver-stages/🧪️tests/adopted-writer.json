@@ -2,31 +2,23 @@
   "cases": [
     {
       "name": "cold",
-      "held": false,
-      "foreign": false,
-      "operation": "compiler",
-      "expected": "cold-input,cold-writer"
+      "nested": "none",
+      "expected": "capture,recheck,body,recheck"
     },
     {
       "name": "retained",
-      "held": true,
-      "foreign": false,
-      "operation": "compiler",
-      "expected": "adopted-input,borrow"
+      "nested": "same",
+      "expected": "capture,recheck,recheck,body,recheck,recheck"
     },
     {
       "name": "foreign",
-      "held": true,
-      "foreign": true,
-      "operation": "compiler",
-      "expected": "adopted-input,refused"
+      "nested": "foreign",
+      "expected": "capture,recheck,capture,recheck,body,recheck,recheck"
     },
     {
-      "name": "resolution",
-      "held": true,
-      "foreign": false,
-      "operation": "offline-workspace-lock",
-      "expected": "adopted-input,refused"
+      "name": "changed",
+      "nested": "changed",
+      "expected": "capture,recheck,capture,recheck,body,recheck,recheck"
     }
   ]
 }

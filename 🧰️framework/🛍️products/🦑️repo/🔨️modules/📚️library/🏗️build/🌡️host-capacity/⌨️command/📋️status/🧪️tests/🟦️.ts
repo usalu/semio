@@ -60,7 +60,7 @@ test.skipIf(!executable||!output)("the direct capacity CLI matches independent r
    const validDetail=ajv.compile({definitions:reportSchema.definitions,$ref:"#/definitions/ChargesReport"});
    expect(validDetail(detail),JSON.stringify(validDetail.errors)).toBe(true);
    expect(detail.grantCharges.rows.some((row:{id:string})=>row.id===fixture.grant.id)).toBe(true);
-   expect(detail.grantCharges.rows.length).toBeLessThanOrEqual(hostSchema.definitions.Protocol.const.maximumChargeRows);
+   expect(detail.grantCharges.rows.length).toBeLessThanOrEqual(hostSchema.definitions.StatusReader.const.maximumRosterEntries);
   }
 
   expect(await runCapacityCommandV1(["status",...args],{directory,environment,now:()=>observedTime,write:line=>oracle.push(line)})).toBe(0);
@@ -96,16 +96,16 @@ test.skipIf(!executable||!output)("malformed optional publications remain untouc
  for(const [path,value] of Object.entries(bad))expect(await Bun.file(path).text()).toBe(value);
 });
 
-test("the bounded charge response distinguishes full totals from returned rows",()=>{
+test("the charge response carries every physical root row and refuses a truncated roster",()=>{
  const db=new Database(":memory:");
  const fixture=chargeFixture;
  const sum=db.query("select sum(?1) as committedMegabytes,sum(?1-case when value%2=0 then ?2 else 0 end) as unrealizedMegabytes from json_each(?3)").get(fixture.reserved,fixture.known,JSON.stringify(Array.from({length:fixture.active},(_,i)=>i)));
  db.close();
  expect(sum).toEqual({committedMegabytes:fixture.committed,unrealizedMegabytes:fixture.unrealized});
- const rows=Array.from({length:fixture.limit},(_,i)=>({id:"grant-"+String(i).padStart(2,"0"),basis:"grant",reservedMegabytes:fixture.reserved,creditedMegabytes:i%2===0?fixture.known:null,committedMegabytes:fixture.reserved,unrealizedMegabytes:fixture.reserved-(i%2===0?fixture.known:0)}));
- const detail={sampleAtMs:fixture.sampleAtMs,headroomMegabytes:1000,grantCharges:{decisionAtMs:fixture.decisionAtMs,activeCount:fixture.active,nestedGrants:fixture.nested,lentGrants:fixture.lent,truncated:true,...sum,rows}};
+ const rows=Array.from({length:fixture.active},(_,i)=>({id:"grant-"+String(i).padStart(2,"0"),basis:"grant",reservedMegabytes:fixture.reserved,creditedMegabytes:i%2===0?fixture.known:null,committedMegabytes:fixture.reserved,unrealizedMegabytes:fixture.reserved-(i%2===0?fixture.known:0)}));
+ const detail={sampleAtMs:fixture.sampleAtMs,headroomMegabytes:1000,grantCharges:{decisionAtMs:fixture.decisionAtMs,activeCount:fixture.active,truncated:false,...sum,rows}};
  const ajv=new Ajv({strict:false});ajv.addSchema(hostSchema);
  const valid=ajv.compile({definitions:reportSchema.definitions,$ref:"#/definitions/ChargesReport"});
  expect(valid(detail),JSON.stringify(valid.errors)).toBe(true);
- expect(valid({...detail,grantCharges:{...detail.grantCharges,rows:[...rows,rows[0]]}})).toBe(false);
+ expect(valid({...detail,grantCharges:{...detail.grantCharges,truncated:true}})).toBe(false);
 });

@@ -4,8 +4,8 @@
     "Policy": {
       "const": {
         "maximumAttempts": 3,
-        "identityAdmissionMilliseconds": 5000,
-        "identityMaximumMilliseconds": 30000
+        "identityAdmissionMilliseconds": 30000,
+        "identityComputeMilliseconds": 30000
       }
     },
     "Case": {
@@ -15,7 +15,8 @@
         "name",
         "first",
         "next",
-        "runs"
+        "runs",
+        "scheduled"
       ],
       "properties": {
         "name": {
@@ -37,6 +38,10 @@
         "runs": {
           "type": "integer",
           "minimum": 1
+        },
+        "scheduled": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -70,6 +75,13 @@
           "type": "boolean"
         }
       }
+    },
+    "AdmissionPurpose": {
+      "type": "string",
+      "enum": [
+        "staging",
+        "probe"
+      ]
     }
   }
 }

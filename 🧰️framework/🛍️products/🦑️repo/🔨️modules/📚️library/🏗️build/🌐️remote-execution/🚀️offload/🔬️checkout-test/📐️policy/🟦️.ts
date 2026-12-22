@@ -187,6 +187,11 @@ export function checkoutTestPathIsV1(path:string):boolean{
  return path.length>0&&path.length<=1024&&!path.startsWith("/")&&!path.includes("\\")&&!/^[A-Za-z]:/u.test(path)&&!/[\u0000-\u001f\u007f]/u.test(path)&&path.split("/").every(part=>part!==""&&part!=="."&&part!=="..");
 }
 
+/** 🧰️ Admits a workspace selector inside the checkout, including the checkout root. */
+export function checkoutTestWorkspaceIsV1(path:string):boolean{
+ return path==="."||checkoutTestPathIsV1(path);
+}
+
 /** 📜️ The part of a decoded `Command` the validator reads. */
 export type CheckoutTestCommandViewV1=Readonly<{arguments:readonly string[];environment_variables:readonly {name:string;value:string}[];output_paths:readonly string[];output_files?:readonly string[];output_directories?:readonly string[];working_directory:string}>;
 

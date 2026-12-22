@@ -1,0 +1,5 @@
+# EUROCONVERT
+
+The schema-backed fixed-rate table contains the currency codes listed in [Microsoft's EUROCONVERT documentation](https://support.microsoft.com/en-us/excel/functions/euroconvert-function), with rates checked against [Eurostat's irrevocable rates](https://ec.europa.eu/eurostat/cache/metadata/en/ert_bil_conv_esms.htm). Conversion supports three to five arguments, currency-specific output precision, case-insensitive codes, and documented significant-digit triangulation. Identical currencies return the input.
+
+LibreOffice independently matched 13 numeric fixture cases, including all Microsoft examples. It rounded the intermediate euro value to three decimal places for 100 DEM to FRF at triangulation precision 3; Microsoft's documented rule specifies three significant digits, so that one case intentionally follows the documentation and is excluded from the LibreOffice comparison. The actual Rust module passed a standalone harness covering the published examples and that divergence. The parent coordinates the full native fixture.

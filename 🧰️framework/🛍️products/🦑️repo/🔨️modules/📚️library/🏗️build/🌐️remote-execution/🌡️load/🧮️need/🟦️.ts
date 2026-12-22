@@ -8,7 +8,10 @@ export const REMOTE_EXECUTION_NEED_POLICY_V1=needSchema.definitions.Policy.const
 export type RemoteExecutionNeedClassV1=keyof typeof REMOTE_EXECUTION_NEED_POLICY_V1.classes;
 
 /** 🧾️ Why an action is refused by its need. */
-export type RemoteExecutionNeedReasonV1="memory"|"pressure-warn"|"pressure-critical"|"swap-activity"|"warden";
+export type RemoteExecutionNeedReasonV1="memory"|"pressure-warn"|"pressure-critical"|"swap-activity"|"warden"|"ledger";
+
+/** 📒️ What the host capacity ledger of a machine would admit for one lent job now (`roomMegabytes`, the largest request its own lease decision accepts) and what limits it (`none` at the cap, else the refusal reason of the first refused size). */
+export type RemoteExecutionLedgerRoomV1=Readonly<{roomMegabytes:number;limit:string}>;
 
 /** 🫧️ One background subject of the machine that may pause (its kind and what it holds). */
 export type RemoteExecutionNeedSubjectV1=Readonly<{kind:string;megabytes:number}>;
@@ -16,13 +19,13 @@ export type RemoteExecutionNeedSubjectV1=Readonly<{kind:string;megabytes:number}
 /** 🔭️ What the decision looks at: the need, the floor the machine keeps for itself, the host sample, the part of the peaks of the units it already runs that they have not grown into yet (`ungrownMegabytes`, charged once so two units admitted a second apart never count on the same room), the warden state (`null` without one) and the background subjects. */
 export type RemoteExecutionNeedInputV1=Readonly<{
  klass:RemoteExecutionNeedClassV1;need:number;floorMegabytes:number;
- host:Readonly<{totalMegabytes:number;availableMegabytes:number;pressure:"normal"|"warn"|"critical";swapOutMegabytesPerSecond:number|null}>;ungrownMegabytes?:number;
+ host:Readonly<{totalMegabytes:number;availableMegabytes:number;pressure:"normal"|"warn"|"critical";swapOutMegabytesPerSecond:number|null}>;ungrownMegabytes?:number;ledger?:RemoteExecutionLedgerRoomV1;
  warden:Readonly<{level:"calm"|"guard"|"danger";trigger:string|null;guardMegabytes:number}>|null;
  background:readonly RemoteExecutionNeedSubjectV1[];
 }>;
 
 /** 📊️ The numbers behind one verdict. */
-export type RemoteExecutionNeedFactsV1=Readonly<{need:number;floor:number;available:number;room:number;usable:number;paused:number;pause:readonly RemoteExecutionNeedSubjectV1[];level:string;trigger:string;pressure:string;guard:number;swap:number}>;
+export type RemoteExecutionNeedFactsV1=Readonly<{need:number;floor:number;available:number;room:number;usable:number;paused:number;pause:readonly RemoteExecutionNeedSubjectV1[];level:string;trigger:string;pressure:string;guard:number;swap:number;ledger?:number;limit?:string}>;
 
 /** ⚖️ The verdict: admit, yield (admit once `facts.pause` paused) or refuse with its reason. */
 export type RemoteExecutionNeedVerdictV1=Readonly<{verdict:"admit"|"yield";facts:RemoteExecutionNeedFactsV1}>|Readonly<{verdict:"refuse";reason:RemoteExecutionNeedReasonV1;facts:RemoteExecutionNeedFactsV1}>;
@@ -50,17 +53,17 @@ export const remoteExecutionNeedMomentaryV1=(reason:string,rules:typeof REMOTE_E
 export type RemoteExecutionNeedWardenV1=Readonly<{atMs:number;level:"calm"|"guard"|"danger";trigger?:string|null;guardMegabytes:number;subjects?:Readonly<{byKind?:Readonly<Record<string,Readonly<{megabytes:number}>>>}>}>;
 
 /** 📡️ What a machine tells about itself for the need rule, in its load report: whether it takes a gate action by everything but memory (`admits`: ready, disk, load, not draining), the memory available, the floor, the swap rate, the warden state when it is fresh and the background work by kind. The one thing the placement and the worker both read, so they judge alike. */
-export type RemoteExecutionNeedReportV1=Readonly<{admits:boolean;availableMegabytes:number;floorMegabytes:number;swapOutMegabytesPerSecond:number|null;warden:Readonly<{level:"calm"|"guard"|"danger";trigger:string|null;guardMegabytes:number}>|null;background:readonly RemoteExecutionNeedSubjectV1[];learned?:Readonly<Partial<Record<RemoteExecutionNeedClassV1,number>>>}>;
+export type RemoteExecutionNeedReportV1=Readonly<{admits:boolean;availableMegabytes:number;floorMegabytes:number;swapOutMegabytesPerSecond:number|null;warden:Readonly<{level:"calm"|"guard"|"danger";trigger:string|null;guardMegabytes:number}>|null;background:readonly RemoteExecutionNeedSubjectV1[];learned?:Readonly<Partial<Record<RemoteExecutionNeedClassV1,number>>>;ledger?:RemoteExecutionLedgerRoomV1}>;
 
 /** 📻️ The need report of a machine from its host sample, its floor and its warden state, which counts only when it is at most `staleMilliseconds` old at `nowMs`. Pure. */
-export function remoteExecutionNeedReportV1(facts:Readonly<{admits:boolean;floorMegabytes:number;host:Pick<RemoteExecutionNeedInputV1["host"],"availableMegabytes"|"swapOutMegabytesPerSecond">;warden:RemoteExecutionNeedWardenV1|null;nowMs:number;staleMilliseconds:number;learned?:Readonly<Partial<Record<RemoteExecutionNeedClassV1,number>>>}>):RemoteExecutionNeedReportV1{
+export function remoteExecutionNeedReportV1(facts:Readonly<{admits:boolean;floorMegabytes:number;host:Pick<RemoteExecutionNeedInputV1["host"],"availableMegabytes"|"swapOutMegabytesPerSecond">;warden:RemoteExecutionNeedWardenV1|null;nowMs:number;staleMilliseconds:number;learned?:Readonly<Partial<Record<RemoteExecutionNeedClassV1,number>>>;ledger?:RemoteExecutionLedgerRoomV1}>):RemoteExecutionNeedReportV1{
  const state=facts.warden!==null&&facts.nowMs-facts.warden.atMs<=facts.staleMilliseconds?facts.warden:null;
- return {admits:facts.admits,availableMegabytes:Math.round(facts.host.availableMegabytes),floorMegabytes:Math.round(facts.floorMegabytes),swapOutMegabytesPerSecond:facts.host.swapOutMegabytesPerSecond,warden:state===null?null:{level:state.level,trigger:state.trigger??null,guardMegabytes:Math.round(state.guardMegabytes)},background:state===null?[]:Object.entries(state.subjects?.byKind??{}).map(([kind,row])=>({kind,megabytes:Math.round(row.megabytes)})),...facts.learned===undefined||Object.keys(facts.learned).length===0?{}:{learned:facts.learned}};
+ return {admits:facts.admits,availableMegabytes:Math.round(facts.host.availableMegabytes),floorMegabytes:Math.round(facts.floorMegabytes),swapOutMegabytesPerSecond:facts.host.swapOutMegabytesPerSecond,warden:state===null?null:{level:state.level,trigger:state.trigger??null,guardMegabytes:Math.round(state.guardMegabytes)},background:state===null?[]:Object.entries(state.subjects?.byKind??{}).map(([kind,row])=>({kind,megabytes:Math.round(row.megabytes)})),...facts.learned===undefined||Object.keys(facts.learned).length===0?{}:{learned:facts.learned},...facts.ledger===undefined?{}:{ledger:facts.ledger}};
 }
 
 /** 🔗️ The input of the decision for a gate action of `klass` on a machine of `machine` size and pressure that reported `report`, less `ungrownMegabytes`, the part of the peaks of the units it runs that they have not grown into yet, for an action that declares its own need (`declaredMegabytes`) by that need. The worker (its own report) and the placement (the last report of the machine, the scheduler's own charge) both build the decision's input here. Pure. */
 export function remoteExecutionNeedInputV1(klass:RemoteExecutionNeedClassV1,report:RemoteExecutionNeedReportV1,machine:Readonly<{totalMegabytes:number;pressure:RemoteExecutionNeedInputV1["host"]["pressure"]}>,ungrownMegabytes:number=0,declaredMegabytes?:number):RemoteExecutionNeedInputV1{
- return {klass,need:remoteExecutionNeedMegabytesV1(klass,declaredMegabytes,undefined,report.learned?.[klass]),floorMegabytes:report.floorMegabytes,host:{totalMegabytes:machine.totalMegabytes,availableMegabytes:report.availableMegabytes,pressure:machine.pressure,swapOutMegabytesPerSecond:report.swapOutMegabytesPerSecond},...ungrownMegabytes>0?{ungrownMegabytes}:{},warden:report.warden,background:report.background};
+ return {klass,need:remoteExecutionNeedMegabytesV1(klass,declaredMegabytes,undefined,report.learned?.[klass]),floorMegabytes:report.floorMegabytes,host:{totalMegabytes:machine.totalMegabytes,availableMegabytes:report.availableMegabytes,pressure:machine.pressure,swapOutMegabytesPerSecond:report.swapOutMegabytesPerSecond},...ungrownMegabytes>0?{ungrownMegabytes}:{},...report.ledger===undefined?{}:{ledger:report.ledger},warden:report.warden,background:report.background};
 }
 
 /** 🪁️ Plans which background subjects to pause (never cancel) to free `missing` megabytes: the largest of the allowed kinds first, each counted at the policy share of what it holds, until the sum covers it; an empty plan when they cannot.
@@ -90,6 +93,7 @@ export function decideRemoteExecutionNeedV1(input:RemoteExecutionNeedInputV1,rul
   if(pause.length===0)return refuse("memory",{...base,paused:input.background.filter(row=>(rules.yield.kinds as readonly string[]).includes(row.kind)).reduce((sum,row)=>sum+Math.floor(row.megabytes*rules.yield.shareBasisPoints/10000),0)});
  }
  const facts={...base,usable:room+paused-need,paused,pause};
+ if(input.ledger!==undefined&&need>input.ledger.roomMegabytes-(input.ungrownMegabytes??0))return refuse("ledger",{...facts,usable:input.ledger.roomMegabytes-(input.ungrownMegabytes??0)-need,ledger:input.ledger.roomMegabytes,limit:input.ledger.limit});
  if(host.pressure==="warn"&&need>rules.warnMaximumMegabytes&&facts.usable<rules.warnMarginMegabytes)return refuse("pressure-warn",facts);
  if(held&&(warden.level==="danger"&&need>rules.dangerSmallMaximumMegabytes||host.availableMegabytes-(input.ungrownMegabytes??0)+paused-need<warden.guardMegabytes))return refuse("warden",facts);
  return {verdict:paused>0?"yield":"admit",facts};
@@ -99,9 +103,9 @@ export function decideRemoteExecutionNeedV1(input:RemoteExecutionNeedInputV1,rul
  * @see ./🧬️schema/🔣️.json */
 export function remoteExecutionNeedTextV1(language:"en"|"de",klass:RemoteExecutionNeedClassV1,verdict:RemoteExecutionNeedVerdictV1,rules:typeof REMOTE_EXECUTION_NEED_POLICY_V1=REMOTE_EXECUTION_NEED_POLICY_V1):string{
  const texts=needSchema.definitions.Texts.const[language] as Readonly<Record<string,string>>,key=verdict.verdict==="refuse"?verdict.reason:verdict.verdict,facts=verdict.facts;
- const fields:Record<string,string>={class:klass,need:String(facts.need),floor:String(facts.floor),available:String(facts.available),room:String(facts.room),usable:String(facts.usable),paused:String(facts.paused),pressure:facts.pressure,level:facts.level,trigger:facts.trigger,guard:String(facts.guard),margin:String(rules.warnMarginMegabytes),swap:String(Math.round(facts.swap*10)/10)};
+ const fields:Record<string,string>={class:klass,need:String(facts.need),floor:String(facts.floor),available:String(facts.available),room:String(facts.room),usable:String(facts.usable),paused:String(facts.paused),pressure:facts.pressure,level:facts.level,trigger:facts.trigger,guard:String(facts.guard),margin:String(rules.warnMarginMegabytes),swap:String(Math.round(facts.swap*10)/10),ledger:String(facts.ledger??"?"),limit:facts.limit??"?"};
  return texts[key]!.replace(/\{(\w+)\}/gu,(_,name:string)=>fields[name]??"?");
 }
 
 /** 🔌️ The refusal reason the remote execution protocol knows for a need refusal: the warden refuses as raised pressure does. */
-export const remoteExecutionNeedRefusalV1=(reason:RemoteExecutionNeedReasonV1):"memory"|"pressure-warn"|"pressure-critical"|"swap-activity"=>reason==="warden"?"pressure-warn":reason;
+export const remoteExecutionNeedRefusalV1=(reason:RemoteExecutionNeedReasonV1):"memory"|"pressure-warn"|"pressure-critical"|"swap-activity"=>reason==="warden"?"pressure-warn":reason==="ledger"?"memory":reason;

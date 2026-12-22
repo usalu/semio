@@ -59,7 +59,7 @@ const overlayRoot=(base:string,name:string):string=>join(base,name,"w");
 export function shortLandOverlayProjectedRootV1(workspace:string):string{return overlayRoot(landOverlayBaseV1(workspace),"o-"+"0".repeat(overlayRandomBytes*2));}
 
 /** 🪟️ Holds a short land source workspace (`extent` is the logical size of the cut; its admission charge follows `sourceOverlayAllocationV1`) and its orphan-sweep lease through cleanup. */
-export async function withShortLandSourceOverlayV1<T>(workspace:string,source:string,extent:Readonly<{bytes:number;files:number}>,control:ResourceLeaseControl,body:(root:string)=>Promise<T>):Promise<T>{
+export async function withShortLandSourceOverlayV1<T>(workspace:string,source:string,extent:Readonly<{bytes:number;files:number;additionalBytes?:number;additionalFiles?:number;additionalUniqueSizes?:readonly number[];additionalSourceRoots?:readonly string[]}>,control:ResourceLeaseControl,body:(root:string,placement:Readonly<{mode:"source"|"dedupe"|"full"}>)=>Promise<T>):Promise<T>{
  checkResourceLeaseControl(control);
  const base=landOverlayBaseV1(workspace),policy=readSnapshotPolicyV1(),name="o-"+randomBytes(overlayRandomBytes).toString("hex"),leaseBase=join(base,policy.storage.directory),release=await snapshotLeaseTakeV1(leaseBase,name,policy.storage.lockSuffix,process.pid,false);
  if(!release)throw refuseDevV1("failed","cut.source-overlay-lease-unavailable");
@@ -67,11 +67,11 @@ export async function withShortLandSourceOverlayV1<T>(workspace:string,source:st
  try{
   mkdirSync(base,{recursive:true});
   if(!sourceOverlayVolumeSharedV1(source,base))throw refuseDevV1("invalid","cut.source-overlay-must-share-the-source-volume");
-  const {charge,floor}=sourceOverlayAllocationV1(extent.bytes,extent.files,sourceOverlayCloningV1(source,base));
+  const sourceSpace=sourceOverlayAllocationV1(extent.bytes,extent.files,sourceOverlayCloningV1(source,base)),additionalSpace=sourceOverlayAllocationV1(extent.additionalBytes??0,extent.additionalFiles??0,false),mode: "source"|"dedupe"|"full"=extent.additionalUniqueSizes===undefined?"full":extent.additionalSourceRoots!==undefined&&extent.additionalSourceRoots.every(root=>sourceOverlayCloningV1(root,base))?"source":sourceOverlayCloningV1(base,base)?"dedupe":"full",block=Number(nativeStatfsSyncV1(base).bsize),extra=extent.additionalUniqueSizes===undefined?additionalSpace.charge:dependencyOverlayAllocationV1(extent.additionalBytes??0,extent.additionalFiles??0,extent.additionalUniqueSizes,block,mode),charge=sourceSpace.charge+extra,floor=Math.max(sourceSpace.floor,extent.additionalBytes===undefined?0:additionalSpace.floor);
   await waitForSourceOverlaySpaceV1(charge,floor,control,{now:()=>performance.now(),measure:()=>{const space=nativeStatfsSyncV1(base);return {free:Number(space.bavail)*Number(space.bsize),total:Number(space.blocks)*Number(space.bsize)};},sleep:sleepUnlessAborted},{pollMilliseconds:schema.definitions.Policy.const.spaceWaitPollMilliseconds,maximumMilliseconds:schema.definitions.Policy.const.spaceWaitMaximumMilliseconds});
   directory=join(base,name);mkdirSync(directory);identity=lstatSync(directory);
   if(!identity.isDirectory()||identity.isSymbolicLink())throw refuseDevV1("invalid","cut.actual-source-overlay-directory-required");
-  checkResourceLeaseControl(control);result=await body(overlayRoot(base,name));checkResourceLeaseControl(control);
+  checkResourceLeaseControl(control);result=await body(overlayRoot(base,name),Object.freeze({mode}));checkResourceLeaseControl(control);
  }catch(error){failures.push(error);}
  if(identity)try{
   const current=lstatSync(directory);if(!current.isDirectory()||current.isSymbolicLink()||current.dev!==identity.dev||current.ino!==identity.ino)throw refuseDevV1("failed","cut.source-overlay-directory-changed-before-cleanup");
@@ -81,4 +81,13 @@ export async function withShortLandSourceOverlayV1<T>(workspace:string,source:st
  if(failures.length>1)throw new AggregateError(failures,"Source overlay and cleanup failed");
  if(failures.length)throw failures[0];
  return result as T;
+}
+
+/** 📦️ Charges one full destination file per content and mode, clone overhead for duplicates, and metadata for every entry. */
+export function dependencyOverlayAllocationV1(bytes:number,entries:number,unique:readonly number[],block:number,mode:"source"|"dedupe"|"full"):number{
+ if(!["source","dedupe","full"].includes(mode)||![bytes,entries,block].every(value=>Number.isSafeInteger(value)&&value>=0)||block<1||!Array.isArray(unique)||unique.length>entries||unique.some(value=>!Number.isSafeInteger(value)||value<0))throw refuseDevV1("invalid","cut.valid-source-overlay-extent-required");
+ const logical=unique.reduce((sum,value)=>sum+value,0),rounded=unique.reduce((sum,value)=>sum+Math.ceil(value/block)*block,0);
+ if(!Number.isSafeInteger(logical)||!Number.isSafeInteger(rounded)||logical>bytes||(bytes>0&&unique.length===0))throw refuseDevV1("invalid","cut.valid-source-overlay-extent-required");
+ const policy=schema.definitions.Policy.const,metadata=entries*policy.cloneMetadataBytesPerEntry,charge=mode==="source"?metadata+Math.ceil(bytes*policy.cloneUnsharedPermille/1000):mode==="dedupe"?rounded+metadata+Math.ceil((bytes-logical)*policy.cloneUnsharedPermille/1000):bytes+metadata;
+ if(!Number.isSafeInteger(charge))throw refuseDevV1("invalid","cut.valid-source-overlay-extent-required");return charge;
 }

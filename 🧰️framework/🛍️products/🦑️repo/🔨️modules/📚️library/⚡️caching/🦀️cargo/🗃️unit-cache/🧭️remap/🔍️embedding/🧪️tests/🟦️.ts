@@ -24,6 +24,7 @@ test("the scan follows modules and reports the real paths only when a file of th
   writeFileSync(join(base,"src","inner.rs"),"pub fn b()->u32{2}\n");
   expect(pathSensitiveV1({source:join(base,"src","lib.rs"),manifest:base,cwd:base})).toEqual([]);
   expect(pathSensitiveV1({source:join(base,"src","missing.rs"),manifest:base,cwd:base})).toEqual([base]);
+  expect(pathSensitiveV1({source:join(base,"src"),manifest:base,cwd:base})).toEqual([base]);
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 

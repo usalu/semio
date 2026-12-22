@@ -1,0 +1,9 @@
+# Worker Presence Reconciliation
+
+At 03:11 UTC the shared worker-presence module contained two exported implementations of hasStoredWorkersAsyncV1. A TypeScript compiler API check with noLib/noResolve reported TS2323 and TS2393 at both definitions (run 20261221T031214855Z-78694-vdwsn0); Bun bundling the module succeeded, so bundling alone did not reveal the error.
+
+The full pre-edit bytes, SHA-256 6a9417bcd878cb157e38391086074d79ed3d8faaece19ac74f346c681b3fe320, were retained in ignored 🗑️generated/workers-duplicate-before.tar.gz, archive SHA-256 faa0d43697e710f78c15516b9707228e3d966a3a9e9a943f5670122d5991d8d7. The file was claimed, the sync switch was absent, and the exact pre-edit hash was checked immediately before editing. The earlier unbounded implementation was removed while the later implementation, which preserves the same directory and cancellation behavior and adds a schema-bounded scan, was retained. The resulting SHA-256 is 3613102b057635a7957ad1883566d628ce2f97aaf8caa2630950acff0049bd41.
+
+The same targeted TypeScript diagnostic check returned no duplicate errors (run 20261221T031323801Z-84027-1f0dqq). The real implementation matched the three existing language-neutral presence vectors and a SQLite oracle, and preserved both pre-aborted and pending cancellation (run 20261221T031424999Z-88670-9nyq4w; input workers-presence-check.ts). These checks do not replace the two existing managed test files or a full typecheck. Fleet propagation, competing changes and the stage using this source remain unverified. Blocker g1-m12-1118 remains open.
+
+At 03:15 UTC the fleet blob store contained the edited 13,199-byte version and its bytes matched SHA-256 3613102b057635a7957ad1883566d628ce2f97aaf8caa2630950acff0049bd41 (run 20261221T031525334Z-93443-nwj8nu). This proves blob availability at that instant, not peer adoption or that this is the current fleet head.

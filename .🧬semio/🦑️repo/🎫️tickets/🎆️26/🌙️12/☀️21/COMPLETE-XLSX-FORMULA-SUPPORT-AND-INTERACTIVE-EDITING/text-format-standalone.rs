@@ -1,0 +1,3 @@
+mod workbook { pub fn xlsx_date_from_serial(day:u64,_:bool)->Option<(u32,u32,u32)> { if day==45000 {Some((2023,3,15))} else {Some((1900,1,1))} } }
+#[path = "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🔢️number-format/canonical.rs"] mod canonical;
+#[test] fn numeric_and_calendar() { for (v,f,e) in [(12.345,"0.00","12.35"),(-12.345,"0.00","-12.35"),(1234.5,"#,##0.00","1,234.50"),(0.125,"0.0%","12.5%"),(7.0,"00000","00007"),(2.0,"0.##","2"),(1.25,"0.##","1.25"),(45000.0,"yyyy-mm-dd","2023-03-15"),(0.5,"hh:mm","12:00")] {assert_eq!(canonical::format_canonical_number(v,f,false).as_deref(),Some(e),"{f}");} }

@@ -454,7 +454,7 @@ export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,pha
   const pinned=sourceRoot!==workspace,sourceManifest=pinned?checkoutSnapshotPathV1({root:sourceRoot,origin:workspace},manifest):manifest;
   await buildAdmittedCargoArtifactsV1(sourceManifest,["--bin","os-hub"],workspace,{
    producer:"artifact",invocation,control:attemptControl,
-   ...(pinned?{sourceRoot,...snapshotOnly?{artifactLaneOrdinary}:{liveSourceOrigin:{workspace,control:attemptControl}}}:{}),
+   ...(pinned?{sourceRoot,artifactLaneOrdinary,...snapshotOnly?{}:{liveSourceOrigin:{workspace,control:attemptControl}}}:{}),
    consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async view=>{
     const path=view.files.get(name);if(!path||view.owner!==owner||pinned&&!snapshotOnly&&!view.liveOrigin)throw Error("Actual built Hub deliverable required");
     const facts=await lstat(path),observation=decodeCargoProvenanceV1(view.observation),outputs=observation.units.flatMap(unit=>unit.artifacts).filter(row=>row.stagedPath?.replaceAll("\\","/").split("/").at(-1)===name);
@@ -475,6 +475,7 @@ export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,pha
    ?withRepositoryDevelopmentStateV1(invocation,attemptControl,(state,statePhase)=>read(statePhase,state))
    :read(attemptControl);
  };
+ const buildHeld=(snapshot:Readonly<{root:string;digest:string}>,control:ResourceLeaseControl)=>withOrdinaryDescriptorLaneV1(workspace,snapshot.root,snapshot.digest,invocation,control,lane=>build(snapshot.root,control,lane));
  if(snapshotOnly)return withExistingCheckoutSnapshotV1(workspace,options.snapshotSourceRoot!,phaseControl.signal,async snapshot=>{
   retainedSource=captureLocalHubRetainedSourceV1({root:snapshot.root,digest:snapshot.digest});
   return withOrdinaryDescriptorLaneV1(workspace,snapshot.root,snapshot.digest,invocation,phaseControl,lane=>build(snapshot.root,phaseControl,lane));
@@ -482,9 +483,9 @@ export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,pha
  if(!options.snapshotSources)return build(workspace);
  const originalSource=authority.sourceRoot;
  if(originalSource!==workspace){
-  await requireCheckoutSnapshotRootV1(originalSource,workspace);
+  const snapshot=await requireCheckoutSnapshotRootV1(originalSource,workspace);
   await holdCheckoutSnapshotV1(workspace,basename(originalSource));
-  return build(originalSource);
+  return buildHeld({root:originalSource,digest:snapshot.digest},phaseControl);
  }
  const [{withRepositoryCargoPreparationV1,repositoryCargoPreparationStorageV1},{prepareCargoWorkspaceInvocation}]=await Promise.all([
   import("../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts"),
@@ -500,7 +501,7 @@ export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,pha
     let released=false;
     try{return await withCheckoutSnapshotV1({workspace,signal:control.signal,onProgress:event=>report(event.text),onEvent:report},async snapshot=>{
      lease.release();released=true;
-     const built=await withContainedIssuedResourceControlV1(control,attemptControl=>build(snapshot.root,attemptControl));
+     const built=await withContainedIssuedResourceControlV1(control,attemptControl=>buildHeld(snapshot,attemptControl));
      if(built.status==="failed")throw built.error;
      return built.value;
     });}finally{if(!released)lease.release();}

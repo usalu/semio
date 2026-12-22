@@ -3205,6 +3205,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "process3d-snapshot-sql"
+version = "0.1.0"
+
+[[package]]
 name = "profiling"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6816,6 +6820,7 @@ dependencies = [
  "semio-framework-replication-retained-span",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
@@ -6871,6 +6876,14 @@ name = "semio-framework-replication-retained-key"
 version = "0.1.0"
 dependencies = [
  "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-replication-retained-selection-index"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-replication-retained-diagnostic",
 ]
 
 [[package]]
@@ -19420,7 +19433,6 @@ dependencies = [
  "semio-framework-job-publication",
  "semio-framework-value",
  "semio-plugin",
- "serde_json",
 ]
 
 [[package]]
@@ -37865,6 +37877,66 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-process-process3d-document-records"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-dispatch-macros",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-registry",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-s-artifact-process-process3d-measure-records",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-process-process3d-examples"
+version = "0.1.0"
+dependencies = [
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-process-process3d-machine-recipes"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-s-artifact-process-process3d-document-records",
+]
+
+[[package]]
+name = "semio-s-artifact-process-process3d-measure-records"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-dispatch-macros",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-registry",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-ui-locale",
+]
+
+[[package]]
 name = "semio-s-artifact-process-process3d-model"
 version = "0.1.0"
 dependencies = [
@@ -37889,7 +37961,13 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-process-process3d-examples",
+ "semio-s-artifact-process-process3d-records",
  "semio-s-artifact-process-process3d-reference-solids",
+ "semio-s-artifact-process-process3d-snapshot-converters",
+ "semio-s-artifact-process-process3d-snapshot-sources",
+ "semio-s-artifact-process-process3d-sqlite-cells",
+ "semio-s-artifact-process-process3d-sqlite-recipe-projection",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-brep",
  "semio-s-artifact-stdio-semio-flow",
@@ -37899,8 +37977,74 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-process-process3d-records"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-dispatch-macros",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-s-artifact-process-process3d-document-records",
+ "semio-s-artifact-process-process3d-machine-recipes",
+ "semio-ui-locale",
+]
+
+[[package]]
 name = "semio-s-artifact-process-process3d-reference-solids"
 version = "0.1.0"
+
+[[package]]
+name = "semio-s-artifact-process-process3d-snapshot-converters"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+ "semio-framework-artifact-reference",
+ "semio-framework-io-base64",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-s-artifact-process-process3d-records",
+ "semio-s-artifact-process-process3d-reference-solids",
+ "semio-s-artifact-stdio-semio-base",
+ "semio-s-artifact-stdio-semio-brep",
+ "semio-s-artifact-stdio-semio-flow",
+ "semio-s-artifact-stdio-step",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-process-process3d-snapshot-sources"
+version = "0.1.0"
+dependencies = [
+ "process3d-snapshot-sql",
+]
+
+[[package]]
+name = "semio-s-artifact-process-process3d-sqlite-cells"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel",
+ "semio-s-artifact-process-process3d-records",
+]
+
+[[package]]
+name = "semio-s-artifact-process-process3d-sqlite-recipe-projection"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-s-artifact-process-process3d-records",
+]
 
 [[package]]
 name = "semio-s-artifact-puzzle-2d"
@@ -39278,6 +39422,7 @@ dependencies = [
  "semio-framework-machine",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-replication",
  "semio-framework-schema",
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
@@ -39288,6 +39433,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-os-infinite",
  "semio-os-kernel",
@@ -39897,12 +40043,14 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-replication",
  "semio-framework-schema",
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
  "semio-framework-schema-state",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-s-artifact-puzzle-3d-model",
 ]
@@ -40243,6 +40391,7 @@ dependencies = [
  "semio-framework-dsl-record-derive",
  "semio-framework-pack-json",
  "semio-framework-replication",
+ "semio-framework-replication-retained-selection-index",
  "semio-framework-schema-registry",
  "semio-framework-schema-state",
  "semio-framework-value",
@@ -43289,6 +43438,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-remodel-remodeling-motion"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-geometry",
+ "semio-framework-value",
+ "semio-s-artifact-remodel-remodeling-algebra",
+ "semio-s-artifact-remodel-remodeling-camera",
+ "semio-s-artifact-remodel-remodeling-feature",
+ "semio-s-artifact-remodel-remodeling-images",
+ "semio-s-artifact-remodel-remodeling-lie",
+ "semio-s-artifact-remodel-remodeling-optimize",
+ "semio-s-artifact-remodel-remodeling-sfm-geometry",
+ "semio-s-artifact-remodel-remodeling-signal",
+ "semio-s-artifact-remodel-remodeling-spatial",
+]
+
+[[package]]
 name = "semio-s-artifact-remodel-remodeling-mut-calib"
 version = "0.1.0"
 dependencies = [
@@ -43602,6 +43768,7 @@ dependencies = [
  "semio-s-artifact-remodel-remodeling-mesh",
  "semio-s-artifact-remodel-remodeling-mesh-atlas",
  "semio-s-artifact-remodel-remodeling-mesh-repair",
+ "semio-s-artifact-remodel-remodeling-motion",
  "semio-s-artifact-remodel-remodeling-optimize",
  "semio-s-artifact-remodel-remodeling-sfm",
  "semio-s-artifact-remodel-remodeling-sfm-geometry",
@@ -43674,6 +43841,13 @@ dependencies = [
  "semio-s-artifact-remodel-remodeling-images",
  "semio-s-artifact-remodel-remodeling-lie",
  "semio-s-artifact-remodel-remodeling-optimize",
+]
+
+[[package]]
+name = "semio-s-artifact-remodel-remodeling-signal"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-remodel-remodeling-algebra",
 ]
 
 [[package]]
@@ -47906,6 +48080,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-gltf-formats",
  "semio-s-artifact-stdio-gltf-inferences",
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-gltf-mutations",
@@ -47931,6 +48106,14 @@ version = "0.1.0"
 [[package]]
 name = "semio-s-artifact-stdio-gltf-exports-typescript"
 version = "0.1.0"
+
+[[package]]
+name = "semio-s-artifact-stdio-gltf-formats"
+version = "0.1.0"
+dependencies = [
+ "semio-plugin",
+ "semio-s-artifact-stdio-contract",
+]
 
 [[package]]
 name = "semio-s-artifact-stdio-gltf-inferences"
@@ -52810,7 +52993,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
  "semio-s-artifact-stdio-png-tests",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -52845,7 +53027,6 @@ dependencies = [
  "semio-s-artifact-stdio-deflate",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -52881,7 +53062,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-diff",
  "semio-s-artifact-stdio-png-mutations",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -52919,7 +53099,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-mutations-schema",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -52954,7 +53133,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-mutations-schema",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -52991,7 +53169,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-diff",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -53030,7 +53207,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-mutations-io",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -53064,7 +53240,6 @@ dependencies = [
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-deflate",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -53098,7 +53273,6 @@ dependencies = [
  "semio-s-artifact-stdio-binary",
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -53137,7 +53311,6 @@ dependencies = [
  "semio-s-artifact-stdio-png-mutations",
  "semio-s-artifact-stdio-png-schema",
  "semio-s-artifact-stdio-png-snapshot",
- "semio-s-artifact-stdio-zip",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -62301,7 +62474,10 @@ dependencies = [
 name = "semio-s-spatial-kernel-semio-mesh-export"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-3d-brep-curve",
  "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-engine-session-cursors",
+ "semio-framework-3d-brep-representation",
  "semio-framework-3d-brep-tessellation",
  "semio-framework-mesh-engine",
  "semio-framework-value",

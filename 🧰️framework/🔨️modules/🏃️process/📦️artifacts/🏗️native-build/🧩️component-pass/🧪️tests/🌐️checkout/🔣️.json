@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"name":"issued original","requested":"/checkout","issued":"/checkout","accepted":true,"live":true},{"name":"foreign checkout","requested":"/other","issued":"/checkout","accepted":false,"live":true},{"name":"unissued control","requested":"/checkout","issued":"/checkout","live":false,"accepted":false}]}

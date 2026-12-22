@@ -1,0 +1,7 @@
+[
+  {"location":"https://release-assets.githubusercontent.com/asset?signature=opaque","accepted":true},
+  {"location":"http://release-assets.githubusercontent.com/x","accepted":false},
+  {"location":"https://example.com/x","accepted":false},
+  {"location":"https://release-assets.githubusercontent.com.evil/x","accepted":false},
+  {"location":"","accepted":false}
+]

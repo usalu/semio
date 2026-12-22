@@ -15,7 +15,7 @@ test.each(rows)("$name",async row=>{
   const ordinaryReuse=await resolveSealedImplementationV1(root,entry,{capture:()=>{throw Error("ordinary already has a fresh pointer");},policy});
   expect(ordinaryReuse.status).toBe("fresh");
   const witnessless=readSealedReceiptV1(entry,ordinary.pointer.digest)!;
-  expect(sealedExactSourceV1(root,witnessless,policy,{},0)).toBe(false);
+  expect(sealedExactSourceV1(root,witnessless,policy,{})).toBe(false);
   expect(sealedReceiptOfV1({...witnessless,exactSource:true,tree:null})).toBeUndefined();
   expect(sealedReceiptOfV1({...witnessless,exactSource:false})).toBeUndefined();
 

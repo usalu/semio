@@ -11,3 +11,5 @@ A read-only comparison found the live report differs from the recovered revision
 A second session-log audit tested 816,190 newline-adjusted, output-suffix, fenced-block, heredoc and added-file candidates across the same 45 workspace session files; none matched the remaining 17 digests. No malformed lines or over-limit strings were reported. It does not reconstruct arbitrary patches or find every possible embedded representation.
 
 A later read-only inventory found no Codex sessions whose recorded working directory was a subdirectory of this checkout and no Claude project directories with the matching checkout-subdirectory prefix. This rules out only those additional local session locations, not sessions recorded under other paths.
+
+A later local metadata scan examined 1,247 `.lost.json` records without parse errors. The sole matching digest among the 18 historically listed candidates was the already recovered session copy above; it was rehashed successfully. This does not resolve or prove loss of the remaining 17 candidates.

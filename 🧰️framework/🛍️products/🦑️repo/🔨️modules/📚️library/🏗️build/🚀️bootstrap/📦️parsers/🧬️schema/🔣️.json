@@ -323,6 +323,14 @@
           "minimum": 1
         }
       }
+    },
+    "InstalledParserPayload": {
+      "const": {
+        "readChunkBytes": 65536,
+        "maximumEntries": 4096,
+        "maximumFiles": 1024,
+        "maximumBytes": 33554432
+      }
     }
   }
 }

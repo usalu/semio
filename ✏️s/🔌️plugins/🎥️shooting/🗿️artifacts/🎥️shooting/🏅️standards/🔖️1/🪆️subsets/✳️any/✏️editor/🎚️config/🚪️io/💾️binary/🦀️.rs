@@ -177,10 +177,13 @@ pub struct ShootingDrawing {
     pub fill_opacity: f64,
     pub visible_lines: bool,
     pub hidden_lines: bool,
+    pub outline_lines: bool,
     pub visible_color: String,
     pub hidden_color: String,
+    pub outline_color: String,
     pub visible_width: f64,
     pub hidden_width: f64,
+    pub outline_width: f64,
     pub line_easing: f64,
     pub merge_lines: bool,
 }
@@ -194,10 +197,13 @@ impl Default for ShootingDrawing {
             fill_opacity: 1.0,
             visible_lines: true,
             hidden_lines: false,
+            outline_lines: false,
             visible_color: "#000000".into(),
             hidden_color: "#808080".into(),
+            outline_color: "#000000".into(),
             visible_width: 1.0,
             hidden_width: 1.0,
+            outline_width: 2.0,
             line_easing: 0.0,
             merge_lines: false,
         }
@@ -207,9 +213,9 @@ impl Default for ShootingDrawing {
 impl ShootingDrawing {
     /// 📏️ Checks the persisted color, width, and easing domains.
     pub fn is_valid(&self) -> bool {
-        [&self.visible_color, &self.hidden_color].into_iter().chain(self.fill_color.iter()).all(|color| {
+        [&self.visible_color, &self.hidden_color, &self.outline_color].into_iter().chain(self.fill_color.iter()).all(|color| {
             color.strip_prefix('#').is_some_and(|hex| matches!(hex.len(), 3 | 6) && hex.bytes().all(|digit| digit.is_ascii_hexdigit()))
-        }) && [self.visible_width, self.hidden_width].iter().all(|width| *width > 0.0 && *width <= 64.0)
+        }) && [self.visible_width, self.hidden_width, self.outline_width].iter().all(|width| *width > 0.0 && *width <= 64.0)
             && (0.0..=1.0).contains(&self.fill_opacity)
             && (0.0..=10.0).contains(&self.line_easing)
     }

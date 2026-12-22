@@ -1,6 +1,7 @@
 //! 🎫️ Orders and evaluates the machine admission queue.
 use super::{charge::{self, Charge}, conflict, floor, fraction, hard, observation, observed, protocol, reserved, EvaluationContext, Field, Number};
 use serde_json::{json, Value};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone,Copy)]
@@ -26,7 +27,7 @@ impl<'a> Waiter<'a>{
     fn occupied_by_other(self,occupied:&HashMap<&str,&str>)->bool{
         self.request.named("exclusiveKey").and_then(|key|occupied.get(key)).is_some_and(|id|*id!=self.id)
     }
-    fn headable(self)->bool{class_flag(self.priority,"headsLine")&&!self.request.yes("quiet")&&self.fresh()&&!self.row.has("rebuild")&&!self.growth}
+    fn headable(self,allow_growth:bool)->bool{class_flag(self.priority,"headsLine")&&!self.request.yes("quiet")&&self.fresh()&&!self.row.has("rebuild")&&(!self.growth||allow_growth)}
     fn interactive(self)->bool{self.priority=="interactive"&&!self.aged}
     /// 🧎️ Whether the head yields its reservation: unreachable for at least `wait.unreachableYieldMilliseconds` (`unreachableSinceMs` of the waiter file), like `hostHeadYieldsV1`.
     fn yields(self,wait:&Value,now:Number)->bool{self.row.optional("unreachableSinceMs").zip(wait.optional("unreachableYieldMilliseconds")).is_some_and(|(since,bound)|now-since>=bound)}
@@ -52,7 +53,7 @@ fn rank(waiter:Waiter<'_>)->Number{
     reduced+order.optional(waiter.priority).unwrap_or_else(||order.as_object().into_iter().flat_map(|rows|rows.values()).filter_map(Value::as_f64).fold(0.,Number::max)+1.)-1.
 }
 
-fn order<'a>(waiters:&'a [Value], ledger:&[Value], active:&[Grant<'_>], now:Number, aging:Number)->Vec<Waiter<'a>>{
+fn order<'a>(waiters:&'a [Value], ledger:&[Value], active:&[Grant<'_>], now:Number, aging:Number, growth_first:bool)->Vec<Waiter<'a>>{
     let mut held=HashMap::new();
     for grant in active{
         if let Some(session)=grant.row.named("session"){*held.entry(session).or_insert(0.)+=grant.fair_committed;}
@@ -90,7 +91,7 @@ fn order<'a>(waiters:&'a [Value], ledger:&[Value], active:&[Grant<'_>], now:Numb
         let hungry=now-left.arrived>=aging;
         let other=now-right.arrived>=aging;
         let weighted=|a:Waiter<'_>,b:Waiter<'_>|held.get(a.session().unwrap_or_default()).copied().unwrap_or(0.)*b.row.optional("weight").unwrap_or(1.);
-        right.growth.cmp(&left.growth).then(a.0.total_cmp(&b.0)).then(right.measured.cmp(&left.measured)).then(other.cmp(&hungry))
+        (if growth_first{right.growth.cmp(&left.growth)}else{std::cmp::Ordering::Equal}).then(a.0.total_cmp(&b.0)).then(right.measured.cmp(&left.measured)).then(other.cmp(&hungry))
             .then_with(||if hungry{std::cmp::Ordering::Equal}else{weighted(*left,*right).total_cmp(&weighted(*right,*left))})
             .then(a.1.total_cmp(&b.1)).then_with(||left.id.encode_utf16().cmp(right.id.encode_utf16()))
     });
@@ -102,11 +103,17 @@ struct State<'a>{
     room_observed:Number, room_budget:Number, unmanaged:Number, load:Number, own:Number,
     active_rampers:i64,quiet_left:i64,soft_left:i64,
     admitted:usize, waits:bool, blocked:bool,reserved:bool,plan_barrier:bool,plan_growth_waits:bool,
-    held_needs:HashMap<&'a str,Number>,lent_taken:Number,heavy_taken:bool,
+    held_needs:HashMap<&'a str,Number>,lent_taken:Number,heavy_taken:bool,emergency_owners:HashSet<&'a str>,
     decisions:Vec<Value>, heads:Vec<usize>,sessions:HashSet<&'a str>, occupied:HashMap<&'a str,&'a str>,
     barrier:Option<Barrier>, managed_trees:HashMap<observation::Tree<'a>,Number>,
     easy_margin:Option<Number>, now:Number, pending:Vec<(Number,Number)>,
 }
+impl State<'_> {
+    fn emergency_available(&self, id: &str) -> bool {
+        self.emergency_owners.is_empty() || self.emergency_owners.len() == 1 && self.emergency_owners.contains(id)
+    }
+}
+
 #[derive(Clone,Copy)]
 enum Head{Strict,Need{need:Number,waited:Number}}
 #[derive(Clone,Copy)]
@@ -150,6 +157,7 @@ fn admit<'a>(state:&mut State<'a>,turn:Turn<'a>,jobs:i64,reason:&str,megabytes:N
     if let Some(key)=waiter.request.named("exclusiveKey"){state.occupied.insert(key,waiter.id); }
     if waiter.priority=="lent"{state.lent_taken+=megabytes;}
     if turn.heavy{state.heavy_taken=true;}
+    if reason=="override"{state.emergency_owners.insert(waiter.id);}
     if let Some(barrier)=&mut state.barrier{barrier.extra-=megabytes;}
     state.room_observed=turn.observed-turn.install_observed-(megabytes-turn.held).max(0.);
     state.room_budget=turn.budget-turn.slack-turn.install_budget-megabytes.max(turn.held);
@@ -175,7 +183,7 @@ fn admit<'a>(state:&mut State<'a>,turn:Turn<'a>,jobs:i64,reason:&str,megabytes:N
 }
 
 fn refuse<'a>(state:&mut State<'a>,turn:Turn<'a>,reason:&str,max_bypasses:usize){
-    if turn.essential&&turn.hard.is_none(){
+    if turn.essential&&turn.hard.is_none()&&state.emergency_available(turn.waiter.id){
         let jobs=turn.waiter.min_jobs();
         admit(state,turn,jobs,"override",turn.need(jobs),max_bypasses);
         return;
@@ -197,7 +205,7 @@ fn persistent_megabytes(wait:&Value,ledger:&[Value])->Number{
         .map(|grant|grant.optional("observedMegabytes").unwrap_or_else(||grant.number("reservedMegabytes"))).sum()
 }
 
-fn memory_budget<'a>(policy:&Value,host:&Value,ledger:&'a [Value],now:Number)->(Budget,Vec<Grant<'a>>){
+fn memory_scope(policy:&Value,host:&Value)->(Number,Number,Number,Number){
     let memory=&policy["memory"];
     let total=host.number("totalMegabytes");
     let floor=floor(policy,total);
@@ -205,6 +213,13 @@ fn memory_budget<'a>(policy:&Value,host:&Value,ledger:&'a [Value],now:Number)->(
     let reserve=memory.optional("interactiveReserveBasisPoints").map_or(0.,|basis|total.min(fraction(total,basis).floor()
         .min(memory.optional("interactiveReserveMaximumMegabytes").unwrap_or(total)).max(memory.number("interactiveReserveMinimumMegabytes"))));
     let unmanaged=host.number("unmanagedMegabytes").max(reserve);
+    (floor,cap,reserve,unmanaged)
+}
+
+fn memory_budget<'a>(policy:&Value,host:&Value,ledger:&'a [Value],now:Number)->(Budget,Vec<Grant<'a>>){
+    let memory=&policy["memory"];
+    let total=host.number("totalMegabytes");
+    let (floor,cap,reserve,unmanaged)=memory_scope(policy,host);
     let share=(cap-unmanaged).max(0.);
     let charge=Charge{memory,share,now};
     let running=||ledger.iter().filter(|grant|!grant.has("lentSinceMs"));
@@ -296,11 +311,11 @@ pub(super) fn decide(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],
 
 /// 🧮 Decides the queue; without `plan_loans` a graph plan borrows no unrealized balance of another ramping grant or of its own process, so a separately paid owner pays for itself.
 pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,cancelled:&dyn Fn()->bool,plan_loans:bool)->Option<Value>{
-    decide_in(policy,host,ledger,waiters,EvaluationContext{now,cancelled,charges:false},plan_loans)
+    decide_in(policy,host,ledger,waiters,EvaluationContext{now,cancelled},plan_loans)
 }
 
 pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],context:EvaluationContext<'_>,plan_loans:bool)->Option<Value>{
-    let EvaluationContext{now,cancelled,..}=context;
+    let EvaluationContext{now,cancelled}=context;
     let memory=&policy["memory"];let wait=&policy["wait"];let load_rules=&policy["load"];
     let sampled=host;
     let adjusted=super::admission_host(policy,host);
@@ -311,17 +326,19 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
     let bypass=wait.number("bypassMilliseconds");
     let max_bypasses=wait.number("maximumBypasses") as usize;
     let head_after=wait.optional("headOfLineMilliseconds");
-    let ordered=order(waiters,ledger,&active,now,aging);
+    let ordered=order(waiters,ledger,&active,now,aging,true);
+    let top_ordered=if ordered.iter().any(|row|row.growth&&row.priority=="top"){order(waiters,ledger,&active,now,aging,false)}else{ordered.clone()};
     let relaxed=|waiter:Waiter<'_>|waiter.request.optional("floorMegabytes").zip(waiter.request.optional("minimumMegabytes")).is_some_and(|(floor,minimum)|floor<minimum
         &&(now-waiter.queued()>=head_after.unwrap_or(60_000.).max(waiter.request.number("expectedMilliseconds"))||b.drain<minimum));
     let minimum=|waiter:Waiter<'_>|(if relaxed(waiter){waiter.request.optional("floorMegabytes")}else{waiter.request.optional("minimumMegabytes")}).map(|least|least.min(waiter.need(waiter.min_jobs())));
     let occupied:HashMap<_,_>=ledger.iter().filter_map(|grant|Some((grant.named("exclusiveKey")?,grant.text("id")))).collect();
     let session_cap=memory.optional("sessionCapBasisPoints").map(|basis|fraction(host.number("totalMegabytes"),basis).floor());
     let initial=State::default();
-    let headable=|row:Waiter<'_>|row.headable()&&!row.occupied_by_other(&occupied)
+    let headable=|row:Waiter<'_>|row.headable(row.priority=="top")&&!row.occupied_by_other(&occupied)
         &&(now-row.arrived>=aging||!row.session().zip(session_cap).is_some_and(|(session,cap)|competitors(session,row,&initial,&active,&ordered,cap,b.cap,Some(b.observed.min(b.budget)))));
     let fits_machine=|row:Waiter<'_>|minimum(row).unwrap_or_else(||row.need(row.min_jobs()))<=fraction(b.cap,memory.number("budgetBasisPoints")).floor();
-    let head=ordered.iter().copied().find(|row|row.priority=="top"&&headable(*row)&&fits_machine(*row)).or_else(||head_after.and_then(|threshold|
+    let top=|row:&Waiter<'_>|row.priority=="top"&&headable(*row)&&fits_machine(*row);
+    let head=top_ordered.iter().copied().filter(top).filter(|row|now-row.queued()>=aging).min_by(|a,b|a.queued().total_cmp(&b.queued())).or_else(||top_ordered.iter().copied().find(top)).or_else(||head_after.and_then(|threshold|
         ordered.iter().copied().filter(|row|headable(*row)&&now-row.queued()>=threshold).min_by(|a,b|a.queued().total_cmp(&b.queued()))));
     let head_need=head.map_or(0.,|head|minimum(head).unwrap_or_else(||head.need(head.min_jobs())).min(b.cap));
     let line=head.filter(|head|head.priority=="top"||head_need<=b.drain||now-head.queued()<aging&&!head.yields(wait,now));
@@ -331,6 +348,7 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
     let charge=Charge{memory,share:(b.cap-b.unmanaged).max(0.),now};
     let mut state=State{occupied,room_observed:b.observed,room_budget:b.budget,unmanaged:b.unmanaged,load:b.load,own:cpu,
         active_rampers:active.iter().filter(|grant|grant.row.yes("rampSlot")&&ramping(grant.row)&&!charge::idle_at_gate(memory,grant.row,now)).count() as i64,
+        emergency_owners:active.iter().filter(|grant|grant.row["admission"]["reason"]=="override").map(|grant|grant.row.text("id")).collect(),
         quiet_left:memory.number("maximumQuiet")as i64-quiet,soft_left:memory.number("quietSoftStopGrants")as i64-quiet,easy_margin:wait.optional("backfillMarginBasisPoints"),now,..State::default()};
     let backfill=backfill_bound(wait,ledger);
     let reserve_end=wait.optional("starvedMilliseconds").unwrap_or(Number::INFINITY);
@@ -453,6 +471,9 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
         if line.is_some_and(|line|line_easy.is_none()&&!line.occupied_by_other(&state.occupied)&&!std::ptr::eq(line.row,waiter.row)&&(waiter.queued()>line.queued()||line.priority=="top")
             &&waiter.priority!="lent"&&!service(waiter)&&!light(waiter)&&!class_flag(waiter.priority,"outranksLine")&&!(wait.yes("interactiveAhead")&&waiter.interactive()&&line.priority=="batch")&&!(plan&&line.request.text("operation")!="graph-plan")
             &&booked.is_none()&&!(waiter.growth&&line.priority!="top"&&owner.is_some_and(|grant|grant.row.number("admittedAtMs")<line.arrived))&&!(line.priority!="top"&&turn.observed_cost(jobs)+head_need<=free_observed&&(waiter.growth||turn.budget_cost(jobs)+head_need<=free_budget))
+            &&!(line.priority!="top"&&now-line.queued()>=wait.optional(if matches!(line.priority,"batch"|"background"|"speculative"){"deadlineBatchMilliseconds"}else{"deadlineInteractiveMilliseconds"}).unwrap_or(Number::INFINITY)
+                &&far_basis.is_some_and(|basis|b.observed.min(b.budget)*10_000.<head_need*basis)
+                &&ledger.iter().filter(|grant|grant.text("id")!=line.id&&grant.number("admittedAtMs")>=line.arrived&&!grant.yes("quiet")).count()+state.decisions.iter().filter(|row|row.text("verdict")=="admit").count()<max_bypasses)
             &&!(line.priority!="top"&&now-line.queued()>=reserve_end_of(head_need)&&!state.decisions.iter().any(|row|row.text("id")==line.id&&row.text("verdict")=="admit")&&need<=b.drain-head_need
                 -ledger.iter().filter(|grant|grant.text("id")!=line.id&&grant.number("admittedAtMs")>=line.arrived).map(|grant|charge.committed(grant)).sum::<Number>()
                 -state.decisions.iter().filter(|row|row.text("verdict")=="admit").map(reserved).sum::<Number>())){
@@ -523,13 +544,14 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
             if cores>=1||first{admit(&mut state,turn,cores.max(1),"reduced",need,max_bypasses);continue;}
         }
         let reason=if !memory_fits{"memory"}else{pause.unwrap_or("load")};
-        if let Some(replaced)=replaced.filter(|_|!rebuild&&reason=="memory"&&state.admitted==0&&!quiet
+        let emergency_available=state.emergency_available(waiter.id);
+        if let Some(replaced)=replaced.filter(|_|emergency_available&&!rebuild&&reason=="memory"&&state.admitted==0&&!quiet
             &&active.iter().all(|grant|grant.row.text("id")==waiter.id||grant.row.yes("quiet")&&grow.contains(grant.row.text("id")))){
             let fitted=need.min(held+free_observed).min(free_budget);
             let per=request.number("perJobMegabytes");
             let units=if per>0.{(preferred as Number).min(((fitted-request.number("fixedMegabytes"))/per).floor()).max(1.)as i64}else{preferred};
             admit(&mut state,turn,units,"override",reserved(replaced).max(fitted.min(turn.need(units))),max_bypasses);
-        }else if (reason!="memory"||pause.is_none()&&!quiet&&turn.waiter.need(turn.waiter.min_jobs())<=host.number("availableMegabytes").min(turn.idle_drained))&&!elastic&&working_others==0&&state.admitted==0&&override_due{
+        }else if emergency_available&&(reason!="memory"||pause.is_none()&&!quiet&&turn.waiter.need(turn.waiter.min_jobs())<=host.number("availableMegabytes").min(turn.idle_drained))&&!elastic&&working_others==0&&state.admitted==0&&override_due{
             admit(&mut state,turn,jobs,"override",need,max_bypasses);
         }else{
             refuse(&mut state,turn,reason,max_bypasses);
@@ -578,23 +600,44 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
     Some(result)
 }
 
-/// 🧮️ Reports original physical root-grant charges before loan or lane simulation.
+/// 💳️ Prices original roots before admission simulates loans or light-lane grants.
 pub(super) fn physical_charges(policy:&Value,host:&Value,ledger:&[Value],now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
-    let limit=super::CONTRACT["definitions"]["StatusReader"]["const"]["maximumRosterEntries"].as_u64()? as usize;
-    if ledger.len()>limit||cancelled(){return None;}
-    let physical=super::physical(ledger);
-    let adjusted=super::admission_host(policy,host);
-    let (budget,mut active)=memory_budget(policy,&adjusted,&physical,now);
-    active.sort_by(|left,right|left.row.text("id").cmp(right.row.text("id")));
-    let mut rows=Vec::with_capacity(active.len());
-    for grant in &active {
+    let mut roots:Vec<Cow<'_,Value>>=Vec::new();
+    for row in ledger {
         if cancelled(){return None;}
-        rows.push(json!({"id":grant.row["id"],"basis":"grant","reservedMegabytes":reserved(grant.row),
-            "creditedMegabytes":grant.row.optional("observedMegabytes").map(|_|grant.held),
-            "committedMegabytes":grant.committed,"unrealizedMegabytes":grant.unrealized}));
+        if !row.has("nestedIn")&&!row.has("lentSinceMs") {
+            roots.push(if row.yes("quiet"){Cow::Owned(super::physical_grant(row.clone()))}else{Cow::Borrowed(row)});
+        }
+    }
+    roots.sort_by(|left,right|left.text("id").encode_utf16().cmp(right.text("id").encode_utf16()));
+    if cancelled(){return None;}
+    let host=super::admission_host(policy,host);
+    let (_,cap,_,unmanaged)=memory_scope(policy,&host);
+    let charge=Charge{memory:&policy["memory"],share:(cap-unmanaged).max(0.),now};
+    let credits=observation::credits(roots.iter().map(|root|root.as_ref()),|row|charge.reservation(row));
+    let mut committed=0.;
+    let mut unrealized=0.;
+    let mut rows=Vec::with_capacity(roots.len());
+    for row in roots.iter().map(|root|root.as_ref()) {
+        if cancelled(){return None;}
+        let held=credits.get(row.text("id")).copied().or_else(||row.optional("observedMegabytes"));
+        let committed_megabytes=charge.committed_with(row,held);
+        let unrealized_megabytes=charge.unrealized(row,held.unwrap_or(0.));
+        committed+=committed_megabytes;
+        unrealized+=unrealized_megabytes;
+        let mut detail=json!({
+            "id":row["id"],"basis":"grant","reservedMegabytes":reserved(row),"creditedMegabytes":held,
+            "committedMegabytes":committed_megabytes,"unrealizedMegabytes":unrealized_megabytes,
+        });
+        super::integral_numbers(&mut detail);
+        rows.push(detail);
     }
     if cancelled(){return None;}
-    Some(json!({"decisionAtMs":now,"activeCount":active.len(),"truncated":false,
-        "committedMegabytes":active.iter().map(|grant|grant.committed).sum::<Number>(),
-        "unrealizedMegabytes":budget.unrealized,"rows":rows}))
+    let mut report=json!({
+        "decisionAtMs":now,"activeCount":rows.len(),"truncated":false,
+        "committedMegabytes":committed,"unrealizedMegabytes":unrealized,
+    });
+    super::integral_numbers(&mut report);
+    report["rows"]=Value::Array(rows);
+    Some(report)
 }

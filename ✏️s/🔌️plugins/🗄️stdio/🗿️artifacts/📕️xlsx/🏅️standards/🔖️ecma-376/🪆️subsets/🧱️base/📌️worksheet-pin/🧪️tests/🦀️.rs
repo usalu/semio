@@ -16,7 +16,7 @@ fn each_grid_resolves_its_pin_before_the_shared_navigator() {
         assert_eq!(result.map(|position| index[position].0.as_str()), case["expected"].as_str(), "{}", case["name"]);
         assert_eq!(resolve(&index, None, case["navigator"].as_str()), resolve(&index, Some(&WorksheetPin::default()), case["navigator"].as_str()));
         if let Some(position) = result {
-            let workbook = XlsxWorkbook { sheets: index.iter().map(|(_, name)| XlsxSheet { name: name.clone(), cells: Vec::new() }).collect(), shared_strings: Vec::new() };
+            let workbook = XlsxWorkbook { date_1904: false, sheets: index.iter().map(|(_, name)| XlsxSheet { name: name.clone(), cells: Vec::new() }).collect(), shared_strings: Vec::new() };
             let bytes = encode_xlsx(&build_minimal_xlsx(workbook)).unwrap();
             let reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
             assert_eq!(reference.sheet_names()[position], index[position].1, "{}", case["name"]);
@@ -99,7 +99,7 @@ fn navigator_bindings_replay_the_fixture_sequences_in_the_order_calamine_reads()
             }
             assert_eq!(names, lifecycle_names(&step["after"]), "{} {}", sequence["name"], step["command"]);
         }
-        let workbook = XlsxWorkbook { sheets: names.iter().map(|name| XlsxSheet { name: name.clone(), cells: Vec::new() }).collect(), shared_strings: Vec::new() };
+        let workbook = XlsxWorkbook { date_1904: false, sheets: names.iter().map(|name| XlsxSheet { name: name.clone(), cells: Vec::new() }).collect(), shared_strings: Vec::new() };
         let bytes = encode_xlsx(&build_minimal_xlsx(workbook)).unwrap();
         let reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
         assert_eq!(reference.sheet_names(), names, "{}", sequence["name"]);

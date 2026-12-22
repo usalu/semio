@@ -1,0 +1,36 @@
+{
+  "absenceLimit": 2,
+  "maxRetries": 2,
+  "cases": [
+    {
+      "observations": [
+        "unrelated",
+        "exact"
+      ],
+      "outcomes": [
+        "rendering",
+        "ready"
+      ]
+    },
+    {
+      "observations": [
+        "missing",
+        "missing"
+      ],
+      "outcomes": [
+        "rendering",
+        "retry"
+      ]
+    },
+    {
+      "observations": [
+        "exact",
+        "missing"
+      ],
+      "outcomes": [
+        "ready",
+        "retry"
+      ]
+    }
+  ]
+}

@@ -19,3 +19,19 @@ test.each(lane.parents)("the original compiler parent funds the lane charge and 
  const u=lane.unitBytes,oracle=db.query(`${usable} select usable>=?2 funds from u`).get(row.parentMiB*u,(row.chargeMiB+row.artifactMiB)*u) as {funds:number};
  expect(darwinCompilerParentFundsLaneV1(row.parentMiB*u,row.chargeMiB*u,row.artifactMiB*u)).toBe(Boolean(oracle.funds));
 });
+
+test.each(lane.sized)("the compiler lane keeps the room of the largest component build within what the parent funds: $id",row=>{
+ using db=new Database(":memory:");
+ const u=lane.unitBytes,base=lane.workspaceMiB+lane.birthMiB+lane.overheadMiB,want=base+lane.componentMiB;
+ const oracle=db.query("select case when ?1<?2 then null else max(?2,min(?3,?1)) end miB from (select ?4 as ignored)").get(row.fundableMiB,base,want,0) as {miB:number|null};
+ const quoted=darwinCompilerLaneGeometryV1({declaredCapacityBytes:row.declaredMiB*u,maximumWorkspaceBytes:lane.workspaceMiB*u,maximumArtifactBytes:lane.artifactMiB*u},{minimumBirthBytes:lane.birthMiB*u,containerOverheadBytes:lane.overheadMiB*u,componentBuildBytes:lane.componentMiB*u},u,child=>child.filesystemBytes<=row.fundableMiB*u);
+ const expected=Math.max(base,Math.min(want,row.fundableMiB));
+ if(row.declaredMiB<expected+1)expect(quoted?.filesystemBytes).toBeLessThanOrEqual(row.declaredMiB*u);
+ else expect(quoted).toEqual({filesystemBytes:expected*u,maximumPhysicalBytes:(expected+1)*u});
+ if(row.fundableMiB>=base&&row.declaredMiB>=want+1)expect(oracle.miB).toBe(expected);
+});
+
+test("without a component room the quote is the base lane whatever the parent funds",()=>{
+ const u=lane.unitBytes,base=lane.workspaceMiB+lane.birthMiB+lane.overheadMiB;
+ expect(darwinCompilerLaneGeometryV1({declaredCapacityBytes:98305*u,maximumWorkspaceBytes:lane.workspaceMiB*u,maximumArtifactBytes:lane.artifactMiB*u},{minimumBirthBytes:lane.birthMiB*u,containerOverheadBytes:lane.overheadMiB*u},u)).toEqual({filesystemBytes:base*u,maximumPhysicalBytes:(base+1)*u});
+});

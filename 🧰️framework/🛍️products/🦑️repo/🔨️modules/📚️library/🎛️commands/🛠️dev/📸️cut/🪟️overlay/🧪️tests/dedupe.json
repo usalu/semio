@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "bytes": 25,
+      "entries": 5,
+      "unique": [
+        7,
+        7,
+        9
+      ],
+      "block": 4096,
+      "expected": 32769,
+      "mode": "dedupe"
+    },
+    {
+      "bytes": 25,
+      "entries": 5,
+      "unique": [
+        7,
+        7,
+        9
+      ],
+      "block": 4096,
+      "expected": 20505,
+      "mode": "full"
+    },
+    {
+      "bytes": 0,
+      "entries": 0,
+      "unique": [],
+      "block": 4096,
+      "expected": 0,
+      "mode": "dedupe"
+    },
+    {
+      "bytes": 25,
+      "entries": 5,
+      "unique": [
+        7,
+        7,
+        9
+      ],
+      "block": 4096,
+      "mode": "source",
+      "expected": 20481
+    }
+  ]
+}

@@ -2659,9 +2659,27 @@
     }
   ],
   "orphanRetirements": [
-    {"name": "dirty-writer-died-before-charge", "state": "dirty", "digest": null, "identity": false, "accepted": true},
-    {"name": "clean-slot-owns-storage", "state": "clean", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "identity": false, "accepted": false},
-    {"name": "retiring-slot-owns-storage", "state": "retiring", "digest": null, "identity": true, "accepted": false}
+    {
+      "name": "dirty-writer-died-before-charge",
+      "state": "dirty",
+      "digest": null,
+      "identity": false,
+      "accepted": true
+    },
+    {
+      "name": "clean-slot-owns-storage",
+      "state": "clean",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "identity": false,
+      "accepted": false
+    },
+    {
+      "name": "retiring-slot-owns-storage",
+      "state": "retiring",
+      "digest": null,
+      "identity": true,
+      "accepted": false
+    }
   ],
   "childRetirements": [
     {
@@ -3122,8 +3140,8 @@
       "accepted": true
     },
     {
-      "name": "Over Bound Six Own Guards",
-      "stdout": "p71\u0000cfixture\u0000\nf19\u0000ar\u0000tDIR\u0000n{root}\u0000\nf20\u0000ar\u0000tREG\u0000n{root}/fixed.dir\u0000\nf21\u0000ar\u0000tREG\u0000n{root}/image.json\u0000\nf22\u0000ar\u0000tDIR\u0000n{root}/m\u0000\nf23\u0000ar\u0000tREG\u0000n{root}/.reset.json\u0000\nf24\u0000ar\u0000tREG\u0000n{root}/foreign\u0000\n",
+      "name": "Over Bound Seven Own Guards",
+      "stdout": "p71\u0000cfixture\u0000\nf19\u0000ar\u0000tDIR\u0000n{root}\u0000\nf20\u0000ar\u0000tREG\u0000n{root}/fixed.dir\u0000\nf21\u0000ar\u0000tREG\u0000n{root}/image.json\u0000\nf22\u0000ar\u0000tDIR\u0000n{root}/m\u0000\nf23\u0000ar\u0000tREG\u0000n{root}/.reset.json\u0000\nf24\u0000ar\u0000tREG\u0000n{root}/foreign\u0000\nf25\u0000ar\u0000tREG\u0000n{root}/second-foreign\u0000\n",
       "guards": [
         {
           "fd": 19,
@@ -3153,6 +3171,11 @@
         {
           "fd": 24,
           "path": "{root}/foreign",
+          "type": "REG"
+        },
+        {
+          "fd": 25,
+          "path": "{root}/second-foreign",
           "type": "REG"
         }
       ],
@@ -3252,6 +3275,48 @@
         }
       ],
       "stdout": "p71\u0000cfixture\u0000\nf20\u0000ar\u0000tDIR\u0000n{root}\u0000\nf21\u0000ar\u0000tREG\u0000n{root}/fixed.dir\u0000\nf22\u0000ar\u0000tREG\u0000n{root}/image.json\u0000\nf23\u0000ar\u0000tDIR\u0000n{root}/m\u0000\nf24\u0000ar\u0000tREG\u0000n{root}/.reset.json\u0000\nf25\u0000ar\u0000tREG\u0000n{root}/extra\u0000\n",
+      "accepted": true
+    },
+    {
+      "name": "Exact Inactive Capsule 7 Guards",
+      "guards": [
+        {
+          "fd": 20,
+          "path": "{root}",
+          "type": "DIR"
+        },
+        {
+          "fd": 21,
+          "path": "{root}/fixed.dir",
+          "type": "REG"
+        },
+        {
+          "fd": 22,
+          "path": "{root}/image.json",
+          "type": "REG"
+        },
+        {
+          "fd": 23,
+          "path": "{root}/m",
+          "type": "DIR"
+        },
+        {
+          "fd": 24,
+          "path": "{root}/.reset.json",
+          "type": "REG"
+        },
+        {
+          "fd": 25,
+          "path": "{root}/extra",
+          "type": "REG"
+        },
+        {
+          "fd": 26,
+          "path": "{root}/surplus",
+          "type": "REG"
+        }
+      ],
+      "stdout": "p71\u0000cfixture\u0000\nf20\u0000ar\u0000tDIR\u0000n{root}\u0000\nf21\u0000ar\u0000tREG\u0000n{root}/fixed.dir\u0000\nf22\u0000ar\u0000tREG\u0000n{root}/image.json\u0000\nf23\u0000ar\u0000tDIR\u0000n{root}/m\u0000\nf24\u0000ar\u0000tREG\u0000n{root}/.reset.json\u0000\nf25\u0000ar\u0000tREG\u0000n{root}/extra\u0000\nf26\u0000ar\u0000tREG\u0000n{root}/surplus\u0000\n",
       "accepted": false
     }
   ],
@@ -3458,6 +3523,11 @@
     {
       "selection": "exact-files",
       "guards": 6,
+      "accepted": true
+    },
+    {
+      "selection": "exact-files",
+      "guards": 7,
       "accepted": false
     }
   ]

@@ -36,7 +36,7 @@ test("an adopted declared input is named by its exact request: only an identical
 });
 
 test("a nested pass group borrows its exact declared views under the registry reader",async()=>{
- const {readFile}=await import("node:fs/promises"),ts=(await import("typescript")).default;
+ const {readFile}=await import("node:fs/promises"),ts=(await import("typescript")).default,{repositoryCargoManifestArgumentsV1}=await import("../🟦️.ts");
  const source=await readFile(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("cargo.ts",source,ts.ScriptTarget.Latest,true);
  const declaration=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="withRepositoryCargoPassInputsV1")!;
  const code=ts.transpileModule(declaration.getText(tree).replace("export ",""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
@@ -47,7 +47,7 @@ test("a nested pass group borrows its exact declared views under the registry re
  const selectors=(args:string[])=>parseArgs({args,options:{config:{type:"string",multiple:true}},allowPositionals:true,strict:false}).values.config;
  const expected=[configuration,"build.build-dir="+JSON.stringify(build)];
  let captures=0,rechecks=0;
- const scope={requireIssuedResourceControlInvocationV1:()=>{},requireIssuedResourceControlRefinementV1:()=>{},requireNativeStorageReservationV1:()=>{},continuationSchema:{const:{maximumInputs:64}},adoptedCargoSelections:new (await import("node:async_hooks")).AsyncLocalStorage(),repositoryCargoConsumptionV1:()=>({kind:"compiler"}),join,cargoConfigurationArgumentsV1,adoptedCargoSelectionKeyV1:(manifest:string,_cwd:string,args:string[])=>{expect(selectors(args)).toEqual(expected);return manifest;},
+ const scope={repositoryCargoManifestArgumentsV1,requireIssuedResourceControlInvocationV1:()=>{},requireIssuedResourceControlRefinementV1:()=>{},requireNativeStorageReservationV1:()=>{},continuationSchema:{const:{maximumInputs:64}},adoptedCargoSelections:new (await import("node:async_hooks")).AsyncLocalStorage(),repositoryCargoConsumptionV1:()=>({kind:"compiler"}),join,cargoConfigurationArgumentsV1,adoptedCargoSelectionKeyV1:(manifest:string,_cwd:string,args:string[])=>{expect(selectors(args)).toEqual(expected);return manifest;},
   withRequestedIssuedResourceControlV1:(scope:unknown,_ms:number,body:(control:unknown)=>unknown)=>body(scope),
   withRepositoryCargoInputsV1:(request:{args:string[];additionalManifests:{args:string[]}[]},body:(view:unknown)=>unknown)=>{captures++;const selections=[request.args,...request.additionalManifests.map(row=>row.args)];for(const args of selections)expect(selectors(args)).toEqual(expected);return body({control,recheck:async()=>{},selections:rows.map(()=>({configuration:{environment,digest:"digest",recheck:async()=>{rechecks++;}}}))});}
  };

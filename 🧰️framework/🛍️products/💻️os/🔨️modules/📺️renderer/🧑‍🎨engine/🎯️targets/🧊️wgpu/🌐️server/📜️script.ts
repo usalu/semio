@@ -20,7 +20,9 @@ export class ServeScript extends BundleScript {
   async run(args: string[]): Promise<void> { return this.serve(args); }
 
   /** 📸️ Serves the live tree with the renderer Wasm published under one run source's snapshot digest. */
-  async runWithRunSourceRendererV1(args: string[], sourceDigest: string): Promise<void> { return this.serve(args, undefined, sourceDigest); }
+  async runWithRunSourceRendererV1(args: string[], sourceDigest: string, rendererDigests?: ReadonlyMap<string, string>): Promise<void> {
+    return this.serve(args, undefined, {sourceDigest, ...(rendererDigests ? {rendererDigests} : {})});
+  }
 
   async runWithPreparedCutV1(args: string[], cut: PlaygroundSourceCutV1, control: ResourceLeaseControl): Promise<void> {
     requireReceivedPlaygroundCutControlV1(this.invocation, cut, control);
@@ -31,7 +33,7 @@ export class ServeScript extends BundleScript {
     requireReceivedPlaygroundCutControlV1(this.invocation, cut, control);
   }
 
-  private async serve([variant, profile, ...args]: string[], prepared?: {cut: PlaygroundSourceCutV1; control: ResourceLeaseControl; executionRoot: string}, rendererDigest?: string): Promise<void> {
+  private async serve([variant, profile, ...args]: string[], prepared?: {cut: PlaygroundSourceCutV1; control: ResourceLeaseControl; executionRoot: string}, runSourceRenderer?: Readonly<{sourceDigest:string;rendererDigests?:ReadonlyMap<string,string>}>): Promise<void> {
     if (variant === undefined || (profile !== "prototype" && profile !== "release")) throw new Error("serve <variant> <prototype|release> [--port <port>] [--host <host>]");
     if (prepared && resolve(import.meta.dirname, "../../../../../../../../..") !== prepared.executionRoot) throw Error("Exact held WGPU overlay server required");
     const sourceWorkspace = prepared?.executionRoot ?? this.repoRoot;
@@ -61,9 +63,10 @@ export class ServeScript extends BundleScript {
       const fonts = identity && frameworkOsViteArtifactPathsV1(sourceCutProductsRootV1(products, identity), mode).fonts;
       const renderer = identity && rendererWasmPublicationV1(products, {version:1,owner:"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🦀️rust",mode,sourceDigest:identity.sourceDigest}).directory;
       if (prepared && (inputs.length !== 2 || !inputs.some(row => row.path === paths.fonts) || !inputs.some(row => row.path === paths.renderer.directory))) throw Error("Exact WGPU artifact inputs required");
-      const liveRenderer = !prepared && rendererDigest !== undefined ? rendererWasmPublicationV1(products, {version:1,owner:"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🦀️rust",mode,sourceDigest:rendererDigest}).directory : undefined;
+      const liveRenderer = !prepared && runSourceRenderer !== undefined ? rendererWasmPublicationV1(products, {version:1,owner:"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🦀️rust",mode,sourceDigest:runSourceRenderer.sourceDigest}).directory : undefined;
       const artifactInputs = liveRenderer ? inputs.map(row => row.path === paths.renderer.directory ? {...row,path:liveRenderer} : row) : prepared ? inputs.map(row => ({...row,path:row.path === paths.fonts ? fonts! : row.path === paths.renderer.directory ? renderer! : row.path})) : inputs;
-      await serveVite({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode, artifactInputs, root: import.meta.dirname, config: composition, configLoader: "native", compilerPolicy: "projected-no-optimizer", projectArtifactConfig: async capture => {
+      const expectedArtifactDigests = liveRenderer && runSourceRenderer?.rendererDigests ? new Map([[liveRenderer,runSourceRenderer.rendererDigests]]) : undefined;
+      await serveVite({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode, artifactInputs, ...(expectedArtifactDigests ? {expectedArtifactDigests} : {}), root: import.meta.dirname, config: composition, configLoader: "native", compilerPolicy: "projected-no-optimizer", projectArtifactConfig: async capture => {
         const module = await import(pathToFileURL(composition).href);
         if (prepared) {
           requireReceivedPlaygroundCutControlV1(this.invocation, prepared.cut, prepared.control);

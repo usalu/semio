@@ -1,0 +1,5 @@
+# Duplicate Cargo loan declaration
+
+The component workspace walker parses every physical Cargo.toml outside the policy generated-directory names, `.🧬semio` and `temp`. Before repair, a 5,601-manifest search found exactly one file declaring `semio-framework-value-native-decoding-loan` twice: DSL schema receiving owned manifest, lines 29 and 32; entries were byte-identical. The coordinator removed one. Independent Python TOML parsing under the actual walk exclusions then found zero invalid manifests among 5,606 (`20261220T222156969Z-56977-1bd8t2`).
+
+The remaining ordinary path dependency is present in the owner manifest, but its edge is missing in root, Framework, Hub, Process3D, Process bridge and all four extension locks; each already has the target package. The S root lock has the edge (`20261220T222239920Z-58322-igt0sm`). Many unrelated standalone locks also miss it. No literal crate-name use was found in the owned Rust subtree, so the manifest owner should decide whether the declaration is needed; while present, its locked edge must agree. No lock or manifest was edited in this audit.

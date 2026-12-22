@@ -23,6 +23,33 @@
     "roughness": 0.04,
     "stroke": "#000000"
   },
+  "projectionCases": {
+    "positions": [[-2,-2,0],[2,-2,0],[0,2,0],[-6,0,-1],[6,0,-1]],
+    "camera": {"position": [0,-5,0], "target": [0,0,0], "up": [0,0,1], "zoom": 8, "projection": "orthographic"},
+    "mesh": {"visibleEnd": 48, "hiddenEnd": 8},
+    "reflected": {"scale": [-1,1,1], "visibleEnd": 48, "hiddenEnd": 8},
+    "perspective": {
+      "camera": {"projection": "perspective", "zoom": 1, "fov": 90},
+      "visibleEnd": 64,
+      "hiddenEnd": 12.8
+    },
+    "wire": {"visibleEnd": 48},
+    "brep": {
+      "visibleEnd": 36,
+      "hiddenEnd": 8,
+      "source": {"version":1,"edges":[
+        {"id":"rear","curve":{"kind":"line","range":[0.125,0.875],"origin":[-6,0,-1],"direction":[12,0,0]}},
+        {"id":"isolated-arc","curve":{"kind":"ellipse","range":[0,1.5707963267948966],"center":[-4,3,-0.5],"majorAxis":[1,0,0],"minorAxis":[0,1,0]}}
+      ]}
+    },
+    "depth": {
+      "visibleEnd": 48,
+      "hiddenEnd": 4,
+      "source": {"version":1,"edges":[
+        {"id":"depth-bow","curve":{"kind":"nurbs","degree":2,"range":[0,1],"controlPoints":[[-6,0,3.575],[0,0,-3.625],[6,0,3.575]],"weights":[1,1,1],"knots":[0,0,0,1,1,1]}}
+      ]}
+    }
+  },
   "previewRaster": {
     "byteBudget": 1048576,
     "fill": "#44cc88",
@@ -39,6 +66,7 @@
     {"name": "outlined", "drawing": {"background": false, "fill": false, "visibleLines": true, "visibleColor": "#a52", "visibleWidth": 2}, "groups": ["visible-lines"], "stroke": "rgb(170,85,34)", "moveCount": 3, "roundedCount": 0},
     {"name": "rounded", "drawing": {"background": false, "fill": false, "lineEasing": 3, "mergeLines": true}, "groups": ["visible-lines"], "stroke": "rgb(0,0,0)", "moveCount": 1, "roundedCount": 3},
     {"name": "round only", "drawing": {"background": false, "fill": false, "lineEasing": 3}, "groups": ["visible-lines"], "stroke": "rgb(0,0,0)", "moveCount": 3, "roundedCount": 6},
+    {"name": "profile", "drawing": {"background": false, "fill": false, "outlineLines": true, "outlineColor": "#a52", "outlineWidth": 3}, "groups": ["outline-lines"], "stroke": "rgb(170,85,34)", "moveCount": 3, "roundedCount": 0},
     {"name": "flat fill", "drawing": {"background": false, "visibleLines": false, "fillColor": "#44cc88", "fillOpacity": 0.5}, "groups": ["fills"], "fill": "rgb(68,204,136)", "center": [68,204,136,128]},
     {"name": "fill only", "drawing": {"visibleLines": false}, "groups": ["background", "fills"]},
     {"name": "background only", "drawing": {"fill": false, "visibleLines": false}, "groups": ["background"]},

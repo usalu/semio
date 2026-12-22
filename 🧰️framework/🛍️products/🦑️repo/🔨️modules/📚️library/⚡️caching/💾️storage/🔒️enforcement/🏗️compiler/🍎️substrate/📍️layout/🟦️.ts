@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
 import {isAbsolute,join,resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {NATIVE_STORAGE_SIBLING_V1,nativeStorageSiblingDirectoryV1,nativeStorageSiblingMountOfV1,nativeStorageSiblingParentDirectoryV1,requireNativeStorageSiblingV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🟦️.ts";
@@ -31,17 +32,42 @@ export function requireFundedDarwinCompilerGeometryV1(
   throw Error("Exact dedicated funded compiler geometry required");
 }
 
-/** 🧮️ Quotes the compiler lane: the workspace plus the birth floor and the container overhead, whole allocation units, and one unit of physical headroom; `undefined` when no valid lane fits the declared envelope.
+/** 🧮️ Quotes the compiler lane: the workspace plus the birth floor and the container overhead, whole allocation units, and one unit of physical headroom; `undefined` when no valid lane fits the declared envelope. With `componentBuildBytes` the lane also keeps the room of the largest component build (what it still writes plus the storage reserve the gate keeps), so a funded child is born sized for it instead of refusing the first component build that meets a warm unit cache; `funds` bounds that room by what the parent can fund, down to the base lane that is always quoted, so a smaller parent yields the smaller lane and never a refusal the base lane would not have had.
  * @see ./🧪️tests/lane.json */
 export function darwinCompilerLaneGeometryV1(
  budget:Readonly<{declaredCapacityBytes:number;maximumWorkspaceBytes:number;maximumArtifactBytes:number}>,
- policy:Readonly<{minimumBirthBytes:number;containerOverheadBytes:number}>,
+ policy:Readonly<{minimumBirthBytes:number;containerOverheadBytes:number;componentBuildBytes?:number}>,
  unit:number,
+ funds:(child:Readonly<{filesystemBytes:number;maximumPhysicalBytes:number}>)=>boolean=()=>true,
 ):Readonly<{filesystemBytes:number;maximumPhysicalBytes:number}>|undefined{
- const filesystemBytes=Math.ceil((budget.maximumWorkspaceBytes+policy.minimumBirthBytes+policy.containerOverheadBytes)/unit)*unit,child={filesystemBytes,maximumPhysicalBytes:filesystemBytes+unit};
- try{requireFundedDarwinCompilerGeometryV1(child,budget,unit);}catch{return undefined;}
- return Object.freeze(child);
+ const units=(bytes:number)=>Math.ceil(bytes/unit),quote=(count:number)=>({filesystemBytes:count*unit,maximumPhysicalBytes:(count+1)*unit});
+ const base=units(budget.maximumWorkspaceBytes+policy.minimumBirthBytes+policy.containerOverheadBytes),want=Math.max(base,units(budget.maximumWorkspaceBytes+policy.minimumBirthBytes+policy.containerOverheadBytes+(policy.componentBuildBytes??0)));
+ try{requireFundedDarwinCompilerGeometryV1(quote(base),budget,unit);}catch{return undefined;}
+ let low=base,high=want;
+ while(low<high){const middle=Math.ceil((low+high)/2),child=quote(middle);let valid=funds(child);if(valid)try{requireFundedDarwinCompilerGeometryV1(child,budget,unit);}catch{valid=false;}if(valid)low=middle;else high=middle-1;}
+ return Object.freeze(quote(low));
 }
+
+/** 📌️ The geometry a committed funded child was born with (its own `image.json` beside its receipt), `undefined` for a child that is not committed or whose record is no valid geometry: a child keeps the size it was funded with, whatever the policy quotes later, because its commitments, its mount and its parent charge are pinned to exactly that size.
+ * @see ./🧪️tests/pinned.json */
+export function pinnedDarwinCompilerChildGeometryV1(
+ directory:string,
+ receiptName:string,
+ budget:Readonly<{declaredCapacityBytes:number;maximumWorkspaceBytes:number;maximumArtifactBytes:number}>,
+ unit:number,
+ read:(path:string)=>string|undefined=path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}},
+):Readonly<{filesystemBytes:number;maximumPhysicalBytes:number}>|undefined{
+ if(read(join(directory,receiptName))===undefined)return undefined;
+ try{
+  const {filesystemBytes,maximumPhysicalBytes}=JSON.parse(read(join(directory,"image.json"))??"") as Record<string,unknown>,child={filesystemBytes:filesystemBytes as number,maximumPhysicalBytes:maximumPhysicalBytes as number};
+  requireFundedDarwinCompilerGeometryV1(child,budget,unit);
+  return Object.freeze(child);
+ }catch{return undefined;}
+}
+
+/** 📉️ Whether a funded child is smaller than the lane the policy quotes now: its size has to be funded anew while it is idle, because an image cannot be stretched in place (APFS resizes only detached images and every commitment of the child is pinned to its size). Pure and language-agnostic.
+ * @see ./🧪️tests/pinned.json */
+export function darwinCompilerChildUndersizedV1(pinnedFilesystemBytes:number,quotedFilesystemBytes:number):boolean{return pinnedFilesystemBytes<quotedFilesystemBytes;}
 
 /** 🏪️ Whether the usable bytes of the original compiler parent fund the charge of the quoted lane and the parent's own artifacts; the parent keeps the size its receipt pinned, which may be smaller than its declaration.
  * @see ./🧪️tests/parent.json */

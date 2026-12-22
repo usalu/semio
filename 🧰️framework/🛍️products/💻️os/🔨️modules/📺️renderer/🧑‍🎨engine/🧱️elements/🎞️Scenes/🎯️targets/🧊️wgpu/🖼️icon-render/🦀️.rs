@@ -63,10 +63,19 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
         svg_panes::cancel(&scene.host_id);
         return render_icon_render_empty(bounds, ctx, hosts.chrome_labels.icon_render.empty_scene);
     };
-    let Ok(request) = serde_json::from_str::<IconRenderRequestFields>(&icon_render.request_json) else {
-        #[cfg(not(target_os = "wasi"))]
-        svg_panes::cancel(&scene.host_id);
-        return render_icon_render_empty(bounds, ctx, hosts.chrome_labels.icon_render.empty_scene);
+    #[cfg(not(target_os = "wasi"))]
+    let cached = svg_panes::existing(&scene.host_id, &icon_render.request_json);
+    #[cfg(target_os = "wasi")]
+    let cached: Option<(std::sync::Arc<IconRenderRequestFields>, ())> = None;
+    let request = if let Some((request, _)) = &cached {
+        request.clone()
+    } else {
+        let Ok(request) = serde_json::from_str::<IconRenderRequestFields>(&icon_render.request_json) else {
+            #[cfg(not(target_os = "wasi"))]
+            svg_panes::cancel(&scene.host_id);
+            return render_icon_render_empty(bounds, ctx, hosts.chrome_labels.icon_render.empty_scene);
+        };
+        std::sync::Arc::new(request)
     };
 
     let shape = request.shape.clone().unwrap_or_else(|| "rectangle".into());
@@ -74,11 +83,10 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
     let frame = icon_render_frame(bounds, request.width, request.height, footer_height);
     let content_frame = icon_render_content_frame(frame);
 
-    let asset_url = crate::mesh_assets::mesh_asset_transport_url(&request.asset_url);
     #[cfg(not(target_os = "wasi"))]
     if matches!(request.format, IconRenderFormat::Svg) {
         use svg_panes::Paint;
-        match svg_panes::observe(&scene.host_id, &icon_render.request_json, &asset_url) {
+        match cached.map(|(_, paint)| paint).unwrap_or_else(|| svg_panes::observe(&scene.host_id, &icon_render.request_json)) {
             Paint::Ready(key) => {
                 let preview = icon_render_frame(content_frame, request.width, request.height, 0.0);
                 ctx.draw.push_raster_quad(&key, [preview.x, preview.y, preview.w, preview.h], [0.0, 0.0, 1.0, 1.0], 1.0);
@@ -102,7 +110,8 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
     }
     #[cfg(not(target_os = "wasi"))]
     svg_panes::cancel(&scene.host_id);
-    let mesh_id = semio_plugin::world3d_mesh_id_from_url(&asset_url);
+    let asset_url = crate::mesh_assets::mesh_asset_transport_url(&request.asset_url);
+    let mesh_id = if asset_url.starts_with("data:") { "mesh:icon-render-subject".to_owned() } else { semio_plugin::world3d_mesh_id_from_url(&asset_url) };
     let surface_id = scene.surface_id.clone();
     let controller_id = scene.controller_id.clone();
     let Some(state) = hosts.world3d_states.get_or_insert_with(scene.host_id.clone(), || infinite_world::world::World3dState::new(surface_id, controller_id)) else {
@@ -121,7 +130,8 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
     );
 
     infinite_world::world::render_world_3d(&synthetic_scene, content_frame, ctx, state, hosts.world_resources, icon_render_shadow_profile(&request));
-    let status = icon_render_subject_status(state, &mesh_id, &asset_url);
+    let source_handle = if asset_url.starts_with("data:") { format!("asset:inline:{mesh_id}") } else { asset_url.clone() };
+    let status = icon_render_subject_status(state, &mesh_id, &source_handle);
     if let Some(message) = icon_render_status_message(status, hosts.chrome_labels.icon_render) {
         let color = if status == IconRenderStatus::Failed { ctx.theme.error } else { ctx.theme.text_muted };
         with_icon_render_mask(ctx, content_frame, &shape, |ctx| render_icon_render_status(ctx, content_frame, message, color));

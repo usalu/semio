@@ -13238,7 +13238,12 @@ dependencies = [
 name = "semio-renderer-wgpu-raster-decode"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
  "semio-framework-value",
+ "semio-framework-value-source-turn",
  "semio-ui-prepared",
  "serde_json",
 ]

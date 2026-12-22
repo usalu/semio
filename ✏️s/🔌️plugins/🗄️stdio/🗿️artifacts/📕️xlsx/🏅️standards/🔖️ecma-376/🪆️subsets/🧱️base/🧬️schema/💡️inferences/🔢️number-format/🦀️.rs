@@ -49,14 +49,9 @@ fn document_scope(root:&XmlNode,expected:&str)->Result<(Vec<(String,String)>,Str
     let scope=namespace_scope(&[],root);let XmlNode::Element{name,..}=root else{return Err(format!("missing {expected} root"))};let (namespace,local)=expanded_element_name(name,&scope)?;
     if local!=expected||![SML_NS,SML_NS_STRICT].contains(&namespace.as_str()){return Err(format!("invalid {expected} namespace"))}Ok((scope,namespace))
 }
-fn date_system(root:&XmlNode,scope:&[(String,String)],namespace:&str)->Result<Option<XlsxDateSystem>,String>{
-    let Some(properties)=unique_child(root,scope,namespace,"workbookPr")? else{return Ok(Some(XlsxDateSystem::Calendar1900))};
-    Ok(match attribute(properties,"date1904")?{None|Some("0"|"false")=>Some(XlsxDateSystem::Calendar1900),Some("1"|"true")=>Some(XlsxDateSystem::Calendar1904),Some(_)=>None})
-}
-
 /// 📚 Resolves the styles relationship and all indexed cell formats without changing the snapshot.
 pub fn prepare_number_formats(snapshot:&XlsxSnapshot)->Result<XlsxNumberFormats,String>{
-    let workbook=snapshot.workbook_part_path().ok_or_else(||"missing workbook relationship".to_string())?;let root=document_root(snapshot,&workbook)?;let (scope,namespace)=document_scope(root,"workbook")?;let date_system=date_system(root,&scope,&namespace)?;
+    let workbook=snapshot.workbook_part_path().ok_or_else(||"missing workbook relationship".to_string())?;let root=document_root(snapshot,&workbook)?;let (scope,namespace)=document_scope(root,"workbook")?;let date_system=semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_date_1904(snapshot).map_err(|error|format!("{error:?}"))?.map(|flag|if flag{XlsxDateSystem::Calendar1904}else{XlsxDateSystem::Calendar1900});
     let mut relationships=snapshot.opc.relationships_for(&workbook).iter().filter(|relation|matches!(relation.rel_type.as_str(),"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles"|"http://purl.oclc.org/ooxml/officeDocument/relationships/styles"));
     let Some(relationship)=relationships.next() else{return Ok(XlsxNumberFormats{formats:vec![XlsxCellNumberFormat{style_index:0,format_id:0,format_code:Some("General".into()),base_style_index:None,apply_number_format:None,date_system}]})};
     if relationships.next().is_some()||relationship.target_mode==OpcTargetMode::External{return Err("invalid workbook styles relationship".into())}

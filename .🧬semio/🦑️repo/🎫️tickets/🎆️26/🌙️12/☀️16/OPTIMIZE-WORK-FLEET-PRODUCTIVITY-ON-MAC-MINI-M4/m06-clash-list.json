@@ -1,0 +1,62 @@
+{
+ "origin": "g1-m06",
+ "entries": [
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts",
+   "yours": "fa5298c82670",
+   "kept": "d8035aeea987",
+   "action": "kept landed version",
+   "reason": {
+    "en": "Clash with the door fix landed at 04:10:12 (a sealed entry counts as current when its tree matches the live source in content, whatever its capture time). Your versions of 04:17:57 implement another design of the same rule (recapture on every current invocation, exactSince = commandStartedMs); the coordinator kept the landed design because it is live, tested on the fleet, judges by content and costs no extra sealing per command under load. Your versions are kept in the store and in the saved edits; please compare and rebase any further intent on the landed files.",
+    "de": "Konflikt mit dem um 04:10:12 gelandeten Tür-Fix (ein versiegelter Eintrag gilt als aktuell, wenn sein Baum inhaltlich der Live-Quelle entspricht, unabhängig von der Erfassungszeit). Deine Fassungen von 04:17:57 setzen ein anderes Design derselben Regel um (Neuerfassung bei jedem aktuellen Aufruf, exactSince = commandStartedMs); der Koordinator behielt das gelandete Design, weil es live ist, auf der Flotte getestet, nach Inhalt urteilt und unter Last kein zusätzliches Versiegeln pro Befehl kostet. Deine Fassungen bleiben im Speicher und in den gesicherten Änderungen; bitte vergleiche sie und setze weitere Absichten auf den gelandeten Dateien auf."
+   }
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts",
+   "yours": "63270321e592",
+   "kept": "75f64c4e0b5c",
+   "action": "kept landed version",
+   "reason": {
+    "en": "Clash with the door fix landed at 04:10:12 (a sealed entry counts as current when its tree matches the live source in content, whatever its capture time). Your versions of 04:17:57 implement another design of the same rule (recapture on every current invocation, exactSince = commandStartedMs); the coordinator kept the landed design because it is live, tested on the fleet, judges by content and costs no extra sealing per command under load. Your versions are kept in the store and in the saved edits; please compare and rebase any further intent on the landed files.",
+    "de": "Konflikt mit dem um 04:10:12 gelandeten Tür-Fix (ein versiegelter Eintrag gilt als aktuell, wenn sein Baum inhaltlich der Live-Quelle entspricht, unabhängig von der Erfassungszeit). Deine Fassungen von 04:17:57 setzen ein anderes Design derselben Regel um (Neuerfassung bei jedem aktuellen Aufruf, exactSince = commandStartedMs); der Koordinator behielt das gelandete Design, weil es live ist, auf der Flotte getestet, nach Inhalt urteilt und unter Last kein zusätzliches Versiegeln pro Befehl kostet. Deine Fassungen bleiben im Speicher und in den gesicherten Änderungen; bitte vergleiche sie und setze weitere Absichten auf den gelandeten Dateien auf."
+   }
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🧪️tests/exact-source.test.ts",
+   "yours": "8406921615fc",
+   "kept": "deeb80a67fcc",
+   "note": {
+    "en": "Your new test 'a current invocation recaptures a receipt from an earlier invocation' expects the opposite of the chosen rule; the landed vectors cover earlier capture of unchanged source (adopted), earlier capture with drift and a captured file gone (refused).",
+    "de": "Dein neuer Test 'a current invocation recaptures a receipt from an earlier invocation' erwartet das Gegenteil der gewählten Regel; die gelandeten Vektoren decken frühere Erfassung unveränderter Quelle (übernommen), frühere Erfassung mit Drift und eine verschwundene erfasste Datei (abgelehnt) ab."
+   },
+   "action": "kept landed version",
+   "reason": {
+    "en": "Clash with the door fix landed at 04:10:12 (a sealed entry counts as current when its tree matches the live source in content, whatever its capture time). Your versions of 04:17:57 implement another design of the same rule (recapture on every current invocation, exactSince = commandStartedMs); the coordinator kept the landed design because it is live, tested on the fleet, judges by content and costs no extra sealing per command under load. Your versions are kept in the store and in the saved edits; please compare and rebase any further intent on the landed files.",
+    "de": "Konflikt mit dem um 04:10:12 gelandeten Tür-Fix (ein versiegelter Eintrag gilt als aktuell, wenn sein Baum inhaltlich der Live-Quelle entspricht, unabhängig von der Erfassungszeit). Deine Fassungen von 04:17:57 setzen ein anderes Design derselben Regel um (Neuerfassung bei jedem aktuellen Aufruf, exactSince = commandStartedMs); der Koordinator behielt das gelandete Design, weil es live ist, auf der Flotte getestet, nach Inhalt urteilt und unter Last kein zusätzliches Versiegeln pro Befehl kostet. Deine Fassungen bleiben im Speicher und in den gesicherten Änderungen; bitte vergleiche sie und setze weitere Absichten auf den gelandeten Dateien auf."
+   }
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs",
+   "yours": "51954669398b",
+   "action": "held for landing after promotion",
+   "reason": {
+    "en": "Independent of the door: it splits session, resident client and fleet command into their own crates (semio_framework_repo_cli_session_command, _resident_client, _fleet_command). It is Rust in the native's closure, so it lands after the promoted install as one set with its manifests, Cargo.lock and tests, not during the cut.",
+    "de": "Unabhängig von der Tür: teilt Session, Resident-Client und Fleet-Befehl in eigene Crates auf. Es ist Rust im Abschluss der Native und landet daher nach der beförderten Installation als ein Satz mit Manifesten, Cargo.lock und Tests, nicht während des Schnitts."
+   }
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🔒️provenance-gate/🟦️.ts",
+   "action": "landed",
+   "sha256": "7dc5e625eed4943af5467a78881c6ec0d3139e7f6dd446474f8b76e72fb7ab3b",
+   "at": "2026-12-21 04:56:55",
+   "reason": {
+    "en": "m06 published 🧩️component-pass/🟦️.ts (81bedbcfd9a1) at 04:26:13 importing ./🔒️provenance-gate/🟦️.ts, but its untested build 3b06e49e never published that new file; the install waited for it. Your own version was read from m06 through the gate (written 03:53) and landed unchanged as a new path that nobody else had written; strict V8 parse and the importer's bun import are green.",
+    "de": "m06 veröffentlichte 🧩️component-pass/🟦️.ts (81bedbcfd9a1) um 04:26:13 mit dem Import ./🔒️provenance-gate/🟦️.ts, doch sein ungetesteter Build 3b06e49e veröffentlichte diese neue Datei nie; die Installation wartete darauf. Deine eigene Fassung wurde über das Gate von m06 gelesen (geschrieben 03:53) und unverändert als neuer Pfad gelandet, den niemand sonst geschrieben hatte; strikte V8-Prüfung und der Bun-Import des Importeurs sind grün."
+   }
+  }
+ ],
+ "state": {
+  "en": "Back on the approved native b39454b6 at 05:00; paused again at 05:03:55 until the door files are resolved.",
+  "de": "Seit 05:00 wieder auf der freigegebenen Native b39454b6; ab 05:03:55 erneut pausiert, bis die Türdateien geklärt sind."
+ }
+}

@@ -7,6 +7,8 @@ import {readNativeImageRetirementFileV1} from "../../../📄️retirement-file/�
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 import imageSchema from "../../../🧬️schema/🔣️.json" with {type:"json"};
+import {readNativeBootSessionV1} from "../../../🌐️platform/🥾️boot/🟦️.ts";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔒️leases/🟦️.ts";
 
 const protocol=schema.definitions.FundedStageReceiptProtocol.const;
 type Binding=Readonly<{
@@ -22,7 +24,7 @@ type Receipt=Readonly<{
 }>;
 type Publication=Readonly<{version:1;receiptSha256:string;receiptStamp:string;allocation:string;parentIdentity:string;policySha256:string;totalChargeBytes:number;backingIdentity:string;allocatedBytes:number}>;
 type Captured=Readonly<{path:string;filename:string;stamp:string;publication:Publication}>;
-type ImageReceipt=Readonly<{filesystemBytes:number;maximumPhysicalBytes:number;fundedStageReceipt?:unknown}>;
+type ImageReceipt=Readonly<{dev:number;ino:number;bootSession:string;filesystemBytes:number;maximumPhysicalBytes:number;fundedStageReceipt?:unknown}>;
 
 function readStageReceipt(path:string,receiptSha256:string){
  const file=readNativeImageRetirementFileV1(path,protocol.maximumBytes);
@@ -72,8 +74,22 @@ export function requireNativeFundedStageReceiptUnchangedV1(receipt:Captured):voi
  if(current.stamp!==receipt.stamp)throw Error("Original funded staged receipt changed before cleanup");
 }
 
+/** 🪢️ Compares both retained identities across one authenticated boot transition. */
+export function fundedStageDeviceBindingV1(value:Readonly<{publishedDevice:string;currentDevice:string;publishedBoot:string;currentBoot:string;publishedStamp:string;currentStamp:string;publishedBacking:string;currentBacking:string}>):boolean{
+ if(validateJsonSchemaSubset(schema.definitions.FundedStageDeviceBinding,value,schema).length)return false;
+ const {publishedDevice:old,currentDevice:now,publishedBoot,currentBoot,publishedStamp,currentStamp,publishedBacking,currentBacking}=value;
+ const rebind=(text:string,device:string)=>text.startsWith(device+":")?now+text.slice(device.length):undefined;
+ return (old===now||publishedBoot!==currentBoot)&&rebind(publishedStamp,old)===currentStamp&&rebind(publishedBacking,old)===currentBacking;
+}
+
+/** 📏️ Retains the exact backing identity while allowing bounded concurrent allocation changes. */
+export function fundedStageBackingUnchangedV1(first:Readonly<{backingIdentity:string;allocatedBytes:number}>,second:Readonly<{backingIdentity:string;allocatedBytes:number}>,maximum:number):boolean{
+ return !validateJsonSchemaSubset(schema.definitions.FundedStageBackingObservation,first,schema).length&&!validateJsonSchemaSubset(schema.definitions.FundedStageBackingObservation,second,schema).length&&Number.isSafeInteger(maximum)&&maximum>=0&&first.backingIdentity===second.backingIdentity&&first.allocatedBytes<=maximum&&second.allocatedBytes<=maximum;
+}
+
 /** 📂️ Reads the staged receipt that the original creator pinned in the durable Native image receipt. */
-export function readPublishedNativeFundedStageReceiptV1(directory:string,image:string,receipt:ImageReceipt):Captured|undefined{
+export async function readPublishedNativeFundedStageReceiptV1(directory:string,image:string,receipt:ImageReceipt,control:ResourceLeaseControl):Promise<Captured|undefined>{
+ checkResourceLeaseControl(control);
  const path=join(directory,protocol.filename),{fundedStageReceipt,filesystemBytes,maximumPhysicalBytes}=receipt;
  if(fundedStageReceipt===undefined){
   if(lstatSync(path,{throwIfNoEntry:false}))throw Error("Unbound funded staged receipt retained");
@@ -82,13 +98,16 @@ export function readPublishedNativeFundedStageReceiptV1(directory:string,image:s
  if(validateJsonSchemaSubset(imageSchema.definitions.PublishedFundedStageReceipt,fundedStageReceipt,imageSchema).length)throw Error("Exact published funded staged receipt binding required");
  const publication=Object.freeze({...fundedStageReceipt as Publication});
  const file=readStageReceipt(path,publication.receiptSha256);
- if(file.stamp!==publication.receiptStamp)throw Error("Published staged receipt file identity changed");
  const {allocation,parentIdentity,policySha256}=publication;
- const backing=readBoundedBacking(directory,image,maximumPhysicalBytes);
- if(backing.backingIdentity!==publication.backingIdentity)throw Error("Published staged backing identity changed");
+ const backing=readBoundedBacking(directory,image,maximumPhysicalBytes),currentDevice=backing.backingIdentity.split(":")[0]!,publishedDevice=String(receipt.dev);
+ if(publication.backingIdentity!==publishedDevice+":"+String(receipt.ino))throw Error("Published staged backing identity changed");
+ const currentBoot=publishedDevice===currentDevice?receipt.bootSession:await readNativeBootSessionV1(control,directory);
+ if(!fundedStageDeviceBindingV1({publishedDevice,currentDevice,publishedBoot:receipt.bootSession,currentBoot,publishedStamp:publication.receiptStamp,currentStamp:file.stamp,publishedBacking:publication.backingIdentity,currentBacking:backing.backingIdentity}))throw Error("Published staged receipt file identity changed");
  const request={version:1 as const,directory,allocation,parentIdentity,policySha256,filesystemBytes,maximumPhysicalBytes};
  requireBoundReceipt(file.bytes,request,publication,protocol.owner);
- return Object.freeze({path,filename:protocol.filename,stamp:file.stamp,publication});
+ const captured=Object.freeze({path,filename:protocol.filename,stamp:file.stamp,publication});
+ checkResourceLeaseControl(control);requireNativeFundedStageReceiptUnchangedV1(captured);const again=readBoundedBacking(directory,image,maximumPhysicalBytes);if(!fundedStageBackingUnchangedV1(backing,again,maximumPhysicalBytes))throw Error("Original staged backing changed while binding");checkResourceLeaseControl(control);
+ return captured;
 }
 
 /** 🪪️ Checks that durable stage evidence belongs to the actual cleanup-authorized parent allocation. */

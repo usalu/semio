@@ -1,0 +1,15 @@
+# Stdio Parallelism and Live Source
+
+The observed 20261220T210028476Z-37821-y3zutc Cargo invocation failed because its jobs option was present twice. Its capture records the original Cargo -j 1; the later corrected attempt capture has no Cargo -j despite the repo --parallelism=1 request. The later actual jobserver raised one token to ten and Cargo warned that an external jobserver superseded its -j option.
+
+Current live native owner build/⌨️command/🦀️cargo/🦀️.rs already has limit_jobs: it parses the original Cargo options up to the test separator, rejects duplicate user limits, combines the one user limit with the repo limit by minimum, removes the original and inserts exactly one -j. The run function performs this before both Launch::begin and the capture observer. Session preferred_jobs consumes those transformed words; one job prevents adaptive token growth. Existing neutral jobs.json cases cover insertion, both attached and separate user limits, caps, duplicate rejection and the test separator; the native unit test reads those cases. Unconfigured calls do not invoke limit_jobs and retain adaptive policy.
+
+The exact current owner could not produce the captured command with no -j when that request.parallelism is Some(1). This shows that the observed path did not execute those semantics or did not receive that parsed value. It is not proof of exactly which alternate or older frontend executed, nor that the option was parsed in that attempt; identifying the loaded binary requires an actual process/implementation identity receipt. Source-only inspection is not an executable integration test. No production edit or process mutation was made, and no new native compile was started.
+
+## Native Owner Preflight
+
+The repository installation verifier selected /Users/ueli/.local/bin/repo as the verified canonical installed generation (20261220T213449822Z-85956-s79dmo). That verifies the installation receipt and physical binary, not that it matches current live source. No installation or launcher was changed.
+
+The native source is included by semio-framework-repo-cli in ⌨️cli/📦️packages/🦀️rust/Cargo.toml. The existing cargo_jobs_respect_the_admitted_limit unit test consumes the neutral jobs.json fixture. Natural test selection is repo cargo --store=shared --configuration=prototype --parallelism=1 -- test -p semio-framework-repo-cli cargo_jobs_respect_the_admitted_limit. Compiling that package may be large, so it was not started alongside the active workloads. That test checks the actual limit function, but an additional actual launch and its captured arguments would be needed to establish that a newly built CLI was selected end to end.
+
+The in-repository cargo run -p semio-framework-repo-cli --bin repo route can build and execute the owner without installing it globally; its nested invocation and resource cost need managed admission and its actual binary identity must be verified. The launcher installer with explicit destination builds a separate seed, while repo-mcp:install changes the public installation; neither is a read-only selection of current source. No new signed or compiled native executable was produced.

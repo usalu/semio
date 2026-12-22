@@ -18,7 +18,7 @@ use semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::PRI
 use semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::STREAM_ID;
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frame_payload::ImportFramePayload;
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images as remodeling_image;
-use crate::editor::remodeling::unit_tests::context::{app_with_registry, close, dispatch, durable, host_turn, pump_run, settle, run_action, run_arguments, start_reconstruction, RemodelingApp};
+use crate::editor::remodeling::unit_tests::context::{app_with_registry, close, dispatch, durable, pump_run, settle, run_action, run_arguments, start_reconstruction, RemodelingApp};
 use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::RemodelingCommand;
 use semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::umeyama;
 use semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::Quatd;
@@ -588,17 +588,22 @@ async fn imported_app() -> RemodelingApp {
 async fn finalize_reconstruction(app: &mut RemodelingApp) -> (RemodelingSnapshot, Vec<u16>) {
     start_reconstruction(app).await;
     let mut stages = Vec::new();
-    let complete = loop {
-        let run = pump_run(app, "reconstruction progresses", |_| true).await;
+    let mut reported = None;
+    let complete = pump_run(app, "reconstruction reaches completion", |run| {
         if stages.last() != Some(&run.stage) {
             stages.push(run.stage);
         }
-        match run.state.wire_name() {
-            "complete" => break run,
-            "faulted" | "aborted" => panic!("the reconstruction run ended {:?}", run),
-            _ => host_turn(app).await,
+        let progress = (run.stage, run.completed / 16);
+        if reported != Some(progress) {
+            eprintln!("synthetic orbit reconstruction stage {} completed {} of {:?}", run.stage, run.completed, run.total);
+            reported = Some(progress);
         }
-    };
+        match run.state.wire_name() {
+            "complete" => true,
+            "faulted" | "aborted" => panic!("the reconstruction run ended {:?}", run),
+            _ => false,
+        }
+    }).await;
     assert_eq!(complete.state.wire_name(), "complete");
     let arguments = run_arguments(app).await;
     let output = run_action(app, semio_framework_tool_run::TOOL_RUN_FINALIZE_ACTION_ID, arguments).await;

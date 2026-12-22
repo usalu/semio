@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
-import { CAD_IO_EXPORT_FORMATS, CAD_IO_IMPORT_FORMATS, cadIoAcceptFilter, cadIoAdmitPickedFile, cadIoExportMenu, cadIoImportMemoryAdmits, cadIoImportReadCalls, cadIoImportSlices, cadIoSniffFormat, type CadIoImportLimits } from "../../🟦️.ts";
+import { CAD_IO_EXPORT_FORMATS, CAD_IO_IMPORT_FORMATS, cadIoAcceptFilter, cadIoAdmitPickedFile, cadIoImportMemoryAdmits, cadIoImportReadCalls, cadIoImportSlices, cadIoSniffFormat, type CadIoImportLimits } from "../../🟦️.ts";
 
 const declared = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../🧪️tests/🧫️fixtures/🚪️io/🧾️declared-formats/🔣️.json"), "utf8")) as { import: string[]; export: string[] };
 
@@ -14,13 +14,20 @@ test("the TypeScript io facet lists exactly the formats the language-agnostic fi
 test("ifc and png have no CAD route and are not offered", () => {
   for (const format of ["ifc", "png"]) {
     expect(cadIoAcceptFilter().split(",")).not.toContain(`.${format}`);
-    expect(cadIoExportMenu().map((entry) => entry.format)).not.toContain(format as never);
+    expect<string[]>([...CAD_IO_EXPORT_FORMATS]).not.toContain(format);
   }
 });
 
-test("the accept filter and the export menu follow their own direction", () => {
+test("the accept filter follows the import direction", () => {
   expect(cadIoAcceptFilter()).toBe(".dwg,.glb,.json,.obj,.step,.stl,.stp");
-  expect(cadIoExportMenu().map((entry) => entry.label)).toEqual(["DWG", "GLTF", "JSON", "OBJ", "STEP", "STL"]);
+});
+
+test("the Rust export table offers every declared export kind but the scene document, step first", () => {
+  const source = readFileSync(resolve(import.meta.dir, "../../🦀️.rs"), "utf8");
+  const table = source.slice(source.indexOf("pub static CAD_SOLID_EXPORT_FORMATS"));
+  const ids = [...table.slice(0, table.indexOf("];")).matchAll(/CadSolidExportFormat \{ id: "([a-z0-9]+)"/g)].map((match) => match[1]);
+  expect(ids[0]).toBe("step");
+  expect([...ids].sort()).toEqual(declared.export.filter((format) => format !== "json"));
 });
 
 test("the Rust declaration and the fixture agree", () => {

@@ -28,7 +28,7 @@ export function frameworkOsEngineFacetV1(value:unknown):"renderer"|"play"{if(!Ar
 export function frameworkOsEngineBindingsV1(ownerPath: string): Readonly<{sourceOwner: string; packageName: string; directory: string; files: readonly string[]}> | undefined {
   const sourceOwner = ownerPath.replaceAll("\\", "/");
   const row = catalog.sourcePackages.find(row => row.sourceOwner === sourceOwner);
-  if (!row || "delivery" in row && row.delivery === "published" || !("wasmBaseName" in row) || typeof row.wasmBaseName !== "string") return undefined;
+  if (!row || "delivery" in row || !("wasmBaseName" in row) || typeof row.wasmBaseName !== "string") return undefined;
   const files = [row.wasmBaseName + ".js", row.wasmBaseName + "_bg.wasm", row.wasmBaseName + ".d.ts"];
   return Object.freeze({sourceOwner, packageName: row.packageName, directory: sourceOwner + "/🕸️bindings", files: Object.freeze(files)});
 }

@@ -83,3 +83,30 @@ fn playgrounds_json_text_passes_generated_content_through_verbatim() {
     std::fs::remove_dir_all(&root).ok();
 }
 //#endregion 🔖️CatalogConsumer
+
+#[test]
+fn workspace_playground_catalog_uses_the_owned_projection() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("workspace-playgrounds.json")).unwrap();
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let workspace = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from)
+        .join(format!("semio-dashboard-workspace-catalog-{nanos}"));
+    let registry = workspace.join("📋️build-owners.json");
+    let provider = workspace.join(contract["providers"][0]["sourcePath"].as_str().unwrap());
+    std::fs::create_dir_all(provider.parent().unwrap()).unwrap();
+    std::fs::write(&provider, "").unwrap();
+    std::fs::write(registry, serde_json::json!({"version":1,"owners":[],"catalogProviders":contract["providers"]}).to_string()).unwrap();
+    let manifest = provider.with_file_name("🔣️.json");
+    std::fs::write(&manifest, contract["publication"].to_string()).unwrap();
+    let output = workspace.join(contract["publication"]["outputRoot"].as_str().unwrap());
+    assert_eq!(crate::catalog_workspace::workspace_catalog_root(&workspace).unwrap(), Some(output.clone()));
+    std::fs::create_dir_all(&output).unwrap();
+    let variants = contract["variants"].as_array().unwrap().iter().map(|variant| serde_json::json!({"variant":variant})).collect::<Vec<_>>();
+    std::fs::write(output.join("🚀️playgrounds.json"), serde_json::to_string(&variants).unwrap()).unwrap();
+    let loaded: serde_json::Value = serde_json::from_str(&crate::catalog::playgrounds_json_text_from_catalog(Some(&output)).unwrap()).unwrap();
+    assert_eq!(loaded, serde_json::json!(variants));
+    let mut invalid = contract["publication"].clone();
+    invalid["outputRoot"] = contract["foreignOutput"].clone();
+    std::fs::write(&manifest, invalid.to_string()).unwrap();
+    assert!(crate::catalog_workspace::workspace_catalog_root(&workspace).is_err());
+    std::fs::remove_dir_all(workspace).unwrap();
+}

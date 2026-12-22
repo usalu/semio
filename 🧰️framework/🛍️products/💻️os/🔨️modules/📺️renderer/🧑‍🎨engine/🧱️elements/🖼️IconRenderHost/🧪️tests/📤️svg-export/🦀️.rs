@@ -30,10 +30,11 @@ pub fn asset(generation: u64, fixture: &serde_json::Value) -> World3dMeshAsset {
         .iter()
         .map(|value| value.as_u64().expect("SVG fixture index") as u32)
         .collect();
-    let edges: Vec<_> = indices
-        .chunks_exact(3)
-        .flat_map(|triangle| [[positions[triangle[0] as usize], positions[triangle[1] as usize]], [positions[triangle[1] as usize], positions[triangle[2] as usize]], [positions[triangle[2] as usize], positions[triangle[0] as usize]]])
-        .collect();
+    let edges: Vec<_> = if let Some(edges) = fixture["geometry"]["edges"].as_array() {
+        edges.iter().map(|edge| std::array::from_fn(|endpoint| std::array::from_fn(|axis| edge[endpoint][axis].as_f64().unwrap() as f32))).collect()
+    } else {
+        indices.chunks_exact(3).flat_map(|triangle| [[positions[triangle[0] as usize], positions[triangle[1] as usize]], [positions[triangle[1] as usize], positions[triangle[2] as usize]], [positions[triangle[2] as usize], positions[triangle[0] as usize]]]).collect()
+    };
     let schema = Mesh3dSchema {
         vertices: positions.len() as u32,
         indices: indices.len() as u32,
@@ -73,7 +74,8 @@ pub fn asset(generation: u64, fixture: &serde_json::Value) -> World3dMeshAsset {
         texture_sampler: Default::default(),
         metallic_roughness_texture:None,normal_texture:None,occlusion_texture:None,emissive_texture:None,additional_texture_samplers:[Default::default();4],
     normal_scale:[1.0;2],occlusion_strength:1.0,};
-    let appearance = World3dMeshAppearance::untextured(vec![World3dPrimitiveMaterial { first_index: 0, index_count: schema.indices, material }]).expect("SVG appearance");
+    let primitives = (schema.indices > 0).then_some(World3dPrimitiveMaterial { first_index: 0, index_count: schema.indices, material });
+    let appearance = World3dMeshAppearance::untextured(primitives.into_iter().collect()).expect("SVG appearance");
     World3dMeshAsset { mesh, appearance }
 }
 
@@ -246,12 +248,132 @@ fn svg_drawing_layers_and_line_options_match_neutral_fixture() {
         }
         if let Some(stroke) = case["stroke"].as_str() {
             assert!(markup.contains(&format!("stroke:{stroke}")), "{}", case["name"]);
-            let stroke_width = case["drawing"]["visibleWidth"].as_u64().unwrap_or(1);
+            let stroke_width = case["drawing"]["outlineWidth"].as_u64().or_else(|| case["drawing"]["visibleWidth"].as_u64()).unwrap_or(1);
             assert!(markup.contains(&format!("stroke-width:{stroke_width}")), "{}", case["name"]);
             assert_eq!(markup.matches('M').count() as u64, case["moveCount"].as_u64().unwrap(), "{}", case["name"]);
             assert_eq!(markup.matches('Q').count() as u64, case["roundedCount"].as_u64().unwrap(), "{}", case["name"]);
         }
         while !export.close_step() {}
         assert!(export.terminal_is_empty());
+    }
+}
+
+#[test]
+fn svg_export_projects_trimmed_and_depth_bowed_edges_on_their_own_layers() {
+    let mut fixture = fixture();
+    let projection = fixture["projectionCases"].clone();
+    let positions = fixture_vec3(&projection["positions"]).into_iter().map(|[x, y, z]| [x, -z, y]).collect::<Vec<_>>();
+    fixture["geometry"]["positions"] = serde_json::json!(&positions[..3]);
+    fixture["geometry"]["normals"] = serde_json::json!([[0,-1,0],[0,-1,0],[0,-1,0]]);
+    fixture["geometry"]["edges"] = serde_json::json!([[positions[3], positions[4]]]);
+    fixture["width"] = serde_json::json!(128);
+    fixture["height"] = serde_json::json!(96);
+    let mut request: serde_json::Value = serde_json::from_str(&request(&fixture)).unwrap();
+    request["camera"] = projection["camera"].clone();
+    request["fit"] = serde_json::json!({"enabled":false});
+    for (generation, x_offset) in [0_u32, 33_554_432].into_iter().enumerate() {
+        let generation = generation as u64;
+        request["camera"]["position"][0] = serde_json::json!(x_offset);
+        request["camera"]["target"][0] = serde_json::json!(x_offset);
+        request["transform"] = serde_json::json!({"position":[x_offset,0,0],"rotation":[0,0,0,1],"scale":[1,1,1]});
+        for (index, case) in ["mesh", "brep", "depth", "perspective", "reflected"].into_iter().enumerate() {
+            let reference = &projection[case];
+            let render = |visible, hidden| {
+                let mut request = request.clone();
+                request["drawing"] = serde_json::json!({"background":false,"fill":false,"visibleLines":visible,"hiddenLines":hidden});
+                if let Some(camera) = reference["camera"].as_object() {
+                    request["height"] = serde_json::json!(128);
+                    for (field, value) in camera { request["camera"][field] = value.clone(); }
+                }
+                if let Some(scale) = reference.get("scale") {
+                    request["transform"]["scale"] = scale.clone();
+                }
+                let mut asset = asset(0x5356_4740 + generation * 24 + index as u64 * 4 + u64::from(visible) * 2 + u64::from(hidden), &fixture);
+                if let Some(source) = reference.get("source") {
+                    asset.appearance.retain_projected_curve_source(serde_json::to_vec(source).unwrap());
+                }
+                let mut export = IconSvgExport::new(&request.to_string(), asset).unwrap();
+                let mut steps = 0;
+                while !export.advance().unwrap() {
+                    steps += 1;
+                    assert!(steps < 4096, "{case}");
+                }
+                let markup = String::from_utf8(export.take_svg().unwrap()).unwrap();
+                while !export.close_step() {}
+                assert!(export.terminal_is_empty());
+                markup
+            };
+            let full = render(true, true);
+            let visible_only = render(true, false);
+            let hidden_only = render(false, true);
+            let visible = svg_group(&full, "visible-lines");
+            assert_eq!(visible, svg_group(&visible_only, "visible-lines"), "{case}");
+            assert!(!visible_only.contains("id=\"hidden-lines\""));
+            let hidden = svg_group(&full, "hidden-lines");
+            assert_eq!(hidden, svg_group(&hidden_only, "hidden-lines"), "{case}");
+            assert!(!hidden_only.contains("id=\"visible-lines\""));
+            assert!(hidden.contains("stroke-dasharray:"), "{case}");
+            let hidden_end = reference["hiddenEnd"].as_f64().unwrap();
+            let visible_end = reference["visibleEnd"].as_f64().unwrap();
+            let extents = |group: &str| {
+                group.split(" d=\"").skip(1).flat_map(|path| path.split('\"').next().unwrap().split(['M', 'L']))
+                    .filter_map(|point| point.split_once(',').and_then(|(x, y)| Some((x.parse::<f64>().ok()?, y.parse::<f64>().ok()?))))
+                    .filter(|&(_, y)| y.abs() < 0.001).map(|(x, _)| x)
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), x| (min.min(x), max.max(x)))
+            };
+            for ((min, max), expected) in [(extents(visible), visible_end), (extents(hidden), hidden_end)] {
+                assert!((min + expected).abs() < 0.02 && (max - expected).abs() < 0.02, "{case}: {min}..{max}, expected ±{expected}");
+            }
+        }
+    }
+}
+
+fn svg_group<'a>(markup: &'a str, id: &str) -> &'a str {
+    markup.split_once(&format!("<g id=\"{id}\">")).unwrap_or_else(|| panic!("missing {id} in {markup}"))
+        .1.split_once("</g>").unwrap().0
+}
+
+#[test]
+fn svg_export_projects_wire_geometry_without_a_triangle_primitive() {
+    let mut fixture = fixture();
+    let projection = &fixture["projectionCases"];
+    let positions = fixture_vec3(&projection["positions"]).into_iter().map(|[x, y, z]| [x, -z, y]).collect::<Vec<_>>();
+    let camera = projection["camera"].clone();
+    let end = projection["wire"]["visibleEnd"].as_i64().unwrap();
+    fixture["geometry"] = serde_json::json!({"positions":[],"normals":[],"indices":[],"edges":[[positions[3], positions[4]]]});
+    fixture["width"] = serde_json::json!(128);
+    let mut request: serde_json::Value = serde_json::from_str(&request(&fixture)).unwrap();
+    request["camera"] = camera;
+    request["drawing"] = serde_json::json!({"background":false,"fill":true,"hiddenLines":true});
+    for fit in [false, true] {
+        request["fit"] = serde_json::json!({"enabled":fit});
+        let mut baseline = None;
+        for (index, offset) in [0_u32, 33_554_432].into_iter().enumerate() {
+            request["camera"]["position"][0] = serde_json::json!(offset);
+            request["camera"]["target"][0] = serde_json::json!(offset);
+            request["transform"] = serde_json::json!({"position":[offset,0,0],"rotation":[0,0,0,1],"scale":[1,1,1]});
+            let generation = 0x5356_4770 + u64::from(fit) * 2 + index as u64;
+            let mut export = IconSvgExport::new(&request.to_string(), asset(generation, &fixture)).unwrap();
+            let mut steps = 0;
+            while !export.advance().unwrap() {
+                steps += 1;
+                assert!(steps < 256);
+            }
+            let markup = String::from_utf8(export.take_svg().unwrap()).unwrap();
+            let visible = svg_group(&markup, "visible-lines");
+            assert!(!markup.contains("id=\"fills\""));
+            assert!(!markup.contains("id=\"hidden-lines\""));
+            assert!(visible.contains("M-") && visible.contains("L"), "{visible}");
+            if !fit {
+                assert!(visible.contains(&format!("M-{end},0L{end},0")), "{visible}");
+            }
+            if let Some(baseline) = &baseline {
+                assert_eq!(visible, baseline, "fit={fit}, offset={offset}");
+            } else {
+                baseline = Some(visible.to_owned());
+            }
+            while !export.close_step() {}
+            assert!(export.terminal_is_empty());
+        }
     }
 }

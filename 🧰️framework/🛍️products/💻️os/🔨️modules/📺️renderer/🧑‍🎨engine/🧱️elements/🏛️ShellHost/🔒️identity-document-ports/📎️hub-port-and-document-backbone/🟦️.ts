@@ -364,6 +364,7 @@ export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArti
   };
   const retireBrowserActorUi = useCallback((runtimeKey: string, reason: string) => {
     browserActorUiByRuntimeKeyRef.current.get(runtimeKey)?.actions.close(reason);
+    browserActorUiByRuntimeKeyRef.current.get(runtimeKey)?.queries.close();
     if (browserActorUiByRuntimeKeyRef.current.delete(runtimeKey)) setBrowserActorUiVersion((current) => current + 1);
   }, []);
   const directoryScopedOwnersRef = useRef<Map<string, DocumentScope>>(new Map());

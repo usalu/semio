@@ -69,7 +69,10 @@ pub fn handle_in_window(payload: &ImportVideoFramePayload, doc: &ArtifactView<'_
     }
     import.done = import.done.saturating_add(1);
     let accepted = payload_from_data_url(&payload.payload).and_then(|(_mime, bytes)| remodeling_image::decode_jpeg(&bytes).ok().map(|image| (bytes, image)));
-    let Some((bytes, image)) = accepted else { return Ok((Emit::default(), RemodelingWindowTransient { import: Some(import) })) };
+    let Some((bytes, image)) = accepted else {
+        import.undecodable = import.undecodable.saturating_add(1);
+        return Ok((Emit::default(), RemodelingWindowTransient { import: Some(import) }));
+    };
     let stream_id = import.stream_id.clone().unwrap_or_else(|| mint_remodeling_id(doc.operation_optional(), "stream"));
     if !blur_gate_admits(&mut import.rolling_scores, BLUR_GATE_ROLLING_WINDOW, sharpness_score(&image), scene.params.ingest.min_sharpness) {
         return Ok((Emit::default(), RemodelingWindowTransient { import: Some(import) }));

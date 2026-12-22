@@ -6,6 +6,7 @@ use super::*;
 const GLB_JSON_ATOM_BYTES: usize = 64;
 
 pub(super) const GLB_SCHEMA_ITEM_CAPACITY: usize = 512;
+pub(super) const GLB_SCHEMA_ACCESSOR_VIEW_CAPACITY: usize = 2048;
 
 pub(super) const GLB_SCHEMA_OUTPUT_BYTES: usize = 16 * 1024 * 1024;
 

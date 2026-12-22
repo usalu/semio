@@ -1,0 +1,12 @@
+{
+  "imports": [
+    {
+      "module": "first.mjs",
+      "outcome": "ok"
+    },
+    {
+      "module": "second.mjs",
+      "outcome": "error"
+    }
+  ]
+}

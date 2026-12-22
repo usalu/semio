@@ -1,6 +1,6 @@
 //! 🏭️ Runs admitted unit graphs with bounded workers and shared content-addressed receipts.
 
-use super::{content_key,cpp,digest,execute_wit,go,key,limits,path,python,relative,sorted,tex,texts,Evaluation,Inputs,Sources,Value,Workspace,
+use super::{content_key,cpp,digest,dotnet,execute_wit,go,key,limits,path,python,relative,sorted,tex,texts,Evaluation,Inputs,Sources,Value,Workspace,
     CANCELLED,DEFERRED,POLICY,RULES,SCHEMAS};
 use semio_framework_filesystem_workspace::ErrorKind;
 use semio_framework_repo_library_build_unit_planner::{admitted::port,plan,Plan,Source};
@@ -71,10 +71,11 @@ fn data(files:&mut Inputs<'_>,root:&Path,input:&str)->Result<Option<Observed>,i3
 pub enum RunMode<'a>{
     Wit,Python{toolchain:&'a str,runner:&'a python::Runner<'a>},Go{context:&'a Value,runner:&'a go::Runner<'a>},
     Cpp{plan:&'a Plan,runner:&'a cpp::Runner<'a>},Tex{toolchain:&'a str,runner:&'a tex::Runner<'a>},
+    Dotnet{toolchain:&'a str,runner:&'a dotnet::Runner<'a>},
 }
 
 impl RunMode<'_>{
-    fn captures_inputs(self)->bool{matches!(self,Self::Cpp{..}|Self::Tex{..})}
+    fn captures_inputs(self)->bool{matches!(self,Self::Cpp{..}|Self::Tex{..}|Self::Dotnet{..})}
 }
 
 struct Facts{interface:Option<String>,outputs:String,ok:bool,artifact:Option<String>}
@@ -174,6 +175,7 @@ fn evaluate(source:&Path,item:&Item<'_>,mode:RunMode<'_>,captured:&BTreeMap<Stri
         RunMode::Go{runner,..}=>go::execute(item.unit,&sources,&item.dependencies,runner,cancelled)?,
         RunMode::Cpp{runner,..}=>cpp::execute(source,item.unit,&sources,&item.dependencies,runner,cancelled)?,
         RunMode::Tex{runner,..}=>tex::execute(item.unit,&sources,&item.dependencies,runner,cancelled)?,
+        RunMode::Dotnet{runner,..}=>dotnet::execute(item.unit,&sources,runner,cancelled)?,
     };
     if cancelled(){return Err(CANCELLED);}
     let Evaluation{success,diagnostics,outputs,interface,artifact}=evaluation;
@@ -238,6 +240,8 @@ fn prepare_dependencies(item:&mut Item<'_>,mode:RunMode<'_>,facts:&mut BTreeMap<
 pub fn run(root:&Path,source:&Path,inventory:Vec<String>,options:RunOptions<'_>,mode:RunMode<'_>,language:&str,
     cancelled:&(dyn Fn()->bool+Sync),progress:&mut dyn FnMut(Option<&str>))->Result<RunOutcome,i32>{
     if !source.starts_with(root){return Err(DEFERRED);}
+    let dotnet=matches!(mode,RunMode::Dotnet{..});
+    if dotnet&&options.receipts.is_some(){return Err(DEFERRED);}
     let workspace=Workspace::new(root).map_err(|_|DEFERRED)?;
     let mut files=Inputs{workspace,anchor:root,remaining:limits("maximumTotalBytes"),cancelled};
     let store=options.receipts.map(|name|path(root,Path::new(name))).transpose()?;
@@ -258,6 +262,7 @@ pub fn run(root:&Path,source:&Path,inventory:Vec<String>,options:RunOptions<'_>,
     let language_source=match mode{
         RunMode::Wit=>Some(Source::Wit),RunMode::Python{toolchain,..}=>Some(Source::Python(toolchain)),RunMode::Go{context,..}=>Some(Source::Go(context)),
         RunMode::Tex{toolchain,..}=>Some(Source::Tex(toolchain)),RunMode::Cpp{..}=>None,
+        RunMode::Dotnet{toolchain,..}=>Some(Source::Dotnet(toolchain)),
     };
     let go=matches!(mode,RunMode::Go{..});
     let owned_plan;
@@ -286,6 +291,7 @@ pub fn run(root:&Path,source:&Path,inventory:Vec<String>,options:RunOptions<'_>,
     if go&&order.iter().any(|(_,unit)|!go::recognized(unit)){return Err(DEFERRED);}
     if matches!(mode,RunMode::Cpp{..})&&order.iter().any(|(_,unit)|!cpp::recognized(unit)){return Err(DEFERRED);}
     if matches!(mode,RunMode::Tex{..})&&order.iter().any(|(_,unit)|!tex::recognized(unit)){return Err(DEFERRED);}
+    if dotnet&&order.iter().any(|(_,unit)|!dotnet::recognized(unit)){return Err(DEFERRED);}
     let units=order.iter().map(|(_,unit)|(unit["id"].as_str().unwrap(),*unit)).collect::<BTreeMap<_,_>>();
     let retained=order.iter().flat_map(|(_,unit)|texts(&unit["sources"])).collect::<HashSet<_>>();
     let inputs=if mode.captures_inputs(){order.iter().flat_map(|(_,unit)|texts(&unit["inputs"])).collect::<HashSet<_>>()}else{HashSet::new()};
@@ -298,10 +304,19 @@ pub fn run(root:&Path,source:&Path,inventory:Vec<String>,options:RunOptions<'_>,
     }
     for name in inputs{
         if !captured.contains_key(name){
-            if let Some(observed)=data(&mut files,source,name)?{captured.insert(name.into(),observed);}
+            match data(&mut files,source,name)?{
+                Some(observed)=>{captured.insert(name.into(),observed);}
+                None if dotnet=>return Err(DEFERRED),
+                None=>{},
+            }
         }
     }
 
+    if dotnet {
+        for (name,input) in &captured {
+            dotnet::validate_configuration(name,&input.bytes,cancelled)?;
+        }
+    }
     progress(None);
     let mut facts=BTreeMap::new();
     let mut result=ResultRows::default();

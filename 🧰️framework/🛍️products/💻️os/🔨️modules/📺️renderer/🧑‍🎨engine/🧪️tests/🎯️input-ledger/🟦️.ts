@@ -19,6 +19,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import controlScope from "../🧫️fixtures/🪟️control-scope/🔣️.json";
+import refusalTexts from "../🧫️fixtures/input-refusal-text.json";
 import { applySetActiveToolEffect, applySetActiveUtilityEffect } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🟦️.ts";
 type UtilityEffectInput = Parameters<typeof applySetActiveUtilityEffect>[0];
 type ToolEffectInput = Parameters<typeof applySetActiveToolEffect>[0];
@@ -381,6 +382,12 @@ describe("refusal surfacing", () => {
     for (const fragment of ["#12", "setActiveUtility", "stale-generation", "guest", "window=w7", "causedBy=#5", "observed generation 2"]) {
       expect(text).toContain(fragment);
     }
+  });
+
+  it.each(refusalTexts)("inputRefusalTextV1 tail: $name", (row) => {
+    const outcome = inputRefusedV1(1, "dispatch-failed", row.detail, row.diagnostic) as Extract<InputOutcomeV1, { kind: "refused" }>;
+    const text = inputRefusalTextV1("setCamera", outcome, { windowId: null, inputSeq: 1, causedBy: null, origin: "tick" });
+    expect(text).toBe(["input #1 setCamera refused: dispatch-failed (tick)", row.tail].join(""));
   });
 
   it("never notifies a guest- or tick-origin refusal, whatever the reason", () => {

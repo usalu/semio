@@ -207,6 +207,16 @@ pub fn resolve_edit(document: &Iso16757Snapshot, edit: &NormEdit) -> Result<Vec<
         }
         NormEdit::InsertItem { path, value, .. } if path == "geometry.objects" => return resolve_geometry_insert(document, value.as_ref()),
         NormEdit::RemoveItem { path, .. } => {
+            if let Some(id) = path.strip_prefix("selection.constraints[id=").and_then(|rest| rest.strip_suffix(']')) {
+                use semio_framework_value::{DslValue, Number};
+                let mut matches = document.selection.constraints.iter().enumerate().filter(|(_, row)| row.id == id);
+                let Some((index, _)) = matches.next() else { return Err("Selection condition no longer exists.".into()); };
+                if id.is_empty() || matches.next().is_some() { return Err("Selection condition identity is missing or ambiguous.".into()); }
+                return payload_of("remove-selection-constraint", DslValue::object([("index".into(), DslValue::Number(Number::UInt(index as u64))), ("expectedId".into(), DslValue::String(id.into()))])).map(|mutation| vec![mutation]);
+            }
+            if path == "selection.constraints" {
+                return Err("Select a condition by its identity.".into());
+            }
             if let Some(mutations) = resolve_geometry_remove(document, path)? {
                 return Ok(mutations);
             }

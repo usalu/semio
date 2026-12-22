@@ -11,6 +11,11 @@ use store::os_store::owned_schema_decode::{
 
 type MutationReceiver = <Process3dMutation as OpBinaryReceiving>::Receiving;
 
+fn mutation_receiving_diagnostic(diagnostic: OwnedSchemaDecodeDiagnostic, outcome: &semio_framework_job::OriginalNativeReceivingOutcome) -> OwnedSchemaDecodeDiagnostic {
+    let cause = outcome.source_refusal.as_ref().or(outcome.scope_refusal.as_ref()).or(outcome.observation_refusal.as_ref()).or(outcome.settlement_refusal.as_ref()).or_else(|| outcome.call.as_ref().err().and_then(|failure| failure.operation.as_ref().or(failure.context.as_ref()).or(failure.receipt_refusal.as_ref())));
+    OwnedSchemaDecodeDiagnostic { refusal_kind: cause.map_or(diagnostic.refusal_kind, |error| error.kind), retained_progress: outcome.retained_progress(), ..diagnostic }
+}
+
 pub(super) struct Process3dMutationDecodeAuthority {
     replacement: Option<semio_framework_job::ReplacementIdentity>,
     path: OwnedSchemaPath,
@@ -127,7 +132,7 @@ impl Process3dMutationDecodeAuthority {
             cx.settle_receiving_scope().map_err(|error| diagnostic.with_native(error))?;
         }
         if run.map_err(|error| diagnostic.with_progress(error.retained_progress()))? {
-            scope.ok_or(diagnostic)?.into_result().map_err(|error| diagnostic.with_native(error))?;
+            scope.ok_or(diagnostic)?.into_result().map_err(|error| mutation_receiving_diagnostic(diagnostic, &error))?;
         }
         Ok(Pending)
     }
@@ -243,3 +248,7 @@ pub(super) enum Process3dMutationDecodeState {
     Closing,
     Complete,
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

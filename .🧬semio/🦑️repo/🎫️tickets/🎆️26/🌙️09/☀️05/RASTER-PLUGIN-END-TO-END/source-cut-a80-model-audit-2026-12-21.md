@@ -1,0 +1,5 @@
+# Source cut a80 and Raster model audit
+
+The managed `raster-react-0237.log` records source root `/Users/ueli/.l/o/3f08/c/a80c2169fe41` and digest `a80c2169fe410eb50730ef37e09c99cb6ff151861380552a170d5925974fef8f`. It existed at both observations. The eight paths and expected hashes in `🗑️generated/raster-producer-capture-0131.json` matched in both the held cut and the then-live checkout (`20261221T024905116Z-39066-3otlaz`).
+
+The d49 model `🧾️sources.json` has 22,644 logical paths, including 9,230 file digests. Read-only cut comparison `20261221T024821501Z-38144-xm648p` checked every row and recorded exactly one difference: `🌎️hub/Cargo.lock`. The d49 receipt hash for that lock was `c2622b53458a6376c8892a6b45a05f228e018679fe8ce0e91733f8b95b624225`; both the cut and then-live checkout hash were `e0cc9cff0de736b5f9d7f2544118b9675c6e3bc7b8fab1e7733c61d35da61e7a`. Other hashed source files and recorded absent paths matched. This point-in-time byte comparison does not issue source-cut custody or replace the model owner currentness decision. No source or storage was modified.

@@ -3,6 +3,7 @@
 
 pub use semio_framework_pack_record_retained::*;
 
+#[path = "."]
 mod w_tests {
     use semio_framework_value::{DslValue, Number, ValueError, ValueRefusalKind};
     use semio_framework_pack_error::PackRefusal;
@@ -17,9 +18,10 @@ mod w_tests {
     use value_tokens_and_parsers::*;
     use value_cursor::*;
     use record_body_cursor::*;
-    #[path = "../../🔬️unit/🦀️.rs"]
+    #[path = "../🔬️unit/🦀️.rs"]
     mod tests;
 }
+#[path = "."]
 mod w_original_record_receiving_tests {
     pub use semio_framework_pack_record_retained::original_record_receiving::*;
     use semio_framework_dsl_record::{BorrowedRecordSpec,BorrowedShape,RecordFields};
@@ -30,9 +32,10 @@ mod w_original_record_receiving_tests {
     use semio_framework_replication_wire_core::{RetainedWireByteSource,OriginalWireSourceIdentity};
     use semio_framework_pack_record_retained::{RetainedDocumentDriver,RetainedValueDriver};
     use document_cursor::RecordCursor;
-    #[path = "../../../🫴️receiving/🧪️tests/🦀️.rs"]
+    #[path = "../../🫴️receiving/🧪️tests/🦀️.rs"]
     mod tests;
 }
+#[path = "."]
 mod w_original_storage_tests {
     use semio_framework_value::{DslValue, Number, ValueError, ValueRefusalKind};
     use semio_framework_pack_error::PackRefusal;
@@ -47,9 +50,10 @@ mod w_original_storage_tests {
     use value_tokens_and_parsers::*;
     use value_cursor::*;
     use record_body_cursor::*;
-    #[path = "../../../../🎟️storage/🧪️tests/🦀️.rs"]
+    #[path = "../../../🎟️storage/🧪️tests/🦀️.rs"]
     mod original_storage_tests;
 }
+#[path = "."]
 mod w_original_record_source_tests {
     pub use semio_framework_pack_record_retained::original_record_source::*;
     use semio_framework_replication_codec::PackLimits;
@@ -57,6 +61,6 @@ mod w_original_record_source_tests {
     use semio_framework_pack_error::PackRefusal;
     use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetirementDemand,ValueRefusalKind};
     use std::mem::ManuallyDrop;
-    #[path = "../../../📖️source/🧪️tests/🦀️.rs"]
+    #[path = "../../📖️source/🧪️tests/🦀️.rs"]
     mod tests;
 }

@@ -1,0 +1,69 @@
+[
+  {
+    "argv": [
+      "cache",
+      "gc",
+      "--lease"
+    ],
+    "refused": true
+  },
+  {
+    "argv": [
+      "cache",
+      "gc",
+      "--lease=once"
+    ],
+    "refused": true
+  },
+  {
+    "argv": [
+      "--tool=nx",
+      "cache",
+      "gc",
+      "--lease"
+    ],
+    "refused": true
+  },
+  {
+    "argv": [
+      "build",
+      "cache",
+      "gc",
+      "--lease"
+    ],
+    "refused": true
+  },
+  {
+    "argv": [
+      "cache",
+      "gc",
+      "--dry-run"
+    ],
+    "refused": false
+  },
+  {
+    "argv": [
+      "run",
+      "cache",
+      "gc",
+      "--lease"
+    ],
+    "refused": false
+  },
+  {
+    "argv": [
+      "cache",
+      "status",
+      "--lease"
+    ],
+    "refused": false
+  },
+  {
+    "argv": [
+      "cache",
+      "gc",
+      "--lease-other"
+    ],
+    "refused": false
+  }
+]

@@ -18,18 +18,23 @@ mod subject {
     use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::decode_model_snapshot_json;
     use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::ElementSolid;
 
+    /// 🧮️ Rounds to twelve digits exactly like the oracle, so that both sides quantise a value at the same side of the comparison grid.
+    fn round(value: f64) -> f64 {
+        (value * 1e12).round() / 1e12
+    }
+
     fn row(solid: &ElementSolid) -> String {
         let (min, max) = (solid.bounds.min, solid.bounds.max);
         format!(
             "{{\"volume\":{:?},\"area\":{:?},\"bounds\":{{\"min\":[{:?},{:?},{:?}],\"max\":[{:?},{:?},{:?}]}},\"triangles\":{}}}",
-            solid.volume,
-            solid.area,
-            min.x,
-            min.y,
-            min.z,
-            max.x,
-            max.y,
-            max.z,
+            round(solid.volume),
+            round(solid.area),
+            round(min.x),
+            round(min.y),
+            round(min.z),
+            round(max.x),
+            round(max.y),
+            round(max.z),
             solid.triangle_count()
         )
     }

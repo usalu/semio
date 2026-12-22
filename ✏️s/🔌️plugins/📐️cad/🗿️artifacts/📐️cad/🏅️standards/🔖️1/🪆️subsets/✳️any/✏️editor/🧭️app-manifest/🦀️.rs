@@ -103,11 +103,7 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
             .app_command("saveInPlay", LocalizedLabel::native("Save In Play", "Im Play speichern"), "transfer", semio_plugin::ActionKind::Shell)
             .shell_action("saveCurrent", LocalizedLabel::native("Save Current", "Aktuelles speichern"))
             .app_command("loadRawRequest", LocalizedLabel::native("Import CAD File", "CAD-Datei importieren"), "transfer", semio_plugin::ActionKind::Shell)
-            .action_args("saveCurrent", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
-                ActionArgOption::new("step", LocalizedLabel::native("STEP", "STEP")),
-                ActionArgOption::new("obj", LocalizedLabel::native("OBJ", "OBJ")),
-                ActionArgOption::new("stl", LocalizedLabel::native("STL", "STL")),
-            ]).default_value(&"step")])
+            .action_args("saveCurrent", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), semio_s_artifact_cad_cad_io::CAD_SOLID_EXPORT_FORMATS.iter().map(|format| ActionArgOption::new(format.id, LocalizedLabel::native(format.label, format.label))).collect()).default_value(&semio_s_artifact_cad_cad_io::CAD_SOLID_EXPORT_FORMATS[0].id)])
             .command_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
                 ActionArgOption::new(CAD_EXAMPLE_FOREST_LEFT, LocalizedLabel::native("Hexagonal Cut Concrete Forest Left", "Sechseckig geschnittener Betonwald links")),
             ]).required()])

@@ -22,9 +22,10 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-testkit = ["semio-hub-artifact-authority/testkit", "semio-hub-directory/testkit", "semio-hub-inference-runtime-contract/testkit", "semio-hub-ledgers/testkit", "semio-hub-route-models/testkit", "semio-hub-runtime/testkit", "semio-hub-session-routes/testkit", "semio-hub-state/testkit", "semio-hub-trusted-catalog-contract/testkit"]
+testkit = ["semio-hub-admin-routes/testkit", "semio-hub-artifact-authority/testkit", "semio-hub-directory/testkit", "semio-hub-inference-runtime-contract/testkit", "semio-hub-ledgers/testkit", "semio-hub-route-models/testkit", "semio-hub-runtime/testkit", "semio-hub-session-routes/testkit", "semio-hub-state/testkit", "semio-hub-trusted-catalog-contract/testkit"]
 
 [dependencies]
+semio-hub-admin-routes = { workspace = true }
 semio-hub-artifact-authority = { workspace = true }
 semio-hub-artifact-checkin = { workspace = true }
 semio-hub-artifact-creation = { workspace = true }
@@ -61,6 +62,7 @@ db = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️
 semio-framework-server = { workspace = true }
 
 [dev-dependencies]
+semio-hub-admin-routes = { workspace = true, features = ["testkit"] }
 semio-hub-artifact-authority = { workspace = true, features = ["testkit"] }
 semio-hub-directory = { workspace = true, features = ["testkit"] }
 semio-hub-inference-runtime = { workspace = true, features = ["integration-fixtures"] }

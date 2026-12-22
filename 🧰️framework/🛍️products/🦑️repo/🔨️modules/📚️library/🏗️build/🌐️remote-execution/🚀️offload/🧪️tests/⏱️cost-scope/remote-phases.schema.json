@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "cached",
+      "worker",
+      "fetch",
+      "run",
+      "upload",
+      "expected",
+      "deadline"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "cached": {
+        "type": "boolean"
+      },
+      "worker": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 0
+      },
+      "fetch": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 0
+      },
+      "run": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 0
+      },
+      "upload": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 0
+      },
+      "expected": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 0
+      },
+      "deadline": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

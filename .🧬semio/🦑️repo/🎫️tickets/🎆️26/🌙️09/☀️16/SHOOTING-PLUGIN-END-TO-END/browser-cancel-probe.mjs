@@ -11,7 +11,7 @@ const output=join(import.meta.dir,"🗑️generated","browser-cancel");
 mkdirSync(output,{recursive:true});
 const lines=[],downloads=[];
 const {chromium}=await loadPlaywrightV1(findWorkspaceRoot());
-const browser=await chromium.launch({...browserLaunchOptionsV1(),downloadsPath:output});
+const browser=await chromium.launch({...browserLaunchOptionsV1(),channel:"chromium",downloadsPath:output});
 const context=await browser.newContext({viewport:{width:1600,height:1000},acceptDownloads:true,locale:"en-US"});
 const page=await context.newPage();
 page.on("console",message=>lines.push(message.type()+" "+message.text()));
@@ -53,8 +53,12 @@ const invoke=async(label)=>{
  const buttons=page.getByRole("button",{name:label,exact:true});
  if(await buttons.count())await buttons.first().click();
  else{
-  await page.keyboard.press(process.platform==="darwin"?"Meta+k":"Control+k");
-  await page.getByRole("combobox").last().fill(label);
+  const search=page.locator("[role='dialog'] [data-slot='command-input']").first();
+  if(!await search.isVisible()){
+   await page.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();document.body.focus();});
+   await page.keyboard.press(process.platform==="darwin"?"Meta+p":"Control+p");
+  }
+  await search.fill(label);
   await page.getByText(label,{exact:true}).last().click();
  }
 };
@@ -148,9 +152,7 @@ page.on("request",request=>{if(!["GET","HEAD","OPTIONS"].includes(request.method
  const prepared=await snapshot("prepared");
  assert.equal(prepared.shots.length,total,"supported catalogue actions persisted every shot");
  assert.equal(prepared.savedCameras.length,before.savedCameras.length+total-2,"every created shot retains its camera");
- await page.keyboard.press(process.platform==="darwin"?"Meta+k":"Control+k");
- await page.getByRole("combobox").last().fill("Task Manager");
- await page.getByText(/^(Open )?Task Manager$/).last().click();
+ await page.getByRole("button",{name:"Tasks",exact:true}).click();
  await page.locator("[data-semio-task-manager-window]").waitFor({state:"visible"});
  downloads.length=0;
  await invoke("Export All Shots");

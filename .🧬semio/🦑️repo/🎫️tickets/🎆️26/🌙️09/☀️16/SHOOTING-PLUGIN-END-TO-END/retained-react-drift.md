@@ -1,0 +1,3 @@
+# Retained React drift
+
+`projection-react-retained.log` excludes Shooting because the exact host–guest contract source `🧰️framework/🔨️modules/🧵️job/🛬️receiving/🎟️source/🏠️native/🦀️.rs` differs from the guest build. The log prescribes `repo run @semio-tech/framework-os-dev:activate-shooting-react-prototype`. The existing retained-source-native ticket note records restoration of retained owner APIs and exact-byte retained-policy validation, which are meaningful foundation changes, but the prior guest source cut was not located, so this is not a proven diff of the guest build. Rebuild the guest and its matching host contract from one current admitted source cut, preserving strict validation; do not waive the mismatch.

@@ -8,6 +8,7 @@
           "sourcing",
           "cad",
           "draw",
+          "flow",
           "stdio-xlsx",
           "stdio-xlsx-strict",
           "stdio-xlsx-transitional"
@@ -15,6 +16,7 @@
         "completeCurrentVariants": [
           "cad",
           "draw",
+          "flow",
           "sourcing",
           "stdio-xlsx",
           "stdio-xlsx-strict",

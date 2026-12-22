@@ -1,0 +1,20 @@
+[
+  {
+    "name": "complete",
+    "held": false,
+    "hole": false,
+    "accepted": true
+  },
+  {
+    "name": "held",
+    "held": true,
+    "hole": false,
+    "accepted": false
+  },
+  {
+    "name": "hole",
+    "held": false,
+    "hole": true,
+    "accepted": false
+  }
+]

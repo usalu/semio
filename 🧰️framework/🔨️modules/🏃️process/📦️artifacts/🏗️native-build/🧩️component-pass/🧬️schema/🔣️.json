@@ -88,6 +88,7 @@
         "warmRunPrefix": "w",
         "warmRunRetentionMs": 86400000,
         "randomSuffixUnits": 6,
+        "stageStorageNames": ["stage", "describe", "model", "transpile", "optimize", "browser"],
         "storageReserveBytes": 2147483648,
         "upfrontPlanShareBasisPoints": 5000,
         "upfrontSlackCreditBasisPoints": 5000,

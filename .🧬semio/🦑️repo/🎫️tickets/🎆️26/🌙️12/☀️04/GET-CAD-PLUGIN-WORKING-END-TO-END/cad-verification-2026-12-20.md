@@ -570,3 +570,242 @@ The retry selected source snapshot `a6d8d956d792` after generated preparation. T
 
 The formerly held `qf3ff80` lane was absent from the compact mount at 22:59. The mount had 7,907,756 KiB available (about 7,722 MiB) and the only listed compiler lane was the current descriptor `q0ec48d` (`20261220T225924841Z-37878-r0ty18`). That exceeds the previous pass's 6,640 MiB requirement at this sample. Actual pass admission remains pending. The separate current-source launcher installer and native restart harness remain active.
 
+
+
+## 23:14 UTC managed build checkpoint
+
+The second browser run `20261220T211328453Z-75392-qn9wuc` is compiling its native descriptor from snapshot `a6d8d956d792c286a5e80a9ab9c6628d3e7dd8a42c65aac2af06f6c02ff57049`. A bounded parse at 23:13 reported 194 distinct compiler target names and zero error diagnostics. The physical compact-volume probe at 23:14 measured 6,819,896 KiB available (~6,660 MiB). This probe is separate from the forthcoming component-pass decision, which samples its own exact volume after descriptor completion.
+
+The live installer wrapper is still running. Its first attempt exited 75 on memory admission and `20261220T230322583Z-50363-zdteiq` is waiting for its 2,048 MB reservation. Native continuation `20261220T225254685Z-17159-sfuobn` is waiting on activation. The fresh Fleet worker query established no eligible idle current-cut worker. The separate green receipt preflight compared 24 Darwin ARM64 candidates and found none that match the signed current contracts or accepted compatibility witnesses. No release was selected or activated by that query.
+
+
+
+## 23:22 UTC snapshot and native preflight
+
+The byte comparison in `20261220T232224865Z-12462-ic9n0o` found 105 changed or untracked paths in the CAD artifact, WGPU target, byte-return, unique JSON receiver, and plugin build driver directories. All 105 present paths are byte-identical between live source and the actual browser build snapshot `a6d8d956d792`. No path in the selection was missing from that snapshot or different.
+
+The native continuation now uses `20261220T231810239Z-98256-k19v3x`. I cancelled the previous watcher while it was waiting with no child. The replacement verifies exact embedded current compact host-capacity schema bytes before starting Cargo and rechecks pointer/schema stability after reading the executable. The ineligible-current preflight was `20261220T231742882Z-96709-meppvi`. The two completed live install attempts exited 75 on memory admission and `20261220T231547860Z-90483-w8rkw8` remains in managed admission. No pending Rust or browser verdict is inferred from these preflights.
+
+The compact image preflight measured 6,002,528 KiB free at 23:20. The actual component pass has not reached admission on this run. Both descriptor and MCP hold the fixed image, and supported resize requires exclusive ownership. No storage was modified.
+
+
+
+## 23:33 UTC descriptor link
+
+The active browser run linked `semio-plugin-describe` in managed lane `q0ec48d`, and the declared executable was verified present at 15,810,184 bytes in `20261220T233201822Z-48362-8mtsax`. The current run emitted 425 unique compiler target names with zero compiler errors and is reading managed Cargo build records after link. The compact mount measured 3,630,344 KiB free while both lanes were still live. The actual component pass has not yet reported a storage admission result.
+
+The third installer child `20261220T231547860Z-90483-w8rkw8` exited 75. The wrapper's fourth child `20261220T232754013Z-30468-0pqkue` is active in the capacity queue. The schema-checked native continuation is still waiting for activation.
+
+
+
+## 23:41 UTC browser storage refusal and next admission
+
+The second browser launch published its rebuilt descriptor (`descriptor-emitter-prerequisite` result `built`, 617 Cargo units). It then stopped at `prototype-00-lean` before Chromium. The component pass again required 6,640 MiB and measured 4,489 MiB after reclaim. The previous 21:08 refusal measured 5,353 MiB. The compact mount's only remaining Cargo lane after this stop was `qf3ff80`, held by MCP PID 70742. The lease-order advisory was reported as `g1-m16-444`; it was unenforced and acquisition and descriptor publication both completed.
+
+New storage-driven retry `20261220T234106589Z-6335-8hx0et` is armed and saw 4,434 MiB free with the exact MCP holder still active. Its launcher requires there to be no active Cargo holder on that mount before returning to ordinary admission. It can allow admission to perform normal reclaim after the exact observed holder releases. It neither grows the image nor removes any active artifact. The failed browser's byte-return watcher was waiting on its own parent to become terminal. I stopped that idle watcher and amended the ticket script to acknowledge an explicit browser failure, support independent launch and require the current compiled authority schema before Cargo. Both ticket script updates syntax-checked in `20261220T234104639Z-6196-ti16vi`.
+
+
+
+## 23:53 UTC current-source install scheduling
+
+The fifth foreground installer child `20261220T234237220Z-10842-khgyki` also exited 75 without reaching compilation after both 2,048 MB tooling-promotion windows. Front wrapper PID 15353 was sleeping without a child. I replaced that idle wrapper with `20261220T235326717Z-42808-347tl2`, which reads the native repo's admission headroom and launches the same live-source install when it observes at least 2,048 MB. The installer still performs its own managed admission. The first sample was 1,166 MB. Existing service and compiler processes were untouched.
+
+The current browser watcher keeps waiting for the competing MCP compiler lane, which held the shared compact backing at 23:53. The last browser watcher sample was 4,223 MiB. A fresh component lane was ruled out as an isolation path on this storage backend because it would allocate a new directory on the same physical backing. The owner-level recovery design and its current guarantees are documented in `compiler-pressure-component-gate.md`; no unsupported storage or grant mutations were used.
+
+
+
+## 00:00 UTC next browser admission
+
+I replaced the idle browser wait process with `20261221T000018867Z-61521-y8cmiq`. It observed 3,808 MiB free and the same exact Cargo holder PID 70742. Once that observed holder releases and the mounted device has no other Cargo holder, the watcher forwards the attempt to the normal repository storage policy. The watcher no longer imposes an additional 4,352 MiB preparation threshold of its own. The repository still measures actual space and enforces the full component requirement itself. No compiler or mount was interrupted. The corrected byte-return watcher also exited promptly when run against the previous browser failure in `20261220T234137224Z-8031-ziw9dl`.
+
+
+
+## 00:11 UTC third actual CAD launch
+
+The watcher `20261221T000018867Z-61521-y8cmiq` observed that the compiler mount had no owner and started `repo dev playground cad react prototype` as PID 87612. The attached bilingual journey, real toolbar picker, full native-after-browser gate and byte-return watcher all reported their wait states. This launch is still in the generated stage, waiting for the repository's 1,792 MB command reservation.
+
+The physical compact mount at 00:11 measured 7,896,676 KiB free, above the previous pass's 6,799,360 KiB requirement at that time. The MCP owner subsequently reacquired the same `qf3ff80` lane with a different target recipe. The measured early free bytes do not establish the forthcoming component-pass decision.
+
+Independent fleet sidecar install `20261220T235328919Z-42892-shfkt8` exited 0 after using its configured incompatible-adoption fallback and reinstalling `da7d9cb571f6`. The current pointer check verified that exact generation. The passive live-only installer `20261220T235326717Z-42808-347tl2` and schema-gated native continuation remain active.
+
+
+
+## 00:17 UTC live preparation
+
+The third browser launch advanced through generated, catalog, and browser support to `playground:stage:boot-components`. That stage requested 2,048 MB of host memory and was queued at the 00:17 sample. The live-only installer watcher also observed a transient sufficient sample at about 00:12, invoked the real installer, and remains in its first 2,048 MB kernel reservation wait. The native continuation has not started Cargo.
+
+Read-only checks confirmed the standby options and their limits. The five CAD boot component IDs and the narrower official preparation routes are listed in `cad-narrow-boot-preflight.md`, with the same case-sensitive compiler backing still required. Backend selection evidence is in `cad-compiler-backend-choice.md`. The workspace declares a devcontainer, but the local tool probe `20261221T001600671Z-7451-fvfxu0` found no Docker, Podman, Colima, Lima or OrbStack CLI on the active path. The earlier MCP Cargo recipe was retired before its completion evidence could be inspected. Its replacement target stores a different exact Cargo recipe, as documented in `mcp-repeated-staging.md`.
+
+
+
+## 00:28 UTC third browser pass and live installer compilation
+
+The third browser run captured `b7bdc3c48adec85202f0340a68a8fd836aca0b40a220fe2a2476ec8ed302b64e` and reused the published descriptor emitter. A direct comparison with the previous verified browser cut found 2,220 identical files and six differences within the selected directories. All six differences were retained-browser build-driver files or their tests. The CAD artifact, WGPU target, byte-return and unique JSON receiver files in that comparison are unchanged. Comparison run `20261221T002451418Z-39170-cu5u3w`.
+
+`prototype-00-lean` recorded the third storage refusal, requiring 6,640 MiB and measuring 4,259 MiB after reclaim. Its launcher is still following component cleanup at this sample. Chromium has not started. The narrower-route audit found that the previous failing report already covered a single component, so splitting the five-component preparation has no demonstrated reduction of the root forecast.
+
+The live installer captured `d14528261839` and is genuinely compiling the repository command. Both authored and compact runtime capacity schema files in that cut are byte-identical to their live copies (`20261221T002431030Z-38046-xrvc4q`). The latest bounded compile parse observed 154 artifact target names and zero error diagnostics in its current window. No activation or native CAD verdict has occurred.
+
+
+
+## 00:37 UTC managed image-space wait
+
+The third browser launcher finished exit 1. Its bilingual, picker and dependent native watchers obtained the failed-launch verdict, and the byte watcher released cleanly. The fourth browser watcher `20261221T002944417Z-58832-ynn65c` is armed. It samples a minute of compiler-lease quiescence before starting the normal path, because the previous brief gap was followed by an immediate MCP restage on the same backing.
+
+The live installer passed its release type check in 5 minutes 14 seconds. Its next compiler launch is waiting on the repository owner’s writer-headroom phase, which measured 4.06 GiB free of the required 4.25 GiB at 00:37. Scoped collector dry run `20261221T003338406Z-72835-y6vgak` found zero eligible Cargo lanes, incremental sets, or bytes. The two compiler lanes were held at that inspection. The tool’s host-space report also put the host below its image-budget reserve, so a supported grow path would still require a fresh admissible host sample after settlement. No cache content, active processes or image state were changed by the dry run.
+
+
+
+## 00:44 UTC native test preflight repairs
+
+The picker fixture referenced a nonexistent `PickerPublication.archive_witness` field. The revised test captures the base revision and authenticated `PluginApp::document_witness_state()` together before issuing Complete, then compares the armed authority against that exact pair. It retains the existing original source, mounted owner, exact replacement and Ready assertions. Rust AST parsing passed. Native typechecking and execution remain pending. The focused audit is in `📓️native-test-preflight.md`.
+
+The WGPU folder lifecycle filter does not execute the cancellation law in the separate shell-window-actions crate. The native continuation's ticket watcher now runs both exact filters sequentially with locked manifests. The runner syntax-checked in `20261221T004405494Z-7187-g1guuy`. The current scope and existing frame-pump coverage gap are recorded in `wgpu-folder-preflight.md`.
+
+A live comparison found the CAD lock equal to the last browser cut and all 5,603 Cargo manifests present in that cut byte-identical to their live counterparts. All 59 live CAD manifests are present. This is a byte comparison rather than a new resolver outcome.
+
+
+
+## 00:59 UTC optimized launcher compile
+
+The installer resumed after the compiler volume briefly recovered to 7,850,724 KiB available at 00:49. The retained PID 30710 then entered a real optimized release Cargo build. A process observation in `20261221T005537652Z-46411-nmso5i` saw live Cargo, the managed scheduler and rustc. Latest tracked release-compiler activity reached 303 and continued without an emitted error or activation verdict.
+
+The MCP owner had already started another exact Cargo target recipe, `dc6468f2be03cde2b8ee32a316a40086`, before the browser watcher's quiescence window elapsed. Its two previous recipe directories are retired. I kept an input-path fingerprint and hashed selected arguments/environment values for the active recipe under the ticket's generated directory so a later repeat can be compared without recording environment values. At 00:59 the browser preflight reported 4,218 MiB and both compiler owners. No browser or native CAD test verdict has been obtained.
+
+
+
+## 01:25 UTC current-schema launcher activation
+
+The live-source installer activated repo generation `93fd1e7ab2bb2a6e50d4dabf0175b104cc8a3c84ba5711cbbeb9286d2e7e1928` from its `d14528261839` cut. Before activation the staged executable was physically verified at 81,383,936 bytes and contained the live compact Grant schema. The repository's owned contract reader also verified all five live launcher contracts against that staged payload (`20261221T012351269Z-37525-2eqcy5`).
+
+The native continuation `20261220T231810239Z-98256-k19v3x` accepted the new generation, observed the native dispatch handoff, and entered the locked CAD command. It reported the supported plain machine-state backend and began generated-source preparation (`20261221T012508315Z-41064-twhm0n`). No Rust CAD compiler or verdict was present at that sample. The fourth browser attempt remains separately queued on the compact volume.
+
+
+
+## 01:27 UTC fourth browser launch and idle-lane cleanup
+
+The fourth watcher observed the requested lease quiescence and launched CAD as PID 43809 in run `20261221T002944417Z-58832-ynn65c`. Both this browser launch and the already-started locked native command subsequently queued for host memory. No Chromium or Rust CAD test verdict yet.
+
+The scoped cache dry run `20261221T012647406Z-45794-mmb669` found no live compiler lane leases and identified three eligible idle compiler lanes. I ran the same owner-managed unit-cache collection with a 5 GiB reclaim request in `20261221T012659905Z-46549-p0izag`. Its Cargo-specific report removed idle lanes `p782f3a`, `q906f68` and `qf3ff80` plus one eligible idle incremental set. It recorded zero held removals. The cache's nominal sizes are not filesystem bytes. The exact limiting mount measured 7,842,848 KiB available at 01:27, up from 2,607,832 KiB before the operation. The independently enforced CAD component storage check still has to sample this backing at admission.
+
+
+
+## 01:35 UTC startup memory contention
+
+The compiler backing still reports 7,844,412 KiB physically available. Browser generated preparation and the actual locked CAD command are waiting in host memory admission. Four MCP startup services each retain 1,024 MB while starting a 1,792 MB catalog child. The repo session ledger attributes all four to one live session. Each holder also has an active termination-guardian branch. The configured lending proof requires a wait-marker witness on every branch, and the guardian has no existing authenticated idle-to-cleanup marker interface. See `mcp-reaper-capacity.md` and fleet blocker `g1-m16-445`. No client was retired or signaled.
+
+The native authority subsequently admitted one catalog stage under the existing policy. Other requests remain queued, with no Rust CAD error or compiler result emitted at this point. No global memory policy was changed.
+
+
+
+## 01:38 UTC admission and fleet follow-up
+
+All four blocked native catalog requests progressed through catalog generation. The first MCP service has entered a genuine compiler staging job, with the other three waiting for its exclusive staging key. The browser generated stage and the CAD Cargo request continue to wait for separate memory admission. The compact disk had sufficient raw space at the earlier 01:35 sample but the CAD pass has not run.
+
+The fleet recheck under the newly activated launcher returned a complete status with zero idle workers and recurring missing-import failures in the remote readiness loops. The missing `host-capacity/🏆️published-grants/🟦️.ts` dependency is also absent locally and an independent fleet readiness ticket reproduced it. An authored coordinated landing is documented, but its source/fixture set has not become available on this machine. I did not replace its published-grant authority with a guessed implementation or dispatch to an unverified worker. Evidence is in `mcp-reaper-capacity.md` and `cad-native-capacity-abort.md`.
+
+
+
+## 01:48 UTC CAD resumes both execution paths
+
+The native Cargo request received 1,444 MB and one job and began compiling the locked CAD workspace around 01:40. At 01:48 it had emitted 56 distinct compiler crate names with zero recorded errors. The previous native attempt stopped on capacity custody after 54 names, so this run passed that observed checkpoint. The actual CAD targets and native law verdicts are still pending.
+
+The fourth browser run cleared generated-assets preparation and entered catalog preparation. It requested 1,792 MB at the next stage on the ordinary admission path. The current component pass and browser are still pending.
+
+
+### 02:31 UTC on December 21
+
+- The activated native `--locked --tests` process has reached 183 distinct checked or compiled crates, including the shared job library, SQLite snapshot IO and framework pack. The current log contains no Rust compiler errors. CAD-specific conformance executables and assertions remain pending.
+- The fourth browser launch passed generated assets and is still queued for the 1,792 MiB catalog admission. The current MCP staging owner moved from the workspace-wrapper growth wait to compiling the inference and HTTP transport MCP crates. The three matching sibling reservations are occupied by this owner. An independent repository-tool request was also ahead of the browser. The browser has not reached CAD component admission.
+- The 12,058,624 KiB managed filesystem is the funded 11.5 GiB compiler child, with distinct parent identity and active compiler custody. The owned cargo dry-run found no unused lanes while the only current lane was held. It neither forecasts eligibility after release nor proves that recorded size will return the same number of physical bytes. Live resizing is not exposed by the current owner. See the separate storage and MCP staging audits.
+- The retry supervisor now records the picker exit and shuts down its own browser serve process after the journey and picker finish. The next verification run uses this behavior. The already-running fourth attempt retains its loaded supervisor, so its exact serve PID will need a separate orderly stop after browser assertions if the server remains active. Scratch TypeScript transpilation passed in run `20261221T023052489Z-61869-s0h3s4`.
+
+### 02:43 UTC on December 21
+
+- The native check reached 199 distinct crates without reported Rust errors. Browser generated assets are still complete and the current catalog work has not been admitted. Neither runtime verdict has arrived.
+- The previous MCP Cargo child ended around 02:36 UTC. Its compact target lane retired under owner control, leaving 7,871,456 KiB free with no compact compiler holder. The scoped dry-run `20261221T023656501Z-80895-zlnzkf` then found zero reclaimable lanes; no removal was necessary or requested. The same MCP staging owner launched a new Cargo child at 02:37. The archived sanitized recipes have identical argument fingerprints and all 50 inputs. Only the exact sealed `RUSTC_WRAPPER` changed, from generation `f5030763ed86936e` to `91e4026020654f48`. The lane recipe correctly treats the changed wrapper as a new tool identity. The first child's exit outcome and the staging retry cause remain unverified. The new child is building; compact free space was 7,487,372 KiB after its early units.
+- The new ignored native WGPU CAD law writes a real edited guest archive to native folder storage, mounts a second distinct document, and reattaches the archived document through the native shell's prepared opening and frame pump. It checks document identity, restored archive and applied history, and remembered binding. The neutral CAD registration oracle passed 3 tests and 14 assertions (`20261221T023846888Z-88750-844pnd`), and the authored Rust law passed AST parsing. The actual Rust compile and staged guest execution remain pending. The native runtime publisher verifies a retained model roster and holds the destination at `products/browser/prototype/native/cad` while the app uses it. Its manifest basename is `🔣️runtime.json`. The existing top-level playground parser does not accept a generic `--smoke` flag. The locked test command and test scope are in `wgpu-folder-preflight.md`.
+- A fresh fleet status saw machine capacity on several peers alongside incomplete or failing readiness. The repository mesh accepted two read-only CAD manifest and picker probes on `g1-m07` and `g1-m11`. Matching the source bytes and a compatible executable route remains necessary before a remote verdict can count.
+
+### 02:51 UTC on December 21
+
+- The native locked check reached 222 distinct crates, including the OS channel and manifest compiler layers, without a reported Rust compiler error. The browser launcher remains in catalog memory admission after an hour. Its next storage admission has not run.
+- Fleet mesh verified five sampled CAD inputs on `g1-m07`. The signed Wasm request `20261221T024326544Z-10744-9w13el` stayed in requester-side lock/pin preparation for 5:02, then was cancelled cooperatively without worker dispatch. The separate signed spatial archive `test-file` route `20261221T025055888Z-42744-beadpu` verified the exact producer test path and reached placement in approximately six seconds; it returned `no-idle-machine`, with 8 compatible, zero with headroom, and zero eligible. No fleet compiler or test ran. The local verification gates remain active.
+
+### 03:06 UTC on December 21
+
+- The active native locked run reached 290 distinct checked or compiled crates, including the OS store and durable group layers, with no reported compiler errors. CAD tests have not executed.
+- Browser catalog admission is still queued. During the second MCP Cargo attempt the compiler child reached 6,196,096 KiB free, below the earlier 6,640 MiB component requirement. The owned scoped dry run `20261221T030547989Z-14671-6y8y1z` again reported 0 of 1 compiler lanes removable, 1 held, and 0 eligible incremental sets or bytes. No files were removed. The new browser launch has not reached its actual component free-space decision.
+
+### 03:10 UTC on December 21
+
+- The active native typecheck reached 306 distinct crates, including the geometry library. No Rust errors were reported. Browser catalog admission is still queued.
+- MCP Cargo `83518` ended around 03:08. The staging owner `40584` continued and started Cargo `28047` through the same held compiler child. It was actively compiling kernel/Wasmtime/host dependencies. Compact free space during this activity was 5,520,460 KiB. The previous recipe `f101de10627ff6ff1d5da31b39a941c7` and the new recipe `26f70caf172edb3bb1cce2b9ef8e86bb` have identical first eight fields, argument fingerprints and all 50 inputs. Again only the sealed wrapper identity changed, this time to `6aaa9b7030236229`. This is a second observed wrapper-generation rollover and another target-slot change. Cargo exit and native MCP publication receipts remain unverified.
+
+### 03:22 UTC on December 21
+
+- The native locked check has reached 365 distinct crates without reported compiler errors. Browser catalog admission remains queued and no component decision has been made. The exact launcher still satisfied the live capacity schema at the preceding check.
+- The same MCP staging owner started Cargo `67322` around 03:17. Its recipe returned to `f101de10627ff6ff1d5da31b39a941c7`, after using `26f70caf172edb3bb1cce2b9ef8e86bb`. The two shims use the same Bun executable and differ only in which sealed code directory they execute. A read-only inventory of three sealed generations (`20261221T032130672Z-81230-c9eshz`) found 879 paths in each. The transition from `f5030763ed86936e` to `91e4026020654f48` changed nine entries including unit-cache, offload and component-storage code. The transition from `91e4026020654f48` to `6aaa9b7030236229` changed three entries, including source-revision handling and host-capacity charging. This is evidence of genuinely different tooling seals. Attempt-exit custody has still not been established.
+- The live parallel storage-gate change now exposes a read-side availability reconciliation before reclaim and preserves the exact physical threshold. The declared test route selects the native-build Bun suite (`20261221T032219503Z-83296-qf4s8j` dry run). The test has been submitted under normal local capacity admission. This is an independent gate test and does not prove CAD component admission.
+
+### 03:48 UTC on December 21
+
+- The active native locked check reached 488 distinct crates without reported Rust errors. It has passed the shared JSON output receiving, plugin media, reactor app and retained-command libraries on its way to the CAD packages. The native fixture executables are still pending.
+- The fourth browser launch is still in catalog memory admission after an observed 7,177 seconds. The managed volume had 4,242,732 KiB free with the MCP Cargo owner still compiling. No new CAD component admission or browser assertion has occurred.
+- The supplemental storage-reconciliation Bun test is also still waiting for its 768 MiB retained snapshot preparation. Its run is `20261221T032252415Z-85181-vdguqi`. No test assertion has run.
+- A fresh fleet host sample showed five broadly free machines, while the separate readiness report showed zero idle workers and specific stale or degraded states. The previously tried `g1-m07` now explicitly withholds tools, Cargo and run. The two concrete remote attempt outcomes remain recorded above; no new task was dispatched.
+
+### 04:13 UTC on December 21
+
+- The active native locked check reached 599 distinct crates, including the 3D BRep representation layers. No Rust errors were reported. No CAD acceptance executable ran yet.
+- The compact child recovered to approximately 7,633,296 KiB free when the earlier MCP Cargo work ended. Staging ownership moved from `40584` to `40595`, now holding the compact compiler lane and requesting or holding 1,607 MiB. No executable publication verdict was established. The browser still awaits 1,792 MiB for catalog preparation. It has not attempted the CAD Wasm storage gate.
+- The supplemental storage-reconciliation test captured source, then requested tooling preparation growth from 428 to 2,048 MiB. The growth waiter `76113` was verified as a child of this test and was ahead of the browser. I cooperatively interrupted only my test's exact process group `85181` to remove that extra request. Run `20261221T032252415Z-85181-vdguqi` exited 130 and produced no assertion verdict. The main CAD runs and MCP owner were left active. A fresh capacity sample no longer included the supplemental test or its growth request.
+
+### 04:39 UTC on December 21
+
+- The active native locked check reached 708 distinct crate names. Its real Cargo log now shows `Checking semio-s-artifact-cad-cad-model`, the first selected CAD package observed in this run, followed by additional dependency checks and no reported Rust errors. This verifies progress into CAD source. It is not a verdict on the CAD integration executable or either runtime.
+- Browser catalog work has not been admitted. The effective memory sample remained below the request, and the funded compiler volume measured 5,642,964 KiB free while the replacement MCP staging owner was active. No additional cache deletion, process cancellation, or browser restart was made.
+
+### 04:57 UTC on December 21
+
+- The active CAD locked check reported four Rust E0119 conflicts in `semio-s-artifact-stdio-semio-image-snapshot`. Each authored component type already had a local `RetireOwned` derive. The package root separately generated the same trait for `SemioColorspace`, `SemioImageFrame`, `SemioImageMetadataEntry`, and `SemioImageSnapshot`. Removed the four duplicate package-level calls and kept all type-local derives and the independent `semio_snapshot_retirement!` implementation. The exact source correction completed in `20261221T045658069Z-45832-yvldxj`. The scoped whitespace check passed. A separate static sweep `20261221T045716009Z-47130-799akm` found no matching duplicate pattern in the sibling artifact snapshot definitions it inspected.
+- The active Cargo run uses `--keep-going` and is still checking independent crates. The error belongs to the source before the repair, and this invocation cannot certify the repaired image crate. A fresh locked verdict is still required. The browser remains queued at catalog admission.
+
+### 05:24 UTC on December 21
+
+- The older active locked check has reached 921 distinct crates. Cargo has reported checks for the CAD model, CAD mutations, CAD play, spatial archive, and several editor catalog crates. Its error list is still limited to the four image duplicates reported before the source repair. Its final disposition and the edited source's native runtime verdict are pending.
+- The focused native retry is prepared as a single locked Cargo test invocation in the declared shared store. It selects the spatial archive, model, and I/O library tests plus the actual `cad_model_laws` integration target. This reuses the repository-owned toolchain and avoids putting those selections in separate isolated stores. The ticket launcher passed TypeScript transpilation in `20261221T052221214Z-41343-tbc1ba`. Its real execution has not started while the previous check holds its grant.
+- The compiler volume recovered to 7,802,168 KiB available after the MCP ownership transition. The browser remains queued for 1,792 MiB of catalog memory. A fresh capacity sample showed the existing native check still held 1,444 MiB while its observed use was 436 MiB. Its release may help the older browser request. No runtime gate has passed yet.
+
+### 05:30 UTC on December 21
+
+- The older native pass reached CAD I/O at approximately 05:28 and reported two E0425 errors for `encode_mesh` in the glTF and DWG export branches. The diagnostic identifies conditional compilation. The earlier capture `b7bdc3c48ade` has an unconditional exporter with no mesh-export feature section. The current manifest adds default `dwg` and `png` features and the current source gates the wrapper on both. CAD inherits those defaults. The live CAD lock already contains all three DWG dependencies needed by the feature.
+- The active Cargo child was admitted at approximately 01:39 UTC, before the manifest's observed 04:24 change. Its already-resolved feature graph read later source. The direct calls are retained and no mesh source or lock was edited. A fresh locked build must verify the live selection. The original pass continues with the observed image and mesh errors recorded.
+
+### 05:46 UTC on December 21
+
+- The original `--keep-going` CAD typecheck `20261220T231810239Z-98256-k19v3x` exited 101 after checking or compiling 992 distinct crate names. Its final diagnostics added four Rust E0282 failures in the spatial archive unit tests. Those fixtures called the generic `from_json_str<T: FromValue>` parser and only used value accessors afterward, so the compiler had no result type. Added explicit `semio_framework_value::DslValue` annotations in text-copy, reference and owner, and in another identical pattern in the spatial media integration test that the scoped audit found. All five annotations were applied in `20261221T054545343Z-39009-n794mk`. The annotations select the existing DSL reader for the original fixture and assertions.
+- The active launcher still embeds the current capacity schema, and scoped `git diff --check` passed (`20261221T054611529Z-40509-s7jhdg`). Fresh locked native test run `20261221T054621727Z-41072-fk8d4z` has started for the three library suites and `cad_model_laws`. The repository launcher selected the plain managed machine-state backend; the browser's funded compiler child is separate. This run must independently verify the live mesh defaults, image retirement, spatial tests and integration scope.
+- The browser is still waiting for its earlier catalog reservation. The previous native grant has settled, but the latest admission sample still measured a deficit while repository-tool and MCP work remains active. No native test or browser scenario has yet passed.
+
+### 06:03 UTC on December 21
+
+- The fresh locked native suite has completed its generated-source preparation and selected managed shared lane `p97930` on the plain backend. It is still waiting for its 1,585 MiB reservation. Cargo has not yet resolved the live locked graph or emitted a compiler unit or test verdict.
+- Browser catalog work likewise waits for 1,792 MiB. The funded compiler child measured 6,482,660 KiB free while the new MCP owner `40602` was compiling in Cargo process `25141`. This is again below the earlier 6,640 MiB component admission, which the current browser run has not reached. The installed launcher remained qualified against the live capacity schema at 05:59.
+- The previously missing fleet readiness inputs `🏆️published-grants/🟦️.ts` and `🔣️.json` are now present locally, and generated-source preparation observed the changed digest. A fresh worker audit still found no eligible ready worker with effective headroom. It did not issue another remote request. See `cad-narrow-boot-preflight.md`.
+
+### 06:43 UTC on December 21
+
+- The fresh locked native suite `20261221T054621727Z-41072-fk8d4z` still has no Cargo compiler output because its 1,585 MiB reservation is waiting. The fourth browser launch still has no component or Chromium output because its 1,792 MiB catalog request is waiting.
+- Actual Cargo process `25141` under MCP staging owner `40602` continued into plugin host, runtime and compiled component layers. While that managed lane was held, the compact volume had 4,360,680 KiB available at the latest probe. A separate host sample at 06:41 reported memory pressure warning and a shortfall for both CAD requests.
+- A new fleet recheck at 06:34 reported zero idle workers in its partial readiness view. `g1-m07` now explicitly withholds Cargo and run. The available evidence did not establish a worker with both current readiness and effective headroom. No additional remote dispatch was attempted.
+
+### 06:44 UTC on December 21
+
+- MCP Cargo process `25141` and its staging grant ended. A fresh lease read found no holders on the compact compiler child. The managed dry run `20261221T064412340Z-41609-n4aj8i` identified exactly one eligible idle lane, `qf3ff80`, with zero held lanes. The scoped owner-managed reclaim `20261221T064425130Z-42262-ooc6bu` removed that idle lane and reported zero held lanes removed.
+- The compact child increased from 4,355,228 KiB available to 7,952,476 KiB available. The catalog memory reservation and fresh native compiler reservation are still queued. No native test or browser scenario has executed.
+
+### 06:46 UTC on December 21
+
+- The fourth browser launch finally received the 1,792 MiB catalog grant after 17,800 seconds in the recorded memory queue. Its log shows the registry refreshed (75 plugin crates and 158 playgrounds), the session stage received its 512 MiB grant, and `Playground session cad: 5 plugins staged` was emitted.
+- The same launcher advanced into a subsequent generated-source preparation step under a new 1,792 MiB reservation request. The fresh native tests are still queued. No Wasm compiler admission or browser assertion has occurred in this fourth launch yet. The available compiler-child space remained above the earlier CAD pass threshold after the idle-lane reclaim.

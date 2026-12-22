@@ -357,8 +357,9 @@ impl FrameBuildCursor {
                 Ok(())
             }
             Err(rejected) => {
+                let fault = rejected.fault();
                 self.input_rejected = Some(rejected);
-                Err("frame prepared input process admission was refused")
+                Err(fault)
             }
         }
     }

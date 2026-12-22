@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "package": "semio-hub-remodel-component",
+  "other": "semio-hub-energy-component",
+  "cases": [
+    {
+      "name": "single-remodel",
+      "args": [
+        "build",
+        "-p",
+        "semio-hub-remodel-component"
+      ],
+      "selected": [
+        "semio-hub-remodel-component"
+      ],
+      "lto": false
+    },
+    {
+      "name": "mixed",
+      "args": [
+        "build",
+        "-p",
+        "semio-hub-remodel-component",
+        "-p",
+        "semio-hub-energy-component"
+      ],
+      "selected": [
+        "semio-hub-energy-component",
+        "semio-hub-remodel-component"
+      ],
+      "lto": "thin"
+    },
+    {
+      "name": "other",
+      "args": [
+        "build",
+        "-p",
+        "semio-hub-energy-component"
+      ],
+      "selected": [
+        "semio-hub-energy-component"
+      ],
+      "lto": "thin"
+    },
+    {
+      "name": "workspace",
+      "args": [
+        "build",
+        "--workspace"
+      ],
+      "selected": null,
+      "lto": "thin"
+    }
+  ]
+}

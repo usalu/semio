@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "name": "valid locator",
+      "receipt": {
+        "origin": "$origin"
+      },
+      "expected": "$origin"
+    },
+    {
+      "name": "different origin",
+      "receipt": {
+        "origin": "$other"
+      },
+      "expected": null
+    },
+    {
+      "name": "missing origin",
+      "receipt": {},
+      "expected": null
+    },
+    {
+      "name": "non-string origin",
+      "receipt": {
+        "origin": 5
+      },
+      "expected": null
+    },
+    {
+      "name": "null receipt",
+      "receipt": null,
+      "expected": null
+    }
+  ]
+}

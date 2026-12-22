@@ -198,6 +198,27 @@ async fn array_members_refuse_partial_edits_and_singletons_undo() {
 }
 
 fn fixture_snapshot_for_array_law() -> XlsxSnapshot {
-    construction::build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() })
+    construction::build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() })
 }
 
+
+#[semio_framework_async_macros::async_test]
+async fn dynamic_array_metadata_is_reused_or_appended_and_undone() {
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧬️dynamic-array-metadata.json")).unwrap();
+    let create = |snapshot: &XlsxSnapshot, row: u32| XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { dynamic: true, worksheet: cell_address::xlsx_worksheet_address(snapshot, "Sheet1").unwrap(), first_row: row, first_col: 1, last_row: row, last_col: 1, formula: "1+1".into() });
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut base = fixture_snapshot_for_array_law();
+        let seed = create(&base, 2);
+        assert!(apply_xlsx_mutation(&mut base, &seed).messages().is_empty());
+        base.xml_parts.iter_mut().find(|part| part.path == "xl/metadata.xml").unwrap().document = xml_document_from_text(case["metadataXml"].as_str().unwrap()).unwrap();
+        let mutation = create(&base, 4);
+        let inverse = ::semio_os_kernel::ColdMutation::inverse(&mutation, &base).unwrap();
+        let index = inverse.iter().find_map(|mutation| match mutation { XlsxMutation::SetArrayAnchor(anchor) => anchor.metadata_cell, _ => None }).unwrap();
+        assert_eq!(index as u64, case["appendExpectedIndex"].as_u64().or_else(|| case["dynamicIndices"][0].as_u64()).unwrap(), "{}", case["id"]);
+        let mut after = base.clone();
+        assert!(apply_xlsx_mutation(&mut after, &mutation).messages().is_empty());
+        for mutation in inverse { assert!(apply_xlsx_mutation(&mut after, &mutation).messages().is_empty()); }
+        assert_eq!(after, base, "{} undoes exactly", case["id"]);
+    }
+}

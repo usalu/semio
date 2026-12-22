@@ -1,0 +1,1 @@
+{"cases":[{"resumable":true,"work":0,"items":0,"outcome":"suspended"},{"resumable":false,"work":0,"items":0,"outcome":"refused"},{"resumable":true,"work":1,"items":0,"outcome":"continue"},{"resumable":true,"work":0,"items":1,"outcome":"continue"}]}

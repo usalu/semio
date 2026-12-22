@@ -9,6 +9,8 @@ import {readNativeReplicaCutV1,readReplicaCutV1} from "../../../../../../🤝️
 import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {collectReadyWorkersV1,hasStoredWorkersAsyncV1,readNamedReadyWorkerV1,type ReadyWorkerRowV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
 import observation from "./🧬️schema/🔣️.json" with {type:"json"};
+import type {CheckoutWaitFactsV1} from "./🕰️wait/🟦️.ts";
+import {checkoutPeerLagV1,orderPeersByLagV1,type PeerReplicaV1} from "./🪜️lag/🟦️.ts";
 import {checkoutPeerEligibilityV1,checkoutPeerWhyV1,peerPollsFromMachinesV1,type PeerExpectationV1,type PeerPollV1,type PeerWhyRowV1} from "./🪪️eligibility/🟦️.ts";
 import {CHECKOUT_TEST_POLICY_V1,checkoutReadyPlatformV1,checkoutTestBehindDetailV1,checkoutTestCoversV1,type CheckoutTestCutV1,type CheckoutExecutionPlatformV1} from "../📐️policy/🟦️.ts";
 import {readySilencePolicyV1} from "../../../🛰️sidecar/🚦️ready/💔️silence/🟦️.ts";
@@ -62,11 +64,13 @@ export function checkoutTestFileDigestV1(root:string,file:string):string|undefin
 }
 
 /** 🏠️ The replica view of this machine: its origin and store from `.cache/f/machine.json`, its applied cut from its own attestation (the cut every other machine compares), its readiness from its own record of the worker ready stages. The records are read from the fleet store itself; `reader` names a launcher-bound native reader and is the only other source. `undefined` when the machine is no member of a fleet. */
-export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reader?:string,pollRead?:CheckoutPollReadV1):CheckoutTestReplicaV1|undefined{
+export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reader?:string,pollRead?:CheckoutPollReadV1,attested?:(origin:string,signal:AbortSignal)=>Promise<PeerReplicaV1|undefined>):CheckoutTestReplicaV1|undefined{
  const machine=readFleetMachineV1(root);
  if(machine===undefined||machine.storeRoot===undefined)return undefined;
  const store=machine.storeRoot,origin=machine.originId;
  const workerSource=reader===undefined?"records":"reader";
+ const ownCut=(caller?:AbortSignal)=>{const signal=caller??new AbortController().signal;signal.throwIfAborted();return reader===undefined?Promise.resolve(readReplicaCutV1(root,now())):readNativeReplicaCutV1(reader,root,now(),signal,now);};
+ const attestedOf=attested??(async(origin:string,signal:AbortSignal):Promise<PeerReplicaV1|undefined>=>{const row=await readAttestationV1(store,origin,signal);return row===undefined?undefined:{cursors:row.cursors,wallMs:row.wallMs};});
  const observe=async<T>(run:(signal:AbortSignal,read:ObservationReadV1)=>Promise<T>,caller?:AbortSignal):Promise<T>=>{
   const cancelled=caller??new AbortController().signal,milliseconds=CHECKOUT_TEST_POLICY_V1.wait.replicaMilliseconds;
   const pending=new Set<ObservationSourceV1>();
@@ -154,7 +158,7 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
   async cut(caller?:AbortSignal){
    const signal=caller??new AbortController().signal;
    signal.throwIfAborted();
-   return reader===undefined?readReplicaCutV1(root,now()):readNativeReplicaCutV1(reader,root,now(),signal,now);
+   return ownCut(signal);
   },
   async ready(caller?:AbortSignal){
    try{
@@ -180,7 +184,11 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
   async peers(platform?:CheckoutExecutionPlatformV1,caller?:AbortSignal,selected?:string,capability?:string){
    const rows=(await inspect(platform,caller,selected,capability)).eligible.map(row=>row.origin);
    for(let at=rows.length-1;at>0;at--){const other=Math.floor(Math.random()*(at+1));[rows[at],rows[other]]=[rows[other]!,rows[at]!];}
-   return rows;
+   if(rows.length<2)return rows;
+   const need=await ownCut(caller).catch(error=>{caller?.throwIfAborted();return undefined;});
+   if(need===undefined)return rows;
+   const lag=await observe((signal,read)=>Promise.all(rows.map(async origin=>[origin,checkoutPeerLagV1(origin,need,await read("attestation",()=>attestedOf(origin,signal)).catch(()=>undefined),now())] as const)),caller).then(pairs=>new Map(pairs)).catch(error=>{caller?.throwIfAborted();return undefined;});
+   return lag===undefined?rows:orderPeersByLagV1(rows.map(origin=>({origin})),lag).map(row=>row.origin);
   },
   async refused(platform?:CheckoutExecutionPlatformV1,caller?:AbortSignal,selected?:string,capability?:string){
    const rows=(await inspect(platform,caller,selected,capability)).refused.map((row):PeerWhyRowV1=>({origin:row.origin,liveness:row.liveness==="absent"?null:row.liveness,stage:row.stage,stageIndex:row.stageIndex,stageCount:row.stageCount,fault:row.fault,lastFault:row.lastFault,...row.degraded!==undefined&&row.degraded!==null&&capability!==undefined&&!readyCapabilityAdmittedV1(row.degraded.capabilitiesWithheld,capability)?{withheld:row.degraded.capabilitiesWithheld}:{}}));
@@ -190,7 +198,7 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
 }
 
 /** ⏳️ Waits until this replica holds the revision of a request: its cut covers the requester's cut and its copy of the file has the requester's digest (with `bases`, every listed file has its digest, `undefined` meaning absent, instead of the one file). Polls every `pollMilliseconds` for at most `waitMilliseconds` (an outstanding observation ends with the wait); a zero wait observes exactly once, bounded by one poll interval; a replica that stays behind is not served, never guessed. The answer names what is missing in English and German-neutral terms (origins, file). */
-export async function awaitCheckoutRevisionV1(input:Readonly<{replica:CheckoutTestReplicaV1;need:CheckoutTestCutV1;file:string;fileSha256:string;bases?:readonly Readonly<{file:string;sha256:string|undefined}>[];waitMilliseconds?:number;pollMilliseconds?:number;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal}>):Promise<Readonly<{held:true}>|Readonly<{held:false;reason:"behind"|"file";detail:string}>>{
+export async function awaitCheckoutRevisionV1(input:Readonly<{replica:CheckoutTestReplicaV1;need:CheckoutTestCutV1;file:string;fileSha256:string;bases?:readonly Readonly<{file:string;sha256:string|undefined}>[];waitMilliseconds?:number;pollMilliseconds?:number;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal;onWait?:(facts:CheckoutWaitFactsV1)=>void}>):Promise<Readonly<{held:true}>|Readonly<{held:false;reason:"behind"|"file";detail:string}>>{
  const wait=input.waitMilliseconds??CHECKOUT_TEST_POLICY_V1.wait.replicaMilliseconds,poll=input.pollMilliseconds??CHECKOUT_TEST_POLICY_V1.wait.pollMilliseconds,now=input.now??Date.now,sleep=input.sleep??((milliseconds:number,signal?:AbortSignal)=>delay(milliseconds,undefined,{signal})),until=now()+wait;
  let last:Readonly<{held:false;reason:"behind"|"file";detail:string}>={held:false,reason:"behind",detail:checkoutTestBehindDetailV1(input.need,undefined)};
  const cancelled=input.signal??new AbortController().signal;
@@ -206,6 +214,7 @@ export async function awaitCheckoutRevisionV1(input:Readonly<{replica:CheckoutTe
     last={held:false,reason:"file",detail:differing.slice(0,6).join(", ")};
    }else last={held:false,reason:"behind",detail:checkoutTestBehindDetailV1(input.need,have,covers?.behind)};
    if(wait===0||now()+poll>until)return last;
+   input.onWait?.({waitedMilliseconds:wait-(until-now()),leftMilliseconds:until-now(),detail:last.detail});
    await sleep(poll,signal);
   }
  },{cancelled,milliseconds:wait===0?Math.max(CHECKOUT_TEST_POLICY_V1.wait.passMilliseconds,poll):wait===0?Math.max(1,poll):wait});

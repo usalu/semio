@@ -588,33 +588,29 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
             let step = semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx, grant, |effect| if self.rejected.is_some() { semio_plugin_ownership::bounded_ownership::plugin_settle_value(store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.rejected, grant.maximum_copy_bytes, effect)) } else { store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.pending_pack, &mut self.rejected, effect).result }).map_err(refused)?;
             return Ok(PluginLifecycleStep::Progress(step.progress()));
         }
-        self.receiving_turn(cx, grant, |this, original| this.step_stage(presence_store, original))
+        self.receiving_turn(cx, grant, demand, |this, original| this.step_stage(presence_store, original))
     }
 
     /// 🧹️ Retires the parked partial pack decode of a faulted roster under the decoder's original control, one granted turn at a time, so a cancelled roster never leaves a stale frame for the next one.
     pub fn abandon_decode(&mut self, cx: &mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<PluginLifecycleStep, Fault> {
         if !self.decode_parked || grant.maximum_items == 0 { return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress::default())); }
-        self.receiving_turn(cx, grant, |this, original| {
+        self.receiving_turn(cx, grant, RetirementDemand { depth: 2, ..Default::default() }, |this, original| {
             if matches!(original.abandon_suspended().result, Ok(true) | Err(_)) { this.decode_parked = false; }
             Ok(PeerRosterTurn::Spent)
         })
     }
 
     /// 🫴️ Runs one granted roster turn inside the context's original receiving scope; the work closure's receipt is the turn's physical progress.
-    fn receiving_turn(&mut self, cx: &mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant, work: impl FnOnce(&mut Self, &mut semio_os_kernel::io::control::NativeSnapshotDecodeOwner<'_, '_>) -> Result<PeerRosterTurn, Fault>) -> Result<PluginLifecycleStep, Fault> {
+    fn receiving_turn(&mut self, cx: &mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant, floor: RetirementDemand, work: impl FnOnce(&mut Self, &mut semio_os_kernel::io::control::NativeSnapshotDecodeOwner<'_, '_>) -> Result<PeerRosterTurn, Fault>) -> Result<PluginLifecycleStep, Fault> {
         let empty = RetainedCloneProgress::default();
         let work = std::cell::Cell::new(Some(work));
         let before = cx.retained_progress();
         let reserved_before = cx.reserved_return_progress();
         let refused = |failure: semio_framework_job::OriginalTurnFailure| ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "original peer roster receiving turn refused").with_retained_progress(failure.retained_progress()).into_fault();
-        let (scope_items, scope_copy, scope_work) = if cx.original_receiving_scope_held() { (0, 0, 0) } else { semio_framework_job::original_receiving_scope_headroom() };
-        let turn = cx.retained_grant();
-        let quote = RetainedCloneGrant { maximum_items: turn.maximum_items.saturating_sub(scope_items), maximum_copy_bytes: grant.maximum_copy_bytes.min(turn.maximum_copy_bytes).saturating_sub(scope_copy), maximum_capacity_bytes: grant.maximum_capacity_bytes.min(turn.maximum_capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.min(turn.maximum_release_bytes), maximum_depth: grant.maximum_depth.min(turn.maximum_depth) };
-        let units = semio_framework_job::unquoted_receiving_work(cx.fuel_remaining().saturating_sub(scope_work));
         let mut scope = None;
         let mut stepped = None;
         let funded = cx
-            .with_native_receiving_quoted_work(&mut scope, (quote, units), |native, issued, _| {
+            .with_native_receiving_slice(&mut scope, floor, grant, |native, issued, _| {
                 let mut original = semio_os_kernel::io::control::NativeSnapshotDecodeOwner::new(native, issued).resumable();
                 let turn = (work.take().expect("one roster receiving turn"))(self, &mut original);
                 stepped = Some((turn, original.progress()));
@@ -627,13 +623,11 @@ impl<A: ArtifactApp> PeerRosterPublication<A> {
         let scope = scope.ok_or_else(|| plugin_sdk_fault("original peer roster receiving scope vanished"))?;
         if scope.source_refusal.is_some() || scope.call.is_err() { return Err(plugin_sdk_fault("original peer roster receiving scope refused").with_retained_progress(progress)); }
         let progress = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, semio_plugin_ownership::bounded_ownership::original_lifecycle_net_after(cx.retained_progress(), reserved_before, cx.reserved_return_progress())).map_err(|error| error.into_fault())?;
-        let posted = RetainedCloneProgress { copied_items: progress.copied_items.max(1), ..progress };
         match turn {
-            Ok(PeerRosterTurn::Spent) => Ok(PluginLifecycleStep::Progress(posted)),
-            Ok(PeerRosterTurn::Failed(_)) => Ok(PluginLifecycleStep::Progress(posted)),
+            Ok(PeerRosterTurn::Spent) | Ok(PeerRosterTurn::Failed(_)) => Ok(PluginLifecycleStep::Progress(progress)),
             Ok(PeerRosterTurn::Awaiting(reason)) => Ok(PluginLifecycleStep::AwaitingInput { reason }),
             Ok(PeerRosterTurn::Complete) => Ok(PluginLifecycleStep::Complete(progress)),
-            Err(fault) => { self.fail(fault); Ok(PluginLifecycleStep::Progress(posted)) }
+            Err(fault) => { self.fail(fault); Ok(PluginLifecycleStep::Progress(progress)) }
         }
     }
 

@@ -46,8 +46,8 @@
         "stdio idml"
       ],
       "ports": {
-        "react": 6276,
-        "wgpu": 6376
+        "react": 6277,
+        "wgpu": 6377
       }
     }
   ],

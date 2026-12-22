@@ -2,7 +2,15 @@
 import * as THREE from "three";
 import type { IconRenderRequest } from "@semio-tech/ui-styling";
 
-import { Occluders, clipEdge, clipTriangle, projectPoint, signedArea, type ClipPoint, type Edge } from "../📐️line-visibility/🟦️.ts";
+import { Occluders, SmoothSilhouettes, classifyOutline, clipEdge, clipTriangle, projectPoint, signedArea, type ClipPoint, type Edge } from "../📐️line-visibility/🟦️.ts";
+
+import { authoredLineSegments } from "../📏️authored-lines/🟦️.ts";
+import { Sampler, type Payload } from "../../../../🎬️scene/📐️math/🧊️brep/🟦️.ts";
+
+export interface IconBrepLinework {
+  readonly payload: Payload;
+  readonly matrixWorld: () => readonly number[];
+}
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const HOST_YIELD_BUDGET = 1024;
@@ -76,6 +84,47 @@ export async function prepareIconSvgMeshes(scene: THREE.Scene, signal?: AbortSig
       parent.remove(source);
       parent.add(group);
     }
+    scene.updateMatrixWorld(true);
+    const reflected: THREE.Mesh[] = [];
+    scene.traverseVisible((object) => {
+      if (object instanceof THREE.Mesh && object.matrixWorld.determinant() < 0) reflected.push(object);
+    });
+    for (const mesh of reflected) {
+      signal?.throwIfAborted();
+      const sourceGeometry = mesh.geometry;
+      const geometry = new THREE.BufferGeometry();
+      for (const [name, attribute] of Object.entries(sourceGeometry.attributes)) geometry.setAttribute(name, attribute);
+      geometry.morphAttributes = sourceGeometry.morphAttributes;
+      geometry.morphTargetsRelative = sourceGeometry.morphTargetsRelative;
+      geometry.boundingBox = sourceGeometry.boundingBox;
+      geometry.boundingSphere = sourceGeometry.boundingSphere;
+      owned.push(geometry);
+      const original = sourceGeometry.getIndex();
+      const count = original?.count ?? sourceGeometry.getAttribute("position").count;
+      const start = sourceGeometry.drawRange.start;
+      const end = Math.min(count, start + sourceGeometry.drawRange.count);
+      const ranges = Array.isArray(mesh.material) ? sourceGeometry.groups : [{ start: 0, count, materialIndex: 0 }];
+      const parts = ranges.map((range) => {
+        const first = Math.max(start, range.start);
+        const stop = Math.min(end, range.start + range.count);
+        return { first, count: Math.max(0, Math.floor((stop - first) / 3) * 3), materialIndex: range.materialIndex ?? 0 };
+      });
+      const indices = new Uint32Array(parts.reduce((sum, part) => sum + part.count, 0));
+      let offset = 0;
+      for (const part of parts) {
+        const groupStart = offset;
+        for (let index = part.first; index < part.first + part.count; index += 3) {
+          if (++work % HOST_YIELD_BUDGET === 0) await yieldToHost(signal);
+          indices[offset++] = original?.getX(index) ?? index;
+          indices[offset++] = original?.getX(index + 2) ?? index + 2;
+          indices[offset++] = original?.getX(index + 1) ?? index + 1;
+        }
+        if (Array.isArray(mesh.material) || sourceGeometry.groups.length > 0) geometry.addGroup(groupStart, part.count, part.materialIndex);
+      }
+      geometry.setDrawRange(0, indices.length);
+      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+      mesh.geometry = geometry;
+    }
   } catch (fault) {
     for (const geometry of owned) geometry.dispose();
     throw fault;
@@ -88,9 +137,10 @@ export async function paintIconDrawing(
   scene: THREE.Scene,
   camera: THREE.Camera,
   request: IconRenderRequest,
-  edgesFor: (geometry: THREE.BufferGeometry) => THREE.EdgesGeometry,
   fallbackStroke: string | null,
   signal?: AbortSignal,
+  brep?: IconBrepLinework,
+  lineworkReady?: () => void,
 ): Promise<void> {
   signal?.throwIfAborted();
   const drawing = request.drawing ?? {};
@@ -122,11 +172,17 @@ export async function paintIconDrawing(
   const visibleColor = drawing.visibleColor ?? fallbackStroke;
   const visible = drawing.visibleLines !== false && visibleColor ? { color: visibleColor, width: drawing.visibleWidth ?? 1 } : undefined;
   const hidden = drawing.hiddenLines ? { color: drawing.hiddenColor ?? "#808080", width: drawing.hiddenWidth ?? 1 } : undefined;
-  if (!visible && !hidden) return;
-  const lines = await lineGeometry(scene, camera, request.width, request.height, edgesFor, signal);
+  const outline = drawing.outlineLines ? { color: drawing.outlineColor ?? "#000000", width: drawing.outlineWidth ?? 2 } : undefined;
+  if (!visible && !hidden && !outline) {
+    lineworkReady?.();
+    return;
+  }
+  const lines = await lineGeometry(scene, camera, request.width, request.height, outline !== undefined, signal, brep);
+  lineworkReady?.();
   const easing = drawing.lineEasing ?? 0;
   if (hidden) await paintLines(svg, "hidden-lines", lines.hidden, hidden, drawing.mergeLines === true, easing, true, signal);
   if (visible) await paintLines(svg, "visible-lines", lines.visible, visible, drawing.mergeLines === true, easing, false, signal);
+  if (outline) await paintLines(svg, "outline-lines", lines.outline, outline, drawing.mergeLines === true, easing, false, signal);
 }
 
 function svgLayer(svg: SVGElement, id: string): SVGGElement {
@@ -141,16 +197,22 @@ async function lineGeometry(
   camera: THREE.Camera,
   width: number,
   height: number,
-  edgesFor: (geometry: THREE.BufferGeometry) => THREE.EdgesGeometry,
+  outlined: boolean,
   signal?: AbortSignal,
-): Promise<{ visible: Line[]; hidden: Line[] }> {
+  brep?: IconBrepLinework,
+): Promise<{ visible: Line[]; hidden: Line[]; outline: Line[] }> {
   const occluders = new Occluders(width, height);
   const meshes: THREE.Mesh[] = [];
-  const visible: Line[] = [], hidden: Line[] = [];
+  const authored: THREE.Line[] = [];
+  const silhouettes = new Map<THREE.Mesh, { edges: Edge[]; topology: SmoothSilhouettes }>();
+  const visible: Line[] = [], hidden: Line[] = [], outline: Line[] = [];
+  const emitted = new Map([visible, hidden, outline].map((layer) => [layer, new Set<string>()]));
   scene.updateMatrixWorld(true);
   camera.updateMatrixWorld(true);
   scene.traverseVisible((object) => {
-    if (object instanceof THREE.Mesh && camera.layers.test(object.layers)) {
+    if (!camera.layers.test(object.layers)) return;
+    if (object instanceof THREE.Line) authored.push(object);
+    if (object instanceof THREE.Mesh) {
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       if (materials.some((material) => material.visible)) meshes.push(object);
     }
@@ -169,6 +231,9 @@ async function lineGeometry(
   for (const mesh of meshes) {
     matrix.multiplyMatrices(viewProjection, mesh.matrixWorld);
     const geometry = mesh.geometry;
+    const silhouette = new SmoothSilhouettes();
+    const smoothEdges: Edge[] = [];
+    silhouettes.set(mesh, { edges: smoothEdges, topology: silhouette });
     const index = geometry.getIndex();
     const count = index?.count ?? geometry.getAttribute("position")?.count ?? 0;
     const ranges = Array.isArray(mesh.material) ? geometry.groups : [{ start: 0, count, materialIndex: 0 }];
@@ -176,12 +241,23 @@ async function lineGeometry(
     const end = Math.min(count, start + geometry.drawRange.count);
     for (const range of ranges) {
       const material = Array.isArray(mesh.material) ? mesh.material[range.materialIndex ?? 0] : mesh.material;
-      if (!material?.visible || material.opacity < 1) continue;
+      if (!material?.visible) continue;
       const stop = Math.min(end, range.start + range.count);
       for (let i = Math.max(start, range.start); i + 2 < stop; i += 3) {
         if (++work % HOST_YIELD_BUDGET === 0) await yieldToHost(signal);
-        const vertex = (corner: number) => clipVertex(mesh.getVertexPosition(index?.getX(corner) ?? corner, position));
-        const polygon = clipTriangle([vertex(i), vertex(i + 1), vertex(i + 2)]).map(project);
+        const vertex = (corner: number) => mesh.getVertexPosition(index?.getX(corner) ?? corner, position).toArray() as [number, number, number];
+        const local = [vertex(i), vertex(i + 1), vertex(i + 2)] as const;
+        const polygon = clipTriangle(local.map((point) => clipVertex(position.fromArray(point))) as [ClipPoint, ClipPoint, ClipPoint]).map(project);
+        if (polygon.length >= 3) {
+          const scan = silhouette.addSteps(local, signedArea(polygon[0]!, polygon[1]!, polygon[2]!));
+          let step = scan.next();
+          while (!step.done) {
+            await yieldToHost(signal);
+            step = scan.next();
+          }
+          smoothEdges.push(...step.value);
+        }
+        if (material.opacity < 1) continue;
         for (let j = 1; j + 1 < polygon.length; j++) {
           const triangle = [polygon[0]!, polygon[j]!, polygon[j + 1]!] as const;
           const area = signedArea(...triangle);
@@ -191,33 +267,89 @@ async function lineGeometry(
       }
     }
   }
+  const addCandidate = async (a: ClipPoint, b: ClipPoint) => {
+    const segment = clipEdge([a, b]);
+    if (!segment) return;
+    const edge: Edge = [project(segment[0]), project(segment[1])];
+    if (!edge.every((point) => point.every(Number.isFinite)) || (edge[0][0] === edge[1][0] && edge[0][1] === edge[1][1])) return;
+    for (const span of await drain(occluders.classify(edge), signal)) {
+      const [start, end] = span.range;
+      if (span.hidden || !outlined) {
+        emit(span.hidden ? hidden : visible, [linePoint(edge, start), linePoint(edge, end)]);
+        continue;
+      }
+      const part: Edge = [spanPoint(edge, start), spanPoint(edge, end)];
+      const split = await drain(classifyOutline(occluders, part), signal);
+      for (const [from, to] of split.outline) emit(outline, [linePoint(part, from), linePoint(part, to)]);
+      for (const [from, to] of split.rest) emit(visible, [linePoint(part, from), linePoint(part, to)]);
+    }
+  };
+  const emit = (layer: Line[], line: Line) => {
+    const key = line.map(coordinates).sort().join(":");
+    const seen = emitted.get(layer)!;
+    if (seen.has(key)) return;
+    seen.add(key);
+    layer.push(line);
+  };
   for (const mesh of meshes) {
     matrix.multiplyMatrices(viewProjection, mesh.matrixWorld);
-    const edges = edgesFor(mesh.geometry).getAttribute("position");
-    for (let i = 0; i + 1 < edges.count; i += 2) {
-      if (++work % HOST_YIELD_BUDGET === 0) await yieldToHost(signal);
-      const vertex = (index: number) => clipVertex(position.fromBufferAttribute(edges, index));
-      const segment = clipEdge([vertex(i), vertex(i + 1)]);
-      if (!segment) continue;
-      const edge: Edge = [project(segment[0]), project(segment[1])];
-      if (!edge.every((point) => point.every(Number.isFinite)) || (edge[0][0] === edge[1][0] && edge[0][1] === edge[1][1])) continue;
-      const scan = occluders.classify(edge);
-      let step = scan.next();
-      while (!step.done) {
-        await yieldToHost(signal);
-        step = scan.next();
+    const topology = silhouettes.get(mesh);
+    if (!brep && topology) {
+      for (const edge of topology.topology.boundariesAndCreases()) {
+        if (++work % HOST_YIELD_BUDGET === 0) await yieldToHost(signal);
+        if (edge) await addCandidate(clipVertex(position.fromArray(edge[0])), clipVertex(position.fromArray(edge[1])));
       }
-      for (const span of step.value) {
-        const [start, end] = span.range;
-        (span.hidden ? hidden : visible).push([linePoint(edge, start), linePoint(edge, end)]);
+    }
+    for (const [a, b] of topology?.edges ?? []) {
+      if (++work % HOST_YIELD_BUDGET === 0) await yieldToHost(signal);
+      await addCandidate(clipVertex(position.fromArray(a)), clipVertex(position.fromArray(b)));
+    }
+  }
+  if (brep) {
+    matrix.multiplyMatrices(viewProjection, new THREE.Matrix4().fromArray(brep.matrixWorld()));
+    for (const { id, curve } of brep.payload.edges) {
+      const sampler = new Sampler(curve, ([x, y, z, w]) => {
+        clip.set(x, y, z, w).applyMatrix4(matrix);
+        return [clip.x, clip.y, clip.z, clip.w];
+      }, [width, height], 0.125, 16_384);
+      for (;;) {
+        if (++work % 64 === 0) await yieldToHost(signal);
+        const step = sampler.step();
+        if (step.kind === "done") break;
+        if (step.kind === "fault") throw new Error(`Icon SVG BRep edge ${id}: ${step.reason}`);
+        if (step.kind === "segment") {
+          const [a, b] = step.segment;
+          await addCandidate(clipVertex(position.fromArray(a)), clipVertex(position.fromArray(b)));
+        }
       }
     }
   }
-  return { visible, hidden };
+  for (const line of brep ? [] : authored) {
+    matrix.multiplyMatrices(viewProjection, line.matrixWorld);
+    const points = line.geometry.getAttribute("position");
+    for (const [a, b] of authoredLineSegments(line)) {
+      if (++work % HOST_YIELD_BUDGET === 0) await yieldToHost(signal);
+      await addCandidate(clipVertex(position.fromBufferAttribute(points, a)), clipVertex(position.fromBufferAttribute(points, b)));
+    }
+  }
+  return { visible, hidden, outline };
 }
 
 function linePoint([a, b]: Edge, t: number): Point2 {
   return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+}
+
+function spanPoint(edge: Edge, t: number): Edge[number] {
+  return [...linePoint(edge, t), edge[0][2] + t * (edge[1][2] - edge[0][2])];
+}
+
+async function drain<T>(scan: Generator<void, T>, signal?: AbortSignal): Promise<T> {
+  let step = scan.next();
+  while (!step.done) {
+    await yieldToHost(signal);
+    step = scan.next();
+  }
+  return step.value;
 }
 
 async function yieldToHost(signal?: AbortSignal): Promise<void> {

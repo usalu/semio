@@ -1,0 +1,222 @@
+{
+  "cases": [
+    {
+      "id": "time-numeric",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "=TIME(25,61,61)",
+            "A2": "=TIME(-1,60,0)",
+            "A3": "=TIME(0,-1,0)",
+            "A4": "=HOUR(0.75)",
+            "A5": "=MINUTE(0.75)",
+            "A6": "=SECOND(0.500011574074)",
+            "A7": "=HOUR(-0.2)",
+            "A8": "=DAYS(3.9,1.1)",
+            "A9": "=DAYS(-1,1)",
+            "A10": "=TIME(32768,0,0)"
+          }
+        }
+      ],
+      "expected": {
+        "S!A1": 0.0847337962962963,
+        "S!A2": 0,
+        "S!A3": {
+          "error": "#NUM!"
+        },
+        "S!A4": 18,
+        "S!A5": 0,
+        "S!A6": 1,
+        "S!A7": {
+          "error": "#NUM!"
+        },
+        "S!A8": 2,
+        "S!A9": {
+          "error": "#NUM!"
+        },
+        "S!A10": {
+          "error": "#NUM!"
+        }
+      }
+    },
+    {
+      "id": "1900-calendar",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "=DATE(1900,2,29)",
+            "A2": "=DATE(1900,3,1)",
+            "A3": "=YEAR(60)",
+            "A4": "=MONTH(60)",
+            "A5": "=DAY(60)",
+            "A6": "=DATE(2024,13,1)",
+            "A7": "=DATE(2024,3,0)",
+            "A8": "=YEAR(-1)",
+            "A9": "=EDATE(45322,1)",
+            "A10": "=EOMONTH(45322,1)",
+            "A11": "=EDATE(45322,-1)",
+            "A12": "=EOMONTH(45322,0)"
+          }
+        }
+      ],
+      "expected": {
+        "S!A1": 60,
+        "S!A2": 61,
+        "S!A3": 1900,
+        "S!A4": 2,
+        "S!A5": 29,
+        "S!A6": 45658,
+        "S!A7": 45351,
+        "S!A8": {
+          "error": "#NUM!"
+        },
+        "S!A9": 45351,
+        "S!A10": 45351,
+        "S!A11": 45291,
+        "S!A12": 45322
+      }
+    },
+    {
+      "id": "1904-calendar",
+      "date1904": true,
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "=DATE(1904,1,1)",
+            "A2": "=YEAR(0)",
+            "A3": "=MONTH(0)",
+            "A4": "=DAY(0)",
+            "A5": "=DATE(2024,1,1)",
+            "A6": "=DATE(1900,1,1)"
+          }
+        }
+      ],
+      "expected": {
+        "S!A1": 0,
+        "S!A2": 1904,
+        "S!A3": 1,
+        "S!A4": 1,
+        "S!A5": 43830,
+        "S!A6": {
+          "error": "#NUM!"
+        }
+      }
+    },
+    {
+      "id": "week-numbers",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "=WEEKDAY(39492)",
+            "A2": "=WEEKDAY(39492,2)",
+            "A3": "=WEEKDAY(39492,3)",
+            "A4": "=WEEKDAY(39492,14)",
+            "A5": "=WEEKDAY(1)",
+            "A6": "=WEEKDAY(60,2)",
+            "A7": "=WEEKDAY(61,2)",
+            "A8": "=WEEKDAY(-1)",
+            "A9": "=WEEKDAY(39492,4)",
+            "A10": "=WEEKNUM(44197)",
+            "A11": "=WEEKNUM(44197,21)",
+            "A12": "=WEEKNUM(44197,16)",
+            "A13": "=WEEKNUM(44198,16)",
+            "A14": "=WEEKNUM(44197,3)",
+            "A15": "=ISOWEEKNUM(44197)",
+            "A16": "=ISOWEEKNUM(44199)",
+            "A17": "=ISOWEEKNUM(44200)",
+            "A18": "=ISOWEEKNUM(1)"
+          }
+        }
+      ],
+      "expected": {
+        "S!A1": 5,
+        "S!A2": 4,
+        "S!A3": 3,
+        "S!A4": 1,
+        "S!A5": 1,
+        "S!A6": 3,
+        "S!A7": 4,
+        "S!A8": {
+          "error": "#NUM!"
+        },
+        "S!A9": {
+          "error": "#NUM!"
+        },
+        "S!A10": 1,
+        "S!A11": 53,
+        "S!A12": 1,
+        "S!A13": 2,
+        "S!A14": {
+          "error": "#NUM!"
+        },
+        "S!A15": 53,
+        "S!A16": 53,
+        "S!A17": 1,
+        "S!A18": 52
+      }
+    },
+    {
+      "id": "week-numbers-1904",
+      "date1904": true,
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "=WEEKDAY(0)",
+            "A2": "=WEEKDAY(0,3)",
+            "A3": "=WEEKNUM(0,2)",
+            "A4": "=ISOWEEKNUM(0)",
+            "A5": "=WEEKNUM(43830,21)"
+          }
+        }
+      ],
+      "expected": {
+        "S!A1": 6,
+        "S!A2": 4,
+        "S!A3": 1,
+        "S!A4": 53,
+        "S!A5": 1
+      }
+    },
+    {
+      "id": "1900-month-shifts",
+      "sheets": [
+        {
+          "name": "S",
+          "cells": {
+            "A1": "=EOMONTH(1,1)",
+            "A2": "=EOMONTH(32,0)",
+            "A3": "=EOMONTH(61,-1)",
+            "A4": "=EOMONTH(32,-1)",
+            "A5": "=EDATE(31,1)",
+            "A6": "=EDATE(61,-1)",
+            "A7": "=EDATE(60,0)",
+            "A8": "=EOMONTH(60,0)",
+            "A9": "=EDATE(1,-1)"
+          }
+        }
+      ],
+      "expected": {
+        "S!A1": 60,
+        "S!A2": 60,
+        "S!A3": 60,
+        "S!A4": 31,
+        "S!A5": 59,
+        "S!A6": 32,
+        "S!A7": {
+          "error": "#VALUE!"
+        },
+        "S!A8": {
+          "error": "#VALUE!"
+        },
+        "S!A9": {
+          "error": "#NUM!"
+        }
+      }
+    }
+  ]
+}

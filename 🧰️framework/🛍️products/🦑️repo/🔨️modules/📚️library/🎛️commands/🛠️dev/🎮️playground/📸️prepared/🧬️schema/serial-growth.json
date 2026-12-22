@@ -20,6 +20,7 @@
               "profile": { "type": "string" },
               "jobs": { "type": "string" },
               "offload": { "type": "string" },
+              "sourceCutDigest": { "type": "string" },
               "enabled": { "type": "boolean" }
             }
           }
@@ -30,8 +31,9 @@
       "const": {
         "jobs": "1",
         "offload": "never",
-        "independentVariants": [],
+        "independentVariants": [{"variant":"process3d","renderer":"react","profile":"prototype","retained":true}],
         "variants": [
+          {"variant":"process3d","renderer":"react","profile":"prototype","retained":true},
           {
             "variant": "generation3d"
           },

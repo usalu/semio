@@ -69,6 +69,7 @@ test("diagnostics stay stored-only when cold or aged, including after a worker r
   ["repo","tools","exec","--light","python3","--","-I"],
   ["repo","fleet","status","--section=hosts","--state=free"],
   ["repo","fleet","why-not-ready","g1-m21"],
+  ["repo","service","host","stop"],
  ];
  for(const argv of commands)for(const age of [undefined,3_600_000]){
   const root=makeFixtureWorkspaceV1(),prior=process.exitCode??0;

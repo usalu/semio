@@ -166,7 +166,7 @@ async fn mounted_worksheet_command_owner(finish:bool,author:bool,cancel_at:Optio
     };
     let sheet=fixture["targetSheet"].as_str().unwrap();
     let worksheet=xlsx_worksheet_address(&owner,sheet).unwrap();
-    let creation=CreateArrayFormula{worksheet,first_row:2,first_col:1,last_row:4,last_col:1,formula:"1+2".into()};
+    let creation=CreateArrayFormula{dynamic:false,worksheet,first_row:2,first_col:1,last_row:4,last_col:1,formula:"1+2".into()};
     let materialized=xlsx_apply_array_creation(&owner,&creation).expect("materialized array edit");
     xlsx_worksheet_address(&materialized,sheet).expect("materialized worksheet digest").revision
    };

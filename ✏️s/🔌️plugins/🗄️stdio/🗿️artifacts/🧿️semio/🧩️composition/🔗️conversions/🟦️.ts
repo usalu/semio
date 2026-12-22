@@ -45,9 +45,10 @@ export function admitSemioConversionsV1(value: unknown): SemioConversionsV1 {
   return { schema: doc.schema, catalog: { package: catalog.package as string, manifest: text(catalog.manifest, local, "catalog manifest"), source: text(catalog.source, local, "catalog source") }, owners, conversions };
 }
 
-/** 🧾️ The `# 🧩️ Capability Dependencies` lines of one conversion crate: its format crates, non-optional. */
-export function renderConversionDependenciesV1(conversion: SemioConversionV1): string {
-  return conversion.targets.map((target) => `${target} = { workspace = true }`).join("\n");
+/** 🧾️ Renders format dependencies, preserving explicitly feature-gated targets. */
+export function renderConversionDependenciesV1(conversion: SemioConversionV1, features: Readonly<Record<string, readonly string[]>> = {}): string {
+  const optional = new Set(Object.values(features).flatMap((edges) => edges.filter((edge) => edge.startsWith("dep:")).map((edge) => edge.slice(4))));
+  return conversion.targets.map((target) => `${target} = { workspace = true${optional.has(target) ? ", optional = true" : ""} }`).join("\n");
 }
 
 /** 📇️ The catalog's `ALL` list and its `# 🔗️ Conversion Dependencies` lines, in authority order. */
@@ -113,7 +114,7 @@ export function prepareSemioConversionDefinitionV1(repoRoot: string, ownerRoot: 
     const path = resolve(ownerRoot, conversion.manifest), manifest = read(repoRoot, path), native = Bun.TOML.parse(manifest) as any;
     if (native.package?.name !== conversion.package) throw new Error(`Semio conversion manifest names another package: ${conversion.manifest}`);
     observed.set(path, manifest);
-    outputs.set(path, region(manifest, "# 🧩️ Capability Dependencies\n", "# /🧩️ Capability Dependencies", renderConversionDependenciesV1(conversion)));
+    outputs.set(path, region(manifest, "# 🧩️ Capability Dependencies\n", "# /🧩️ Capability Dependencies", renderConversionDependenciesV1(conversion, native.features ?? {})));
   }
   const catalog = renderCatalogV1(authority);
   const manifestPath = resolve(ownerRoot, authority.catalog.manifest), rustPath = resolve(ownerRoot, authority.catalog.source);

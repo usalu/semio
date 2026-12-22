@@ -1,0 +1,2212 @@
+{
+  "SUM": [
+    "number1",
+    "[number2]…"
+  ],
+  "AVERAGE": [
+    "number1",
+    "[number2]…"
+  ],
+  "IF": [
+    "condition",
+    "value_if_true",
+    "[value_if_false]"
+  ],
+  "IFERROR": [
+    "value",
+    "value_if_error"
+  ],
+  "COUNTIF": [
+    "range",
+    "criteria"
+  ],
+  "SUMIF": [
+    "range",
+    "criteria",
+    "[sum_range]"
+  ],
+  "VLOOKUP": [
+    "lookup_value",
+    "table_array",
+    "column_index",
+    "[range_lookup]"
+  ],
+  "INDEX": [
+    "array",
+    "row",
+    "[column]"
+  ],
+  "MATCH": [
+    "lookup_value",
+    "lookup_array",
+    "[match_type]"
+  ],
+  "ROUND": [
+    "number",
+    "digits"
+  ],
+  "LET": [
+    "name1",
+    "name_value1",
+    "[name2]",
+    "[name_value2]…",
+    "calculation"
+  ],
+  "FILTER": [
+    "array",
+    "include",
+    "[if_empty]"
+  ],
+  "SORT": [
+    "array",
+    "[sort_index]",
+    "[sort_order]",
+    "[by_col]"
+  ],
+  "UNIQUE": [
+    "array",
+    "[by_col]",
+    "[exactly_once]"
+  ],
+  "SEQUENCE": [
+    "rows",
+    "[columns]",
+    "[start]",
+    "[step]"
+  ],
+  "TAKE": [
+    "array",
+    "rows",
+    "[columns]"
+  ],
+  "DROP": [
+    "array",
+    "rows",
+    "[columns]"
+  ],
+  "TEXTJOIN": [
+    "delimiter",
+    "ignore_empty",
+    "text1",
+    "[text2]…"
+  ],
+  "TEXTBEFORE": [
+    "text",
+    "delimiter",
+    "[instance_num]",
+    "[match_mode]",
+    "[match_end]",
+    "[if_not_found]"
+  ],
+  "TEXTAFTER": [
+    "text",
+    "delimiter",
+    "[instance_num]",
+    "[match_mode]",
+    "[match_end]",
+    "[if_not_found]"
+  ],
+  "DATE": [
+    "year",
+    "month",
+    "day"
+  ],
+  "TIME": [
+    "hour",
+    "minute",
+    "second"
+  ],
+  "YEAR": [
+    "serial_number"
+  ],
+  "MONTH": [
+    "serial_number"
+  ],
+  "DAY": [
+    "serial_number"
+  ],
+  "HOUR": [
+    "serial_number"
+  ],
+  "MINUTE": [
+    "serial_number"
+  ],
+  "SECOND": [
+    "serial_number"
+  ],
+  "DAYS": [
+    "end_date",
+    "start_date"
+  ],
+  "EDATE": [
+    "start_date",
+    "months"
+  ],
+  "EOMONTH": [
+    "start_date",
+    "months"
+  ],
+  "XLOOKUP": [
+    "lookup_value",
+    "lookup_array",
+    "return_array",
+    "[if_not_found]",
+    "[match_mode]",
+    "[search_mode]"
+  ],
+  "XMATCH": [
+    "lookup_value",
+    "lookup_array",
+    "[match_mode]",
+    "[search_mode]"
+  ],
+  "HLOOKUP": [
+    "lookup_value",
+    "table_array",
+    "row_index",
+    "[range_lookup]"
+  ],
+  "PV": [
+    "rate",
+    "nper",
+    "pmt",
+    "[fv]",
+    "[type]"
+  ],
+  "FV": [
+    "rate",
+    "nper",
+    "pmt",
+    "[pv]",
+    "[type]"
+  ],
+  "PMT": [
+    "rate",
+    "nper",
+    "pv",
+    "[fv]",
+    "[type]"
+  ],
+  "NPER": [
+    "rate",
+    "pmt",
+    "pv",
+    "[fv]",
+    "[type]"
+  ],
+  "NPV": [
+    "rate",
+    "value1",
+    "[value2]…"
+  ],
+  "IPMT": [
+    "rate",
+    "per",
+    "nper",
+    "pv",
+    "[fv]",
+    "[type]"
+  ],
+  "PPMT": [
+    "rate",
+    "per",
+    "nper",
+    "pv",
+    "[fv]",
+    "[type]"
+  ],
+  "PERCENTILE": [
+    "array",
+    "percentile"
+  ],
+  "PERCENTILE.INC": [
+    "array",
+    "percentile"
+  ],
+  "PERCENTILE.EXC": [
+    "array",
+    "percentile"
+  ],
+  "QUARTILE": [
+    "array",
+    "quartile"
+  ],
+  "QUARTILE.INC": [
+    "array",
+    "quartile"
+  ],
+  "QUARTILE.EXC": [
+    "array",
+    "quartile"
+  ],
+  "RANK": [
+    "number",
+    "range",
+    "[order]"
+  ],
+  "RANK.EQ": [
+    "number",
+    "range",
+    "[order]"
+  ],
+  "RANK.AVG": [
+    "number",
+    "range",
+    "[order]"
+  ],
+  "MODE": [
+    "number1",
+    "[number2]…"
+  ],
+  "MODE.SNGL": [
+    "number1",
+    "[number2]…"
+  ],
+  "WEEKDAY": [
+    "serial_number",
+    "[return_type]"
+  ],
+  "WEEKNUM": [
+    "serial_number",
+    "[return_type]"
+  ],
+  "ISOWEEKNUM": [
+    "date"
+  ],
+  "AVERAGEA": [
+    "value1",
+    "[value2]…"
+  ],
+  "MINA": [
+    "value1",
+    "[value2]…"
+  ],
+  "MAXA": [
+    "value1",
+    "[value2]…"
+  ],
+  "STDEVA": [
+    "value1",
+    "[value2]…"
+  ],
+  "STDEVPA": [
+    "value1",
+    "[value2]…"
+  ],
+  "VARA": [
+    "value1",
+    "[value2]…"
+  ],
+  "VARPA": [
+    "value1",
+    "[value2]…"
+  ],
+  "DCOUNT": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DCOUNTA": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DSUM": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DAVERAGE": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DMAX": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DMIN": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DPRODUCT": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DGET": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DVAR": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DVARP": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DSTDEV": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "DSTDEVP": [
+    "database",
+    "field",
+    "criteria"
+  ],
+  "ISPMT": [
+    "rate",
+    "period",
+    "periods",
+    "present_value"
+  ],
+  "FVSCHEDULE": [
+    "principal",
+    "schedule"
+  ],
+  "DB": [
+    "cost",
+    "salvage",
+    "life",
+    "period",
+    "[months]"
+  ],
+  "DDB": [
+    "cost",
+    "salvage",
+    "life",
+    "period",
+    "[factor]"
+  ],
+  "DOLLARDE": [
+    "fractional_dollar",
+    "fraction"
+  ],
+  "DOLLARFR": [
+    "decimal_dollar",
+    "fraction"
+  ],
+  "COMPLEX": [
+    "real_number",
+    "imaginary_number",
+    "[suffix]"
+  ],
+  "IMSUM": [
+    "complex_number",
+    "[complex_number2]…"
+  ],
+  "IMPRODUCT": [
+    "complex_number",
+    "[complex_number2]…"
+  ],
+  "IMABS": [
+    "complex_number"
+  ],
+  "IMAGINARY": [
+    "complex_number"
+  ],
+  "IMARGUMENT": [
+    "complex_number"
+  ],
+  "IMCONJUGATE": [
+    "complex_number"
+  ],
+  "IMREAL": [
+    "complex_number"
+  ],
+  "IMDIV": [
+    "complex_number",
+    "complex_number2"
+  ],
+  "IMSUB": [
+    "complex_number",
+    "complex_number2"
+  ],
+  "IMEXP": [
+    "complex_number"
+  ],
+  "IMSQRT": [
+    "complex_number"
+  ],
+  "SEARCH": [
+    "find_text",
+    "within_text",
+    "[start_position]"
+  ],
+  "NUMBERVALUE": [
+    "text",
+    "[decimal_separator]",
+    "[group_separator]"
+  ],
+  "CUMIPMT": [
+    "rate",
+    "periods",
+    "present_value",
+    "start_period",
+    "end_period",
+    "payment_type"
+  ],
+  "CUMPRINC": [
+    "rate",
+    "periods",
+    "present_value",
+    "start_period",
+    "end_period",
+    "payment_type"
+  ],
+  "CORREL": [
+    "array1",
+    "array2"
+  ],
+  "PEARSON": [
+    "array1",
+    "array2"
+  ],
+  "COVARIANCE.P": [
+    "array1",
+    "array2"
+  ],
+  "COVARIANCE.S": [
+    "array1",
+    "array2"
+  ],
+  "COVAR": [
+    "array1",
+    "array2"
+  ],
+  "SLOPE": [
+    "known_y",
+    "known_x"
+  ],
+  "INTERCEPT": [
+    "known_y",
+    "known_x"
+  ],
+  "RSQ": [
+    "known_y",
+    "known_x"
+  ],
+  "STEYX": [
+    "known_y",
+    "known_x"
+  ],
+  "FORECAST": [
+    "x",
+    "known_y",
+    "known_x"
+  ],
+  "FORECAST.LINEAR": [
+    "x",
+    "known_y",
+    "known_x"
+  ],
+  "NETWORKDAYS": [
+    "start_date",
+    "end_date",
+    "[holidays]"
+  ],
+  "NETWORKDAYS.INTL": [
+    "start_date",
+    "end_date",
+    "[weekend]",
+    "[holidays]"
+  ],
+  "WORKDAY": [
+    "start_date",
+    "days",
+    "[holidays]"
+  ],
+  "WORKDAY.INTL": [
+    "start_date",
+    "days",
+    "[weekend]",
+    "[holidays]"
+  ],
+  "LOOKUP": [
+    "lookup_value",
+    "lookup_vector",
+    "[result_vector]"
+  ],
+  "SHEET": [
+    "[value]"
+  ],
+  "SHEETS": [
+    "[reference]"
+  ],
+  "MDETERM": [
+    "array"
+  ],
+  "MINVERSE": [
+    "array"
+  ],
+  "MMULT": [
+    "array1",
+    "array2"
+  ],
+  "MUNIT": [
+    "dimension"
+  ],
+  "ACOT": [
+    "number"
+  ],
+  "ACOTH": [
+    "number"
+  ],
+  "MROUND": [
+    "number",
+    "multiple"
+  ],
+  "ISO.CEILING": [
+    "number",
+    "[significance]"
+  ],
+  "MULTINOMIAL": [
+    "number1",
+    "[number2]…"
+  ],
+  "ROMAN": [
+    "number",
+    "[form]"
+  ],
+  "ARABIC": [
+    "text"
+  ],
+  "CHOOSECOLS": [
+    "array",
+    "column1",
+    "[column2]…"
+  ],
+  "CHOOSEROWS": [
+    "array",
+    "row1",
+    "[row2]…"
+  ],
+  "TOCOL": [
+    "array",
+    "[ignore]",
+    "[scan_by_column]"
+  ],
+  "TOROW": [
+    "array",
+    "[ignore]",
+    "[scan_by_column]"
+  ],
+  "WRAPROWS": [
+    "vector",
+    "wrap_count",
+    "[pad_with]"
+  ],
+  "WRAPCOLS": [
+    "vector",
+    "wrap_count",
+    "[pad_with]"
+  ],
+  "EXPAND": [
+    "array",
+    "[rows]",
+    "[columns]",
+    "[pad_with]"
+  ],
+  "PERCENTRANK": [
+    "array",
+    "x",
+    "[significance]"
+  ],
+  "PERCENTRANK.INC": [
+    "array",
+    "x",
+    "[significance]"
+  ],
+  "PERCENTRANK.EXC": [
+    "array",
+    "x",
+    "[significance]"
+  ],
+  "TRIMMEAN": [
+    "array",
+    "percent"
+  ],
+  "STANDARDIZE": [
+    "x",
+    "mean",
+    "standard_deviation"
+  ],
+  "CONVERT": [
+    "number",
+    "from_unit",
+    "to_unit"
+  ],
+  "DATEDIF": [
+    "start_date",
+    "end_date",
+    "unit"
+  ],
+  "DAYS360": [
+    "start_date",
+    "end_date",
+    "[method]"
+  ],
+  "YEARFRAC": [
+    "start_date",
+    "end_date",
+    "[basis]"
+  ],
+  "SORTBY": [
+    "array",
+    "by_array1",
+    "[sort_order1]",
+    "[by_array2]",
+    "[sort_order2]…"
+  ],
+  "TRIMRANGE": [
+    "range",
+    "[trim_rows]",
+    "[trim_columns]"
+  ],
+  "TEXTSPLIT": [
+    "text",
+    "column_delimiter",
+    "[row_delimiter]",
+    "[ignore_empty]",
+    "[match_mode]",
+    "[pad_with]"
+  ],
+  "LAMBDA": [
+    "[parameter1]…",
+    "calculation"
+  ],
+  "NORM.DIST": [
+    "x",
+    "mean",
+    "standard_dev",
+    "cumulative"
+  ],
+  "NORM.S.DIST": [
+    "z",
+    "cumulative"
+  ],
+  "NORMSDIST": [
+    "z"
+  ],
+  "NORM.INV": [
+    "probability",
+    "mean",
+    "standard_dev"
+  ],
+  "NORM.S.INV": [
+    "probability"
+  ],
+  "LOGNORM.DIST": [
+    "x",
+    "mean",
+    "standard_dev",
+    "cumulative"
+  ],
+  "LOGNORMDIST": [
+    "x",
+    "mean",
+    "standard_dev"
+  ],
+  "LOGNORM.INV": [
+    "probability",
+    "mean",
+    "standard_dev"
+  ],
+  "NORMDIST": [
+    "x",
+    "mean",
+    "standard_dev",
+    "cumulative"
+  ],
+  "NORMINV": [
+    "probability",
+    "mean",
+    "standard_dev"
+  ],
+  "NORMSINV": [
+    "probability"
+  ],
+  "LOGINV": [
+    "probability",
+    "mean",
+    "standard_dev"
+  ],
+  "MAP": [
+    "array1",
+    "[array2]…",
+    "lambda"
+  ],
+  "BYROW": [
+    "array",
+    "lambda"
+  ],
+  "BYCOL": [
+    "array",
+    "lambda"
+  ],
+  "SCAN": [
+    "[initial_value]",
+    "array",
+    "lambda"
+  ],
+  "REDUCE": [
+    "[initial_value]",
+    "array",
+    "lambda"
+  ],
+  "EXPON.DIST": [
+    "x",
+    "lambda",
+    "cumulative"
+  ],
+  "EXPONDIST": [
+    "x",
+    "lambda",
+    "cumulative"
+  ],
+  "WEIBULL.DIST": [
+    "x",
+    "alpha",
+    "beta",
+    "cumulative"
+  ],
+  "WEIBULL": [
+    "x",
+    "alpha",
+    "beta",
+    "cumulative"
+  ],
+  "GCD": [
+    "number1",
+    "[number2]…"
+  ],
+  "LCM": [
+    "number1",
+    "[number2]…"
+  ],
+  "PERCENTOF": [
+    "data_subset",
+    "data_all"
+  ],
+  "SERIESSUM": [
+    "x",
+    "n",
+    "m",
+    "coefficients"
+  ],
+  "SUMX2MY2": [
+    "array_x",
+    "array_y"
+  ],
+  "SUMX2PY2": [
+    "array_x",
+    "array_y"
+  ],
+  "SUMXMY2": [
+    "array_x",
+    "array_y"
+  ],
+  "MAKEARRAY": [
+    "rows",
+    "columns",
+    "lambda"
+  ],
+  "ISOMITTED": [
+    "argument"
+  ],
+  "TEXT": [
+    "value",
+    "format_text"
+  ],
+  "IRR": [
+    "values",
+    "[guess]"
+  ],
+  "MIRR": [
+    "values",
+    "finance_rate",
+    "reinvest_rate"
+  ],
+  "XIRR": [
+    "values",
+    "dates",
+    "[guess]"
+  ],
+  "XNPV": [
+    "rate",
+    "values",
+    "dates"
+  ],
+  "FIXED": [
+    "number",
+    "[decimals]",
+    "[no_commas]"
+  ],
+  "GAMMA": [
+    "x"
+  ],
+  "GAMMALN": [
+    "x"
+  ],
+  "GAMMALN.PRECISE": [
+    "x"
+  ],
+  "GAMMA.DIST": [
+    "x",
+    "alpha",
+    "beta",
+    "cumulative"
+  ],
+  "GAMMADIST": [
+    "x",
+    "alpha",
+    "beta",
+    "cumulative"
+  ],
+  "OFFSET": [
+    "reference",
+    "rows",
+    "columns",
+    "[height]",
+    "[width]"
+  ],
+  "INDIRECT": [
+    "ref_text",
+    "[a1]"
+  ],
+  "RATE": [
+    "nper",
+    "pmt",
+    "pv",
+    "[fv]",
+    "[type]",
+    "[guess]"
+  ],
+  "CHAR": [
+    "number"
+  ],
+  "CODE": [
+    "text"
+  ],
+  "DISC": [
+    "settlement",
+    "maturity",
+    "price",
+    "redemption",
+    "[basis]"
+  ],
+  "INTRATE": [
+    "settlement",
+    "maturity",
+    "investment",
+    "redemption",
+    "[basis]"
+  ],
+  "PRICEDISC": [
+    "settlement",
+    "maturity",
+    "discount",
+    "redemption",
+    "[basis]"
+  ],
+  "RECEIVED": [
+    "settlement",
+    "maturity",
+    "investment",
+    "discount",
+    "[basis]"
+  ],
+  "YIELDDISC": [
+    "settlement",
+    "maturity",
+    "price",
+    "redemption",
+    "[basis]"
+  ],
+  "TBILLEQ": [
+    "settlement",
+    "maturity",
+    "discount"
+  ],
+  "TBILLPRICE": [
+    "settlement",
+    "maturity",
+    "discount"
+  ],
+  "TBILLYIELD": [
+    "settlement",
+    "maturity",
+    "price"
+  ],
+  "DATEVALUE": [
+    "date_text"
+  ],
+  "TIMEVALUE": [
+    "time_text"
+  ],
+  "VALUETOTEXT": [
+    "value",
+    "[format]"
+  ],
+  "COUPDAYBS": [
+    "settlement",
+    "maturity",
+    "frequency",
+    "[basis]"
+  ],
+  "COUPDAYS": [
+    "settlement",
+    "maturity",
+    "frequency",
+    "[basis]"
+  ],
+  "COUPDAYSNC": [
+    "settlement",
+    "maturity",
+    "frequency",
+    "[basis]"
+  ],
+  "COUPNCD": [
+    "settlement",
+    "maturity",
+    "frequency",
+    "[basis]"
+  ],
+  "COUPNUM": [
+    "settlement",
+    "maturity",
+    "frequency",
+    "[basis]"
+  ],
+  "COUPPCD": [
+    "settlement",
+    "maturity",
+    "frequency",
+    "[basis]"
+  ],
+  "ERF": [
+    "lower_limit",
+    "[upper_limit]"
+  ],
+  "ERF.PRECISE": [
+    "x"
+  ],
+  "ERFC": [
+    "x"
+  ],
+  "ERFC.PRECISE": [
+    "x"
+  ],
+  "PHI": [
+    "x"
+  ],
+  "GAUSS": [
+    "z"
+  ],
+  "FREQUENCY": [
+    "data_array",
+    "bins_array"
+  ],
+  "ABS": [
+    "number"
+  ],
+  "ACOS": [
+    "number"
+  ],
+  "ACOSH": [
+    "number"
+  ],
+  "ASIN": [
+    "number"
+  ],
+  "ASINH": [
+    "number"
+  ],
+  "ATAN": [
+    "number"
+  ],
+  "ATANH": [
+    "number"
+  ],
+  "COS": [
+    "number"
+  ],
+  "COSH": [
+    "number"
+  ],
+  "COT": [
+    "number"
+  ],
+  "COTH": [
+    "number"
+  ],
+  "CSC": [
+    "number"
+  ],
+  "CSCH": [
+    "number"
+  ],
+  "DEGREES": [
+    "number"
+  ],
+  "EVEN": [
+    "number"
+  ],
+  "EXP": [
+    "number"
+  ],
+  "FACT": [
+    "number"
+  ],
+  "FACTDOUBLE": [
+    "number"
+  ],
+  "INT": [
+    "number"
+  ],
+  "LN": [
+    "number"
+  ],
+  "LOG10": [
+    "number"
+  ],
+  "ODD": [
+    "number"
+  ],
+  "RADIANS": [
+    "number"
+  ],
+  "SEC": [
+    "number"
+  ],
+  "SECH": [
+    "number"
+  ],
+  "SIGN": [
+    "number"
+  ],
+  "SIN": [
+    "number"
+  ],
+  "SINH": [
+    "number"
+  ],
+  "SQRT": [
+    "number"
+  ],
+  "SQRTPI": [
+    "number"
+  ],
+  "TAN": [
+    "number"
+  ],
+  "TANH": [
+    "number"
+  ],
+  "AVEDEV": [
+    "number1",
+    "[number2]…"
+  ],
+  "DEVSQ": [
+    "number1",
+    "[number2]…"
+  ],
+  "GEOMEAN": [
+    "number1",
+    "[number2]…"
+  ],
+  "HARMEAN": [
+    "number1",
+    "[number2]…"
+  ],
+  "KURT": [
+    "number1",
+    "[number2]…"
+  ],
+  "MAX": [
+    "number1",
+    "[number2]…"
+  ],
+  "MEDIAN": [
+    "number1",
+    "[number2]…"
+  ],
+  "MIN": [
+    "number1",
+    "[number2]…"
+  ],
+  "PRODUCT": [
+    "number1",
+    "[number2]…"
+  ],
+  "SKEW": [
+    "number1",
+    "[number2]…"
+  ],
+  "SKEW.P": [
+    "number1",
+    "[number2]…"
+  ],
+  "STDEV": [
+    "number1",
+    "[number2]…"
+  ],
+  "STDEV.P": [
+    "number1",
+    "[number2]…"
+  ],
+  "STDEV.S": [
+    "number1",
+    "[number2]…"
+  ],
+  "STDEVP": [
+    "number1",
+    "[number2]…"
+  ],
+  "SUMSQ": [
+    "number1",
+    "[number2]…"
+  ],
+  "VAR": [
+    "number1",
+    "[number2]…"
+  ],
+  "VAR.P": [
+    "number1",
+    "[number2]…"
+  ],
+  "VAR.S": [
+    "number1",
+    "[number2]…"
+  ],
+  "VARP": [
+    "number1",
+    "[number2]…"
+  ],
+  "COUNT": [
+    "value1",
+    "[value2]…"
+  ],
+  "COUNTA": [
+    "value1",
+    "[value2]…"
+  ],
+  "AND": [
+    "logical1",
+    "[logical2]…"
+  ],
+  "OR": [
+    "logical1",
+    "[logical2]…"
+  ],
+  "XOR": [
+    "logical1",
+    "[logical2]…"
+  ],
+  "FALSE": [],
+  "TRUE": [],
+  "PI": [],
+  "NA": [],
+  "ISBLANK": [
+    "value"
+  ],
+  "ISERR": [
+    "value"
+  ],
+  "ISERROR": [
+    "value"
+  ],
+  "ISEVEN": [
+    "value"
+  ],
+  "ISFORMULA": [
+    "value"
+  ],
+  "ISLOGICAL": [
+    "value"
+  ],
+  "ISNA": [
+    "value"
+  ],
+  "ISNONTEXT": [
+    "value"
+  ],
+  "ISNUMBER": [
+    "value"
+  ],
+  "ISODD": [
+    "value"
+  ],
+  "ISREF": [
+    "value"
+  ],
+  "ISTEXT": [
+    "value"
+  ],
+  "N": [
+    "value"
+  ],
+  "TYPE": [
+    "value"
+  ],
+  "AREAS": [
+    "reference"
+  ],
+  "COLUMN": [
+    "[reference]"
+  ],
+  "COLUMNS": [
+    "reference"
+  ],
+  "ROW": [
+    "[reference]"
+  ],
+  "ROWS": [
+    "reference"
+  ],
+  "FORMULATEXT": [
+    "reference"
+  ],
+  "CLEAN": [
+    "text"
+  ],
+  "LEN": [
+    "text"
+  ],
+  "LOWER": [
+    "text"
+  ],
+  "PROPER": [
+    "text"
+  ],
+  "T": [
+    "text"
+  ],
+  "TRIM": [
+    "text"
+  ],
+  "UPPER": [
+    "text"
+  ],
+  "UNICODE": [
+    "text"
+  ],
+  "UNICHAR": [
+    "number"
+  ],
+  "ATAN2": [
+    "x_num",
+    "y_num"
+  ],
+  "AVERAGEIF": [
+    "range",
+    "criteria",
+    "[average_range]"
+  ],
+  "AVERAGEIFS": [
+    "average_range",
+    "criteria_range1",
+    "criteria1",
+    "[criteria_range2]",
+    "[criteria2]…"
+  ],
+  "SUMIFS": [
+    "sum_range",
+    "criteria_range1",
+    "criteria1",
+    "[criteria_range2]",
+    "[criteria2]…"
+  ],
+  "COUNTIFS": [
+    "criteria_range1",
+    "criteria1",
+    "[criteria_range2]",
+    "[criteria2]…"
+  ],
+  "COUNTBLANK": [
+    "range"
+  ],
+  "ADDRESS": [
+    "row_num",
+    "column_num",
+    "[abs_num]",
+    "[a1]",
+    "[sheet_text]"
+  ],
+  "BASE": [
+    "number",
+    "radix",
+    "[min_length]"
+  ],
+  "BIN2DEC": [
+    "number"
+  ],
+  "HEX2DEC": [
+    "number"
+  ],
+  "OCT2DEC": [
+    "number"
+  ],
+  "BIN2HEX": [
+    "number",
+    "[places]"
+  ],
+  "BIN2OCT": [
+    "number",
+    "[places]"
+  ],
+  "DEC2BIN": [
+    "number",
+    "[places]"
+  ],
+  "DEC2HEX": [
+    "number",
+    "[places]"
+  ],
+  "DEC2OCT": [
+    "number",
+    "[places]"
+  ],
+  "HEX2BIN": [
+    "number",
+    "[places]"
+  ],
+  "HEX2OCT": [
+    "number",
+    "[places]"
+  ],
+  "OCT2BIN": [
+    "number",
+    "[places]"
+  ],
+  "OCT2HEX": [
+    "number",
+    "[places]"
+  ],
+  "BITAND": [
+    "number1",
+    "number2"
+  ],
+  "BITOR": [
+    "number1",
+    "number2"
+  ],
+  "BITXOR": [
+    "number1",
+    "number2"
+  ],
+  "BITLSHIFT": [
+    "number",
+    "shift_amount"
+  ],
+  "BITRSHIFT": [
+    "number",
+    "shift_amount"
+  ],
+  "CEILING.MATH": [
+    "number",
+    "[significance]",
+    "[mode]"
+  ],
+  "FLOOR.MATH": [
+    "number",
+    "[significance]",
+    "[mode]"
+  ],
+  "CEILING.PRECISE": [
+    "number",
+    "[significance]"
+  ],
+  "FLOOR.PRECISE": [
+    "number",
+    "[significance]"
+  ],
+  "CHOOSE": [
+    "index_num",
+    "value1",
+    "[value2]…"
+  ],
+  "COMBIN": [
+    "number",
+    "number_chosen"
+  ],
+  "COMBINA": [
+    "number",
+    "number_chosen"
+  ],
+  "PERMUT": [
+    "number",
+    "number_chosen"
+  ],
+  "PERMUTATIONA": [
+    "number",
+    "number_chosen"
+  ],
+  "CONCAT": [
+    "text1",
+    "[text2]…"
+  ],
+  "CONCATENATE": [
+    "text1",
+    "[text2]…"
+  ],
+  "DECIMAL": [
+    "text",
+    "radix"
+  ],
+  "DELTA": [
+    "number1",
+    "[number2]"
+  ],
+  "GESTEP": [
+    "number1",
+    "[number2]"
+  ],
+  "EFFECT": [
+    "nominal_rate",
+    "npery"
+  ],
+  "NOMINAL": [
+    "effect_rate",
+    "npery"
+  ],
+  "ERROR.TYPE": [
+    "error_val"
+  ],
+  "EXACT": [
+    "text1",
+    "text2"
+  ],
+  "FIND": [
+    "find_text",
+    "within_text",
+    "[start_position]"
+  ],
+  "HSTACK": [
+    "array1",
+    "[array2]…"
+  ],
+  "VSTACK": [
+    "array1",
+    "[array2]…"
+  ],
+  "IFNA": [
+    "value",
+    "value_if_na"
+  ],
+  "IFS": [
+    "logical_test1",
+    "value_if_true1",
+    "[logical_test2]",
+    "[value_if_true2]…"
+  ],
+  "LARGE": [
+    "array",
+    "k"
+  ],
+  "SMALL": [
+    "array",
+    "k"
+  ],
+  "LEFT": [
+    "text",
+    "[num_chars]"
+  ],
+  "RIGHT": [
+    "text",
+    "[num_chars]"
+  ],
+  "MID": [
+    "text",
+    "start_num",
+    "num_chars"
+  ],
+  "LOG": [
+    "number",
+    "[base]"
+  ],
+  "MOD": [
+    "number1",
+    "number2"
+  ],
+  "QUOTIENT": [
+    "number1",
+    "number2"
+  ],
+  "POWER": [
+    "number1",
+    "number2"
+  ],
+  "NOT": [
+    "logical"
+  ],
+  "PDURATION": [
+    "rate",
+    "pv",
+    "fv"
+  ],
+  "REPLACE": [
+    "old_text",
+    "start_num",
+    "num_chars",
+    "new_text"
+  ],
+  "REPT": [
+    "text",
+    "number_times"
+  ],
+  "ROUNDDOWN": [
+    "number",
+    "digits"
+  ],
+  "ROUNDUP": [
+    "number",
+    "digits"
+  ],
+  "RRI": [
+    "nper",
+    "pv",
+    "fv"
+  ],
+  "SLN": [
+    "cost",
+    "salvage",
+    "life"
+  ],
+  "SYD": [
+    "cost",
+    "salvage",
+    "life",
+    "period"
+  ],
+  "SUBSTITUTE": [
+    "text",
+    "old_text",
+    "new_text",
+    "[instance_num]"
+  ],
+  "SUMPRODUCT": [
+    "array1",
+    "[array2]…"
+  ],
+  "SWITCH": [
+    "expression",
+    "value1",
+    "result1",
+    "[value2]",
+    "[result2]…",
+    "[default]"
+  ],
+  "TRANSPOSE": [
+    "array"
+  ],
+  "TRUNC": [
+    "number",
+    "[digits]"
+  ],
+  "MODE.MULT": [
+    "number1",
+    "[number2]…"
+  ],
+  "ARRAYTOTEXT": [
+    "array",
+    "[format]"
+  ],
+  "POISSON.DIST": [
+    "x",
+    "mean",
+    "cumulative"
+  ],
+  "POISSON": [
+    "x",
+    "mean",
+    "cumulative"
+  ],
+  "CHISQ.DIST": [
+    "x",
+    "deg_freedom",
+    "cumulative"
+  ],
+  "CHISQ.DIST.RT": [
+    "x",
+    "deg_freedom"
+  ],
+  "CHIDIST": [
+    "x",
+    "deg_freedom"
+  ],
+  "PRICE": [
+    "settlement",
+    "maturity",
+    "rate",
+    "yld",
+    "redemption",
+    "frequency",
+    "[basis]"
+  ],
+  "DURATION": [
+    "settlement",
+    "maturity",
+    "coupon",
+    "yld",
+    "frequency",
+    "[basis]"
+  ],
+  "MDURATION": [
+    "settlement",
+    "maturity",
+    "coupon",
+    "yld",
+    "frequency",
+    "[basis]"
+  ],
+  "YIELD": [
+    "settlement",
+    "maturity",
+    "rate",
+    "price",
+    "redemption",
+    "frequency",
+    "[basis]"
+  ],
+  "VDB": [
+    "cost",
+    "salvage",
+    "life",
+    "start_period",
+    "end_period",
+    "[factor]",
+    "[no_switch]"
+  ],
+  "MAXIFS": [
+    "max_range",
+    "criteria_range1",
+    "criteria1",
+    "[criteria_range2]",
+    "[criteria2]…"
+  ],
+  "MINIFS": [
+    "min_range",
+    "criteria_range1",
+    "criteria1",
+    "[criteria_range2]",
+    "[criteria2]…"
+  ],
+  "BETA.DIST": [
+    "x",
+    "alpha",
+    "beta",
+    "cumulative",
+    "[lower]",
+    "[upper]"
+  ],
+  "BETADIST": [
+    "x",
+    "alpha",
+    "beta",
+    "[lower]",
+    "[upper]"
+  ],
+  "BETA.INV": [
+    "probability",
+    "alpha",
+    "beta",
+    "[lower]",
+    "[upper]"
+  ],
+  "BETAINV": [
+    "probability",
+    "alpha",
+    "beta",
+    "[lower]",
+    "[upper]"
+  ],
+  "T.DIST": [
+    "x",
+    "deg_freedom",
+    "cumulative"
+  ],
+  "T.DIST.RT": [
+    "x",
+    "deg_freedom"
+  ],
+  "T.DIST.2T": [
+    "x",
+    "deg_freedom"
+  ],
+  "TDIST": [
+    "x",
+    "deg_freedom",
+    "tails"
+  ],
+  "PROB": [
+    "x_range",
+    "prob_range",
+    "[lower_limit]",
+    "[upper_limit]"
+  ],
+  "FISHER": [
+    "x"
+  ],
+  "FISHERINV": [
+    "y"
+  ],
+  "PRICEMAT": [
+    "settlement",
+    "maturity",
+    "issue",
+    "rate",
+    "yld",
+    "[basis]"
+  ],
+  "YIELDMAT": [
+    "settlement",
+    "maturity",
+    "issue",
+    "rate",
+    "price",
+    "[basis]"
+  ],
+  "Z.TEST": [
+    "array",
+    "x",
+    "[sigma]"
+  ],
+  "ZTEST": [
+    "array",
+    "x",
+    "[sigma]"
+  ],
+  "CHISQ.TEST": [
+    "actual_range",
+    "expected_range"
+  ],
+  "CHITEST": [
+    "actual_range",
+    "expected_range"
+  ],
+  "IMCOS": [
+    "inumber"
+  ],
+  "IMCOSH": [
+    "inumber"
+  ],
+  "IMCOT": [
+    "inumber"
+  ],
+  "IMCSC": [
+    "inumber"
+  ],
+  "IMCSCH": [
+    "inumber"
+  ],
+  "IMLN": [
+    "inumber"
+  ],
+  "IMLOG10": [
+    "inumber"
+  ],
+  "IMLOG2": [
+    "inumber"
+  ],
+  "IMPOWER": [
+    "inumber",
+    "number"
+  ],
+  "IMSEC": [
+    "inumber"
+  ],
+  "IMSECH": [
+    "inumber"
+  ],
+  "IMSIN": [
+    "inumber"
+  ],
+  "IMSINH": [
+    "inumber"
+  ],
+  "IMTAN": [
+    "inumber"
+  ],
+  "T.INV": [
+    "probability",
+    "deg_freedom"
+  ],
+  "T.INV.2T": [
+    "probability",
+    "deg_freedom"
+  ],
+  "TINV": [
+    "probability",
+    "deg_freedom"
+  ],
+  "CONFIDENCE.T": [
+    "alpha",
+    "standard_dev",
+    "size"
+  ],
+  "CONFIDENCE.NORM": [
+    "alpha",
+    "standard_dev",
+    "size"
+  ],
+  "CONFIDENCE": [
+    "alpha",
+    "standard_dev",
+    "size"
+  ],
+  "ACCRINTM": [
+    "issue",
+    "settlement",
+    "rate",
+    "[par]",
+    "[basis]"
+  ],
+  "LINEST": [
+    "known_y",
+    "[known_x]",
+    "[const]",
+    "[stats]"
+  ],
+  "LOGEST": [
+    "known_y",
+    "[known_x]",
+    "[const]",
+    "[stats]"
+  ],
+  "TREND": [
+    "known_y",
+    "[known_x]",
+    "[new_x]",
+    "[const]"
+  ],
+  "GROWTH": [
+    "known_y",
+    "[known_x]",
+    "[new_x]",
+    "[const]"
+  ],
+  "HYPGEOM.DIST": [
+    "sample_s",
+    "number_sample",
+    "population_s",
+    "number_pop",
+    "cumulative"
+  ],
+  "HYPGEOMDIST": [
+    "sample_s",
+    "number_sample",
+    "population_s",
+    "number_pop"
+  ],
+  "F.DIST": [
+    "x",
+    "deg_freedom1",
+    "deg_freedom2",
+    "cumulative"
+  ],
+  "F.DIST.RT": [
+    "x",
+    "deg_freedom1",
+    "deg_freedom2"
+  ],
+  "FDIST": [
+    "x",
+    "deg_freedom1",
+    "deg_freedom2"
+  ],
+  "F.INV": [
+    "probability",
+    "deg_freedom1",
+    "deg_freedom2"
+  ],
+  "F.INV.RT": [
+    "probability",
+    "deg_freedom1",
+    "deg_freedom2"
+  ],
+  "FINV": [
+    "probability",
+    "deg_freedom1",
+    "deg_freedom2"
+  ],
+  "AMORLINC": [
+    "cost",
+    "date_purchased",
+    "first_period",
+    "salvage",
+    "period",
+    "rate",
+    "[basis]"
+  ],
+  "AMORDEGRC": [
+    "cost",
+    "date_purchased",
+    "first_period",
+    "salvage",
+    "period",
+    "rate",
+    "[basis]"
+  ],
+  "BINOM.DIST": [
+    "number_s",
+    "trials",
+    "probability_s",
+    "cumulative"
+  ],
+  "BINOMDIST": [
+    "number_s",
+    "trials",
+    "probability_s",
+    "cumulative"
+  ],
+  "BINOM.DIST.RANGE": [
+    "trials",
+    "probability_s",
+    "number_s",
+    "[number_s2]"
+  ],
+  "BINOM.INV": [
+    "trials",
+    "probability_s",
+    "alpha"
+  ],
+  "CRITBINOM": [
+    "trials",
+    "probability_s",
+    "alpha"
+  ],
+  "CELL": [
+    "info_type",
+    "[reference]"
+  ],
+  "CEILING": [
+    "number",
+    "significance"
+  ],
+  "ENCODEURL": [
+    "text"
+  ],
+  "FLOOR": [
+    "number",
+    "significance"
+  ],
+  "T.TEST": [
+    "array1",
+    "array2",
+    "tails",
+    "type"
+  ],
+  "TTEST": [
+    "array1",
+    "array2",
+    "tails",
+    "type"
+  ],
+  "F.TEST": [
+    "array1",
+    "array2"
+  ],
+  "FTEST": [
+    "array1",
+    "array2"
+  ],
+  "ODDLPRICE": [
+    "settlement",
+    "maturity",
+    "last_interest",
+    "rate",
+    "yld",
+    "redemption",
+    "frequency",
+    "[basis]"
+  ],
+  "ODDLYIELD": [
+    "settlement",
+    "maturity",
+    "last_interest",
+    "rate",
+    "pr",
+    "redemption",
+    "frequency",
+    "[basis]"
+  ],
+  "BAHTTEXT": [
+    "number"
+  ],
+  "ODDFPRICE": [
+    "settlement",
+    "maturity",
+    "issue",
+    "first_coupon",
+    "rate",
+    "yld",
+    "redemption",
+    "frequency",
+    "[basis]"
+  ],
+  "ODDFYIELD": [
+    "settlement",
+    "maturity",
+    "issue",
+    "first_coupon",
+    "rate",
+    "pr",
+    "redemption",
+    "frequency",
+    "[basis]"
+  ],
+  "GAMMA.INV": [
+    "probability",
+    "alpha",
+    "beta"
+  ],
+  "GAMMAINV": [
+    "probability",
+    "alpha",
+    "beta"
+  ],
+  "CHISQ.INV": [
+    "probability",
+    "deg_freedom"
+  ],
+  "CHISQ.INV.RT": [
+    "probability",
+    "deg_freedom"
+  ],
+  "CHIINV": [
+    "probability",
+    "deg_freedom"
+  ],
+  "NEGBINOM.DIST": [
+    "number_f",
+    "number_s",
+    "probability_s",
+    "cumulative"
+  ],
+  "NEGBINOMDIST": [
+    "number_f",
+    "number_s",
+    "probability_s"
+  ],
+  "EUROCONVERT": [
+    "number",
+    "source",
+    "target",
+    "[full_precision]",
+    "[triangulation_precision]"
+  ],
+  "BESSELI": [
+    "x",
+    "n"
+  ],
+  "BESSELJ": [
+    "x",
+    "n"
+  ],
+  "BESSELK": [
+    "x",
+    "n"
+  ],
+  "BESSELY": [
+    "x",
+    "n"
+  ],
+  "FORECAST.ETS.STAT": [
+    "values",
+    "timeline",
+    "statistic_type",
+    "[seasonality]",
+    "[data_completion]",
+    "[aggregation]"
+  ],
+  "ASC": [
+    "text"
+  ],
+  "DBCS": [
+    "text"
+  ],
+  "JIS": [
+    "text"
+  ],
+  "ACCRINT": [
+    "issue",
+    "first_interest",
+    "settlement",
+    "rate",
+    "[par]",
+    "frequency",
+    "[basis]",
+    "[calc_method]"
+  ],
+  "REGEXEXTRACT": [
+    "text",
+    "pattern",
+    "[return_mode]",
+    "[case_sensitivity]"
+  ],
+  "REGEXREPLACE": [
+    "text",
+    "pattern",
+    "replacement",
+    "[occurrence]",
+    "[case_sensitivity]"
+  ],
+  "REGEXTEST": [
+    "text",
+    "pattern",
+    "[case_sensitivity]"
+  ],
+  "HYPERLINK": [
+    "link_location",
+    "[friendly_name]"
+  ],
+  "FILTERXML": [
+    "xml",
+    "xpath"
+  ],
+  "AGGREGATE": [
+    "function_num",
+    "options",
+    "ref1",
+    "[ref2]…"
+  ],
+  "GROUPBY": [
+    "row_fields",
+    "values",
+    "function",
+    "[field_headers]",
+    "[total_depth]",
+    "[sort_order]",
+    "[filter_array]",
+    "[field_relationship]"
+  ],
+  "PIVOTBY": [
+    "row_fields",
+    "col_fields",
+    "values",
+    "function",
+    "[field_headers]",
+    "[row_total_depth]",
+    "[row_sort_order]",
+    "[col_total_depth]",
+    "[col_sort_order]",
+    "[filter_array]",
+    "[relative_to]"
+  ],
+  "SUBTOTAL": [
+    "function_num",
+    "ref1",
+    "[ref2]…"
+  ],
+  "VALUE": [
+    "text"
+  ]
+}

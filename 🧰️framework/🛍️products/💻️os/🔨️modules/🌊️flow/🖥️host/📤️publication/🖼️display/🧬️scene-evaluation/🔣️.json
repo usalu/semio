@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Flow Scene Evaluation",
+  "description": "Display-only evaluation of the exact execution tree and seed dictionaries in a published Flow scene. The generation belongs to the publisher's registry.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "channels": {
+      "description": "Null withdraws a preview while no current paired evaluation is available.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "in": {
+                "type": "object"
+              },
+              "out": {
+                "type": "object"
+              },
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "in",
+              "out"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "tree": {
+          "$ref": "#/$defs/tree"
+        },
+        "seeds": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/dictionary"
+          }
+        }
+      },
+      "required": [
+        "tree",
+        "seeds"
+      ],
+      "additionalProperties": false
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    }
+  },
+  "required": [
+    "version",
+    "channels",
+    "source",
+    "generation"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "dictionary": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "$ref": "#/$defs/dictionary"
+          }
+        ]
+      }
+    },
+    "tree": {
+      "type": "object",
+      "properties": {
+        "neurons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "params": {
+                "$ref": "#/$defs/dictionary"
+              },
+              "tree": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/$defs/tree"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "params",
+              "tree"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "synapses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "fromPort": {
+                "type": "string"
+              },
+              "toPort": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "from",
+              "to",
+              "fromPort",
+              "toPort"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "neurons",
+        "synapses"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

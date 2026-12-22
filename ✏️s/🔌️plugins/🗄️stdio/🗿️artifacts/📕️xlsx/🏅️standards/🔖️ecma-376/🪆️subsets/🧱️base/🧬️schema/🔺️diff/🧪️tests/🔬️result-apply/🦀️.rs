@@ -71,7 +71,7 @@ async fn rejects_missing_part_target_without_mutating_base() {
 async fn authority_validation_rejects_the_same_malformed_cells_as_projection() {
     use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{construction::build_minimal_xlsx, snapshot::{XlsxSheet, XlsxWorkbook}};
-    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() });
     let path = snapshot.worksheet_part_paths().into_iter().next().unwrap();
     let namespace = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::SML_NS;
     snapshot.xml_part_mut(&path).unwrap().document = xml_document_from_text(&format!("<worksheet xmlns=\"{namespace}\"><sheetData><row r=\"1\"><c r=\"A1\"><v>invalid</v></c><c r=\"A2\"><v>12</v></c></row></sheetData></worksheet>")).unwrap();

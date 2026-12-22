@@ -15,6 +15,10 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[features]
+default = ["dwg"]
+dwg = ["dep:semio-s-artifact-stdio-dwg-geometry", "dep:semio-s-artifact-stdio-dwg-read", "dep:semio-s-artifact-stdio-dwg-snapshot"]
+
 [dependencies]
 semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-async = { workspace = true }
@@ -25,9 +29,9 @@ semio-framework-value = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-mesh = { workspace = true }
 # 🧩️ Capability Dependencies
-semio-s-artifact-stdio-dwg-geometry = { workspace = true }
-semio-s-artifact-stdio-dwg-read = { workspace = true }
-semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
+semio-s-artifact-stdio-dwg-geometry = { workspace = true, optional = true }
+semio-s-artifact-stdio-dwg-read = { workspace = true, optional = true }
+semio-s-artifact-stdio-dwg-snapshot = { workspace = true, optional = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-las = { workspace = true }
 semio-s-artifact-stdio-obj = { workspace = true }

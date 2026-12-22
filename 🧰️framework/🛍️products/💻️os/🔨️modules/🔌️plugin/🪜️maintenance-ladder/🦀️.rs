@@ -708,12 +708,11 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
     pub fn expire_stalled_document_archive_loads(&mut self, waited_us: u64, ceiling_us: u64, cause: &str) {
         for index in 0..ARTIFACT_LIVE_OUTPUT_SLOTS {
             let Some(operation) = self.ingest.document_archive_loads.entry(index).map(|(operation, _)| *operation) else { continue };
-            let Some(mut load) = self.ingest.document_archive_loads.remove(operation) else { continue };
+            let Some(load) = self.ingest.document_archive_loads.get_mut(operation) else { continue };
             if !load.terminal() && load.terminal_target.is_none() {
                 let fault = document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!("document archive load made no progress for {waited_us}us (ceiling {ceiling_us}us): {cause}; phase={:?} stage={} members_done={} state={:?}", load.phase, load.stage, load.members_done, load.state));
                 load.request_fault(&fault);
             }
-            self.ingest.document_archive_loads.insert_admitted(operation, load);
         }
     }
 

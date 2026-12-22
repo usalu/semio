@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cargo artifact cancellation category",
+  "type": "string",
+  "enum": [
+    "source-drift",
+    "control-abort",
+    "deadline",
+    "capture-failure"
+  ],
+  "resourcePrefix": "cargo:artifact-cancel:",
+  "framePrefix": "[native-cargo] ",
+  "event": "artifact-cancel"
+}

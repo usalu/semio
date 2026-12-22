@@ -1,0 +1,5 @@
+# Green Exclusion Diagnostics Recovery
+
+The MCP green facade imported two missing exclusion diagnostics. The agreeing g1-m02 and g1-m21 owner contained those diagnostics and their schema was already identical to live. Their newer selection implementation additionally supported waived predicates and accepted alternate contract digests. The live selector was retained byte for byte to preserve its exact signature and contract requirements. The recovered diagnostic reports the live predicate outcomes and ignores those unsupported optional fields, so it cannot hide a live refusal.
+
+The exclusions suite and independent Python model passed four tests and 25 assertions in `20261220T170523901Z-66655-9q06gi`, including explicit waiver and alternate-digest refusal. The broader existing selector suite passed seven tests and failed one in `20261220T170454526Z-66000-5rc7z3`: its authored vector expects acceptance of an alternate digest, which the retained strict selector rejects. This policy conflict remains unresolved; no authority relaxation was made.

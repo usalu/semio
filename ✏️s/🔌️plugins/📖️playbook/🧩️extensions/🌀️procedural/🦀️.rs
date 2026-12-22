@@ -89,6 +89,7 @@ const BODY_PROCEDURAL_PARAMS: &str = "proceduralParams";
 const BODY_PROCEDURAL_PREVIEW: &str = "proceduralPreview";
 const ACTION_EVALUATE_FLOW: &str = "evaluateEmbeddedFlow";
 const ACTION_EXPORT_SOLID: &str = "exportSolidGeometry";
+const ACTION_EXPORT_PREVIEW_GLB: &str = "exportPreviewGlb";
 const ACTION_IMPORT_SOLID: &str = "importSolidGeometry";
 const SOLID_MEDIA_FORMATS: [&str; 4] = ["step", "obj", "stl", "glb"];
 const SOLID_EXPORT_DEFLECTION: f64 = 0.1;
@@ -123,6 +124,8 @@ mod preview_and_params_body;
 mod embedded_flow;
 #[path = "🧵️embedded-evaluation/🦀️.rs"]
 mod embedded_evaluation;
+#[path = "📤️glb-preview/🦀️.rs"]
+mod glb_preview;
 #[cfg(test)]
 use preview_and_params_body::evaluated_preview_payload;
 use preview_and_params_body::render_question_control;
@@ -149,6 +152,7 @@ app_labels! {
         output_unavailable: native_en "Output unavailable or exceeds preview limits.", native_de "Ausgabe nicht verfügbar oder größer als die Vorschaugrenzen.", reuse_en "Output unavailable or exceeds preview limits.", reuse_de "Ausgabe nicht verfügbar oder größer als die Vorschaugrenzen.";
         run_flow: native_en "Run Flow", native_de "Flow ausführen", reuse_en "Run Flow", reuse_de "Flow ausführen";
         cancel_flow: native_en "Cancel Flow", native_de "Flow abbrechen", reuse_en "Cancel Flow", reuse_de "Flow abbrechen";
+        export_preview_glb: native_en "Export Preview GLB", native_de "Vorschau als GLB exportieren", reuse_en "Export Preview GLB", reuse_de "Vorschau als GLB exportieren";
         run_flow_hint: native_en "Run the flow to update its preview.", native_de "Flow ausführen, um die Vorschau zu aktualisieren.", reuse_en "Run the flow to update its preview.", reuse_de "Flow ausführen, um die Vorschau zu aktualisieren.";
         flow_document_invalid: native_en "Invalid Flow document. Enter a flow.host_snapshot with widgets and synapses.", native_de "Ungültiges Flow-Dokument. Ein flow.host_snapshot mit widgets und synapses eingeben.", reuse_en "Invalid Flow document. Enter a flow.host_snapshot with widgets and synapses.", reuse_de "Ungültiges Flow-Dokument. Ein flow.host_snapshot mit widgets und synapses eingeben.";
         flow_document: native_en "Flow Document", native_de "Flow-Dokument", reuse_en "Flow Document", reuse_de "Flow-Dokument";
@@ -181,7 +185,7 @@ pub use mutations::{ModulePayloadMutation, SetPayload};
 /// ever reaches the guest, so declaring the classification without the owned tool factory that earns
 /// it would be a lie the registry catches at assembly time (`interactive-job.owner-classification`).
 const MODULE_MEDIA_TOOL_IDS: &[&str] = &[ACTION_EXPORT_SOLID, ACTION_IMPORT_SOLID];
-const MODULE_RETAINED_TOOL_IDS: &[&str] = &[ACTION_EXPORT_SOLID, ACTION_IMPORT_SOLID, ACTION_EVALUATE_FLOW];
+const MODULE_RETAINED_TOOL_IDS: &[&str] = &[ACTION_EXPORT_SOLID, ACTION_IMPORT_SOLID, ACTION_EVALUATE_FLOW, ACTION_EXPORT_PREVIEW_GLB];
 const MODULE_RETAINED_PAYLOAD_SCHEMA: &str = "playbook.module.procedural.tool-command.v1";
 /// 📦️ `importSolidGeometry` carries a whole interchange body (STEP/OBJ/STL/GLB text or base64) as its
 /// `data` argument, so the wire ceiling is sized for a model file rather than for a click; the
@@ -202,6 +206,10 @@ fn module_retained_contract() -> ToolExecutionContract {
 
 fn module_flow_contract() -> ToolExecutionContract {
     ToolExecutionContract::resumable(MODULE_RETAINED_RAW_BYTES, 64, 64, MODULE_RETAINED_OUTPUT_BYTES, 7_500, 1, 1)
+}
+
+fn module_glb_contract() -> ToolExecutionContract {
+    ToolExecutionContract::resumable(MODULE_RETAINED_RAW_BYTES, 64, 8192, MODULE_RETAINED_OUTPUT_BYTES, 7_500, 1, 1)
 }
 
 /// 🧾️ Cancellation proofs of the media tools served by `ModuleRetainedCommandJobFactory`.
@@ -249,6 +257,7 @@ fn module_retained_command_id(command: &Command) -> &'static str {
         Command::ExportSolid { .. } => ACTION_EXPORT_SOLID,
         Command::ImportSolid { .. } => ACTION_IMPORT_SOLID,
         Command::EvaluateEmbeddedFlow { .. } => ACTION_EVALUATE_FLOW,
+        Command::ExportPreviewGlb => ACTION_EXPORT_PREVIEW_GLB,
     }
 }
 
@@ -280,6 +289,7 @@ impl ArtifactCommandWork<ModuleApp> for ModuleGeometryCommandWork {
                 Command::ExportSolid { format } => handle_export_solid(owner, &mut payload, format),
                 Command::ImportSolid { format, data } => handle_import_solid(owner, &mut payload, format, data),
                 Command::EvaluateEmbeddedFlow { .. } => return Err(Fault::from("embedded flow requires its retained evaluator")),
+                Command::ExportPreviewGlb => return Err(Fault::from("GLB download requires its retained exporter")),
             }
             Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(vec![ModulePayloadMutation::SetPayload(SetPayload { payload })])))
         })
@@ -350,7 +360,42 @@ impl ArtifactOwnedToolJobFactory for ModuleFlowCommandJobFactory {
     type Owner = ModuleApp;
     const TOOL_IDS: &'static [&'static str] = &[ACTION_EVALUATE_FLOW];
     const DOCUMENT_SCHEMA: &'static str = MODULE_DOCUMENT_SCHEMA;
-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: ACTION_EVALUATE_FLOW, lanes: &[] }];
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: ACTION_EVALUATE_FLOW, lanes: &[ArtifactToolPublicationLane::HostOnly] }];
+}
+
+struct ModuleGlbCommandJobFactoryProofs;
+impl ModuleGlbCommandJobFactoryProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: ModuleApp,
+        owner_file: "✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🦀️.rs",
+        controller: "s.playbook.procedural@1/*#editor",
+        artifact_schema: "playbook.module.procedural.payload",
+        factory: "ModuleGlbCommandJobFactory",
+        factory_type: ModuleGlbCommandJobFactory,
+        contract: module_glb_contract(),
+        tools: ["exportPreviewGlb"]
+    }
+    fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> { Self::bounded_first_step_tool_proofs() }
+}
+
+pub struct ModuleGlbCommandJobFactory { keys: Vec<ToolFactoryKey> }
+impl ModuleGlbCommandJobFactory {
+    fn new(controller: &str) -> Self { Self { keys: vec![ToolFactoryKey::new(controller, ACTION_EXPORT_PREVIEW_GLB)] } }
+}
+impl ToolJobFactory for ModuleGlbCommandJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<ModuleApp>;
+    type Job = ArtifactRetainedCommandJob<ModuleApp>;
+    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
+    fn payload_schema_id(&self) -> &str { "playbook.module.procedural.glb-command.v1" }
+    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
+    fn execution_contract(&self) -> ToolExecutionContract { module_glb_contract() }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: MODULE_RETAINED_RAW_BYTES, checkpoint_resume: false);
+}
+impl ArtifactOwnedToolJobFactory for ModuleGlbCommandJobFactory {
+    type Owner = ModuleApp;
+    const TOOL_IDS: &'static [&'static str] = &[ACTION_EXPORT_PREVIEW_GLB];
+    const DOCUMENT_SCHEMA: &'static str = MODULE_DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: ACTION_EXPORT_PREVIEW_GLB, lanes: &[ArtifactToolPublicationLane::HostOnly] }];
 }
 
 //#endregion 🧵️RetainedCommands
@@ -358,6 +403,15 @@ impl ArtifactOwnedToolJobFactory for ModuleFlowCommandJobFactory {
 //#region 🔖️App
 #[derive(Default)]
 pub struct ModuleApp;
+
+fn with_glb_progress(node: BuiltNode, operations: &[semio_plugin::ArtifactOperationProgress], window_id: Option<&str>, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+    let Some(window_id) = window_id else { return Ok(node); };
+    let running: Vec<_> = operations.iter().filter(|operation| operation.tool_id == ACTION_EXPORT_PREVIEW_GLB && operation.window_id.as_deref() == Some(window_id)).cloned().collect();
+    if running.is_empty() { return Ok(node); }
+    let progress = semio_plugin::app::operation_progress::operation_progress_controls(&running, MODULE_APP_ID, locale)?;
+    fn refused<E>(_: E) -> PluginAssemblyError { PluginAssemblyError::new("ui.fixed-capacity", "GLB progress container admission failed") }
+    column().try_id("embedded-flow.with-glb-progress").map_err(refused)?.try_children([progress, node]).map_err(refused)?.try_build().map_err(refused)
+}
 
 impl ArtifactApp for ModuleApp {
     const DIALECT: Dialect = Dialect { artifact_kind: "s.playbook.procedural", standard: StandardId("1"), subset: SubsetId::ANY };
@@ -377,9 +431,14 @@ impl ArtifactApp for ModuleApp {
     const APP_ID: &'static str = MODULE_APP_ID;
     const DOCUMENT_SCHEMA: &'static str = MODULE_DOCUMENT_SCHEMA;
 
+    fn operation_progress_scope() -> semio_framework::kernel::UiDirtyScope {
+        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![BODY_PREVIEW.into(), BODY_PROCEDURAL_PREVIEW.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }
+    }
+
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
         let mut proofs = ModuleRetainedCommandJobFactoryProofs::proofs();
         proofs.extend(ModuleFlowCommandJobFactoryProofs::proofs());
+        proofs.extend(ModuleGlbCommandJobFactoryProofs::proofs());
         proofs
     }
 
@@ -421,7 +480,8 @@ impl ArtifactApp for ModuleApp {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, Self>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(ModuleRetainedCommandJobFactory::new(&controller))?;
-        registry.register(ModuleFlowCommandJobFactory::new(&controller))
+        registry.register(ModuleFlowCommandJobFactory::new(&controller))?;
+        registry.register(ModuleGlbCommandJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<Self>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
@@ -433,7 +493,9 @@ impl ArtifactApp for ModuleApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "the procedural module command does not match its exact registered tool").into());
         }
         let tool_id = module_retained_command_id(&original.command);
-        if tool_id == ACTION_EVALUATE_FLOW {
+        if tool_id == ACTION_EXPORT_PREVIEW_GLB {
+            semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, module_retained_command_id, MODULE_RETAINED_RAW_BYTES, MODULE_RETAINED_WORK_ITEMS, false, |request| glb_preview::PreviewGlbWork::new(request.instance_operation_owner.clone()))
+        } else if tool_id == ACTION_EVALUATE_FLOW {
             semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, module_retained_command_id, MODULE_RETAINED_RAW_BYTES, MODULE_RETAINED_WORK_ITEMS, false, |request| embedded_evaluation::EmbeddedFlowWork::new(request.instance_operation_owner.clone()))
         } else {
             semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, module_retained_command_id, MODULE_RETAINED_RAW_BYTES, MODULE_RETAINED_WORK_ITEMS, false, |request| ModuleGeometryCommandWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false })
@@ -451,6 +513,7 @@ impl ArtifactApp for ModuleApp {
             Command::ExportSolid { .. } => ACTION_EXPORT_SOLID,
             Command::ImportSolid { .. } => ACTION_IMPORT_SOLID,
         Command::EvaluateEmbeddedFlow { .. } => ACTION_EVALUATE_FLOW,
+            Command::ExportPreviewGlb => ACTION_EXPORT_PREVIEW_GLB,
         }
     }
 
@@ -467,6 +530,7 @@ impl ArtifactApp for ModuleApp {
                 Ok(Command::EvaluateEmbeddedFlow { payload_json, body_key })
             }
             ACTION_EXPORT_SOLID => Ok(Command::ExportSolid { format }),
+            ACTION_EXPORT_PREVIEW_GLB => Ok(Command::ExportPreviewGlb),
             ACTION_IMPORT_SOLID => {
                 let data = args.and_then(|value| value.get("data")).and_then(DslValue::as_str).unwrap_or("").to_string();
                 Ok(Command::ImportSolid { format, data })
@@ -502,9 +566,10 @@ impl ArtifactApp for ModuleApp {
         let embedded = view_state.extension_input_json.as_deref().map(|input| embedded_payload(input, body_key)).transpose()?;
         let payload = embedded.as_ref().map(|(payload, _)| payload).unwrap_or(doc.snapshot);
         let labels = resolve_labels::<ModuleLabels>(view_state);
-        owner.with_mut::<ModuleGeometryOwner, _>(|owner| embedded_evaluation::render_cached_preview(owner, payload, body_key, labels).map_err(|_| Fault::from("playbook.module.procedural.preview-assembly")))
-            .map(built_to_component_tree)
-            .map_err(|_| PluginAssemblyError::new("playbook.module.procedural.preview-instance-owner", "procedural preview requires its live geometry instance owner"))
+        let node = owner.with_mut::<ModuleGeometryOwner, _>(|owner| embedded_evaluation::render_cached_preview(owner, payload, body_key, labels).map_err(|_| Fault::from("playbook.module.procedural.preview-assembly")))
+            .map_err(|_| PluginAssemblyError::new("playbook.module.procedural.preview-instance-owner", "procedural preview requires its live geometry instance owner"))?;
+        let node = if body_key == BODY_FLOW_PREVIEW { node } else { with_glb_progress(node, doc.operations(), view_state.window_id.as_deref(), view_state.locale)? };
+        Ok(built_to_component_tree(node))
     }
 
     async fn render(body_key: &str, doc: &ArtifactView<'_, ModuleRenderPayload>, _cfg: &ConfigView<'_, NoConfig>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {
@@ -542,6 +607,8 @@ async fn create_module_app() -> Result<App, PluginAssemblyError> {
                 Some(&[0.5, 0.5]),
                 Some(&["Params".into(), "Preview".into()]))).await
             .view_action(ACTION_EVALUATE_FLOW, LocalizedLabel::native("Run Flow", "Flow ausführen")).await
+            .view_action(ACTION_EXPORT_PREVIEW_GLB, LocalizedLabel::native("Export Preview GLB", "Vorschau als GLB exportieren")).await
+            .action_interactive_job(ACTION_EXPORT_PREVIEW_GLB, InteractiveJobClassification::Migrated).await
             .action_args(ACTION_EVALUATE_FLOW, vec![ActionArgDef::text_list("payloadJsonChunks", LocalizedLabel::native("Question Input", "Frageeingabe")), ActionArgDef::text("bodyKey", LocalizedLabel::native("Preview", "Vorschau"))]).await
             .action_interactive_job(ACTION_EVALUATE_FLOW, InteractiveJobClassification::Migrated).await
             .mutation_command(ACTION_EXPORT_SOLID, LocalizedLabel::native("Export Solid", "Volumenkörper exportieren"), "transfer").await

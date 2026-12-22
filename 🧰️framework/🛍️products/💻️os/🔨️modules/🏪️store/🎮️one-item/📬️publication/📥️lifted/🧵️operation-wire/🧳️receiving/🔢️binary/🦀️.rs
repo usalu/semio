@@ -192,6 +192,7 @@ impl<M:OpBinaryReceiving+Sync> OriginalBinaryReceiving<M>{
 }
 impl<M:OpBinaryReceiving+Sync> Drop for OriginalBinaryReceiving<M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original binary receiving requires funded closure of all source and typed owners");}}
 impl<M:OpBinaryReceiving+Sync+Send+'static> ArtifactOriginalOperationReceiving<M> for OriginalBinaryReceiving<M> where M::Receiving:Send{
+ fn diagnostic_progress(&self)->Option<(u8,usize,usize)>{self.cursor.as_ref().and_then(|cursor|cursor.diagnostic_progress())}
  fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.demands(body)}
  fn advance(&mut self,control:&mut NativeDecodeControl<'_>,body:usize,maximum_work_units:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{self.advance(control,body,maximum_work_units,grant)}
  fn ready(&self)->bool{self.ready()}

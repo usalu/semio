@@ -1,6 +1,31 @@
 #[path = "../📸️snapshot-export/🦀️.rs"]
 mod snapshot_export_tests;
 
+#[test]
+fn reconstruction_document_catalog_preserves_causal_edit_encoding() {
+    use semio_plugin::{ArtifactApp, EditorApp};
+    use semio_plugin::__value::RetainedCloneGrant;
+    use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::RemodelingPlayApp;
+    use store::os_store::document_store_owners::close_unscheduled_catalog;
+
+    type App = EditorApp<RemodelingPlayApp>;
+    let demand = App::document_store_owners_source_demands().unwrap();
+    let grant = RetainedCloneGrant {
+        maximum_items: 1,
+        maximum_copy_bytes: demand.copy_bytes,
+        maximum_capacity_bytes: demand.capacity_bytes,
+        maximum_release_bytes: demand.release_bytes,
+        maximum_depth: demand.depth,
+    };
+    for catalog in [App::build_document_store_owners(grant), App::persisted_document_store_owners(grant)] {
+        let (owners, _) = catalog.expect("Remodel document owner").map_err(|error| error.error).unwrap();
+        let wire = owners.operation_wire;
+        close_unscheduled_catalog(owners);
+        assert!(wire.original_message_birth.is_some());
+        assert!(wire.original_message_admission.is_some());
+    }
+}
+
 pub(crate) mod context {
     use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::{analyze, capture, model};
     use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::*;
@@ -190,10 +215,24 @@ pub(crate) mod context {
     /// turn, every presented result page acknowledged, every outbox drained. Every tool-run action the
     /// run hands the shell is dispatched back, the way the shell answers its own port.
     pub async fn host_turn(app: &mut RemodelingApp) {
+        semio_plugin::artifact_app_laws::fixture_next_host_turn(app.1.cx()).expect("fresh original host turn");
+        let stock = semio_plugin::artifact_app_laws::OriginalFixtureCaller::event_stock();
+        if app.1.cx().original_total_retained_grant().maximum_copy_bytes <= stock.maximum_copy_bytes / 4 {
+            semio_plugin::artifact_app_laws::fixture_succeed_event_stock(app.1.cx(), stock).expect("successor host event stock");
+            semio_plugin::artifact_app_laws::fixture_next_host_turn(app.1.cx()).expect("funded original host turn");
+        }
         let meta = meta("local");
-        app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("maintenance grant");
-        app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("driver turn faulted: {fault:?}"));
         let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+        let mut receipts = Vec::new();
+        semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0, policy, &mut receipts).expect("original host receipts");
+        app.0.maintenance_step(app.1.cx(), policy.maintenance).expect("maintenance grant");
+        semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0, policy, &mut receipts).expect("original maintenance receipts");
+        semio_plugin::artifact_app_laws::fixture_next_host_turn(app.1.cx()).expect("fresh original publication grant");
+        let publication_grant = app.1.cx().retained_grant().restricted_by(policy.preparation);
+        semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(), publication_grant).expect("original publication turn");
+        app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("driver turn faulted: {fault:?}"));
+        semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0, policy, &mut receipts).expect("original publication receipts");
+        semio_plugin::artifact_app_laws::fixture_next_host_turn(app.1.cx()).expect("fresh original page turn");
         while let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app.0, meta.instance_id, policy.preparation, app.1.cx()).expect("result page") {
             assert!(page.lane != TypedOperationResultLane::Fault, "typed operation fault: {}", String::from_utf8_lossy(page.bytes()));
             let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("close result page");
@@ -228,14 +267,37 @@ pub(crate) mod context {
     }
 
     /// 🔁️ Host turns until the run satisfies `done` and rests outside a transitional state.
-    pub async fn pump_run(app: &mut RemodelingApp, what: &str, done: impl Fn(&protocol::PresenceToolRun) -> bool) -> protocol::PresenceToolRun {
-        for _ in 0..50_000_000u64 {
-            if let Some(run) = run_presence(app).filter(|run| done(run)) {
+    pub async fn pump_run(app: &mut RemodelingApp, what: &str, mut done: impl FnMut(&protocol::PresenceToolRun) -> bool) -> protocol::PresenceToolRun {
+        let idle_limit = semio_plugin::artifact_app_laws::OriginalFixtureCaller::maximum_idle_turns();
+        let trace_stall = std::env::var_os("SEMIO_REMODEL_ORBIT_RECEIVING_TRACE").is_some();
+        let mut idle = 0usize;
+        let mut idle_work = 0u128;
+        let mut midpoint_domain = String::new();
+        let mut frontier: Option<Vec<u64>> = None;
+        for turn in 0..50_000_000u64 {
+            let before = run_presence(app);
+            if let Some(run) = before.as_ref().filter(|run| done(run)) {
                 if !app.has_pending_typed_operations() || !matches!(run.state.wire_name(), "starting" | "finalizing" | "aborting") {
-                    return run;
+                    return run.clone();
                 }
             }
+            if idle == 0 { idle_work = app.1.cx().original_work_units_spent(); }
+            let trace_turn = trace_stall && idle == idle_limit.saturating_sub(1);
+            if trace_turn { semio_framework_job::set_runtime_diagnostics(true); }
             host_turn(app).await;
+            if trace_turn { semio_framework_job::set_runtime_diagnostics(false); }
+            let after = run_presence(app);
+            if before == after {
+                idle += 1;
+                if turn % 64 == 0 {
+                    let diagnostic = app.0.typed_operation_diagnostic();
+                    let next = diagnostic.split("run_frontier=").nth(1).and_then(|part| part.split_whitespace().next()).and_then(|part| part.split(':').map(str::parse::<u64>).collect::<Result<Vec<_>, _>>().ok()).filter(|parts| parts.len() == 9);
+                    if matches!((&frontier, &next), (Some(previous), Some(current)) if current > previous) { idle = 0; frontier = next; }
+                    else if frontier.is_none() { frontier = next; }
+                }
+            } else { idle = 0; frontier = None; }
+            if idle == idle_limit / 2 { let diagnostic = app.0.typed_operation_diagnostic(); midpoint_domain = diagnostic.split("run_domain=").nth(1).and_then(|part| part.split(" | ").next()).unwrap_or_default().to_owned(); }
+            assert!(idle < idle_limit, "{what} made no published progress for {idle} host turns; midpoint domain {midpoint_domain}; run {after:?}; fuel {}; work during idle {}; grant {:?}; stock {:?}; {}", app.1.cx().fuel_remaining(), app.1.cx().original_work_units_spent().saturating_sub(idle_work), app.1.cx().retained_grant(), app.1.cx().original_total_retained_grant(), app.0.typed_operation_diagnostic());
         }
         panic!("{what} never settled; run {:?}", run_presence(app));
     }
@@ -888,7 +950,11 @@ async fn checked_mesh_media_export_is_resumable_and_matches_independent_gltf() {
         let mut cancelled = false;
         let mut terminal = false;
         for turn in 0..OriginalFixtureCaller::maximum_turns() {
-            if cut == Some(turn) { app.0.cancel_media_export(&handle).await.expect("cancel original media export"); cancelled = true; }
+            if cut == Some(turn) {
+                app.0.cancel_media_export(&handle).await.expect("cancel original media export");
+                assert!(app.0.cancel_media_export(&handle).await.is_err(), "cancelled handle no longer owns a live export");
+                cancelled = true; terminal = true; break;
+            }
             let poll = match poll_fixture_media_export(&mut app.0, &handle, app.1.cx()).await {
                 Ok(poll) => poll,
                 Err(failure) if empty => {

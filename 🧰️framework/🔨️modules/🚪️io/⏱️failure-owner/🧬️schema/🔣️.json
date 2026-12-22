@@ -1,0 +1,43 @@
+{
+  "title": "Native Snapshot Receiving Effect Causes",
+  "variants": [
+    {
+      "type": "valueEffect",
+      "child": "valueError",
+      "fields": [
+        "type",
+        "child",
+        "producerRefusal",
+        "workRefusal",
+        "receiving"
+      ]
+    },
+    {
+      "type": "receivingEffect",
+      "child": "originalReceivingPrimary",
+      "fields": [
+        "type",
+        "child",
+        "producerRefusal",
+        "workRefusal",
+        "receiving"
+      ]
+    },
+    {
+      "type": "retirementEffect",
+      "child": "originalRetirementFailure",
+      "fields": [
+        "type",
+        "child",
+        "producerRefusal",
+        "workRefusal",
+        "receiving"
+      ]
+    }
+  ],
+  "nullable": [
+    "child",
+    "producerRefusal",
+    "workRefusal"
+  ]
+}

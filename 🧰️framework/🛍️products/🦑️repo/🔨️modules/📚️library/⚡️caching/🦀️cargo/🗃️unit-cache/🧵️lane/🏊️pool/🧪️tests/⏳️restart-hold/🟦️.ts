@@ -118,6 +118,8 @@ test("a collector plan cannot remove a lane held after it was measured",async()=
   expect(removeLaneV1(root,id,"incremental",now)).toBe(false);
   expect(removeLaneV1(root,id,"lane",now)).toBe(false);
   expect(existsSync(incremental)).toBe(true);
-  expect(removeLaneV1(root,id,"lane",now+UNIT_CACHE_POLICY_V1.pool.restartHoldMilliseconds)).toBe(true);
+  const expired=now+UNIT_CACHE_POLICY_V1.pool.restartHoldMilliseconds,originalNow=Date.now;
+  expect(removeLaneV1(root,id,"lane",expired)).toBe(false);
+  try{Date.now=()=>expired;expect(removeLaneV1(root,id,"lane",expired)).toBe(true);}finally{Date.now=originalNow;}
  }finally{rmSync(root,{recursive:true,force:true});}
 });

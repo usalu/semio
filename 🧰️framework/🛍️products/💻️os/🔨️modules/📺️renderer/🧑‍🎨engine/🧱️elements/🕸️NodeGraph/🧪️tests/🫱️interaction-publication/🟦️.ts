@@ -210,6 +210,15 @@ describe("flow shared payload coalescing", () => {
     expect(sent[0]!.parts).toEqual(["app-grown", "scene"]);
   });
 
+  it("does not defer an unchanged payload on repeated scene sync", () => {
+    const { sent, advance, coalescer } = harness();
+    coalescer.offer("setNeuronKindInfosJson", ["operators"]);
+    advance(FLOW_SHARED_PAYLOAD_COALESCE_MS - 1);
+    coalescer.offer("setNeuronKindInfosJson", ["operators"]);
+    advance(1);
+    expect(sent.map((entry) => entry.parts)).toEqual([["operators"]]);
+  });
+
   it("settles each feature on its own clock", () => {
     const { sent, advance, coalescer } = harness();
     coalescer.offer("setCatalogueJson", ["sections"]);

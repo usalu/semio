@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
 import {chmodSync,copyFileSync,existsSync,lstatSync,mkdtempSync,readFileSync,renameSync,writeFileSync,rmSync} from "node:fs";
-import {dirname,join,resolve} from "node:path";
+import {dirname,isAbsolute,join,resolve,win32} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
@@ -42,7 +42,13 @@ export function schedulerInputsV1(manifest:string):readonly string[]{
  const inputs=[manifest,join(directory,"Cargo.lock")];
  for(const row of document.bin??[]){
   const source=resolve(directory,row.path??"src/main.rs");inputs.push(source);
-  if(row.name==="semio-build-scheduler")for(const path of schema.definitions.ProcessOwnerInputs.const)inputs.push(resolve(dirname(source),path));
+  if(row.name==="semio-build-scheduler"){
+   const owner=dirname(source),path=join(owner,"🔖️scheduler","🧬️schema","🔣️.json"),bytes=readFileSync(path);
+   if(bytes.byteLength>protocol.maximumInputBytes)throw refuseNativeBuildV1("invalid","admission.bounded-scheduler-input-required");
+   const roster=(JSON.parse(bytes.toString("utf8")) as {definitions?:{ProcessOwnerInputs?:{const?:unknown}}}).definitions?.ProcessOwnerInputs?.const;
+   if(validateJsonSchemaSubset(schema.definitions.ProcessOwnerInputsContract,roster,schema).length||!Array.isArray(roster)||roster.some(value=>typeof value!=="string"||value.includes("\0")||isAbsolute(value)||win32.isAbsolute(value)||/^[A-Za-z]:/u.test(value)))throw Error("Closed scheduler process-owner input roster required");
+   for(const path of roster)inputs.push(resolve(owner,path));
+  }
  }
  return inputs;
 }
@@ -104,19 +110,28 @@ export function schedulerReceiptMissLineV1(reason:SchedulerReceiptMissReasonV1):
  return "[scheduler-receipt-miss] "+JSON.stringify(row);
 }
 
-function checkSchedulerReceiptV1(receipt:SchedulerReceiptV1,identity:string,manifest:string):SchedulerReceiptCheckV1<ReadonlyMap<string,string>>{
+function checkSchedulerReceiptV1(receipt:SchedulerReceiptV1,identity:string,manifest:string,contentOnly=false):SchedulerReceiptCheckV1<ReadonlyMap<string,string>>{
  if(receipt.identity!==identity)return {reason:"compiler-environment-identity"};
  let now:ReturnType<typeof inputRows>;
  try{now=inputRows(manifest);}catch{return {reason:"source-unreadable"};}
  if(now.length!==receipt.inputs.length)return {reason:"source-identity"};
  for(const [index,row] of now.entries()){
   const original=receipt.inputs[index]!;
-  if(row.path!==original.path)return {reason:"source-location"};
+  if(!contentOnly&&row.path!==original.path)return {reason:"source-location"};
   if(row.digest!==original.digest)return {reason:"source-identity"};
  }
  try{for(const row of receipt.executables){const actual=stamp(row.path);if(Number(actual.size)!==row.size||String(actual.ino)!==row.ino||String(actual.mtimeNs)!==row.mtimeNs)return {reason:"executable-stamp"};}}
  catch{return {reason:"executable-stamp"};}
  return {value:new Map(receipt.executables.map(row=>[row.name,row.path]))};
+}
+
+/** 🔏️ Admits a scheduler receipt for the exact selected source bytes and compiler, even when the source has moved to a held checkout. */
+export function inspectCapturedSchedulerReceiptV1(path:string,identity:string,manifest:string,probe:(path:string,digest:string)=>boolean=schedulerExecutableMatchesV1):SchedulerReceiptCheckV1<ReadonlyMap<string,string>>{
+ const receipt=readSchedulerReceiptCheckV1(path);if(!receipt.value)return {reason:receipt.reason};
+ const checked=checkSchedulerReceiptV1(receipt.value,identity,manifest,true);if(!checked.value)return checked;
+ if(!checked.value.has("semio-build-scheduler"))return {reason:"executable-self-proof"};
+ let digest:string;try{digest=schedulerSourceDigestV1(manifest);}catch{return {reason:"source-unreadable"};}
+ return [...checked.value.values()].every(value=>probe(value,digest))?checked:{reason:"executable-self-proof"};
 }
 
 /** ✅️ Returns the recorded executables only while sources, compiler identity and every executable stamp are unchanged. */

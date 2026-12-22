@@ -56,6 +56,7 @@ pub enum ReconstructionRunStage {
     Matching,
     Poses,
     Bundle,
+    Motion,
     Dense,
     Fusion,
     Surface,
@@ -64,7 +65,7 @@ pub enum ReconstructionRunStage {
 }
 
 impl ReconstructionRunStage {
-    pub const ALL: [Self; 10] = [Self::Ingest, Self::Features, Self::Matching, Self::Poses, Self::Bundle, Self::Dense, Self::Fusion, Self::Surface, Self::Texturing, Self::Products];
+    pub const ALL: [Self; 11] = [Self::Ingest, Self::Features, Self::Matching, Self::Poses, Self::Bundle, Self::Motion, Self::Dense, Self::Fusion, Self::Surface, Self::Texturing, Self::Products];
 
     pub fn index(self) -> u16 {
         self as u16
@@ -77,6 +78,7 @@ impl ReconstructionRunStage {
             Self::Matching => "matching",
             Self::Poses => "poses",
             Self::Bundle => "bundle",
+            Self::Motion => "motion",
             Self::Dense => "dense",
             Self::Fusion => "fusion",
             Self::Surface => "surface",
@@ -92,6 +94,7 @@ impl ReconstructionRunStage {
             Self::Matching => LocalizedLabel::native("Matching features", "Merkmale werden zugeordnet"),
             Self::Poses => LocalizedLabel::native("Estimating camera poses", "Kameraposen werden geschätzt"),
             Self::Bundle => LocalizedLabel::native("Bundle adjusting", "Bündelausgleich"),
+            Self::Motion => LocalizedLabel::native("Tracking motion", "Bewegung wird verfolgt"),
             Self::Dense => LocalizedLabel::native("Dense stereo", "Dichtes Stereo"),
             Self::Fusion => LocalizedLabel::native("Fusing the volume", "Volumen wird fusioniert"),
             Self::Surface => LocalizedLabel::native("Extracting the surface", "Oberfläche wird extrahiert"),
@@ -108,6 +111,7 @@ impl ReconstructionRunStage {
             EngineStage::MatchingFeatures => Self::Matching,
             EngineStage::EstimatingPoses => Self::Poses,
             EngineStage::BundleAdjusting => Self::Bundle,
+            EngineStage::TrackingMotion => Self::Motion,
             EngineStage::DenseStereo => Self::Dense,
             EngineStage::FusingVolume => Self::Fusion,
             EngineStage::ExtractingSurface | EngineStage::CleaningMesh => Self::Surface,
@@ -198,10 +202,12 @@ pub enum ReconstructionRunReason {
     PairGeometryRejected,
     /// 🌱️ No adjacent pair of frames could be solved for a relative pose; the run has no cameras.
     SeedPairFailed,
+    MotionFrameTracked,
+    MotionTracksClassified,
 }
 
 impl ReconstructionRunReason {
-    pub const ALL: [Self; 29] = [
+    pub const ALL: [Self; 31] = [
         Self::FrameAccepted,
         Self::FrameSkipped,
         Self::FrameBlurred,
@@ -231,6 +237,8 @@ impl ReconstructionRunReason {
         Self::InputsChanged,
         Self::PairGeometryRejected,
         Self::SeedPairFailed,
+        Self::MotionFrameTracked,
+        Self::MotionTracksClassified,
     ];
 
     pub fn code(self) -> u16 {
@@ -272,6 +280,8 @@ impl ReconstructionRunReason {
             Self::InputsChanged => "inputsChanged",
             Self::PairGeometryRejected => "pairGeometryRejected",
             Self::SeedPairFailed => "seedPairFailed",
+            Self::MotionFrameTracked => "motionFrameTracked",
+            Self::MotionTracksClassified => "motionTracksClassified",
         }
     }
 
@@ -323,6 +333,8 @@ impl ReconstructionRunReason {
             Self::InputsChanged => LocalizedLabel::native("Frames, parameters or calibration changed since the run started; {0} provisional changes withdrawn", "Bilder, Parameter oder Kalibrierung haben sich seit dem Start geändert; {0} vorläufige Änderungen zurückgezogen"),
             Self::PairGeometryRejected => LocalizedLabel::native("Frames {0} and {1}: {2} matches inconsistent with the pair's epipolar geometry dropped", "Bilder {0} und {1}: {2} Zuordnungen ohne epipolare Konsistenz verworfen"),
             Self::SeedPairFailed => LocalizedLabel::native("No adjacent frames share enough consistent matches to solve a first camera pair; the run registers no cameras", "Keine benachbarten Bilder teilen genug konsistente Zuordnungen für ein erstes Kamerapaar; der Lauf registriert keine Kameras"),
+            Self::MotionFrameTracked => LocalizedLabel::native("Frame {0}: {1} points tracked", "Bild {0}: {1} Punkte verfolgt"),
+            Self::MotionTracksClassified => LocalizedLabel::native("{0} motion tracks, {1} moving", "{0} Bewegungsspuren, davon {1} bewegt"),
         }
     }
 }

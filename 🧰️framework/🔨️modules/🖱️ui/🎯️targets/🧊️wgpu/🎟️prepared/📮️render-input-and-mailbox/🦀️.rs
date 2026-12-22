@@ -16,6 +16,7 @@ pub struct PreparedRenderInput {
     pub overlay: Option<DrawList>,
     pub time_seconds: f32,
     pub limits: PreparedRenderLimits,
+    pub(super) command_page_limit: usize,
     pub(super) permit: Option<PreparedRenderProcessPermit>,
     pub abandonment_slot: u8,
 }
@@ -146,7 +147,18 @@ impl PreparedRenderInput {
 
     #[expect(clippy::result_large_err, reason = "Admission failure retains both exact draw owners for incremental retirement; boxing would allocate on refusal.")]
     pub fn try_new(scene_revision: u64, preview_generation: u64, draw: DrawList, overlay: Option<DrawList>, time_seconds: f32) -> Result<Self, PreparedRenderInputRejected> {
-        let limits = PreparedRenderLimits::default();
+        Self::try_new_with_limits(scene_revision, preview_generation, draw, overlay, time_seconds, PreparedRenderLimits::default(), PREPARED_RENDER_COMMAND_PAGES)
+    }
+
+    /// 📸️ Admits a single offscreen scene without reserving the screen compositor's entire share.
+    #[expect(clippy::result_large_err, reason = "Admission failure retains the exact scene draw owner for incremental retirement.")]
+    pub fn try_new_offscreen_scene(scene_revision: u64, preview_generation: u64, draw: DrawList) -> Result<Self, PreparedRenderInputRejected> {
+        let limits = PreparedRenderLimits { max_upload_bytes: 16 * 1024 * 1024, ..PreparedRenderLimits::default() };
+        Self::try_new_with_limits(scene_revision, preview_generation, draw, None, 0.0, limits, 256)
+    }
+
+    #[expect(clippy::result_large_err, reason = "Admission failure retains both exact draw owners for incremental retirement; boxing would allocate on refusal.")]
+    fn try_new_with_limits(scene_revision: u64, preview_generation: u64, draw: DrawList, overlay: Option<DrawList>, time_seconds: f32, limits: PreparedRenderLimits, command_page_limit: usize) -> Result<Self, PreparedRenderInputRejected> {
         let (draw_items, draw_bytes) = draw.prepared_output_usage();
         let (overlay_items, overlay_bytes) = overlay.as_ref().map_or((0, 0), DrawList::prepared_output_usage);
         let Some(items) = draw_items.checked_add(overlay_items) else {
@@ -161,7 +173,7 @@ impl PreparedRenderInput {
         if scene_revision == 0 || scene_revision == u64::MAX || preview_generation == 0 || preview_generation == u64::MAX || items > limits.max_draw_items || bytes > maximum_bytes {
             return Err(PreparedRenderInputRejected { fault: "prepared render source exceeded fixed revision, item, or byte credits", draw: Some(draw), overlay, permit: None });
         }
-        let Some(pages) = prepared_render_units(bytes).and_then(|pages| pages.checked_add(PREPARED_RENDER_COMMAND_PAGES)) else {
+        let Some(pages) = prepared_render_units(bytes).and_then(|pages| pages.checked_add(command_page_limit)) else {
             return Err(PreparedRenderInputRejected { fault: "prepared render page claim overflowed", draw: Some(draw), overlay, permit: None });
         };
         let metadata = size_of::<Option<PreparedRenderUpload>>()
@@ -171,7 +183,7 @@ impl PreparedRenderInput {
             .and_then(|value| value.checked_add(size_of::<Option<RenderDirective>>().checked_mul(PREPARED_RENDER_METADATA_ITEMS)?))
             .and_then(|value| value.checked_add(size_of::<Option<PreparedRasterProducer>>().checked_mul(PREPARED_RENDER_METADATA_ITEMS)?))
             .and_then(|value| value.checked_add(size_of::<PreparedRenderCommandDirectory>().checked_mul(PREPARED_RENDER_COMMAND_DIRECTORIES)?))
-            .and_then(|value| value.checked_add(size_of::<PreparedRenderCommandPage>().checked_mul(PREPARED_RENDER_COMMAND_PAGES)?));
+            .and_then(|value| value.checked_add(size_of::<PreparedRenderCommandPage>().checked_mul(command_page_limit)?));
         let Some(backing_bytes) = metadata.and_then(|metadata| bytes.checked_add(metadata)) else {
             return Err(PreparedRenderInputRejected { fault: "prepared render backing claim overflowed", draw: Some(draw), overlay, permit: None });
         };
@@ -200,6 +212,7 @@ impl PreparedRenderInput {
             overlay,
             time_seconds,
             limits,
+            command_page_limit,
             permit: Some(permit),
             abandonment_slot: slot as u8,
         })
@@ -320,6 +333,7 @@ impl Drop for PreparedRenderInput {
             overlay: self.overlay.take(),
             time_seconds: std::mem::take(&mut self.time_seconds),
             limits: std::mem::take(&mut self.limits),
+            command_page_limit: std::mem::take(&mut self.command_page_limit),
             permit: self.permit.take(),
             abandonment_slot: self.abandonment_slot,
         });

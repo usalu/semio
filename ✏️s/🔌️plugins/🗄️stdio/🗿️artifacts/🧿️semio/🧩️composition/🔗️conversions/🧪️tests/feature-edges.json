@@ -1,0 +1,1 @@
+[{"name":"default dwg and png","features":{"default":["dwg","png"],"dwg":["dep:dwg-a","dep:dwg-b"],"png":[]},"optional":["dwg-a","dwg-b"]},{"name":"no gated dependency","features":{"default":[]},"optional":[]},{"name":"shared feature","features":{"a":["dep:dwg-a"],"b":["dep:dwg-a"]},"optional":["dwg-a"]}]

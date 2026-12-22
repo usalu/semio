@@ -9,7 +9,7 @@ fn clock() -> Option<u64> { Some(1) }
 
 #[test]
 fn exact_artifact_reference_preserves_fixture_identity_and_partial_close() {
-    let value = semio_framework_pack_json::from_json_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let id = value.get("models").unwrap().as_array().unwrap()[0].get("childId").unwrap().as_str().unwrap();
     let dialect = Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("model") };
     let grant = RetainedCloneGrant { maximum_items: 1_000_000, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };
@@ -33,7 +33,7 @@ fn exact_artifact_reference_preserves_fixture_identity_and_partial_close() {
 
 #[test]
 fn borrowed_owned_reference_preserves_dynamic_dialect() {
-    let value = semio_framework_pack_json::from_json_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let value: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(include_str!("../../🧪️tests/🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let id = value.get("models").unwrap().as_array().unwrap()[0].get("childId").unwrap().as_str().unwrap();
     let original = ArtifactRef { artifact_id: id.into(), dialect: ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "model".into() } };
     let grant = RetainedCloneGrant { maximum_items: 1_000_000, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 };

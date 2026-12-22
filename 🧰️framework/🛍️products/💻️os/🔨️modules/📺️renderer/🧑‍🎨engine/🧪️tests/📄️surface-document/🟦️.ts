@@ -1,9 +1,33 @@
 /** 📄️ Full archive handoff traces preserve the predecessor until its successor is ready. */
 import { expect,it } from "vitest";
 import { applyPatch } from "fast-json-patch";
+import { readFileSync } from "node:fs";
 import fixture from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/📄️document/🧪️tests/🧫️fixtures/🔣️.json";
 import { runSessionAppSwitchV1 } from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts";
 import { prepareDocumentSurfaceV1, restoreDocumentSurfaceV1 } from "../../🧱️elements/🏛️ShellHost/🔀️surface-switch/📄️document/🟦️.ts";
+
+it("WGPU restores the role successor before retiring the document owner", () => {
+  const shell = new URL("../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/", import.meta.url);
+  const source = readFileSync(new URL("📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs", shell), "utf8");
+  const start = source.indexOf("pub async fn run_session_app_switch");
+  const body = source.slice(start, source.indexOf("pub async fn install_extension_from_store", start));
+  const offsets = [
+    "read_app_document_archive(previous.instance_id)",
+    "create_app(&app.id)",
+    "load_app_document_archive(instance_id, &archive)",
+    "retire_documents_outside(",
+    "destroy_app(previous.instance_id)",
+    "self.docs.session = Some(",
+    "refresh_ui(UiDirtyScope::Full)",
+  ].map(step => body.indexOf(step));
+  expect(offsets.every((offset, index) => offset >= 0 && (index === 0 || offset > offsets[index - 1]!))).toBe(true);
+  expect(body.slice(offsets[2], offsets[3])).toMatch(/load_app_document_archive[^\n]+\{\s*program\.destroy_app\(instance_id\);\s*return Err/u);
+  expect(body).not.toContain("announce_session_example");
+  const startup = readFileSync(new URL("🧩️session-and-topology/🦀️.rs", shell), "utf8");
+  expect(startup).toContain("self.announce_session_example().await?");
+  expect(startup).toContain('action: "setActiveExample"');
+});
+
 for (const law of fixture.cases) it(law.name,async () => {
   const events: string[] = [];
   let current = !("initiallyCurrent" in law) || law.initiallyCurrent === true;

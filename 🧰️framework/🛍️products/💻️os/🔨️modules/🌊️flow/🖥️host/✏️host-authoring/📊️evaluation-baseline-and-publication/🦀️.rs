@@ -3,12 +3,51 @@
 use super::*;
 
 impl FlowHost {
-    /// 📥️ Applies channel-structured eval JSON from an off-thread worker without re-running operators.
-    pub fn apply_eval_outputs_json(&mut self, json: &str)->Result<(),ValueError> {
+    /// 🌳️ Projects exactly the execution tree and seed values carried by a scene evaluation.
+    pub fn scene_evaluation_source(source:&dyn FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>)->semio_framework_pack_json::Value{
+        let tree=Self::project_tree(source,infos);let seeds=Self::project_seeds(source);
+        let value=Self::scene_evaluation_source_from(&tree,&seeds);
+        tree.retire_cold();seeds.retire_cold();value
+    }
+    /// 🌳️ Encodes an already projected execution tree and seed set.
+    pub fn scene_evaluation_source_from(tree:&Tree,seeds:&HashMap<String,Dictionary>)->semio_framework_pack_json::Value{
+        let tree_json=semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(tree));
+        let mut seed_json=semio_framework_pack_json::Object::new();
+        let mut keys:Vec<_>=seeds.keys().collect();keys.sort();
+        for key in keys{let value=&seeds[key];seed_json.insert(key.clone(),semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(value)));}
+        semio_framework_pack_json::object([("tree".into(),tree_json),("seeds".into(),semio_framework_pack_json::Value::Object(seed_json))])
+    }
+
+    /// 📥️ Applies verified display channels or probes legacy channels without re-running operators.
+    /// @see ../../📤️publication/🖼️display/🧬️scene-evaluation/🔣️.json
+    pub fn apply_eval_outputs_json(&mut self, json: &str)->Result<bool,ValueError> {
         if self.pending_baseline_publication.is_some(){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original baseline publication must advance before another intake"))}
         if is_global_eval_error_json(json) {
             self.dag.paint.clear_computing();
-            return Ok(());
+            return Ok(false);
+        }
+        if let Ok(value)=semio_framework_pack_json::parse(json,semio_framework_pack_json::JsonMemberPolicy::Reject){
+            if matches!(value.get("version"),Some(semio_framework_pack_json::Value::Number(_))){
+                let accepted=value.as_object().is_some_and(|object|object.len()==4)&&value.get("version")==Some(&semio_framework_pack_json::Value::Number(1.into()))&&value.get("generation").and_then(|row|row.as_str()).is_some_and(|generation|generation.parse::<u64>().is_ok_and(|number|number.to_string()==generation))&&value.get("source").is_some_and(|source|semio_framework_pack_json::value_eq_ignoring_object_order(source,&Self::scene_evaluation_source(&self.host_snapshot,&self.kind_infos)));
+                if !accepted{return Ok(false)}
+                if matches!(value.get("channels"),Some(semio_framework_pack_json::Value::Null)){
+                    for widget in &mut self.host_snapshot.widgets{if let Widget::OutputPreview{preview,..}=widget{std::mem::replace(preview,Dictionary::new()).retire_cold();}}
+                    self.sync_dag_display_from_widgets();self.dag.graph.fit_preview_sizes();return Ok(true)
+                }
+                let Some(channels)=value.get("channels").and_then(|row|row.as_object())else{return Ok(false)};
+                let valid=channels.iter().all(|(_,row)|{
+                    let Some(object)=row.as_object()else{return false};
+                    if object.len()<2||object.len()>3||object.iter().any(|(key,_)|key!="in"&&key!="out"&&key!="error")||object.get("error").is_some_and(|error|error.as_str().is_none()){return false}
+                    ["in","out"].iter().all(|key|object.get(*key).and_then(|ports|ports.as_object()).is_some_and(|ports|ports.iter().all(|(_,value)|{
+                        match <NeuralValue as semio_framework_value::FromValue>::from_value(semio_framework_pack_json::to_dsl_value(value)){Ok(value)=>{value.retire_cold();true},Err(_)=>false}
+                    })))
+                });
+                if !valid{return Ok(false)}
+                let outputs=outputs_from_channel_eval_json(&semio_framework_pack_json::to_string(value.get("channels").unwrap()));
+                self.apply_preview_outputs(&outputs);
+                outputs.retire_cold();
+                return Ok(true)
+            }
         }
         let outputs = outputs_from_channel_eval_json(json);
         let inputs = inputs_from_channel_eval_json(json);
@@ -32,7 +71,7 @@ impl FlowHost {
             channels.retire_cold();
             self.refresh_computing_chrome_from_pending();
         }
-        Ok(())
+        Ok(converged)
     }
 
     fn probe_eval_outputs_converged(&self, tree: &Tree, seeds: &HashMap<String, Dictionary>, dirty: &HashSet<String>, channels: &EvalChannels) -> bool {

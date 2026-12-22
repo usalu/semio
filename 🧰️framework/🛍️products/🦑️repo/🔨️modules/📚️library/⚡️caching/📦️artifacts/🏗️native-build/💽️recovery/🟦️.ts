@@ -1,6 +1,6 @@
 import { retryArtifactCompilerTempfailV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
 import { withContainedIssuedResourceControlV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import type { ResourceLeaseControl } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import { checkResourceLeaseControl, type ResourceLeaseControl } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { isRepoErrorV1 } from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import { isCargoCompilerDiskFullEvidenceV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/💽️disk-full/🟦️.ts";
 
@@ -23,4 +23,9 @@ export async function runContainedArtifactAttemptV1<T>(parent:ResourceLeaseContr
  const result=await withContainedIssuedResourceControlV1(parent,attempt);
  if(result.status==="failed")throw result.error;
  return result.value;
+}
+
+/** 🔁️ Keeps the caller owned scope while each contained attempt settles before retry. */
+export function retryRetainedArtifactV1<T>(parent:ResourceLeaseControl,attempt:(control:ResourceLeaseControl)=>Promise<T>,ports:Partial<Omit<Parameters<typeof retryArtifactCompilerTempfailV1>[1],"check"|"signal">>={}):Promise<T>{
+ return retryArtifactCompilerTempfailV1(()=>runContainedArtifactAttemptV1(parent,attempt),{...ports,check:()=>checkResourceLeaseControl(parent),signal:parent.signal});
 }

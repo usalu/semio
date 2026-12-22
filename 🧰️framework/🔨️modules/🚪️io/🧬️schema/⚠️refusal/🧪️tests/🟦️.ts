@@ -79,3 +79,23 @@ test("IO full failure wire retains recursive, encode-effect and every receiving 
  const derived=structuredClone(retirement),a={copiedItems:1,copiedBytes:3,retainedCapacityBytes:0,releasedBytes:0},b={copiedItems:2,copiedBytes:7,retainedCapacityBytes:0,releasedBytes:0},enclosing={copiedItems:4,copiedBytes:11,retainedCapacityBytes:0,releasedBytes:0};derived.cause.value.progressOverride=null as unknown as typeof derived.cause.value.progressOverride;derived.cause.value.primary.retainedProgress=b;derived.cause.value.child.progressOverride=a;derived.cause.value.child.primary.retainedProgress=a;derived.progress=enclosing;expect(validate(derived)).toBe(true);const selected=await decodeIoErrorControlled(intrinsic({cause:derived,diagnostics:[]}),control());if(selected.cause.cause?.type!=="retirement")throw Error("missing original retirement owner");expect(selected.cause.cause.value.retainedProgress).toEqual(a);expect(selected.cause.cause.value.primary?.retainedProgress).toEqual(b);expect(selected.cause.cause.value.child?.primary?.retainedProgress).toEqual(a);expect(selected.cause.retainedProgress).toEqual(enclosing);expect(output(await encodeIoErrorControlled(selected,control()))).toEqual({cause:derived,diagnostics:[]});
 
 });
+
+test("IO receiving effects retain every independently owned cause through the closed wire",async()=>{
+ const fixture=(await import("../../../⏱️control/🧾️failure/🧪️tests/🧫️fixtures/receiving-effects.json")).default;
+ const receiving=(await import("../../../⏱️control/🧾️failure/🧪️tests/🧫️fixtures/🛂️receiving-overrun.json")).default;
+ const retirement=(await import("../../../⏱️control/🧾️failure/🧪️tests/🧫️fixtures/♻️recursive-retirement.json")).default;
+ const schema=(await import("../../🔣️.json")).default,diagnostic=(await import("../../../../⚠️diagnostic/🧬️schema/🎛️controlled/🔣️.json")).default;
+ const{semioSchemaAjvV1}=await import("@semio-tech/framework/schema/oracles/validator");const oracle=semioSchemaAjvV1({strict:false,allErrors:true});oracle.addSchema(diagnostic);oracle.addSchema(schema);const validate=oracle.getSchema(schema.$id+"#/$defs/NativeSnapshotFailure");if(validate===undefined)throw Error("snapshot failure schema missing");
+ const progress=receiving.progress,value=(message:string)=>({kind:"invalidValue",message,retainedProgress:progress}),{type:_type,...base}=receiving.cause;
+ for(const row of fixture.cases){for(const hasChild of [false,true]){
+  const child=hasChild?(row.type==="valueEffect"?value(fixture.messages[0]!):row.type==="receivingEffect"?{...base,primary:value(fixture.messages[0]!)}:{...retirement.cause.value,primary:value(fixture.messages[0]!)}):null;
+  const wire={...receiving,cause:{type:row.type,child,producerRefusal:value(fixture.messages[1]!),workRefusal:value(fixture.messages[2]!),receiving:{...base,primary:value(fixture.messages[3]!)}}};
+  expect(validate(wire),oracle.errorsText(validate.errors)).toBe(true);
+  const owner=await decodeIoErrorControlled(intrinsic({cause:wire,diagnostics:[]}),control());
+  expect(owner.cause.primaryValue?.message).toBe(fixture.messages[hasChild?0:1]);
+  expect(output(await encodeIoErrorControlled(owner,control()))).toEqual({cause:wire,diagnostics:[]});
+  const missing=structuredClone(wire)as unknown as {cause:Record<string,unknown>};delete missing.cause.child;
+  expect(validate(missing)).toBe(false);await refused(()=>decodeIoErrorControlled(intrinsic({cause:missing,diagnostics:[]}),control()),"invalidValue");
+  const extra={...wire,cause:{...wire.cause,unexpected:null}};expect(validate(extra)).toBe(false);await refused(()=>decodeIoErrorControlled(intrinsic({cause:extra,diagnostics:[]}),control()),"invalidValue");
+ }}
+});

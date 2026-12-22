@@ -410,4 +410,13 @@ mod long {
             assert!(frames[i].timestamp_ms > frames[i - 1].timestamp_ms, "timestamps must be monotone");
         }
     }
+
+    #[test]
+    fn an_undecodable_sample_yields_one_error_and_iteration_moves_on() {
+        let jpeg = remodeling_image::encode_jpeg(&remodeling_image::ImageRgba8::new(16, 16), 90);
+        let mp4 = container_providers::mp4::write_mjpeg(&[jpeg.clone(), b"corrupt".to_vec(), jpeg], 10.0);
+        let opts = VideoIngestOptions { stride: 1, max_frames: 0, max_long_edge_px: 0 };
+        let decoded: Vec<bool> = extract_frames(&mp4, &opts).expect("extracts").take(8).map(|frame| frame.is_ok()).collect();
+        assert_eq!(decoded, [true, false, true]);
+    }
 }

@@ -33,7 +33,7 @@ async fn mounted_sumproduct_recalculates_an_addressed_edit_and_undoes_it() {
     }).collect();
     let mut app = mounted_xlsx().await;
     mounted_load_workbook_with(&mut app, &json!({"sheetCount":2}), |snapshot| {
-        *snapshot = build_minimal_xlsx(XlsxWorkbook {
+        *snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false,
             sheets: vec![
                 XlsxSheet { name: sheet.into(), cells: sales },
                 XlsxSheet { name: "Summary".into(), cells: vec![XlsxCell {

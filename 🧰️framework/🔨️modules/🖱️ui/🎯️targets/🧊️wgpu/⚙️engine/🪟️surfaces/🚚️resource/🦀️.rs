@@ -12,16 +12,16 @@ pub fn is_world3d_lane_key(key: &str) -> bool { key.starts_with(semio_ui_scene::
 
 /// 🔑️ Recognizes a declared scene resource lane carrier key.
 pub fn is_scene_resource_lane_key(key: &str) -> bool {
-    (key.starts_with(semio_ui_scene::WORLD3D_SCENE_LANE_KEY_PREFIX) || key.starts_with(semio_ui_scene::CANVAS2D_SCENE_LANE_KEY_PREFIX)) && semio_ui_scene::SceneResourceLane::from_body_key(key).is_some()
+    (key.starts_with(semio_ui_scene::WORLD3D_SCENE_LANE_KEY_PREFIX) || key.starts_with(semio_ui_scene::CANVAS2D_SCENE_LANE_KEY_PREFIX) || key == semio_ui_scene::ICON_RENDER_REQUEST_LANE_KEY) && semio_ui_scene::SceneResourceLane::from_body_key(key).is_some()
 }
 
 /// 🪪️ A resource carrier is valid only for its concrete surface family.
 pub fn scene_lane_matches_surface(key: &str, kind: ui_contract::SurfaceKind) -> bool {
-    matches!((semio_ui_scene::SceneResourceLane::from_body_key(key), kind), (Some(semio_ui_scene::SceneResourceLane::World3d(_)), ui_contract::SurfaceKind::World3d) | (Some(semio_ui_scene::SceneResourceLane::Canvas2d(_)), ui_contract::SurfaceKind::Canvas2d))
+    matches!((semio_ui_scene::SceneResourceLane::from_body_key(key), kind), (Some(semio_ui_scene::SceneResourceLane::World3d(_)), ui_contract::SurfaceKind::World3d) | (Some(semio_ui_scene::SceneResourceLane::Canvas2d(_)), ui_contract::SurfaceKind::Canvas2d) | (Some(semio_ui_scene::SceneResourceLane::IconRenderRequest), ui_contract::SurfaceKind::IconRender))
 }
 
 fn scene_references(node: &semio_ui_declaration::ui::UiComponentSceneNode, kind: semio_ui_scene::SceneResourceKind) -> Option<&[semio_ui_scene::SceneLaneRef]> {
-    match kind { semio_ui_scene::SceneResourceKind::World3d => node.world_3d.as_ref().map(|scene| scene.lanes.as_slice()), semio_ui_scene::SceneResourceKind::Canvas2d => node.canvas_2d.as_ref().map(|scene| scene.lanes.as_slice()) }
+    match kind { semio_ui_scene::SceneResourceKind::World3d => node.world_3d.as_ref().map(|scene| scene.lanes.as_slice()), semio_ui_scene::SceneResourceKind::Canvas2d => node.canvas_2d.as_ref().map(|scene| scene.lanes.as_slice()), semio_ui_scene::SceneResourceKind::IconRender => node.icon_render.as_ref().map(|scene| scene.lanes.as_slice()) }
 }
 
 /// 🧵️ A window's independent original resource operation, driven only on its UI thread.
@@ -93,7 +93,7 @@ impl WindowSceneResourceParts<'_> {
     fn selected_lane(&self, index: usize) -> Option<semio_ui_scene::SceneResourceLane> {
         let record = self.tree.document()?.record(self.driver.surface?)?;
         let ui_contract::Component::Surface(props) = &record.component else { return None };
-        let kind = match props.kind { ui_contract::SurfaceKind::World3d => semio_ui_scene::SceneResourceKind::World3d, ui_contract::SurfaceKind::Canvas2d => semio_ui_scene::SceneResourceKind::Canvas2d, _ => return None };
+        let kind = match props.kind { ui_contract::SurfaceKind::World3d => semio_ui_scene::SceneResourceKind::World3d, ui_contract::SurfaceKind::Canvas2d => semio_ui_scene::SceneResourceKind::Canvas2d, ui_contract::SurfaceKind::IconRender => semio_ui_scene::SceneResourceKind::IconRender, _ => return None };
         kind.lane(index)
     }
 
@@ -126,9 +126,9 @@ impl WindowSceneResourceParts<'_> {
                 if cx.fuel_remaining() < fuel { return Ok(SceneResourceTurn::Progress); }
                 cx.consume_fuel(fuel);
                 let Some(record) = document.nodes.get_index(self.driver.record) else { self.driver.phase = Phase::Done; self.driver.ready_generation = Some(document.generation()); self.driver.ready_revision = Some(document.revision()); return Ok(SceneResourceTurn::Ready) };
-                if matches!(&record.component, ui_contract::Component::Surface(props) if matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d)) {
+                if matches!(&record.component, ui_contract::Component::Surface(props) if matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d | ui_contract::SurfaceKind::IconRender)) {
                     let Some(node) = self.tree.document_node(record.id).and_then(|id| self.tree.node(id)) else { return Ok(SceneResourceTurn::Waiting) };
-                    if matches!(&node.spec.0, semio_ui_declaration::ui::UiNode::ComponentScene(scene) if matches!(scene.component_kind, semio_ui_declaration::ui::SurfaceKind::World3d) && scene.world_3d.is_some() || matches!(scene.component_kind, semio_ui_declaration::ui::SurfaceKind::Canvas2d) && scene.canvas_2d.is_some()) { self.driver.surface = Some(record.id); self.driver.phase = Phase::SelectLane; }
+                    if matches!(&node.spec.0, semio_ui_declaration::ui::UiNode::ComponentScene(scene) if matches!(scene.component_kind, semio_ui_declaration::ui::SurfaceKind::World3d) && scene.world_3d.is_some() || matches!(scene.component_kind, semio_ui_declaration::ui::SurfaceKind::Canvas2d) && scene.canvas_2d.is_some() || matches!(scene.component_kind, semio_ui_declaration::ui::SurfaceKind::IconRender) && scene.icon_render.is_some()) { self.driver.surface = Some(record.id); self.driver.phase = Phase::SelectLane; }
                 }
                 self.driver.record += 1;
                 Ok(SceneResourceTurn::Progress)
@@ -385,7 +385,7 @@ impl WindowSceneResourceParts<'_> {
 
     pub fn store_lane(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         if cx.should_yield() { return Ok(false); }
-        let fuel = (ui_contract::UI_DOCUMENT_NODES as u64).saturating_mul(2).saturating_add((semio_ui_scene::World3dSceneLane::ALL.len() + semio_ui_scene::Canvas2dSceneLane::ALL.len()) as u64).saturating_add(32);
+        let fuel = (ui_contract::UI_DOCUMENT_NODES as u64).saturating_mul(2).saturating_add((semio_ui_scene::World3dSceneLane::ALL.len() + semio_ui_scene::Canvas2dSceneLane::ALL.len() + 1) as u64).saturating_add(32);
         if cx.fuel_remaining() < fuel { return Ok(false); }
         cx.consume_fuel(fuel);
         if !self.manifest_current() { return Err(semio_framework_value::ValueError::invariant("scene resource candidate changed").into()); }
@@ -435,6 +435,7 @@ impl WindowSceneResourceParts<'_> {
             (Ok(match lane {
                 semio_ui_scene::SceneResourceLane::World3d(lane) => semio_ui_retained_tree::reconcile::handoff_verified_world3d_lane_digest(scene, lane, slot.bytes, slot.hash, &mut transfer, grant),
                 semio_ui_scene::SceneResourceLane::Canvas2d(lane) => semio_ui_retained_tree::reconcile::handoff_verified_canvas2d_lane_digest(scene, lane, slot.bytes, slot.hash, &mut transfer, grant),
+                semio_ui_scene::SceneResourceLane::IconRenderRequest => semio_ui_retained_tree::reconcile::handoff_verified_icon_request_digest(scene, slot.bytes, slot.hash, &mut transfer, grant),
             }), 0)
         };
         if let Some(displaced) = transfer.take() { slot.owner = ControlledRetirement::retain(displaced); }
@@ -529,7 +530,7 @@ impl SceneResourceAuthority {
 
 /// 🗃️ The verified originals for one candidate remain resident until all lanes can be handed off.
 pub struct VerifiedWorldLanes {
-    slots: [Option<VerifiedWorldLane>; semio_ui_scene::World3dSceneLane::ALL.len() + semio_ui_scene::Canvas2dSceneLane::ALL.len()],
+    slots: [Option<VerifiedWorldLane>; semio_ui_scene::World3dSceneLane::ALL.len() + semio_ui_scene::Canvas2dSceneLane::ALL.len() + 1],
 }
 
 pub struct VerifiedWorldLane {
@@ -558,7 +559,7 @@ impl VerifiedWorldLanes {
     }
     pub fn matches_owner(&self, generation: u64, surface: ui_contract::UiNodeId, key: &str) -> bool { self.slots.iter().flatten().all(|slot| slot.window_generation == generation && slot.surface == surface && slot.surface_key.as_str() == key) }
     pub fn matches_kind(&self, kind: semio_ui_scene::SceneResourceKind) -> bool { self.slots.iter().flatten().all(|slot| slot.lane.kind() == kind) }
-    fn index(lane: semio_ui_scene::SceneResourceLane) -> Option<usize> { match lane { semio_ui_scene::SceneResourceLane::World3d(lane) => semio_ui_scene::World3dSceneLane::ALL.iter().position(|candidate| *candidate == lane), semio_ui_scene::SceneResourceLane::Canvas2d(lane) => semio_ui_scene::Canvas2dSceneLane::ALL.iter().position(|candidate| *candidate == lane).map(|index| index + semio_ui_scene::World3dSceneLane::ALL.len()) } }
+    fn index(lane: semio_ui_scene::SceneResourceLane) -> Option<usize> { match lane { semio_ui_scene::SceneResourceLane::World3d(lane) => semio_ui_scene::World3dSceneLane::ALL.iter().position(|candidate| *candidate == lane), semio_ui_scene::SceneResourceLane::Canvas2d(lane) => semio_ui_scene::Canvas2dSceneLane::ALL.iter().position(|candidate| *candidate == lane).map(|index| index + semio_ui_scene::World3dSceneLane::ALL.len()), semio_ui_scene::SceneResourceLane::IconRenderRequest => Some(semio_ui_scene::World3dSceneLane::ALL.len() + semio_ui_scene::Canvas2dSceneLane::ALL.len()) } }
     pub fn get(&self, lane: impl Into<semio_ui_scene::SceneResourceLane>) -> Option<&VerifiedWorldLane> { self.slots[Self::index(lane.into())?].as_ref() }
     pub fn get_mut(&mut self, lane: impl Into<semio_ui_scene::SceneResourceLane>) -> Option<&mut VerifiedWorldLane> { self.slots[Self::index(lane.into())?].as_mut() }
 

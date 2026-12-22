@@ -1,0 +1,57 @@
+{
+  "lanes": [
+    {
+      "kind": "Canvas2d",
+      "name": "rasterSources",
+      "key": "framework.scene.canvas2d.rasterSources"
+    },
+    {
+      "kind": "World3d",
+      "name": "meshes",
+      "key": "framework.scene.world3d.meshes"
+    },
+    {
+      "kind": "Canvas2d",
+      "name": "meshes",
+      "key": null
+    },
+    {
+      "kind": "World3d",
+      "name": "rasterSources",
+      "key": null
+    },
+    {
+      "kind": "Table",
+      "name": "meshes",
+      "key": null
+    },
+    {
+      "kind": "Canvas2d",
+      "name": "framework.scene.canvas2d.rasterSources",
+      "key": null
+    }
+  ],
+  "readiness": [
+    {
+      "completedGeneration": 7,
+      "completedRevision": 11,
+      "generation": 7,
+      "revision": 11,
+      "ready": true
+    },
+    {
+      "completedGeneration": 7,
+      "completedRevision": 11,
+      "generation": 8,
+      "revision": 11,
+      "ready": false
+    },
+    {
+      "completedGeneration": 7,
+      "completedRevision": 11,
+      "generation": 7,
+      "revision": 12,
+      "ready": false
+    }
+  ]
+}

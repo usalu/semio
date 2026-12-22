@@ -1,0 +1,9 @@
+[
+  {"failure":"custody","entered":false,"cancelled":false,"freshFails":false,"attempts":2,"result":"fresh"},
+  {"failure":"custody","entered":false,"cancelled":false,"freshFails":true,"attempts":2,"result":"failure"},
+  {"failure":"custody","entered":true,"cancelled":false,"freshFails":false,"attempts":1,"result":"failure"},
+  {"failure":"custody","entered":false,"cancelled":true,"freshFails":false,"attempts":1,"result":"failure"},
+  {"failure":"impostor","entered":false,"cancelled":false,"freshFails":false,"attempts":1,"result":"failure"},
+  {"failure":"other","entered":false,"cancelled":false,"freshFails":false,"attempts":1,"result":"failure"},
+  {"failure":"none","entered":true,"cancelled":false,"freshFails":false,"attempts":1,"result":"warm"}
+]

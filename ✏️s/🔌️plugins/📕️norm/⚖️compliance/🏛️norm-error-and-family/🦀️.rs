@@ -94,6 +94,11 @@ pub trait NormFamily: Send + Sync + 'static {
     fn family_id() -> NormFamilyId;
     fn evaluate(document: &Self::Document) -> CheckReport;
 
+    /// 📐️ Converts an SI remedy value to the named snapshot field's native unit.
+    fn remedy_snapshot_value(_path: &str, value: f64) -> f64 {
+        value
+    }
+
     /// 🛰️ Settled report of exactly `document` for the owner of `request`, as one shared handle so no reader copies it; families with a retained `SharedEvaluation` (`live_report!`) override it so edits re-run only the affected units, the default is the full fold. The request's token stops this call alone.
     fn live_report(document: &Self::Document, request: &LiveRequest) -> Arc<CheckReport> {
         let _ = request;
@@ -112,6 +117,9 @@ pub trait NormFamily: Send + Sync + 'static {
         incremental_evaluation::EvalProgress::default()
     }
 
+    /// ✅️ Reads a selected evaluation accepted into the exact current window report.
+    fn live_selected_revision(_request: &LiveRequest, _report: &CheckReport) -> Option<u64> { None }
+
     /// 🛑️ Supersedes the live run in flight of `owner` alone; a no-op for families without a retained session.
     fn cancel_live(owner: &str) {
         let _ = owner;
@@ -121,6 +129,32 @@ pub trait NormFamily: Send + Sync + 'static {
     fn retire_live(owner: &str) {
         let _ = owner;
     }
+}
+
+/// 🎒️ A selected run whose original owners return explicitly to its caller.
+pub trait NormOwnedSelection: Send + Sized + 'static {
+    type Custody: Send + 'static;
+    fn step(&mut self, current: &dyn Fn() -> bool, sink: &mut dyn FnMut(incremental_evaluation::SessionEvent)) -> incremental_evaluation::SelectionAdvance;
+    fn close(self) -> Self::Custody;
+}
+
+impl<S: incremental_evaluation::UnitSource + 'static> NormOwnedSelection for incremental_evaluation::OwnedSharedSelectedSession<S>
+where S::Document: Sync {
+    type Custody = incremental_evaluation::OwnedSelectedCustody<S>;
+    fn step(&mut self, current: &dyn Fn() -> bool, sink: &mut dyn FnMut(incremental_evaluation::SessionEvent)) -> incremental_evaluation::SelectionAdvance {
+        incremental_evaluation::OwnedSharedSelectedSession::step(self, current, sink)
+    }
+    fn close(self) -> Self::Custody { incremental_evaluation::OwnedSharedSelectedSession::close(self) }
+}
+
+/// 🎯️ The allocation-free family route to an exact-source owned selection.
+pub trait NormEvaluationFamily: NormFamily {
+    type Selection: NormOwnedSelection;
+    fn admit_owned_selection(owner: &str, source: incremental_evaluation::EvaluationSource, selected: Option<Vec<String>>, token: &incremental_evaluation::CancelToken, current: &dyn Fn() -> bool) -> Result<Self::Selection, (&'static str, Option<Vec<String>>)>;
+    fn reserve_window(window: &str, source: incremental_evaluation::EvaluationSource, selected: Option<Vec<String>>, current: &dyn Fn() -> bool) -> Result<incremental_evaluation::SelectionReservation, (incremental_evaluation::ReservationPoll, Option<Vec<String>>)>;
+    fn poll_window(window: &str, reservation: &mut incremental_evaluation::SelectionReservation, cancelled: bool) -> incremental_evaluation::ReservationPoll;
+    fn candidate_window(window: &str, reservation: &mut incremental_evaluation::SelectionReservation, expected: &str, cancelled: bool, current: &dyn Fn() -> bool) -> incremental_evaluation::CandidatePoll;
+    fn handoff_window<P>(window: &str, reservation: &mut incremental_evaluation::SelectionReservation, pending: &incremental_evaluation::PendingSelectedUnit, producer: P, cancelled: bool, current: &dyn Fn() -> bool, transfer: impl FnOnce(P) -> Result<Vec<CheckResult>, P>) -> incremental_evaluation::Handoff<P>;
 }
 
 /// ⚡️ Norm family whose evaluation is a fold of independently re-runnable check units; adopting it enables retained incremental sessions.

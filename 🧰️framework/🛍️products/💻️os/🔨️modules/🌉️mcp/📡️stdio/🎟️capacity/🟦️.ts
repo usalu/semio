@@ -2,6 +2,7 @@ import {createHash} from "node:crypto";
 import {isAbsolute,resolve} from "node:path";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
 import schema from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json" with {type:"json"};
+import admissionSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {hostCapacityDirectoryV1,hostProfileV1,newHostCapacityIdV1,sizeHostRequestV1,withHostCapacityV1,type HostCapacityHandleV1,type HostCapacityOptionsV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts";
 import {withScriptInvocationCapacityV1,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
@@ -24,9 +25,9 @@ export async function withMcpStagingPrerequisiteV1<T>(environment:NodeJS.Process
 }
 
 /** 🎟️ Identifies an MCP native publication for the host broker's exclusive admission. */
-export function mcpStagingAdmissionKeyV1(manifest:string,mode:string):string{
- if(!isAbsolute(manifest)||!(mode==="prototype"||mode==="release"))throw Error("Canonical MCP staging manifest and build mode required");
- return createHash("sha256").update(JSON.stringify(["mcp-staging",resolve(manifest),mode])).digest("hex");
+export function mcpStagingAdmissionKeyV1(manifest:string,mode:string,purpose:"staging"|"probe"="staging"):string{
+ if(!isAbsolute(manifest)||!(mode==="prototype"||mode==="release")||!admissionSchema.definitions.AdmissionPurpose.enum.includes(purpose))throw Error("Canonical MCP staging manifest and build mode required");
+ return createHash("sha256").update(JSON.stringify([purpose==="probe"?"mcp-source-probe":"mcp-staging",resolve(manifest),mode])).digest("hex");
 }
 
 let queue:Promise<unknown>=Promise.resolve();

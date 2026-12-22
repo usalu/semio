@@ -217,16 +217,21 @@ pub fn install_top(waiters:&[Value])->Vec<Value>{
 
 /// 🧮️ Applies the complete deterministic admission policy to a host sample and roster.
 pub fn evaluate(policy:&Value, host:&Value, ledger:&[Value], asked:&[Value], now:Number, cancelled:&dyn Fn()->bool) -> Option<Value> {
-    evaluate_in(policy,host,ledger,asked,EvaluationContext{now,cancelled,charges:false})
+    evaluate_in(policy,host,ledger,asked,EvaluationContext{now,cancelled})
 }
 
-/// 🧾 Includes bounded grant accounting from the selected admission evaluation.
+/// 🧾 Adds the charges of the original physical roster to the admission evaluation; an oversized roster is refused rather than truncated.
+/// @see ./🧪️tests/physical-charges.json
 pub fn evaluate_with_charges(policy:&Value,host:&Value,ledger:&[Value],asked:&[Value],now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
-    evaluate_in(policy,host,ledger,asked,EvaluationContext{now,cancelled,charges:true})
+    let limit=CONTRACT["definitions"]["StatusReader"]["const"]["maximumRosterEntries"].as_u64()? as usize;
+    if ledger.len()>limit||cancelled(){return None;}
+    let mut observation=evaluate(policy,host,ledger,asked,now,cancelled)?;
+    observation["grantCharges"]=queue::physical_charges(policy,host,ledger,now,cancelled)?;
+    Some(observation)
 }
 
 #[derive(Clone,Copy)]
-struct EvaluationContext<'a>{now:Number,cancelled:&'a dyn Fn()->bool,charges:bool}
+struct EvaluationContext<'a>{now:Number,cancelled:&'a dyn Fn()->bool}
 
 fn evaluate_in(policy:&Value,host:&Value,ledger:&[Value],asked:&[Value],context:EvaluationContext<'_>)->Option<Value>{
     let now=context.now;
@@ -248,24 +253,20 @@ fn evaluate_in(policy:&Value,host:&Value,ledger:&[Value],asked:&[Value],context:
             light_lane::lend_lane_to_lent(policy,host,&charged,waiters,&heavy,observation,context)?
         }
     };
-    if context.charges {
-        let charges=observation["grantCharges"].as_object_mut()?;
-        charges.insert("nestedGrants".into(),json!(ledger.iter().filter(|row|row.has("nestedIn")).count()));
-        charges.insert("lentGrants".into(),json!(ledger.iter().filter(|row|!row.has("nestedIn")&&row.has("lentSinceMs")).count()));
-    }
     integral_numbers(&mut observation);
     Some(observation)
 }
 
-/// 🧱️ The physical ledger: a quiet forecast grant holds its whole reservation like any retained grant, so the idle shrink that only the loaned view applies to it does not free memory here.
-fn physical(ledger:&[Value])->Vec<Value>{
-    charged(ledger).into_iter().map(|mut grant|{
-        if grant.yes("quiet"){
-            if let Some(row)=grant.as_object_mut(){row.remove("quiet");row.insert("retainReservation".into(),Value::Bool(true));}
-        }
-        grant
-    }).collect()
+/// 🧱️ One physical grant: a quiet forecast grant holds its whole reservation like any retained grant, so the idle shrink that only the loaned view applies to it does not free memory here.
+fn physical_grant(mut grant:Value)->Value{
+    if grant.yes("quiet"){
+        if let Some(row)=grant.as_object_mut(){row.remove("quiet");row.insert("retainReservation".into(),Value::Bool(true));}
+    }
+    grant
 }
+
+/// 🧱️ The physical ledger: every root grant as [`physical_grant`] holds it.
+fn physical(ledger:&[Value])->Vec<Value>{charged(ledger).into_iter().map(physical_grant).collect()}
 
 /// 🧮️ Confirms which requests fit before an owner applies a loan to the ledger.
 pub fn evaluate_unloaned(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
@@ -330,6 +331,10 @@ mod footprint_tests;
 #[cfg(test)]
 #[path = "../🧪️tests/💳️charge-report/🦀️.rs"]
 mod charge_report_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/physical-charges.rs"]
+mod physical_charges_tests;
 
 #[cfg(test)]
 #[path = "../🧪️tests/🪙️job-tokens/🦀️.rs"]

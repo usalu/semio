@@ -14,6 +14,7 @@ pub struct CreateArrayFormula {
     pub first_col: u32,
     pub last_row: u32,
     pub last_col: u32,
+    pub dynamic: bool,
     pub formula: String,
 }
 

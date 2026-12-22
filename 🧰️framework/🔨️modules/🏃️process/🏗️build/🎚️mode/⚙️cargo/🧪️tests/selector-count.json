@@ -1,0 +1,26 @@
+[
+  {
+    "count": 0,
+    "accepted": true
+  },
+  {
+    "count": 256,
+    "accepted": true
+  },
+  {
+    "count": 257,
+    "accepted": true
+  },
+  {
+    "count": 258,
+    "accepted": true
+  },
+  {
+    "count": 512,
+    "accepted": true
+  },
+  {
+    "count": 513,
+    "accepted": false
+  }
+]

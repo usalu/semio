@@ -10,6 +10,7 @@ import {measureVolumeV1} from "../../🧹️gc/🟦️.ts";
 import {laneMessageV1,unitCacheCapacityBytesV1,unitCacheRootV1} from "../../🚪️launch/🟦️.ts";
 import {bindHostCapacityWaitMarkerV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {mkdirSync} from "node:fs";
+import {growLaneImageV1} from "../🏊️pool/📍️placement/🔌️real/🟦️.ts";
 import {componentOriginIdentityV1} from "./🧭️origin/🟦️.ts";
 import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -19,7 +20,7 @@ import {resolveLanguageV1} from "../../../../../../../../../📦️packages/🟦
 import {CATALOG_LANGUAGES_V1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
 /** 🛤️ One private lane of the pool inside the issued compiler store: a target and build directory held by one process at a time, so no two Cargo processes ever share a build directory and Cargo's unit locks can never form a cycle between processes. The lane of the same crate set is preferred (its incremental state is still warm), a new lane starts empty and fills from the shared content-addressed unit cache, and the idle lanes are trimmed to the pool bounds. */
-export type RepositoryCargoAgentLaneV1=Readonly<{target:string;build:string;lane:Readonly<{id:string;root:string}>;cold?:boolean;recoverStorage(minimumFreeBytes:number):Promise<boolean>}>;
+export type RepositoryCargoAgentLaneV1=Readonly<{target:string;build:string;lane:Readonly<{id:string;root:string}>;cold?:boolean;recoverStorage(minimumFreeBytes:number):Promise<boolean>;growStorage(request:Readonly<{needBytes:number}>):Promise<Readonly<{grownBytes:number;detail:string}>>}>;
 type AgentLaneOptionsV1=Readonly<{storage:NativeStorageReservationV1;sharedBuild:string;cacheRoot:string;workspace:string;capacityBytes:number;crates:readonly string[];classes?:readonly string[];fresh?:boolean;minimumFreeBytes?:number;origin?:string;environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl}>;
 
 /** 💽️ Observes occupied bytes on the volume that holds the cache root. */
@@ -56,7 +57,7 @@ async function withAgentLaneV1<T>(options:AgentLaneOptionsV1,body:(lane:Reposito
      const uncontended=await headroom.imageWriteUncontended(),laneGrowth=measureLaneBytesV1(options.cacheRoot,lane.paths.id)-before,usedAfter=usedBefore!==null&&uncontended?imageUsedBytesV1(options.cacheRoot):null;
      return commandWriteBytesV1(laneGrowth,usedBefore,usedAfter,uncontended,Date.now()-startedMs);
     };
-   const result=await body(Object.freeze({target:lane.paths.target,build:lane.paths.build,lane:Object.freeze({id:lane.paths.id,root:lane.paths.base}),cold:lane.choice!=="warm",recoverStorage:(minimumFreeBytes:number)=>lane.recoverStorage(minimumFreeBytes)}));completed=true;return result;
+   const result=await body(Object.freeze({target:lane.paths.target,build:lane.paths.build,lane:Object.freeze({id:lane.paths.id,root:lane.paths.base}),cold:lane.choice!=="warm",recoverStorage:(minimumFreeBytes:number)=>lane.recoverStorage(minimumFreeBytes),growStorage:async request=>{const free=()=>{try{const row=nativeStatfsSyncV1(lane.paths.base);return Number(row.bavail)*row.bsize;}catch{return 0;}},before=free(),made=await growLaneImageV1(options.workspace,lane.paths.id,before+request.needBytes,options.control.signal);return Object.freeze({grownBytes:made.grown?Math.max(0,free()-before):0,detail:made.detail});}}));completed=true;return result;
   }finally{if(!completed)holdLaneV1(options.cacheRoot,lane.paths.id,Date.now());const failedGrowth=!completed&&grown?await grown():0;await headroom.release(completed?grown:failedGrowth>headroom.reservedBytes?()=>failedGrowth:undefined,lane.choice==="warm"?"warm":"cold");}
   });
  }finally{await headroom.release();if(freshId!==undefined)removeLaneV1(options.cacheRoot,freshId,"lane",Date.now(),paths=>{retainRemovedLaneV1(paths);});}

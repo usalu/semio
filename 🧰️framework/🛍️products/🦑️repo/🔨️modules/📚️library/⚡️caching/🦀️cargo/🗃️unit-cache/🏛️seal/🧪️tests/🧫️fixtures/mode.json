@@ -1,0 +1,18 @@
+[
+  {
+    "environment": {
+      "SEMIO_UNIT_CACHE_REMOTE": "off"
+    },
+    "mode": "local"
+  },
+  {
+    "environment": {},
+    "mode": "fleet"
+  },
+  {
+    "environment": {
+      "SEMIO_UNIT_CACHE_REMOTE": "on"
+    },
+    "mode": "fleet"
+  }
+]

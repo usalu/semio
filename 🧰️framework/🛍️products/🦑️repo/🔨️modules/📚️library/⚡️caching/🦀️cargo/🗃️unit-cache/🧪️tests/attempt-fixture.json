@@ -1,4 +1,9 @@
 {
+  "bypassOutcomes": [
+    {"name":"successful local probe","exitStatus":0},
+    {"name":"failed local probe","exitStatus":19},
+    {"name":"probe terminated by hangup","exitStatus":129,"signal":"SIGHUP"}
+  ],
   "attempts": [
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"

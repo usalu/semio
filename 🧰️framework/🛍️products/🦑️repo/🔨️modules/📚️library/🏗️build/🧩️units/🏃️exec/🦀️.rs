@@ -55,12 +55,11 @@ pub struct Options<'a>{
     iface:Option<&'a str>,interfaces:Vec<&'a str>,outputs:Vec<&'a str>,language:Option<&'a str>,
 }
 
-/// 🧷️ Selects the public unit action without consuming unrelated operations.
-pub fn arguments(args:&[String])->Option<Options<'_>>{
-    let mut args=args.iter().map(String::as_str);
-    let command=args.next()?;
-    if (if command=="build" {args.next()?} else {command})!="units" || args.next()!=Some("exec") {return None;}
-    let mut options=Options::default();
+/// 🧷️ Selects the public action after the CLI has resolved the supported units prefix.
+pub fn arguments<'a>(words:&'a [String],language:Option<&'a str>)->Option<Options<'a>>{
+    let mut args=words.iter().map(String::as_str);
+    if args.next()!=Some("exec") {return None;}
+    let mut options=Options{language,..Options::default()};
     while let Some(word)=args.next(){
         let (key,inline)=word.split_once('=').map_or((word,None),|(key,value)|(key,Some(value)));
         let value=inline.or_else(||args.next()).filter(|value|!value.is_empty()&&!value.starts_with("--"))?;
